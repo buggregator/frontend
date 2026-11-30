@@ -62,4 +62,23 @@ describe('monolog PreviewCard: context in the list (frontend#283)', () => {
     expect(getItem).toHaveBeenCalledWith(monologWithExtraMock.uuid)
     expect(headers(wrapper)).toEqual(['context', 'extra'])
   })
+
+  // #7692: the server updates a record in place (replace key, same uuid); the
+  // card kept the first message and context.
+  it('shows the new message and context of a record updated in place', async () => {
+    useSettingsStore().changeMonologInlineContext()
+    const base = monologWithExtraMock.payload as Record<string, unknown>
+    const wrapper = render({ ...base, message: 'import 10 %', context: { done: 10 } } as never)
+    await flushPromises()
+
+    await wrapper.setProps({
+      event: normalizeMonolog({ ...monologWithExtraMock, payload: { ...base, message: 'import 50 %', context: { done: 50 } } } as never),
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('import 50 %')
+    expect(wrapper.text()).not.toContain('import 10 %')
+    expect(wrapper.text()).toContain('50')
+    expect(wrapper.text()).not.toContain('10 %')
+  })
 })
