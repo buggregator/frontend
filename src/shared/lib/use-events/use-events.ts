@@ -22,6 +22,8 @@ type TUseEvents = () => {
     stopUpdatesByType: (type: PageEventTypes) => void
     runUpdatesByType: (type: PageEventTypes) => void
   },
+  // Events the server updates in place (frontend#416), by uuid: their key.
+  replaceKeys: Ref<Record<EventId, string>>
   lockedIds: {
     items: Ref<EventId[]>
     add: (id: EventId) => Promise<boolean>
@@ -40,6 +42,7 @@ export const useEvents: TUseEvents = () => {
     eventsCounts,
     cachedIds,
     lockedIds,
+    replaceKeys,
   } = storeToRefs(eventsStore)
 
   const {
@@ -101,6 +104,7 @@ export const useEvents: TUseEvents = () => {
       stopUpdatesByType: eventsStore.addCachedByType,
       runUpdatesByType: eventsStore.removeCachedByType,
     },
+    replaceKeys,
     lockedIds: {
       items: lockedIds,
       add: addPin,

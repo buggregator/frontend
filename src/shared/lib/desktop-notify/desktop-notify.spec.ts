@@ -101,6 +101,34 @@ describe('createDesktopNotifier', () => {
     expect(shown).toHaveLength(0)
   })
 
+  // frontend#416 review: an error the server updates in place (replace key)
+  // comes again with its uuid; it is not a new error.
+  it('tells about an error once, not on each update of it in place', () => {
+    const { env, shown, tick } = makeEnv()
+    const notifier = createDesktopNotifier(env)
+
+    notifier.onEventReceived(sentry(exception, 'shop', 'a'), true)
+    tick(BURST_MS)
+    notifier.onEventReceived(sentry(exception, 'shop', 'a'), true)
+
+    expect(shown).toHaveLength(1)
+  })
+
+  it('stays quiet about an update of an error first seen with the window in front', () => {
+    const { env, shown } = makeEnv()
+    const doc = env.document as unknown as { visibilityState: string; hasFocus: () => boolean }
+    doc.visibilityState = 'visible'
+    doc.hasFocus = () => true
+    const notifier = createDesktopNotifier(env)
+    notifier.onEventReceived(sentry(exception, 'shop', 'a'), true)
+
+    doc.visibilityState = 'hidden'
+    doc.hasFocus = () => false
+    notifier.onEventReceived(sentry(exception, 'shop', 'a'), true)
+
+    expect(shown).toHaveLength(0)
+  })
+
   it('makes a burst one «N new errors» notice, then starts again after a pause', () => {
     const { env, shown, tick } = makeEnv()
     const notifier = createDesktopNotifier(env)

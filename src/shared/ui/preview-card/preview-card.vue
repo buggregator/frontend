@@ -38,7 +38,7 @@ const eventRef = ref(null)
 // cards as they scroll into view, and a grow-in made them start at 0 px. New
 // events get the feed's own entry animation; deleting still collapses.
 const isDeleting = ref(false)
-const { events, lockedIds } = useEvents()
+const { events, lockedIds, replaceKeys } = useEvents()
 
 const isLocked = computed(() => (lockedIds?.items.value || []).includes(props.event.id))
 
@@ -77,6 +77,9 @@ const deleteEvent = () => {
 const sticky = useStickyEvents()
 const isSticky = computed(() => sticky.isSticky(props.event.id))
 const toggleSticky = () => sticky.toggle(props.event.id)
+
+// Updated in place by the server (frontend#416).
+const replaceKey = computed(() => replaceKeys?.value?.[props.event.id] ?? '')
 
 const toggleEventLock = () => {
   if (isLocked.value) {
@@ -168,6 +171,7 @@ const copyCode = () => {
         :is-open="!isCollapsed && !isOptimized"
         :is-locked="isLocked"
         :is-sticky="isSticky"
+        :replace-key="replaceKey"
         :is-visible-controls="isVisibleControls && !isOptimized"
         @toggle-view="toggleView"
         @delete="deleteEvent"

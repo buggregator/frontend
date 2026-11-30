@@ -2,11 +2,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { useEventsStore } from '@/shared/stores'
 import EventPage from './event-page.vue'
 
 const getItem = vi.fn()
 
-vi.mock('@/shared/lib/use-events', () => ({
+vi.mock('@/shared/lib/use-events', async (actual) => ({
+  ...(await actual<object>()),
   useEvents: () => ({ events: { getItem } }),
 }))
 
@@ -64,6 +66,32 @@ describe('EventPage: tab title', () => {
 
     expect(getItem).toHaveBeenLastCalledWith('def')
     expect(document.title).toBe('Sentry > def | Buggregator')
+  })
+
+  // frontend#416: the server updates the open event in place (same uuid).
+  it('loads the event again when the server updates it, keeping it on screen', async () => {
+    getItem.mockResolvedValueOnce({ uuid: 'abc', type: 'sentry', payload: { n: 1 } })
+    getItem.mockResolvedValueOnce({ uuid: 'abc', type: 'sentry', payload: { n: 2 } })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/sentry/event/:id', component: EventPage }],
+    })
+    await router.push('/sentry/event/abc')
+    await router.isReady()
+
+    const wrapper = mount(EventPage, {
+      global: {
+        plugins: [router],
+        stubs: { LayoutBase: stub, LayoutSidebar: stub, PageEventHeader: stub, EventPageMapper: { props: ['event'], template: '<pre class="ev">{{ JSON.stringify(event.payload) }}</pre>' } },
+      },
+    })
+    await flushPromises()
+    useEventsStore().addList([{ uuid: 'abc', type: 'sentry', project: 'default', timestamp: 2, payload: {} }])
+    await new Promise((r) => setTimeout(r, 300))
+    await flushPromises()
+
+    expect(getItem).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('.ev').text()).toBe('{"n":2}')
   })
 
   // #6607: an older id that fails late must not show its error over the new event.

@@ -17,6 +17,8 @@ type Props = {
   isLocked: boolean
   // Kept on top of the list (frontend#415).
   isSticky?: boolean
+  // The server updates this event in place (frontend#416).
+  replaceKey?: string
   isVisibleControls: boolean
 }
 
@@ -33,7 +35,8 @@ const props = withDefaults(defineProps<Props>(), {
   tags: () => [],
   eventUrl: '',
   eventDate: null,
-  isSticky: false
+  isSticky: false,
+  replaceKey: ''
 })
 
 const emit = defineEmits<Emits>()
@@ -108,6 +111,14 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         />
         <span class="pc-header__type-name">{{ typeConfig?.title || eventType }}</span>
       </div>
+
+      <!-- Updated in place by events with the same replace key -->
+      <span
+        v-if="replaceKey"
+        class="pc-header__label pc-header__label--green pc-header__live"
+        data-test="live-marker"
+        :title="`Updated in place: new events with replace key «${replaceKey}» replace this one`"
+      >live</span>
 
       <!-- Labels -->
       <template v-if="isVisibleTags">
@@ -390,6 +401,12 @@ $typeColors: (
   @apply inline-flex items-center px-1.5 py-0.5 rounded;
   @apply text-2xs font-medium;
   @apply bg-gray-100 dark:bg-gray-600/50 text-gray-600 dark:text-gray-300;
+}
+
+/* An event the server updates in place: a dot before the word */
+.pc-header__live::before {
+  content: '';
+  @apply w-1.5 h-1.5 mr-1 rounded-full bg-current;
 }
 
 /* Colored label variants

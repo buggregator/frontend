@@ -46,6 +46,9 @@ export interface ServerEvent<T> {
   // The server may send an event already sticky (frontend#415); also read
   // from the payload.
   is_sticky?: boolean,
+  // Set when the server updates this event in place (frontend#416): a later
+  // event with the same type and key arrives with this uuid.
+  replace_key?: string,
   // Values the feed can be filtered by: {"host": ["web-1"], "tag:feature": ["checkout"]};
   // the Logs page also reads level, channel and trace.
   facets?: Record<string, string[]>,
