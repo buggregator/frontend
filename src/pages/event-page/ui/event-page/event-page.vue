@@ -8,7 +8,7 @@ import { PAGES_SETTINGS } from '@/shared/constants'
 import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
 import { useKeyHints } from '@/shared/lib/shortcuts'
-import { useEvents } from '@/shared/lib/use-events'
+import { useEventUpdates, useEvents } from '@/shared/lib/use-events'
 import { type EventId, type PageEventTypes, type ServerEvent, isEventType } from '@/shared/types'
 import { provideHeaderToolbar } from '@/shared/ui/app-header'
 import { SkeletonLoader } from '@/shared/ui/skeleton-loader'
@@ -78,6 +78,19 @@ const getEvent = async () => {
     if (id === eventId.value) isLoading.value = false
   }
 }
+
+// The server updated the open event in place (frontend#416 replace key, Ray
+// follow-ups): load it again and keep the shown version until the new one is
+// here; a failed reload keeps it too.
+useEventUpdates(eventId, async () => {
+  const id = eventId.value
+  try {
+    const loaded = await getItem(id)
+    if (id === eventId.value && loaded) serverEvent.value = loaded
+  } catch (error) {
+    logger(['UI: Failed to reload updated event', error])
+  }
+})
 
 // Another id: drop the old event, so its page does not show under the new title.
 watch(

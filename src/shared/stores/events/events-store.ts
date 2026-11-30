@@ -113,6 +113,9 @@ export const useEventsStore = defineStore("eventsStore", {
     hiddenNew: {} as Record<EventId, string>,
   }),
   getters: {
+    // Events the server updates in place (frontend#416), by uuid: their key.
+    replaceKeys: ({ events }): Record<EventId, string> =>
+      Object.fromEntries(events.filter((e) => e.replace_key).map((e) => [e.uuid, e.replace_key as string])),
     hiddenCount: ({ hiddenNew }) => (type?: PageEventTypes): number => {
       const types = Object.values(hiddenNew);
       return !type || type === PAGE_TYPES.ALL_EVENT_TYPES ? types.length : types.filter((t) => t === type).length;

@@ -34,6 +34,19 @@ describe('eventsStore', () => {
     expect(ids(store.events)).not.toContain('old')
   })
 
+  // frontend#416: the server updates an event in place (same uuid, new payload).
+  it('replaces an event with the same uuid in place, keeping its spot and the count', () => {
+    const store = useEventsStore()
+    store.addList([event('a', 'monolog', { replace_key: 'health', payload: { n: 1 } }), event('b', 'monolog')])
+
+    store.addList([event('a', 'monolog', { replace_key: 'health', payload: { n: 2 }, timestamp: 9 })])
+
+    expect(ids(store.events)).toEqual(['b', 'a'])
+    expect(store.events[1].payload).toEqual({ n: 2 })
+    expect(store.eventsCounts(EventTypes.Monolog)).toBe(2)
+    expect(store.replaceKeys).toEqual({ a: 'health' })
+  })
+
   // Audit 1.8: the pause cache was the module's own initial object. Pausing
   // pushed into it, so a later "reset" brought the old ids back.
   describe('pause cache', () => {
