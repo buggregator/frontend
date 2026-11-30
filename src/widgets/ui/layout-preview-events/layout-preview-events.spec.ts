@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
-import { reloadStickyEvents } from '@/shared/lib/sticky-events'
+import { reloadStickyEvents, UNPINNED_STICKY } from '@/shared/lib/sticky-events'
+import { toastMessage } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import LayoutPreviewEvents from './layout-preview-events.vue'
 
@@ -14,7 +15,7 @@ const pinned = ref<string[]>([])
 vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({
     events: { items: computed(() => items.value), getAll: vi.fn() },
-    lockedIds: { items: pinned, add: vi.fn((id: string) => { pinned.value.push(id); return Promise.resolve(true) }), remove: vi.fn() },
+    lockedIds: { items: pinned, add: vi.fn((id: string) => { pinned.value.push(id); return Promise.resolve(true) }), remove: vi.fn((id: string) => { pinned.value = pinned.value.filter((p) => p !== id); return Promise.resolve(true) }) },
     cachedEvents: { idsByType: ref({}), stopUpdatesByType: vi.fn(), runUpdatesByType: vi.fn() },
   }),
 }))
@@ -248,5 +249,21 @@ describe('LayoutPreviewEvents: sticky events', () => {
 
     expect(stickyIds(wrapper)).toEqual(['a'])
     expect(pinned.value).toEqual(['a'])
+  })
+
+  // Review of #417: unpinning a sticky event keeps it on top, and Clear removes it.
+  it('l on a sticky event says it stays on top but Clear will remove it', async () => {
+    pinned.value = ['a']
+    localStorage.setItem('sticky_events', JSON.stringify(['a']))
+    reloadStickyEvents()
+    useSettingsStore().isSingleKeyShortcutsEnabled = true
+    await render({ title: '' })
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'l' }))
+    await flushPromises()
+
+    expect(pinned.value).toEqual([])
+    expect(toastMessage.value).toBe(UNPINNED_STICKY)
   })
 })

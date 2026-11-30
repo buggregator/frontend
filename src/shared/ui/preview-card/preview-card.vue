@@ -5,9 +5,9 @@ import { copyBlobToClipboard } from '../../lib/clipboard'
 import { REST_API_URL } from '../../lib/io'
 import { logger } from '../../lib/logger'
 import { download, toBlob, toPng } from '../../lib/snapshot'
-import { useStickyEvents } from '../../lib/sticky-events'
+import { UNPINNED_STICKY, useStickyEvents } from '../../lib/sticky-events'
 import { useEvents } from '../../lib/use-events'
-import { screenshotingEventId } from '../../lib/use-keyboard-nav'
+import { screenshotingEventId, showToast } from '../../lib/use-keyboard-nav'
 import type { NormalizedEvent } from '../../types'
 import { collapsedCardIds } from './collapsed-cards'
 import PreviewCardFooter from './preview-card-footer.vue'
@@ -80,7 +80,9 @@ const toggleSticky = () => sticky.toggle(props.event.id)
 
 const toggleEventLock = () => {
   if (isLocked.value) {
-    lockedIds?.remove(props.event.id)
+    lockedIds
+      ?.remove(props.event.id)
+      .then((ok) => ok && isSticky.value && showToast(UNPINNED_STICKY))
   } else {
     lockedIds?.add(props.event.id)
   }

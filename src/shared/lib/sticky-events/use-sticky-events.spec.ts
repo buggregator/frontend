@@ -1,11 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, nextTick } from 'vue'
 import { useEventsStore, useSettingsStore } from '../../stores'
 import type { ServerEvent } from '../../types'
 import { toastMessage } from '../use-keyboard-nav'
 import { reloadStickyEvents, useStickyEvents } from './use-sticky-events'
 import { useStickyFromServer } from './use-sticky-from-server'
+import { useStickyLimitFit } from './use-sticky-limit-fit'
 
 const transport = {
   pinEvent: vi.fn((): Promise<unknown> => Promise.resolve({ data: { code: 200, data: null } })),
@@ -113,6 +114,35 @@ describe('useStickyFromServer', () => {
     s.unstick('b')
     store.addList([{ ...event('b'), is_sticky: true }])
     expect(s.isSticky('b')).toBe(false)
+    scope.stop()
+  })
+})
+
+describe('useStickyLimitFit', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+    useSettingsStore().availableEvents = ['var-dump']
+    useEventsStore().addList(['a', 'b', 'c', 'd'].map(event))
+    reloadStickyEvents()
+  })
+
+  it('releases the oldest sticky events when the limit is lowered', async () => {
+    const scope = effectScope()
+    scope.run(() => useStickyLimitFit())
+    const settings = useSettingsStore()
+    settings.setStickyLimit(4)
+    const s = useStickyEvents()
+    ;['a', 'b', 'c', 'd'].forEach((id) => s.stick(id))
+
+    settings.setStickyLimit(2)
+    await nextTick()
+
+    expect(s.presentIds.value).toEqual(['c', 'd'])
+    // the pin stays, as on any unstick
+    expect(useEventsStore().lockedIds).toContain('a')
     scope.stop()
   })
 })

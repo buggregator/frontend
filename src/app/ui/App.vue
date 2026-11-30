@@ -4,7 +4,7 @@ import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useDesktopNotify } from '@/shared/lib/desktop-notify'
-import { useStickyFromServer } from '@/shared/lib/sticky-events'
+import { useStickyFromServer, useStickyLimitFit } from '@/shared/lib/sticky-events'
 import { useAppBadge } from '@/shared/lib/use-app-badge'
 import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { StatusPanel } from '@/shared/ui'
@@ -22,6 +22,8 @@ settingsStore.watchSystemTheme()
 useSettingsSync()
 // Events the server sends sticky go on top of the feed (frontend#415).
 useStickyFromServer()
+// A lowered limit releases the oldest sticky events.
+useStickyLimitFit()
 
 const reload = () => window.location.reload()
 

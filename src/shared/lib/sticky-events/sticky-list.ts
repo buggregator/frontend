@@ -14,6 +14,9 @@ export const STICKY_STORED_MAX = 100
 export const clampStickyLimit = (n: number): number =>
   Number.isFinite(n) ? Math.min(STICKY_LIMIT_MAX, Math.max(STICKY_LIMIT_MIN, Math.round(n))) : STICKY_LIMIT_DEFAULT
 
+// Notice when a sticky event loses its pin: it stays on top, but Clear removes it.
+export const UNPINNED_STICKY = 'Unpinned: still on top, but Clear will remove it'
+
 export type StickResult = { ids: EventId[]; released: EventId[] } | 'full'
 
 // Adds `id` at the end. `present` are the sticky ids whose events are in the
@@ -35,6 +38,18 @@ export const stickId = (
   const released = over > 0 ? live.slice(0, over) : []
   const next = [...ids.filter((x) => !released.includes(x)), id]
   return { ids: next.slice(-STICKY_STORED_MAX), released }
+}
+
+// A lowered limit: the oldest sticky events in the feed are released until
+// the rest fit. Ids not in the feed stay, as in stickId.
+export const fitToLimit = (
+  ids: EventId[],
+  present: EventId[],
+  limit: number
+): { ids: EventId[]; released: EventId[] } => {
+  const live = present.filter((p) => ids.includes(p))
+  const released = live.slice(0, Math.max(0, live.length - limit))
+  return { ids: ids.filter((x) => !released.includes(x)), released }
 }
 
 export const unstickId = (ids: EventId[], id: EventId): EventId[] => ids.filter((x) => x !== id)

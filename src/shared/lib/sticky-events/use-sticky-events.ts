@@ -3,7 +3,7 @@ import { useSettingsStore } from '../../stores/settings'
 import { LocalStorageKeys, type EventId } from '../../types'
 import { useEvents } from '../use-events'
 import { showToast } from '../use-keyboard-nav'
-import { stickId, unstickId } from './sticky-list'
+import { fitToLimit, stickId, unstickId } from './sticky-list'
 
 // Sticky lives only in this browser (frontend#415): no server state, no API
 // call. Making an event sticky pins it through the pin API, so a Clear keeps it.
@@ -74,6 +74,12 @@ export const useStickyEvents = () => {
     pin(id)
   }
 
+  // The limit was lowered: the oldest go, their pins stay.
+  const fitLimit = () => {
+    const result = fitToLimit(ids.value, presentIds.value, limit())
+    if (result.released.length) save(result.ids)
+  }
+
   // The pin stays: the person removes it separately.
   const unstick = (id: EventId) => save(unstickId(ids.value, id))
 
@@ -92,6 +98,7 @@ export const useStickyEvents = () => {
     isSticky,
     stick,
     stickFromServer,
+    fitLimit,
     unstick,
     toggle,
   }

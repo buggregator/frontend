@@ -8,7 +8,7 @@ import { copyTextToClipboard, copyBlobToClipboard } from '@/shared/lib/clipboard
 import { facetLabel, useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
-import { useStickyEvents } from '@/shared/lib/sticky-events'
+import { UNPINNED_STICKY, useStickyEvents } from '@/shared/lib/sticky-events'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
@@ -186,7 +186,9 @@ const { focusedId } = useKeyboardNav(navIds, {
   },
   onLock: (id) => {
     if (lockedIds.items.value.includes(id)) {
-      lockedIds.remove(id).then((ok) => ok && showToast('Event unpinned'))
+      lockedIds
+        .remove(id)
+        .then((ok) => ok && showToast(sticky.isSticky(id) ? UNPINNED_STICKY : 'Event unpinned'))
     } else {
       lockedIds.add(id).then((ok) => ok && showToast('Event pinned'))
     }

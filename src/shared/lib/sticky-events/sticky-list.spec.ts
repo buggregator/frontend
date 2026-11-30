@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampStickyLimit, saysSticky, stickId, STICKY_LIMIT_DEFAULT, unstickId } from './sticky-list'
+import { clampStickyLimit, fitToLimit, saysSticky, stickId, STICKY_LIMIT_DEFAULT, unstickId } from './sticky-list'
 
 describe('stickId', () => {
   it('adds an event at the end, in the order made sticky', () => {
@@ -26,6 +26,16 @@ describe('stickId', () => {
   it('counts only events that are in the feed', () => {
     // «gone» was cleared or belongs to another project
     expect(stickId(['gone', 'a'], 'b', ['a'], 2, 'person')).toEqual({ ids: ['gone', 'a', 'b'], released: [] })
+  })
+})
+
+describe('fitToLimit', () => {
+  it('releases the oldest events in the feed past a lowered limit', () => {
+    expect(fitToLimit(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd'], 2)).toEqual({ ids: ['c', 'd'], released: ['a', 'b'] })
+  })
+
+  it('keeps everything within the limit, and ids not in the feed', () => {
+    expect(fitToLimit(['gone', 'a', 'b'], ['a', 'b'], 2)).toEqual({ ids: ['gone', 'a', 'b'], released: [] })
   })
 })
 
