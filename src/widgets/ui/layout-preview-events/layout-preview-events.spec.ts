@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
-import { useEventsStore } from '@/shared/stores'
+import { reloadStickyEvents } from '@/shared/lib/sticky-events'
+import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import LayoutPreviewEvents from './layout-preview-events.vue'
 
 const items = ref<unknown[]>([])
@@ -13,7 +14,7 @@ const pinned = ref<string[]>([])
 vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({
     events: { items: computed(() => items.value), getAll: vi.fn() },
-    lockedIds: { items: pinned },
+    lockedIds: { items: pinned, add: vi.fn((id: string) => { pinned.value.push(id); return Promise.resolve(true) }), remove: vi.fn() },
     cachedEvents: { idsByType: ref({}), stopUpdatesByType: vi.fn(), runUpdatesByType: vi.fn() },
   }),
 }))
@@ -180,5 +181,72 @@ describe('LayoutPreviewEvents: tab title', () => {
 
     wrapper.unmount()
     expect(document.title).toBe('Sentry Exceptions | Buggregator')
+  })
+})
+
+// frontend#415
+describe('LayoutPreviewEvents: sticky events', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+    localStorage.clear()
+    items.value = ['a', 'b', 'c', 'd'].map(event)
+    pinned.value = []
+    useEventsStore().setListState('ready')
+  })
+
+  const stickyIds = (wrapper: Awaited<ReturnType<typeof render>>) =>
+    wrapper.get('[data-test="sticky-events"]').findAll('.card').map((c) => c.attributes('id'))
+  const feedIds = (wrapper: Awaited<ReturnType<typeof render>>) =>
+    wrapper.get('[role="feed"]').findAll('.card').map((c) => c.attributes('id'))
+
+  it('shows sticky events above the feed, in the order made sticky, not repeated below', async () => {
+    localStorage.setItem('sticky_events', JSON.stringify(['c', 'a', 'gone']))
+    reloadStickyEvents()
+
+    const wrapper = await render()
+
+    expect(stickyIds(wrapper)).toEqual(['c', 'a'])
+    expect(feedIds(wrapper)).toEqual(['b', 'd'])
+    expect(wrapper.get('[data-test="sticky-events"]').attributes('aria-label')).toBe('Kept on top, 2 of 3')
+  })
+
+  it('has no block without sticky events', async () => {
+    reloadStickyEvents()
+    const wrapper = await render()
+    expect(wrapper.find('[data-test="sticky-events"]').exists()).toBe(false)
+  })
+
+  it('keeps sticky events in sight when a search hides them', async () => {
+    localStorage.setItem('sticky_events', JSON.stringify(['a']))
+    reloadStickyEvents()
+    useEventsStore().searchQuery = 'zzz'
+
+    const wrapper = await render()
+
+    expect(stickyIds(wrapper)).toEqual(['a'])
+  })
+
+  it('says there are no other events instead of the setup guide', async () => {
+    items.value = [event('a')]
+    localStorage.setItem('sticky_events', JSON.stringify(['a']))
+    reloadStickyEvents()
+
+    const wrapper = await render()
+
+    expect(wrapper.find('[data-test="sticky-only"]').text()).toContain('No other events yet')
+  })
+
+  it('t keeps the selected event on top and pins it', async () => {
+    reloadStickyEvents()
+    useSettingsStore().isSingleKeyShortcutsEnabled = true
+    const wrapper = await render({ title: '' })
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 't' }))
+    await flushPromises()
+
+    expect(stickyIds(wrapper)).toEqual(['a'])
+    expect(pinned.value).toEqual(['a'])
   })
 })

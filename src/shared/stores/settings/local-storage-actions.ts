@@ -1,4 +1,5 @@
 import {IDE_KEYS, IDE_KEY_DEFAULT} from "../../constants";
+import {clampStickyLimit, STICKY_LIMIT_DEFAULT} from "../../lib/sticky-events/sticky-list";
 import {LocalStorageKeys} from "../../types";
 import {THEME_MODES} from "./constants";
 
@@ -171,4 +172,14 @@ export const setStoredHiddenMenuItems = (ids: string[]) => {
   } catch {
     // Storage blocked: the choice lasts until the page reloads.
   }
+};
+
+// How many events may be sticky at once (frontend#415).
+export const getStoredStickyLimit = (): number => {
+  const stored = window?.localStorage?.getItem(LocalStorageKeys.StickyLimit);
+  return stored ? clampStickyLimit(Number(stored)) : STICKY_LIMIT_DEFAULT;
+};
+
+export const setStoredStickyLimit = (limit: number) => {
+  window?.localStorage?.setItem(LocalStorageKeys.StickyLimit, String(clampStickyLimit(limit)));
 };

@@ -9,6 +9,7 @@ export type KeyboardNavCallbacks = {
   onOpen?: (id: EventId) => void
   onDelete?: (id: EventId) => void
   onLock?: (id: EventId) => void
+  onSticky?: (id: EventId) => void
   onCopyPayload?: (id: EventId) => void
   onScreenshot?: (id: EventId) => void
   // Brings the focused event into view. Default: scroll its element, which a
@@ -29,7 +30,7 @@ export function showToast(message: string, duration = 2000) {
   toastTimer = setTimeout(() => { toastMessage.value = '' }, duration)
 }
 
-const ACTION_IDS = new Set(['list-delete', 'list-pin', 'list-copy', 'list-screenshot'])
+const ACTION_IDS = new Set(['list-delete', 'list-pin', 'list-sticky', 'list-copy', 'list-screenshot'])
 
 export function useKeyboardNav(
   eventIds: Ref<EventId[]>,
@@ -119,6 +120,11 @@ export function useKeyboardNav(
         case 'list-pin':
           if (options.onLock) {
             options.onLock(focusedId.value)
+          }
+          break
+        case 'list-sticky':
+          if (options.onSticky) {
+            options.onSticky(focusedId.value)
           }
           break
         case 'list-copy':

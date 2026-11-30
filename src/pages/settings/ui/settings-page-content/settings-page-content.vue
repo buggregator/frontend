@@ -12,6 +12,7 @@ import {
   SETTINGS_SECTIONS
 } from '@/shared/constants'
 import { pathToIDEFilePath } from '@/shared/lib/helpers/pathToIDEFilePath'
+import { STICKY_LIMIT_MAX } from '@/shared/lib/sticky-events'
 import { useSettingsStore } from '@/shared/stores'
 import type { FilePathMapping } from '@/shared/types'
 import {
@@ -39,7 +40,8 @@ const {
   changeMonologInlineContext,
   changeActiveCodeEditor,
   setCustomFilePathMapping,
-  changeIsActiveFilePathMapping
+  changeIsActiveFilePathMapping,
+  setStickyLimit
 } = settingsStore
 const {
   themeMode,
@@ -48,6 +50,7 @@ const {
   isSingleKeyShortcutsEnabled,
   isKeyHintsEnabled,
   isMonologInlineContext,
+  stickyLimit,
   customFilePathMapping,
   isActiveFilePathMapping,
   codeEditor,
@@ -263,6 +266,28 @@ useTitle('Settings | Buggregator')
                 :aria-describedby="hintId"
                 @toggle="changeEventCountsVisibility"
               />
+            </SettingsRow>
+
+            <SettingsRow
+              v-slot="{ labelId, hintId }"
+              :item="SETTINGS_ITEMS.stickyLimit"
+            >
+              <select
+                class="s-select s-select--narrow"
+                :value="stickyLimit"
+                :aria-labelledby="labelId"
+                :aria-describedby="hintId"
+                data-test="sticky-limit"
+                @change="setStickyLimit(Number(($event.target as HTMLSelectElement).value))"
+              >
+                <option
+                  v-for="n in STICKY_LIMIT_MAX"
+                  :key="n"
+                  :value="n"
+                >
+                  {{ n }}
+                </option>
+              </select>
             </SettingsRow>
           </div>
         </EventDetailSection>
@@ -690,6 +715,10 @@ useTitle('Settings | Buggregator')
   @apply border border-gray-200 dark:border-gray-600;
   @apply text-gray-800 dark:text-gray-200;
   @apply min-w-[160px];
+}
+
+.s-select--narrow {
+  @apply min-w-[5rem];
 }
 
 /* Editor: example link and path mapping, under their rows */

@@ -15,6 +15,9 @@ export enum LocalStorageKeys {
   HiddenMenuItems = "hidden_menu_items",
   DesktopNotifications = "desktop_notifications",
   MonologInlineContext = "monolog_inline_context",
+  // Sticky events (frontend#415): ids in the order made sticky, and the cap.
+  StickyEvents = "sticky_events",
+  StickyLimit = "sticky_limit",
   // Whose synced settings this browser holds (user id from /api/me, #6772).
   SettingsOwner = "settings_owner",
 }

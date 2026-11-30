@@ -22,7 +22,7 @@ describe('matchingSettingIds', () => {
 
   it('brings the whole section when its title matches', () => {
     expect(matchingSettingIds('appearance', SETTINGS_SECTIONS)).toEqual(
-      new Set(['theme', 'pin-header', 'event-counts'])
+      new Set(['theme', 'pin-header', 'event-counts', 'sticky-limit'])
     )
   })
 

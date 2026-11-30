@@ -22,6 +22,7 @@ import {
   setStoredIsActiveCustomFilePathMapping, getStoredIsActiveCustomFilePathMapping,
   getStoredSingleKeyShortcuts, setStoredSingleKeyShortcuts,
   getStoredKeyHints, setStoredKeyHints,
+  getStoredStickyLimit, setStoredStickyLimit,
   getStoredDesktopNotifications, setStoredDesktopNotifications,
   getStoredMonologInlineContext, setStoredMonologInlineContext,
   getStoredHiddenMenuItems, setStoredHiddenMenuItems,
@@ -56,6 +57,8 @@ export const useSettingsStore = defineStore("settingsStore", {
     isDesktopNotificationsEnabled: getStoredDesktopNotifications(),
     // Monolog context and extra under the message in the feed (frontend#283).
     isMonologInlineContext: getStoredMonologInlineContext(),
+    // How many events may be sticky above the feed at once (frontend#415).
+    stickyLimit: getStoredStickyLimit(),
     // The types the server says it has. A newer server can list one this UI
     // does not know: its events still show, with the default card.
     availableEvents: [] as string[],
@@ -123,6 +126,7 @@ export const useSettingsStore = defineStore("settingsStore", {
         isVisibleEventCounts: getStoredEventsCountVisibility(),
         isSingleKeyShortcutsEnabled: getStoredSingleKeyShortcuts(),
         isKeyHintsEnabled: getStoredKeyHints(),
+        stickyLimit: getStoredStickyLimit(),
         isDesktopNotificationsEnabled: getStoredDesktopNotifications(),
         isMonologInlineContext: getStoredMonologInlineContext(),
         isActiveFilePathMapping: getStoredIsActiveCustomFilePathMapping() || false,
@@ -171,6 +175,10 @@ export const useSettingsStore = defineStore("settingsStore", {
       this.isMonologInlineContext = !this.isMonologInlineContext;
 
       setStoredMonologInlineContext(this.isMonologInlineContext)
+    },
+    setStickyLimit(limit: number) {
+      setStoredStickyLimit(limit);
+      this.stickyLimit = getStoredStickyLimit();
     },
     changeKeyHints() {
       this.isKeyHintsEnabled = !this.isKeyHintsEnabled;

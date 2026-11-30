@@ -8,10 +8,11 @@ import { copyTextToClipboard, copyBlobToClipboard } from '@/shared/lib/clipboard
 import { facetLabel, useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
+import { useStickyEvents } from '@/shared/lib/sticky-events'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
-import { useEventsStore } from '@/shared/stores'
+import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { type PageEventTypes, type ServerEvent, RouteName } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { EventCardMapper } from '../event-card-mapper'
@@ -56,17 +57,29 @@ const allEvents = computed(() => {
   return events.items.value.filter(({ type }) => type === props.type)
 })
 
+// Sticky events (frontend#415) of this page's type, in the order made sticky:
+// in their own block above the feed, not repeated in it. Search, pause and
+// page filters do not hide them: they are kept in sight on purpose.
+const sticky = useStickyEvents()
+const stickyEvents = computed(() => {
+  const byId = new Map(allEvents.value.map((e) => [e.uuid, e]))
+  return sticky.stickyIds.value
+    .map((id) => byId.get(id))
+    .filter((e): e is ServerEvent<unknown> => !!e)
+})
+const stickyIdSet = computed(() => new Set(stickyEvents.value.map(({ uuid }) => uuid)))
+
 const pauseFilteredEvents = computed(() => {
+  const feed = allEvents.value.filter(({ uuid }) => !stickyIdSet.value.has(uuid))
   if (!isEventsPaused.value) {
-    return allEvents.value
+    return feed
   }
 
-  return allEvents.value.filter(({ uuid }) =>
-    cachedEvents.idsByType.value[props.type]?.includes(uuid)
-  )
+  return feed.filter(({ uuid }) => cachedEvents.idsByType.value[props.type]?.includes(uuid))
 })
 
 const eventsStore = useEventsStore()
+const settingsStore = useSettingsStore()
 const { searchQuery, listState, listError, filters: feedFilters } = storeToRefs(eventsStore)
 
 // Feed filters (frontend#225) are mirrored in the page address.
@@ -83,7 +96,9 @@ const visibleEvents = computed(() => {
   // Favorites mode: show only pinned events (across all types)
   if (props.favoritesOnly) {
     const allEvts = events.items.value
-    result = allEvts.filter((e) => lockedIds.items.value.includes(e.uuid))
+    result = allEvts.filter(
+      (e) => lockedIds.items.value.includes(e.uuid) && !stickyIdSet.value.has(e.uuid)
+    )
   }
 
   if (props.filter) {
@@ -140,10 +155,21 @@ const renderedEvents = computed(() =>
     .map((event, i) => ({ event, position: range.value.start + i + 1 }))
 )
 
-const { focusedId } = useKeyboardNav(eventUuids, {
-  scrollToId: scrollToKey,
+// j/k walk the sticky block first, then the feed.
+const navIds = computed(() => [...stickyEvents.value.map(({ uuid }) => uuid), ...eventUuids.value])
+const findEvent = (id: string) =>
+  stickyEvents.value.find((e) => e.uuid === id) ?? visibleEvents.value.find((e) => e.uuid === id)
+
+const { focusedId } = useKeyboardNav(navIds, {
+  scrollToId: (id) => {
+    if (stickyIdSet.value.has(id)) {
+      document.getElementById(id)?.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    return scrollToKey(id)
+  },
   onOpen: (id) => {
-    const event = visibleEvents.value.find((e) => e.uuid === id)
+    const event = findEvent(id)
     if (event) {
       router.push({
         name: RouteName.EventPage,
@@ -165,8 +191,16 @@ const { focusedId } = useKeyboardNav(eventUuids, {
       lockedIds.add(id).then((ok) => ok && showToast('Event pinned'))
     }
   },
+  onSticky: (id) => {
+    if (sticky.isSticky(id)) {
+      sticky.unstick(id)
+      showToast('Released from the top; the event is still pinned')
+    } else if (sticky.stick(id)) {
+      showToast('Kept on top of the list, and pinned')
+    }
+  },
   onCopyPayload: (id) => {
-    const event = visibleEvents.value.find((e) => e.uuid === id)
+    const event = findEvent(id)
     if (event) {
       copyTextToClipboard(JSON.stringify(event.payload, null, 2)).then(() =>
         showToast('Payload copied')
@@ -175,7 +209,7 @@ const { focusedId } = useKeyboardNav(eventUuids, {
   },
   onScreenshot: async (id) => {
     // the focused card may be off screen, so not rendered
-    await scrollToKey(id, 'auto')
+    if (!stickyIdSet.value.has(id)) await scrollToKey(id, 'auto')
     const el = document.getElementById(id)
     if (el) {
       screenshotingEventId.value = id
@@ -255,6 +289,27 @@ const clearSearch = () => {
 
     <KeyHintBar bar="event-list" />
 
+    <section
+      v-if="stickyEvents.length"
+      class="layout-preview-events__sticky"
+      :aria-label="`Kept on top, ${stickyEvents.length} of ${settingsStore.stickyLimit}`"
+      data-test="sticky-events"
+    >
+      <EventCardMapper
+        v-for="event in stickyEvents"
+        :id="event.uuid"
+        :key="event.uuid"
+        :event="event"
+        role="article"
+        tabindex="-1"
+        class="layout-preview-events__event layout-preview-events__event--sticky"
+        :class="{
+          'layout-preview-events__event--focused': focusedId === event.uuid,
+          'layout-preview-events__event--animate': recentEventIds.has(event.uuid)
+        }"
+      />
+    </section>
+
     <div
       v-if="visibleEvents.length"
       ref="scroller"
@@ -330,6 +385,13 @@ const clearSearch = () => {
         @action="emit('clear-filter')"
       />
 
+      <StatusPanel
+        v-else-if="stickyEvents.length"
+        title="No other events yet"
+        text="New events show up here, under the ones kept on top."
+        data-test="sticky-only"
+      />
+
       <section
         v-else
         class="layout-preview-events__welcome"
@@ -355,6 +417,19 @@ const clearSearch = () => {
 
 .layout-preview-events {
   @apply flex flex-col h-full w-full;
+}
+
+// Sticky events (frontend#415): outside the scrolling feed, so they stay on
+// top; at most half the list's height, then they scroll on their own.
+.layout-preview-events__sticky {
+  @include mixins.border-style;
+  @apply shrink-0 max-h-[50%] overflow-y-auto;
+  @apply border-b-2 border-blue-300 dark:border-blue-500/50;
+  @apply bg-blue-50/40 dark:bg-blue-500/[0.04];
+}
+
+.layout-preview-events__event--sticky:last-child {
+  @apply border-b-0;
 }
 
 .layout-preview-events__events {
