@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 import type { EventId } from '@/shared/types'
 import { hasEntries } from '../has-entries'
 
@@ -25,34 +25,45 @@ type FetchFull = (id: EventId) => Promise<{ payload: unknown } | null>
 // once for this card.
 export const useMonologInlineDetails = (
   id: EventId,
-  // The event payload as the feed got it.
-  payload: object,
+  // The event payload as the feed got it; it changes when the server updates
+  // the record in place (#7692).
+  payload: MaybeRefOrGetter<object>,
   enabled: Ref<boolean>,
   fetchFull: FetchFull,
 ) => {
-  const preview = payload as Details
+  const preview = computed(() => toValue(payload) as Details)
   const full = ref<Details | null>(null)
-  let requested = false
 
-  const needsFull = preview.context_truncated === true ||
-    preview.extra_truncated === true ||
-    !('context' in preview)
+  const needsFull = () => preview.value.context_truncated === true ||
+    preview.value.extra_truncated === true ||
+    !('context' in preview.value)
 
-  watch(enabled, async (on) => {
-    if (!on || !needsFull || requested) {
+  // Each version of the record is fetched at most once, and only when shown.
+  const load = async () => {
+    if (!enabled.value || !needsFull()) {
       return
     }
-    requested = true
-
+    const asked = preview.value
     try {
       const event = await fetchFull(id)
-      full.value = (event?.payload as Details | undefined) ?? null
+      // A newer version came meanwhile: its own load wins.
+      if (asked === preview.value) full.value = (event?.payload as Details | undefined) ?? null
     } catch {
       // The card stays as it is: the event page still has everything.
     }
+  }
+
+  let loadedFor: Details | null = null
+  watch([enabled, preview], ([on, now], old) => {
+    // A new version: the full copy of the old one no longer fits.
+    const before = old?.[1]
+    if (before && now !== before) full.value = null
+    if (!on || loadedFor === now) return
+    loadedFor = now
+    load()
   }, { immediate: true })
 
-  const source = computed<Details>(() => full.value ?? preview)
+  const source = computed<Details>(() => full.value ?? preview.value)
 
   // The source file is shown in the card header already.
   const context = computed(() => {
