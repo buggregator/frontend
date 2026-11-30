@@ -30,6 +30,9 @@ export type ErrorNotice = { title: string; body: string; uuid: string }
 // Several errors in this window make one notification «N new errors».
 export const BURST_MS = 10_000
 
+// How many errors are remembered as told about.
+const TOLD_MAX = 500
+
 const BODY_MAX = 160
 const TAG = 'buggregator-new-error'
 const WATCH_KEY = 'desktop_notify_watch'
@@ -175,12 +178,20 @@ export const createDesktopNotifier = (env: DesktopNotifyEnv): DesktopNotifier =>
     }
   }
 
+  // Errors already seen (told about, or came while the person looked), the oldest first.
+  const told = new Set<string>()
+
   const onEventReceived = (event: ServerEvent<unknown>, enabled: boolean) => {
     // The looking tab keeps its record fresh, so a long stay is not taken as stale.
     if (!isAway()) syncWatch()
-    if (!enabled || !N || N.permission !== 'granted' || !isAway() || otherTabLooking()) return
     const notice = errorNotice(event)
     if (!notice) return
+    // An error the server updates in place (frontend#416) comes again with its
+    // uuid: it is not new, also when it first came while the person looked.
+    if (told.has(event.uuid)) return
+    told.add(event.uuid)
+    if (told.size > TOLD_MAX) told.delete(told.values().next().value as string)
+    if (!enabled || !N || N.permission !== 'granted' || !isAway() || otherTabLooking()) return
 
     const now = env.now()
     burstCount = now - lastShownAt < BURST_MS ? burstCount + 1 : 1
