@@ -15,6 +15,8 @@ type Props = {
   eventDate?: Date | null
   isOpen: boolean
   isLocked: boolean
+  // Kept on top of the list (frontend#415).
+  isSticky?: boolean
   isVisibleControls: boolean
 }
 
@@ -24,12 +26,14 @@ type Emits = {
   copy: [value: boolean]
   download: [value: DownloadType]
   lock: [value: boolean]
+  sticky: [value: boolean]
 }
 
 const props = withDefaults(defineProps<Props>(), {
   tags: () => [],
   eventUrl: '',
-  eventDate: null
+  eventDate: null,
+  isSticky: false
 })
 
 const emit = defineEmits<Emits>()
@@ -73,6 +77,7 @@ const changeView = () => emit('toggleView', true)
 const deleteEvent = () => emit('delete', true)
 const copyEvent = () => emit('copy', true)
 const lockEvent = () => emit('lock', true)
+const stickEvent = () => emit('sticky', true)
 
 const isVisibleTags = computed(() => props.labels.length > 0)
 
@@ -187,6 +192,26 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
       >
         <IconSvg
           name="copy"
+          class="pc-header__action-icon"
+        />
+      </button>
+
+      <!-- Keep on top of the list -->
+      <button
+        v-if="isVisibleControls"
+        class="pc-header__action pc-header__action--secondary"
+        :class="{ 'pc-header__action--active': isSticky }"
+        :title="
+          isSticky ? 'Release from the top of the list' : 'Keep on top of the list (also pins it)'
+        "
+        :aria-label="
+          isSticky ? 'Release event from the top of the list' : 'Keep event on top of the list'
+        "
+        :aria-pressed="isSticky"
+        @click="stickEvent"
+      >
+        <IconSvg
+          :name="isSticky ? 'sticky' : 'sticky-off'"
           class="pc-header__action-icon"
         />
       </button>

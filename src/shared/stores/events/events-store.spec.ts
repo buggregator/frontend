@@ -19,6 +19,21 @@ describe('eventsStore', () => {
     useSettingsStore().availableEvents = Object.values(EventTypes)
   })
 
+  // frontend#415: a sticky event is pinned and must not fall off the feed.
+  it('drops the oldest unpinned event past 500, keeping a pinned one', () => {
+    const store = useEventsStore()
+    store.addList([event('old-pinned', 'smtp'), event('old', 'smtp')])
+    store.addLockedIds('old-pinned')
+    store.addList(Array.from({ length: 498 }, (_, i) => event(`n${i}`, 'smtp')))
+    expect(store.events).toHaveLength(500)
+
+    store.addList([event('new', 'smtp')])
+
+    expect(store.events).toHaveLength(500)
+    expect(ids(store.events)).toContain('old-pinned')
+    expect(ids(store.events)).not.toContain('old')
+  })
+
   // Audit 1.8: the pause cache was the module's own initial object. Pausing
   // pushed into it, so a later "reset" brought the old ids back.
   describe('pause cache', () => {

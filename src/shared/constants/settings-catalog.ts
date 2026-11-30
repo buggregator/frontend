@@ -49,6 +49,16 @@ export const SETTINGS_ITEMS = {
       'they get in the way of typing or a screen reader.',
     keywords: ['keyboard', 'hotkeys', 'keys']
   },
+  stickyLimit: {
+    id: 'sticky-limit',
+    label: 'Events kept on top',
+    hint: 'How many events can stay above the list at once.',
+    more:
+      'Keep an event on top of the list with its arrow button or the t key: it stays in a block ' +
+      'above the feed while new events arrive, and is pinned so Clear keeps it. The block takes ' +
+      'at most half of the list and scrolls on its own.',
+    keywords: ['sticky', 'on top', 'pin', 'limit', 'keep']
+  },
   keyHints: {
     id: 'key-hints',
     label: 'Show key hints',
@@ -126,7 +136,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: 'appearance',
     title: 'Appearance',
-    items: [SETTINGS_ITEMS.theme, SETTINGS_ITEMS.pinHeader, SETTINGS_ITEMS.eventCounts]
+    items: [SETTINGS_ITEMS.theme, SETTINGS_ITEMS.pinHeader, SETTINGS_ITEMS.eventCounts, SETTINGS_ITEMS.stickyLimit]
   },
   {
     id: 'notifications',

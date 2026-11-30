@@ -193,7 +193,12 @@ export const useEventsStore = defineStore("eventsStore", {
           this.countsMap.set(event.type, (this.countsMap.get(event.type) ?? 0) + 1);
 
           if (this.events.length > MAX_EVENTS_COUNT) {
-            const removed = this.events.pop()!;
+            // The oldest unpinned event goes: a pinned (or sticky, which is
+            // pinned) event stays in sight past the cap (frontend#415).
+            const locked = new Set(this.lockedIds);
+            let at = this.events.length - 1;
+            while (at > 0 && locked.has(this.events[at].uuid)) at--;
+            const [removed] = this.events.splice(at, 1);
             const count = this.countsMap.get(removed.type) ?? 1;
             this.countsMap.set(removed.type, count - 1);
           }

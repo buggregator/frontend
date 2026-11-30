@@ -59,6 +59,19 @@ describe('SettingsPageContent: single-key shortcuts', () => {
     expect(toggle.attributes('aria-checked')).toBe('true')
     expect(localStorage.getItem('key_hints')).toBe('true')
   })
+
+  // frontend#415
+  it('sets how many events can be kept on top, 3 by default', async () => {
+    const wrapper = mount(SettingsPageContent)
+    const select = wrapper.get<HTMLSelectElement>('[data-test="sticky-limit"]')
+    expect(wrapper.get(`#${select.attributes('aria-labelledby')}`).text()).toBe('Events kept on top')
+    expect(select.element.value).toBe('3')
+
+    await select.setValue('5')
+
+    expect(useSettingsStore().stickyLimit).toBe(5)
+    expect(localStorage.getItem('sticky_limit')).toBe('5')
+  })
 })
 
 describe('SettingsPageContent: new server release', () => {
@@ -221,7 +234,7 @@ describe('SettingsPageContent: theme, search, sections (#5874)', () => {
     await wrapper.get('input[aria-label="Search settings"]').setValue('zzz')
 
     expect(wrapper.text()).toContain('No settings match «zzz».')
-    expect(wrapper.findAll('.settings-row--dim').length).toBe(11)
+    expect(wrapper.findAll('.settings-row--dim').length).toBe(12)
 
     await wrapper.get('.settings__empty button').trigger('click')
 

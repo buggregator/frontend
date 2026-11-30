@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useDesktopNotify } from '@/shared/lib/desktop-notify'
+import { useStickyFromServer, useStickyLimitFit } from '@/shared/lib/sticky-events'
 import { useAppBadge } from '@/shared/lib/use-app-badge'
 import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { StatusPanel } from '@/shared/ui'
@@ -19,6 +20,10 @@ settingsStore.watchSystemTheme()
 // Signed in: preferences follow the person (#6772); signed out or auth off,
 // they stay in this browser only.
 useSettingsSync()
+// Events the server sends sticky go on top of the feed (frontend#415).
+useStickyFromServer()
+// A lowered limit releases the oldest sticky events.
+useStickyLimitFit()
 
 const reload = () => window.location.reload()
 
@@ -44,13 +49,11 @@ const router = useRouter()
 // A click on a new-error notification opens that error.
 useDesktopNotify().setOpener((uuid) => router.push(`/sentry/event/${uuid}`))
 
-router
-  .isReady()
-  .then(() => {
-    isRouterReady = true
-    initialize()
-    updateStore.init()
-  })
+router.isReady().then(() => {
+  isRouterReady = true
+  initialize()
+  updateStore.init()
+})
 
 let stopAppBadge = () => {}
 

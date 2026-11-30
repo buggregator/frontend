@@ -636,7 +636,9 @@ defineProps<Props>()
       viewBox="0 0 24 24"
       class="fill-current"
     >
-      <path d="M14.6 3.4 16 2l-1.9 1.9A5 5 0 0 1 17 8h2v2h-2v2h3v2h-3v1a5 5 0 0 1-.4 2H19v2h-3.1A5 5 0 0 1 12 21a5 5 0 0 1-3.9-2H5v-2h2.4A5 5 0 0 1 7 15v-1H4v-2h3v-2H5V8h2a5 5 0 0 1 2.9-4.1L8 2l1.4-1.4 2.2 2.2a5 5 0 0 1 .8 0zM9 10v5a3 3 0 0 0 6 0v-5zm2 1h2v2h-2zm0 3h2v2h-2z" />
+      <path
+        d="M14.6 3.4 16 2l-1.9 1.9A5 5 0 0 1 17 8h2v2h-2v2h3v2h-3v1a5 5 0 0 1-.4 2H19v2h-3.1A5 5 0 0 1 12 21a5 5 0 0 1-3.9-2H5v-2h2.4A5 5 0 0 1 7 15v-1H4v-2h3v-2H5V8h2a5 5 0 0 1 2.9-4.1L8 2l1.4-1.4 2.2 2.2a5 5 0 0 1 .8 0zM9 10v5a3 3 0 0 0 6 0v-5zm2 1h2v2h-2zm0 3h2v2h-2z"
+      />
     </svg>
 
     <svg
@@ -981,6 +983,46 @@ defineProps<Props>()
       />
       <path
         d="M5 15h14l-1.5-4H6.5z"
+        opacity="0.4"
+      />
+    </svg>
+
+    <!-- Keep on top of the list (sticky events, frontend#415): an arrow up to a bar. -->
+    <svg
+      v-else-if="name === 'sticky'"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M4 4h16" />
+      <path d="M12 8v12" />
+      <path d="M8 12l4-4 4 4" />
+    </svg>
+
+    <svg
+      v-else-if="name === 'sticky-off'"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path
+        d="M4 4h16"
+        opacity="0.4"
+      />
+      <path
+        d="M12 8v12"
+        opacity="0.4"
+      />
+      <path
+        d="M8 12l4-4 4 4"
         opacity="0.4"
       />
     </svg>
