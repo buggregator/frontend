@@ -1,0 +1,58 @@
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import SentryTraceDetailPage from './sentry-trace-detail-page.vue'
+
+const fetchDetail = vi.fn()
+
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ params: { traceId: 't1' }, query: {} }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}))
+vi.mock('@/entities/sentry', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSentryTraces: () => ({ fetchDetail }),
+  useTraceView: () => ({ view: ref('request'), select: vi.fn() }),
+}))
+vi.mock('../../lib/use-trace-markers', () => ({ useTraceMarkers: () => ({ markers: ref([]), error: ref(null) }) }))
+
+const detail = (profile_uuid?: string | null) => ({
+  trace_id: 't1',
+  transaction: {
+    id: 'tx1', transaction_name: 'GET /', op: 'http.server', status: 'ok',
+    start_ts: '', end_ts: '', duration_ms: 12, profile_uuid,
+  },
+  spans: [],
+  related_errors: [],
+})
+
+const mountPage = async () => {
+  const w = mount(SentryTraceDetailPage, {
+    shallow: true,
+    global: { stubs: { RouterLink: RouterLinkStub } },
+  })
+  await flushPromises()
+  return w
+}
+
+describe('SentryTraceDetailPage: profile link (#527)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    fetchDetail.mockReset()
+  })
+
+  it('links to the profiler event the SDK sent with the transaction', async () => {
+    fetchDetail.mockResolvedValue(detail('p-uuid'))
+    const w = await mountPage()
+    const link = w.findAllComponents(RouterLinkStub).find((l) => l.attributes('data-test') === 'trace-profile-link')
+    expect(link?.text()).toBe('Profile')
+    expect(link?.props('to')).toEqual({ name: 'event-page', params: { type: 'profiler', id: 'p-uuid' } })
+  })
+
+  it('shows no link without a profile', async () => {
+    fetchDetail.mockResolvedValue(detail(null))
+    const w = await mountPage()
+    expect(w.find('[data-test="trace-profile-link"]').exists()).toBe(false)
+  })
+})

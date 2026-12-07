@@ -1,6 +1,8 @@
 <script lang="ts" setup>
-import type { NormalizedEvent } from '@/shared/types'
+import { computed } from 'vue'
+import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { EventTabs, type TabItem } from '@/shared/ui'
+import { isSampledProfile, provideSampledProfile, samplingNote } from '../../lib/sampled-profile'
 import type { Profiler } from '../../types'
 import { CallGraph } from '../call-graph'
 import { FlameGraph } from '../flame-graph'
@@ -10,7 +12,13 @@ type Props = {
   event: NormalizedEvent<Profiler>
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+// A Sentry SDK profile (#527) is sampled: its views show wall time only.
+const sampled = computed(() => isSampledProfile(props.event.payload))
+provideSampledProfile(sampled)
+const note = computed(() => samplingNote(props.event.payload))
+const traceId = computed(() => props.event.payload.trace_id)
 
 // Only the open view is mounted: each draws a large graph.
 const tabs: TabItem[] = [
@@ -27,6 +35,23 @@ const tabs: TabItem[] = [
         ref="info"
         class="profiler-page__stat"
       >
+        <p
+          v-if="sampled"
+          class="profiler-page__sampled"
+        >
+          <span>
+            <strong>Sampled by Sentry:</strong> wall time only<template v-if="note">
+              · {{ note }}</template>
+          </span>
+          <RouterLink
+            v-if="traceId"
+            :to="{ name: RouteName.SentryTraceDetail, params: { traceId } }"
+            class="profiler-page__sampled-link"
+          >
+            Open trace
+          </RouterLink>
+        </p>
+
         <section class="profiler-page__stat-tabs">
           <EventTabs
             v-slot="{ tab }"
@@ -68,6 +93,17 @@ const tabs: TabItem[] = [
 
 .profiler-page__stat {
   @apply w-full flex flex-col h-full overflow-hidden;
+}
+
+.profiler-page__sampled {
+  @apply flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs border-b;
+  @apply bg-violet-50 border-violet-200 text-violet-900;
+  @apply dark:bg-violet-950/40 dark:border-violet-900 dark:text-violet-200;
+}
+
+.profiler-page__sampled-link {
+  @apply font-semibold underline underline-offset-2 hover:no-underline;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 rounded-sm;
 }
 
 .profiler-page__stat-tabs {

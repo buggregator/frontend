@@ -84,3 +84,30 @@ describe('TopFunctions: replies', () => {
     expect(firstColumn(wrapper)).toEqual(['newest'])
   })
 })
+
+describe('TopFunctions: a profile sampled by Sentry (#527)', () => {
+  it('hides CPU and memory columns and names calls samples', async () => {
+    getTopFunctions.mockReset()
+    getTopFunctions.mockResolvedValue({
+      functions,
+      schema: [
+        ...schema,
+        { key: 'excl_cpu', label: 'CPU excl.', description: '', sortable: true, values: [{ key: 'excl_cpu', format: 'ms' }] },
+        { key: 'excl_mu', label: 'MU excl.', description: '', sortable: true, values: [{ key: 'excl_mu', format: 'bytes' }] },
+      ],
+      overall_totals: { cpu: 0, wt: 0, mu: 0, pmu: 0, ct: 0 },
+    })
+    const { provideSampledProfile } = await import('../../lib')
+    const { computed, defineComponent, h } = await import('vue')
+    const Host = defineComponent({
+      setup() {
+        provideSampledProfile(computed(() => true))
+        return () => h(TopFunctions, { id: 'p1' })
+      },
+    })
+    const wrapper = mount(Host)
+    await flushPromises()
+    expect(wrapper.findAll('th').map((th) => th.text().replace(/[▲▼]/g, '').trim())).toEqual(['Function', 'Samples', 'WT excl.'])
+    expect(wrapper.find('.top-fn__row').findAll('.top-fn__td')).toHaveLength(3)
+  })
+})

@@ -30,6 +30,14 @@ export interface Profiler {
   hostname: string,
   date: number,
   peaks: StatsBase,
+  // A profile the Sentry SDK sampled (#527): wall time only, CPU and memory 0.
+  source?: string,
+  sampled?: boolean,
+  period_ns?: number,
+  samples?: number,
+  trace_id?: string,
+  transaction_id?: string,
+  transaction?: string,
 }
 
 export interface ProfilerTopFunctions {

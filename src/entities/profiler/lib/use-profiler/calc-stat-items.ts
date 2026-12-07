@@ -3,7 +3,15 @@ import type {StatBoardCost} from "../../types";
 
 const { formatDuration, formatFileSize } = useFormats()
 
-export const calcStatItems = (cost: StatBoardCost): Array<{ title: string, value: string, percent?: number }> => {
+// A sampled profile (#527) has samples and wall time only.
+export const calcStatItems = (cost: StatBoardCost, sampled = false): Array<{ title: string, value: string, percent?: number }> => {
+  if (sampled) {
+    return [
+      { title: 'Samples', value: cost.ct ? String(cost.ct) : '0', percent: undefined },
+      { title: 'Wall time', value: formatDuration(cost.wt || 0) || '—', percent: cost?.p_wt },
+    ]
+  }
+
   return [
     {
       title: 'Calls',

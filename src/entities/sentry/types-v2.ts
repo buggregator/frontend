@@ -101,6 +101,8 @@ export interface SentryTraceDetail {
     span_id?: string
     source?: TelemetrySource
     service_name?: string | null
+    // The profiler event of this transaction, when the SDK sent a profile (#527).
+    profile_uuid?: string | null
   }
   spans: SentrySpan[]
   related_errors: SentryRelatedError[]
