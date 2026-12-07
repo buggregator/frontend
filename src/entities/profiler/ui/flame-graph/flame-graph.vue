@@ -5,7 +5,7 @@ import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { SegmentedControl, type SegmentedOption } from '@/shared/ui'
-import { useProfiler } from '../../lib'
+import { isWallTimeMetric, useProfiler, useSampledProfile } from '../../lib'
 import type { CallStackHoverData, ProfileFlameChart, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../../ui/call-stat-board'
 
@@ -34,12 +34,17 @@ let flameChartInstance: FlameChart | null = null
 let resizeHandler: (() => void) | null = null
 let flameData: ProfileFlameChart[] = []
 
-const toolbar: SegmentedOption<GraphTypes>[] = [
+const allMetrics: SegmentedOption<GraphTypes>[] = [
   { label: 'Wall time', value: GraphTypes.WALL_TIME, title: 'Wall time in ms.' },
   { label: 'CPU', value: GraphTypes.CPU, title: 'CPU time in ms.' },
   { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage in bytes.' },
   { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage in bytes.' }
 ]
+// A sampled profile (#527) has wall time only: no metric to pick.
+const sampled = useSampledProfile()
+const toolbar = computed(() =>
+  sampled.value ? allMetrics.filter((m) => isWallTimeMetric(m.value)) : allMetrics
+)
 
 // --- Tooltip ---
 const activeStatBoard = ref<CallStackHoverData>()
@@ -350,14 +355,16 @@ onBeforeUnmount(() => {
   <div class="flame-wrapper">
     <!-- Toolbar (above canvas) -->
     <div class="flame-toolbar">
-      <SegmentedControl
-        v-model="metric"
-        :options="toolbar"
-        label="Metric"
-        size="sm"
-      />
+      <template v-if="toolbar.length > 1">
+        <SegmentedControl
+          v-model="metric"
+          :options="toolbar"
+          label="Metric"
+          size="sm"
+        />
 
-      <span class="flame-toolbar__separator" />
+        <span class="flame-toolbar__separator" />
+      </template>
 
       <!-- Inline search -->
       <div class="flame-toolbar__search-wrap">

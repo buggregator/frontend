@@ -4,7 +4,7 @@ import { ref, computed, watchEffect } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
-import { useProfiler } from '../../lib'
+import { isWallTimeMetric, useProfiler, useSampledProfile } from '../../lib'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../call-stat-board'
 import { RenderGraph } from '../render-graph'
@@ -31,6 +31,7 @@ const serverData = ref<ProfilerCallGraph | undefined>()
 const toolbar = ref<ProfilerCallGraph['toolbar']>([])
 
 const graphKey = ref('')
+const sampled = useSampledProfile()
 
 // Search
 const searchQuery = ref('')
@@ -87,11 +88,18 @@ watchEffect(async () => {
   const { toolbar: tools } = data
 
   serverData.value = data
-  toolbar.value = tools
+  // A sampled profile (#527) has wall time only: no metric to pick.
+  toolbar.value = sampled.value ? tools.filter((tool) => isWallTimeMetric(tool.metric)) : tools
   graphKey.value = `${metric.value}-${threshold.value}-${percent.value}-${data.recursion ?? ''}`
 })
 
-const percentLabel = computed(() => (metric.value === GraphTypes.CALLS ? 'Min calls' : 'Percent'))
+// One metric (a sampled profile) needs no switch
+const metricTools = computed(() => (toolbar.value.length > 1 ? toolbar.value : []))
+
+const percentLabel = computed(() => {
+  if (metric.value !== GraphTypes.CALLS) return 'Percent'
+  return sampled.value ? 'Min samples' : 'Min calls'
+})
 
 // --- Search ---
 
@@ -277,7 +285,7 @@ const currentMetricKey = computed(() => {
       </button>
 
       <button
-        v-for="tool in toolbar"
+        v-for="tool in metricTools"
         :key="tool.metric"
         class="call-graph__toolbar-action"
         :class="{

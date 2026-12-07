@@ -13,7 +13,7 @@ type TUseProfiler = () => {
   getFlameChart: (id: EventId, params?: Record<string, string>) => Promise<ProfileFlameChart[]>
   getSummary: (id: EventId) => Promise<ProfilerSummary>
   compareProfiles: (baseId: EventId, compareId: EventId) => Promise<ProfilerComparison>
-  calcStatItems: (cost: StatBoardCost) => Array<{ title: string, value: string, percent?: number }>
+  calcStatItems: (cost: StatBoardCost, sampled?: boolean) => Array<{ title: string, value: string, percent?: number }>
 }
 
 export const useProfiler: TUseProfiler = () => {

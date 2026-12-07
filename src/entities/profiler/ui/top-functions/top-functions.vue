@@ -3,7 +3,14 @@ import { computed, ref, watchEffect } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import { type EventId } from '@/shared/types'
-import { nextSort, sortFunctions, type TopFunctionsSort, useProfiler } from '../../lib'
+import {
+  nextSort,
+  sampledColumns,
+  sortFunctions,
+  type TopFunctionsSort,
+  useProfiler,
+  useSampledProfile
+} from '../../lib'
 import type { ProfilerTopFunctions } from '../../types'
 import { StatBoard } from '../../ui'
 
@@ -41,6 +48,12 @@ const ariaSort = (key: string) => {
 }
 
 const rows = computed(() => sortFunctions(data.value.functions, sort.value))
+
+// A sampled profile (#527) has no CPU or memory: those columns are all zero.
+const sampled = useSampledProfile()
+const columns = computed(() =>
+  sampled.value ? sampledColumns(data.value.schema) : data.value.schema
+)
 
 const formatValue = (value: number, format: string) => {
   if (format === 'ms') {
@@ -93,7 +106,7 @@ watchEffect(async () => {
         <thead>
           <tr>
             <th
-              v-for="col in data.schema"
+              v-for="col in columns"
               :key="col.key"
               scope="col"
               class="top-fn__th"
@@ -128,7 +141,7 @@ watchEffect(async () => {
             class="top-fn__row"
           >
             <td
-              v-for="col in data.schema"
+              v-for="col in columns"
               :key="col.key"
               class="top-fn__td"
               :class="{

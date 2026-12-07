@@ -59,12 +59,20 @@ const viewList = computed(() => [
   ...(detail.value?.related_errors.length
     ? [{ id: 'errors', label: 'Related errors', count: detail.value.related_errors.length }]
     : []),
-  ...(detail.value?.related_log_count ? [{ id: 'logs', label: 'Related logs', count: detail.value.related_log_count }] : [])
+  ...(detail.value?.related_log_count
+    ? [{ id: 'logs', label: 'Related logs', count: detail.value.related_log_count }]
+    : [])
 ])
-const viewTabs = computed<SegmentedOption[]>(() => viewList.value.map((v) => ({ ...v, value: v.id })))
-const activeLabel = computed(() => viewList.value.find((t) => t.id === activeTab.value)?.label ?? '')
+const viewTabs = computed<SegmentedOption[]>(() =>
+  viewList.value.map((v) => ({ ...v, value: v.id }))
+)
+const activeLabel = computed(
+  () => viewList.value.find((t) => t.id === activeTab.value)?.label ?? ''
+)
 // A related list the trace does not have (an old link): the request view.
-const activeTab = computed(() => (viewList.value.some((t) => t.id === view.value) ? view.value : 'request'))
+const activeTab = computed(() =>
+  viewList.value.some((t) => t.id === view.value) ? view.value : 'request'
+)
 // Logs, mails and HTTP dumps with this trace id, Sentry errors and logs (#6715).
 const { markers, error: markersError } = useTraceMarkers(detail)
 const colors = computed(() => serviceColors(waterfallSpans.value))
@@ -78,7 +86,9 @@ const waterfallSpans = computed(() => (detail.value ? spansWithRoot(detail.value
 const serviceCount = computed(
   () => new Set(waterfallSpans.value.map((s) => s.service_name).filter(Boolean)).size
 )
-const sources = computed(() => (detail.value?.transaction.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s))
+const sources = computed(() =>
+  (detail.value?.transaction.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s)
+)
 
 onMounted(async () => {
   loading.value = true
@@ -137,6 +147,18 @@ onMounted(async () => {
           >
             {{ detail.transaction.status }}
           </span>
+          <RouterLink
+            v-if="detail.transaction.profile_uuid"
+            :to="{
+              name: RouteName.EventPage,
+              params: { type: 'profiler', id: detail.transaction.profile_uuid }
+            }"
+            class="trace-detail__badge trace-detail__badge--profile"
+            data-test="trace-profile-link"
+            title="Open the profile the Sentry SDK sent with this transaction"
+          >
+            Profile
+          </RouterLink>
           <span class="trace-detail__trace-id">{{ detail.trace_id }}</span>
         </div>
       </div>
@@ -166,7 +188,10 @@ onMounted(async () => {
         role="region"
         :aria-label="activeLabel"
         class="trace-detail__content"
-        :class="{ 'trace-detail__content--graph': isGraphTab, 'trace-detail__content--request': activeTab === 'request' }"
+        :class="{
+          'trace-detail__content--graph': isGraphTab,
+          'trace-detail__content--request': activeTab === 'request'
+        }"
       >
         <RequestTimeline
           v-if="activeTab === 'request'"
@@ -289,6 +314,13 @@ onMounted(async () => {
   @apply font-semibold;
   @apply text-violet-600 dark:text-violet-400;
   @apply bg-violet-50 dark:bg-violet-500/10;
+}
+
+.trace-detail__badge--profile {
+  @apply font-semibold underline underline-offset-2 hover:no-underline;
+  @apply text-violet-600 dark:text-violet-400;
+  @apply bg-violet-50 dark:bg-violet-500/10;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-500;
 }
 
 .trace-detail__badge--ok {
