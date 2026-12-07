@@ -101,3 +101,31 @@ describe('CallGraph: collapsing recursion', () => {
     expect(getCallGraph).toHaveBeenLastCalledWith('p2', expect.objectContaining({ recursion: 'collapsed' }))
   })
 })
+
+describe('CallGraph: a profile sampled by Sentry (#527)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+    getCallGraph.mockReset()
+    getCallGraph.mockResolvedValue(callGraphMock)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const mountGraph = async (sampled: boolean) => {
+    const { provideSampledProfile } = await import('../../lib')
+    const { computed } = await import('vue')
+    const Host = defineComponent({
+      setup() {
+        provideSampledProfile(computed(() => sampled))
+        return () => h(CallGraph, { id: 'p1' })
+      },
+    })
+    const w = mount(Host)
+    await flushPromises()
+    return w
+  }
+
+  it('has no metric switch: wall time is the only metric', async () => {
+    expect((await mountGraph(true)).findAll('.call-graph__toolbar-action')).toHaveLength(0)
+    expect((await mountGraph(false)).findAll('.call-graph__toolbar-action').length).toBeGreaterThan(1)
+  })
+})

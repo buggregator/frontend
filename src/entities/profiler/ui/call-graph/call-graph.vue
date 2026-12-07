@@ -297,7 +297,10 @@ const currentMetricKey = computed(() => {
         {{ tool.label }}
       </button>
 
-      <span class="call-graph__toolbar-separator" />
+      <span
+        v-if="metricTools.length"
+        class="call-graph__toolbar-separator"
+      />
 
       <button
         class="call-graph__toolbar-btn call-graph__toolbar-btn--hot"
