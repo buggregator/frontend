@@ -1,0 +1,119 @@
+<script lang="ts" setup>
+import { computed } from 'vue'
+import { checkRuleAgainstMails, MATCH_SAMPLE, type SmtpRuleInput } from '@/entities/smtp'
+import type { ServerEvent } from '@/shared/types'
+
+// «Would match N of the last 20 mails» (#531, design A): the draft checked
+// in the browser against the stored mails, live while it is edited.
+type Props = {
+  rule: SmtpRuleInput
+  events: ServerEvent<unknown>[]
+}
+
+const props = defineProps<Props>()
+
+const check = computed(() => checkRuleAgainstMails(props.rule, props.events))
+const shown = computed(() => check.value.matched.slice(0, 5))
+
+const title = computed(() => {
+  const c = check.value
+  if (!c.checked) return 'No stored mails to check the rule against yet'
+  if (c.unsupported) return 'Header conditions cannot be checked here'
+  const of = c.checked < MATCH_SAMPLE ? `${c.checked}` : `the last ${c.checked}`
+  return `Would match ${c.matched.length} of ${of} ${c.checked === 1 ? 'mail' : 'mails'}`
+})
+
+const note = computed(() => {
+  const c = check.value
+  if (c.unsupported) return 'The stored list has no headers. Send a test mail and watch the feed.'
+  const notes = []
+  if (props.rule.probability < 100) notes.push(`fires in about ${props.rule.probability} % of them`)
+  if (props.rule.stage === 'rcpt' && c.matched.length) notes.push('only the matching recipients are refused')
+  return notes.join(' · ')
+})
+
+const addr = (e: ServerEvent<unknown>) => {
+  const p = e.payload as { to?: { email: string }[]; subject?: string }
+  return p.to?.[0]?.email ?? ''
+}
+const time = (e: ServerEvent<unknown>) =>
+  e.timestamp ? new Date(e.timestamp * 1000).toLocaleTimeString([], { hour12: false }) : ''
+</script>
+
+<template>
+  <section
+    class="smtp-check"
+    :class="{ 'smtp-check--hit': check.matched.length }"
+    aria-live="polite"
+    data-test="smtp-rule-check"
+  >
+    <p class="smtp-check__title">
+      <span aria-hidden="true">{{ check.matched.length ? '✓' : '○' }}</span>
+      {{ title }}
+    </p>
+    <p
+      v-if="note"
+      class="smtp-check__note"
+    >
+      {{ note }}
+    </p>
+    <ul
+      v-if="shown.length"
+      class="smtp-check__list"
+    >
+      <li
+        v-for="e in shown"
+        :key="e.uuid"
+      >
+        <RouterLink
+          :to="`/smtp/${e.uuid}`"
+          class="smtp-check__mail"
+        >
+          <span class="smtp-check__addr">{{ addr(e) || '—' }}</span>
+          <span class="smtp-check__time">{{ time(e) }}</span>
+        </RouterLink>
+      </li>
+    </ul>
+    <p
+      v-if="check.matched.length > shown.length"
+      class="smtp-check__note"
+    >
+      and {{ check.matched.length - shown.length }} more
+    </p>
+  </section>
+</template>
+
+<style lang="scss" scoped>
+.smtp-check {
+  @apply flex flex-col gap-1 p-3 rounded border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900;
+}
+
+.smtp-check__title {
+  @apply flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100;
+}
+
+.smtp-check--hit .smtp-check__title span {
+  @apply text-green-700 dark:text-green-300;
+}
+
+.smtp-check__note {
+  @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.smtp-check__list {
+  @apply flex flex-col;
+}
+
+.smtp-check__mail {
+  @apply flex items-center gap-2 py-0.5 rounded font-mono text-xs text-gray-700 dark:text-gray-200 hover:underline;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+}
+
+.smtp-check__addr {
+  @apply truncate;
+}
+
+.smtp-check__time {
+  @apply text-gray-500 dark:text-gray-400;
+}
+</style>

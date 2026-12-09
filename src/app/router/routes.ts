@@ -10,6 +10,8 @@ const EventPage = () => import('@/pages/event-page').then((m) => m.EventPage)
 const LoginPage = () => import('@/pages/login').then((m) => m.LoginPage)
 const MetricsPage = () => import('@/pages/metrics').then((m) => m.MetricsPage)
 const MockServerPage = () => import('@/pages/mock-server').then((m) => m.MockServerPage)
+// The Rules tab of the SMTP section (#531): its own chunk.
+const SmtpRulesPage = () => import('@/pages/smtp-rules').then((m) => m.SmtpRulesPage)
 const NotFoundPage = () => import('@/pages/not-found').then((m) => m.NotFoundPage)
 const ProfilerComparePage = () =>
   import('@/pages/profiler-compare').then((m) => m.ProfilerComparePage)
@@ -81,6 +83,16 @@ export const routes = [
     path: '/mock-server',
     name: RouteName.MockServer,
     component: MockServerPage,
+    meta: {
+      middleware: [auth]
+    }
+  },
+  // SMTP mock rules (#531, design A). `type` stays a param so the menu marks
+  // SMTP active; the static «rules» ranks it above /:type/:id.
+  {
+    path: '/:type(smtp)/rules',
+    name: RouteName.SmtpRules,
+    component: SmtpRulesPage,
     meta: {
       middleware: [auth]
     }

@@ -8,6 +8,7 @@ export enum RouteName {
   ProfilerCompare = 'profiler-compare',
   Metrics = 'metrics',
   MockServer = 'mock-server',
+  SmtpRules = 'smtp-rules',
   Xdebug = 'xdebug',
   Broadcast = 'broadcast',
   Logs = 'logs',

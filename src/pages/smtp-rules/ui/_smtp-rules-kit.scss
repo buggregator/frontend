@@ -1,0 +1,167 @@
+// Controls of the SMTP Rules tab (#531), the HTTP mock look (mock-server-page,
+// mock-rule-form) with the design A states: 32 px buttons with a 40 px hit
+// area (44 on phones), 36 px fields, a 2 px focus ring that is never removed.
+
+.smtp-btn {
+  @apply relative inline-flex items-center justify-center gap-1 h-8 px-3 rounded text-xs font-medium whitespace-nowrap;
+  @apply border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200;
+  @apply hover:bg-gray-200 dark:hover:bg-gray-700 active:translate-y-px;
+  @apply disabled:opacity-[.45] disabled:cursor-not-allowed disabled:translate-y-0;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+
+  &::before {
+    content: '';
+    @apply absolute inset-x-0 -inset-y-1;
+  }
+
+  @media (max-width: 639px) {
+    @apply h-11 min-w-11;
+
+    &::before {
+      @apply inset-y-0;
+    }
+  }
+}
+
+.smtp-btn--primary {
+  @apply bg-blue-600 border-blue-600 text-white dark:bg-blue-600 dark:text-white hover:bg-blue-700 dark:hover:bg-blue-700 active:bg-blue-800;
+
+  &[aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+.smtp-btn--ghost {
+  @apply bg-transparent border-transparent dark:bg-transparent;
+}
+
+.smtp-btn--danger {
+  @apply bg-transparent dark:bg-transparent border-rose-700 text-rose-700 dark:border-rose-400 dark:text-rose-300;
+  @apply hover:bg-rose-50 dark:hover:bg-rose-500/10;
+}
+
+.smtp-icon {
+  @apply inline-flex items-center justify-center w-8 h-8 rounded text-xs text-gray-600 dark:text-gray-300 shrink-0;
+  @apply hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+
+  @media (max-width: 639px) {
+    @apply w-11 h-11;
+  }
+}
+
+.smtp-link {
+  @apply self-start text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline rounded;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+
+  @media (max-width: 639px) {
+    @apply py-3;
+  }
+}
+
+.smtp-field {
+  @apply flex flex-col gap-1 min-w-0;
+}
+
+.smtp-field--grow {
+  @apply flex-1 min-w-[12rem];
+}
+
+.smtp-field__label {
+  @apply flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300;
+}
+
+.smtp-field__opt {
+  @apply font-normal text-gray-500 dark:text-gray-400;
+}
+
+.smtp-field__hint {
+  @apply text-2xs text-gray-500 dark:text-gray-400;
+
+  code {
+    @apply font-mono;
+  }
+}
+
+.smtp-field__error {
+  @apply flex flex-wrap items-center gap-2 text-xs text-rose-700 dark:text-rose-300;
+}
+
+.smtp-input {
+  @apply w-full h-9 px-2 rounded text-sm min-w-0;
+  @apply bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 border border-gray-500;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+
+  &:disabled {
+    @apply border-dashed bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 cursor-not-allowed;
+  }
+
+  @media (max-width: 639px) {
+    @apply h-11 text-base;
+  }
+}
+
+.smtp-input--select {
+  @apply pr-6;
+
+  @media (min-width: 640px) {
+    @apply w-auto;
+  }
+}
+
+.smtp-input--mono {
+  @apply font-mono text-xs;
+  font-variant-ligatures: none;
+
+  @media (max-width: 639px) {
+    @apply text-base;
+  }
+}
+
+.smtp-input--short {
+  @apply w-24;
+}
+
+.smtp-input--error {
+  @apply border-rose-600 dark:border-rose-400 ring-1 ring-rose-600 dark:ring-rose-400;
+}
+
+.smtp-addon {
+  @apply flex items-stretch;
+
+  .smtp-input {
+    @apply rounded-r-none;
+  }
+}
+
+.smtp-addon__text {
+  @apply flex items-center px-2 font-mono text-xs border border-l-0 border-gray-500 rounded-r;
+  @apply bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
+}
+
+.smtp-chip {
+  @apply h-8 px-2 rounded font-mono text-xs border border-gray-300 dark:border-gray-600;
+  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+
+  &[aria-pressed='true'] {
+    @apply border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300;
+  }
+
+  @media (max-width: 639px) {
+    @apply h-11 min-w-11;
+  }
+}
+
+.smtp-callout {
+  @apply flex flex-wrap items-center gap-3 p-3 rounded text-xs;
+  @apply border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200;
+}
+
+.smtp-callout--yaml {
+  @apply border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-200;
+}
+
+.smtp-callout--note {
+  @apply border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200;
+}
