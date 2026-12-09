@@ -4,7 +4,16 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { ServerEvent } from '@/shared/types'
 import { useSmtp } from '../../lib'
-import { smtpCancelMock, smtpInviteMock, smtpWatchMock, smtpWelcomeMock } from '../../mocks'
+import {
+  smtpAttemptMock,
+  smtpCancelMock,
+  smtpDroppedMock,
+  smtpInviteMock,
+  smtpPartialMock,
+  smtpRejectedDataMock,
+  smtpWatchMock,
+  smtpWelcomeMock
+} from '../../mocks'
 import type { SMTP } from '../../types'
 import PreviewCard from './preview-card.vue'
 
@@ -55,5 +64,46 @@ describe('SMTP preview card: parts and invite (#6829)', () => {
   it('an ordinary email: no new marks', () => {
     const card = mountCard(smtpWelcomeMock)
     expect(card.find('[data-test="smtp-list-badge"]').exists()).toBe(false)
+  })
+})
+
+describe('SMTP preview card: mails an SMTP rule answered (#531)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('refused after DATA: red mark, the reply and the rule', () => {
+    const card = mountCard(smtpRejectedDataMock)
+    expect(card.get('[data-test="smtp-reject-label"]').text()).toContain('rejected 451 · DATA')
+    expect(card.get('[data-test="smtp-reject-label"]').classes()).toContain('smtp-reject-label--rejected')
+    const reply = card.get('[data-test="smtp-reject-reply"]').text()
+    expect(reply).toContain('Mail received in full, then refused')
+    expect(reply).toContain('451 4.3.0 Try again later')
+    expect(reply).toContain('rule flaky-relay')
+  })
+
+  it('refused at RCPT: a short attempt card without a body', () => {
+    const card = mountCard(smtpAttemptMock)
+    expect(card.get('[data-test="smtp-reject-label"]').text()).toContain('rejected 452 · RCPT')
+    expect(card.text()).toContain('Attempt · no mail body')
+    expect(card.find('.smtp-body--attempt').exists()).toBe(true)
+    expect(card.get('[data-test="smtp-reject-reply"]').text()).toContain('Refused before DATA, at RCPT TO')
+  })
+
+  it('one recipient of three refused: amber mark, the refused address struck out', () => {
+    const card = mountCard(smtpPartialMock)
+    const label = card.get('[data-test="smtp-reject-label"]')
+    expect(label.text()).toContain('1 of 3 rejected · 452 RCPT')
+    expect(label.classes()).toContain('smtp-reject-label--partial')
+    expect(card.get('.smtp-body__refused').text()).toBe('kim@full.example.com')
+  })
+
+  it('a dropped connection: violet mark, no reply code', () => {
+    const card = mountCard(smtpDroppedMock)
+    expect(card.get('[data-test="smtp-reject-label"]').classes()).toContain('smtp-reject-label--dropped')
+    expect(card.get('[data-test="smtp-reject-reply"]').text()).toContain('the app got no reply')
+    expect(card.find('.smtp-body__code').exists()).toBe(false)
+  })
+
+  it('an ordinary mail has no mark', () => {
+    expect(mountCard(smtpWelcomeMock).find('[data-test="smtp-reject-label"]').exists()).toBe(false)
   })
 })

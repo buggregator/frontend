@@ -4,7 +4,10 @@ import { previewText } from '@/shared/lib/formats'
 import type { NormalizedEvent } from '@/shared/types'
 import { AddressFlow, PreviewCard } from '@/shared/ui'
 import { formatInviteWhen, inviteState, listBadges } from '../../lib/smtp-parts'
+import { smtpRejectInfo } from '../../lib/smtp-reject'
+import { stageInfo } from '../../lib/smtp-rule'
 import type { SMTP } from '../../types'
+import { SmtpRejectLabel } from '../smtp-reject-label'
 
 type Props = {
   event: NormalizedEvent<SMTP>
@@ -23,6 +26,19 @@ const emailTo = computed(() => {
   const to = props.event?.payload?.to?.[0]
   if (!to) return null
   return to.name ? `${to.name} <${to.email}>` : to.email
+})
+
+// SMTP mock rules (#531): a mail a rule answered keeps its place in the feed,
+// marked, with the reply the server sent.
+const reject = computed(() => smtpRejectInfo(props.event?.payload))
+const isAttempt = computed(() => !!props.event?.payload?.attempt)
+const refused = computed(() => props.event?.payload?.rejected_recipients ?? [])
+const rejectLead = computed(() => {
+  const r = reject.value
+  if (!r) return ''
+  if (r.kind === 'dropped') return `Connection closed at ${stageInfo(r.stage).label}, the app got no reply`
+  if (r.kind === 'partial') return 'Delivered to the others; refused:'
+  return r.attempt ? `Refused before DATA, at ${stageInfo(r.stage).label}:` : 'Mail received in full, then refused:'
 })
 
 const textPreview = computed(() => previewText(props.event?.payload?.text))
@@ -47,9 +63,20 @@ const invite = computed(() => {
     <RouterLink
       :to="eventLink"
       class="smtp-body"
+      :class="{ 'smtp-body--attempt': isAttempt }"
     >
       <div class="smtp-body__header">
         <h2 class="smtp-body__subject">
+          <SmtpRejectLabel
+            v-if="reject"
+            class="smtp-body__reject"
+            :kind="reject.kind"
+            :label="reject.label"
+          />
+          <span
+            v-if="isAttempt && !event.payload.subject"
+            class="smtp-body__attempt"
+          >Attempt · no mail body</span>
           {{ event.payload.subject }}
         </h2>
         <span class="smtp-body__badges">
@@ -71,6 +98,29 @@ const invite = computed(() => {
         :from="emailFrom"
         :to="emailTo"
       />
+
+      <p
+        v-if="reject"
+        class="smtp-body__reply"
+        data-test="smtp-reject-reply"
+      >
+        <span>{{ rejectLead }}</span>
+        <template v-if="reject.kind === 'partial'">
+          <s
+            v-for="r in refused"
+            :key="r.email"
+            class="smtp-body__refused"
+          >{{ r.email }}</s>
+        </template>
+        <code
+          v-if="reject.reply"
+          class="smtp-body__code"
+        >{{ reject.reply }}</code>
+        <span
+          v-if="reject.ruleId"
+          class="smtp-body__rule"
+        >· rule {{ reject.ruleName || 'no name' }}</span>
+      </p>
 
       <p
         v-if="invite"
@@ -97,6 +147,35 @@ const invite = computed(() => {
   @apply bg-gray-50 dark:bg-gray-900;
   @apply border border-gray-200 dark:border-gray-700;
   @apply hover:border-gray-300 dark:hover:border-gray-600 transition-colors;
+}
+
+.smtp-body--attempt {
+  @apply border-dashed bg-transparent dark:bg-transparent;
+}
+
+.smtp-body__reject {
+  @apply mr-2 align-middle;
+}
+
+.smtp-body__attempt {
+  @apply font-normal text-gray-600 dark:text-gray-300;
+}
+
+.smtp-body__reply {
+  @apply flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mb-1.5 text-xs text-gray-600 dark:text-gray-300;
+}
+
+.smtp-body__refused {
+  @apply font-mono text-rose-700 dark:text-rose-300;
+}
+
+.smtp-body__code {
+  @apply font-mono font-semibold text-gray-900 dark:text-gray-100;
+  font-variant-ligatures: none;
+}
+
+.smtp-body__rule {
+  @apply text-gray-500 dark:text-gray-400;
 }
 
 .smtp-body__header {

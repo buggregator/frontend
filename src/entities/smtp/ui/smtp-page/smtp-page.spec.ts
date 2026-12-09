@@ -1,8 +1,17 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSmtp } from '../../lib'
-import { smtpAmpMock, smtpCancelMock, smtpInviteMock, smtpWatchMock, smtpWelcomeMock } from '../../mocks'
+import {
+  smtpAmpMock,
+  smtpAttemptMock,
+  smtpCancelMock,
+  smtpInviteMock,
+  smtpRejectedDataMock,
+  smtpWatchMock,
+  smtpWelcomeMock
+} from '../../mocks'
 import SmtpPage from './smtp-page.vue'
 
 const { normalizeSmtpEvent } = useSmtp()
@@ -151,5 +160,57 @@ describe('SmtpPage: other parts and the invite', () => {
     expect(wrapper.find('.smtp-invite').exists()).toBe(false)
     expect(wrapper.find('[data-test="smtp-part-badge"]').exists()).toBe(false)
     expect(tabNames(wrapper)).toEqual(['HTML Preview', 'Text', 'HTML Source', 'Raw'])
+  })
+})
+
+// #531: what an SMTP mock rule answered, and a rule made from the mail.
+describe('SmtpPage: server reply and rule from mail', () => {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)', component: { template: '<div/>' } }] })
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"data":[]}'))))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const mountPage = (mock: Parameters<typeof normalizeSmtpEvent>[0]) =>
+    mount(SmtpPage, { props: { event: normalizeSmtpEvent(mock) }, global: { plugins: [router] } })
+
+  it('a refused mail: the mark, the reply with its meaning, the rule and the dialogue', () => {
+    const wrapper = mountPage(smtpRejectedDataMock)
+    expect(wrapper.get('.smtp-header__subject [data-test="smtp-reject-label"]').text()).toContain('rejected 451 · DATA')
+    const block = wrapper.get('[data-test="smtp-server-reply"]')
+    expect(block.text()).toContain('451 4.3.0 Try again later')
+    expect(block.text()).toContain('4xx = temporary')
+    expect(block.text()).toContain('flaky-relay')
+    expect(block.get('[data-test="smtp-talk"] .smtp-talk__line--hit').text()).toContain('451 4.3.0 Try again later')
+    const open = block.findAll('a').find((a) => a.text() === 'Open in Rules tab')!
+    expect(open.attributes('href')).toBe('/smtp/rules?rule=rule-flaky')
+  })
+
+  it('«Make rule from this mail» opens the Rules tab with the mail’s sender and recipient', () => {
+    const wrapper = mountPage(smtpRejectedDataMock)
+    const href = wrapper.get('[data-test="smtp-rule-from-mail"]').attributes('href')!
+    const url = new URL(href, 'http://x')
+    expect(url.pathname).toBe('/smtp/rules')
+    expect(url.searchParams.get('from_mail')).toBe(smtpRejectedDataMock.uuid)
+    expect(url.searchParams.get('from')).toBe(smtpRejectedDataMock.payload.from?.[0].email)
+    expect(url.searchParams.get('to')).toBe(smtpRejectedDataMock.payload.to?.[0].email)
+  })
+
+  it('an ordinary mail: no reply block, the rule link sits in the header', () => {
+    const wrapper = mountPage(smtpWelcomeMock)
+    expect(wrapper.find('[data-test="smtp-server-reply"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="smtp-rule-from-mail"]').text()).toBe('Make rule from this mail')
+  })
+
+  it('an attempt without a body: no relay button, the subject says so', () => {
+    const wrapper = mountPage(smtpAttemptMock)
+    expect(wrapper.get('.smtp-header__subject').text()).toContain('Attempt · no mail body')
+    expect(wrapper.get('[data-test="smtp-server-reply"]').text()).toContain('before DATA')
   })
 })

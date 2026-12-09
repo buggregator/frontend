@@ -15,10 +15,14 @@ import {
   type TabItem
 } from '@/shared/ui'
 import { listBadges, partTabId, partTabs } from '../../lib/smtp-parts'
+import { smtpRejectInfo } from '../../lib/smtp-reject'
+import { mailRuleLink, mailRuleSeed } from '../../lib/smtp-rule-from-mail'
 import { useSmtpAnalytics, type MimeNode } from '../../lib/use-smtp-analytics'
 import type { SMTP, SMTPPart } from '../../types'
 import { SmtpInsights } from '../smtp-insights'
+import { SmtpRejectLabel } from '../smtp-reject-label'
 import { SmtpRelease } from '../smtp-release'
+import { SmtpServerReply } from '../smtp-server-reply'
 
 // Only mails with other parts or an invite need these (#6829): their code and
 // CSS load then, not with the app (first-load budget).
@@ -88,6 +92,10 @@ const bodyTabs = computed<TabItem[]>(() => [
   { id: 'raw', label: 'Raw' }
 ])
 
+// SMTP mock rules (#531): what a rule answered, and a rule made from this mail.
+const reject = computed(() => smtpRejectInfo(props.event.payload))
+const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, props.event.payload)))
+
 const date = computed(() => moment(props.event.date).format('DD.MM.YYYY HH:mm:ss'))
 const relativeDate = computed(() => moment(props.event.date).fromNow())
 
@@ -134,7 +142,13 @@ onMounted(getAttachmentsRequest)
       <div class="smtp-header">
         <div class="smtp-header__top">
           <h2 class="smtp-header__subject">
-            {{ event.payload.subject }}
+            <SmtpRejectLabel
+              v-if="reject"
+              class="smtp-header__reject"
+              :kind="reject.kind"
+              :label="reject.label"
+            />
+            {{ event.payload.subject || (event.payload.attempt ? 'Attempt · no mail body' : '') }}
           </h2>
           <div class="smtp-header__badges">
             <span
@@ -172,7 +186,18 @@ onMounted(getAttachmentsRequest)
             {{ date }}
             <span class="smtp-header__relative">({{ relativeDate }})</span>
           </span>
-          <SmtpRelease :event-id="event.id" />
+          <SmtpRelease
+            v-if="!event.payload.attempt"
+            :event-id="event.id"
+          />
+          <RouterLink
+            v-if="!reject"
+            :to="ruleFromMail"
+            class="smtp-header__rule"
+            data-test="smtp-rule-from-mail"
+          >
+            Make rule from this mail
+          </RouterLink>
         </div>
       </div>
     </template>
@@ -195,6 +220,13 @@ onMounted(getAttachmentsRequest)
         class="smtp-stats__item"
       ><span class="smtp-stats__label">Charset</span> {{ metrics.charset }}</span>
     </div>
+
+    <SmtpServerReply
+      v-if="reject"
+      class="smtp-page__reply"
+      :uuid="event.id"
+      :payload="event.payload"
+    />
 
     <!-- Two-column layout: LEFT = info, RIGHT = preview -->
     <div class="smtp-layout">
@@ -414,6 +446,19 @@ onMounted(getAttachmentsRequest)
 
 .smtp-header__subject {
   @apply text-base md:text-lg lg:text-xl font-semibold;
+}
+
+.smtp-header__reject {
+  @apply mr-2 align-middle;
+}
+
+.smtp-header__rule {
+  @apply text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline rounded;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+}
+
+.smtp-page__reply {
+  @apply my-3;
 }
 
 .smtp-header__badges {
