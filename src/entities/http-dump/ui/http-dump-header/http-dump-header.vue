@@ -22,7 +22,8 @@ const {
   proxyError,
   methodColor,
   statusColor,
-  curlCommand
+  curlCommand,
+  copyCut
 } = useHttpDumpEvent(toRef(props, 'event'))
 
 const STATUS_TEXT: Record<number, string> = {
@@ -89,7 +90,7 @@ const copyUrl = () => {
       <div class="http-dump-header__actions">
         <button
           class="http-dump-header__action"
-          :title="isCurlCopied ? 'Copied!' : 'Copy cURL'"
+          :title="isCurlCopied ? 'Copied!' : copyCut ? `Copy cURL (${copyCut})` : 'Copy cURL'"
           @click="copyCurl"
         >
           <IconSvg

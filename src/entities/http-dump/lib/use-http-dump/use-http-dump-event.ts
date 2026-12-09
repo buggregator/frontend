@@ -2,6 +2,7 @@ import { computed, type Ref } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import type { HttpDump } from '../../types'
 import { buildCurlCommand } from './build-curl-command'
+import { bodyBytes, cutNotes, formatBytes } from './cut-request'
 
 export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const isProxy = computed(() => !!event.value.payload.proxy)
@@ -66,19 +67,25 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const headerCount = computed(() => Object.keys(event.value.payload.request.headers || {}).length)
   const hasBody = computed(() => (event.value.payload.request.body?.length || 0) > 0)
 
+  // The whole body's size, also when Trap cut it (frontend#422).
   const bodySize = computed(() => {
-    const len = event.value.payload.request.body?.length || 0
-    if (!len) return null
-    if (len < 1024) return `${len} B`
-    if (len < 1024 * 1024) return `${(len / 1024).toFixed(1)} KB`
-    return `${(len / (1024 * 1024)).toFixed(1)} MB`
+    if (!hasBody.value) return null
+    return formatBytes(bodyBytes(event.value.payload.request))
   })
+  const cut = computed(() => cutNotes(event.value.payload.request))
+  const bodyCut = computed(() => cut.value.body)
+  const postCut = computed(() => cut.value.post)
+  const filesCut = computed(() => cut.value.files)
+  // What the copies warn about: a cut body or cut form fields.
+  const copyCut = computed(() => cut.value.body || cut.value.post)
 
   const curlCommand = computed(() => buildCurlCommand(event.value.payload, window.location.origin))
 
   const rawHttp = computed(() => {
     const req = event.value.payload.request
-    let raw = `${req.method} ${req.uri} HTTP/1.1\n`
+    const notes = [cut.value.body, cut.value.post, cut.value.files].filter(Boolean)
+    let raw = notes.map((n) => `# ${n}\n`).join('')
+    raw += `${req.method} ${req.uri} HTTP/1.1\n`
 
     const headers = req.headers || {}
     for (const [key, val] of Object.entries(headers)) {
@@ -188,6 +195,10 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
     headerCount,
     hasBody,
     bodySize,
+    bodyCut,
+    postCut,
+    filesCut,
+    copyCut,
     curlCommand,
     rawHttp,
     response,

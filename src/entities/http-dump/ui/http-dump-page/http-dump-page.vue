@@ -1,9 +1,16 @@
 <script lang="ts" setup>
 import { computed, toRef } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
-import { CodeSnippet, EventDetailLayout, EventDetailSection, EventTabs, type TabItem } from '@/shared/ui'
+import {
+  CodeSnippet,
+  EventDetailLayout,
+  EventDetailSection,
+  EventTabs,
+  type TabItem
+} from '@/shared/ui'
 import { useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
+import { CutNote } from '../cut-note'
 import { HttpDumpHeader } from '../http-dump-header'
 import { HttpRequestPanel } from '../http-request-panel'
 import { HttpResponsePanel } from '../http-response-panel'
@@ -17,7 +24,9 @@ const props = withDefaults(defineProps<Props>(), {
   useUrlFragment: true
 })
 
-const { hasResponse, curlCommand, rawHttp } = useHttpDumpEvent(toRef(props, 'event'))
+const { hasResponse, curlCommand, rawHttp, bodyCut, postCut } = useHttpDumpEvent(
+  toRef(props, 'event')
+)
 
 // A proxied request opens on its response.
 const tabs = computed<TabItem[]>(() => [
@@ -57,6 +66,10 @@ const tabs = computed<TabItem[]>(() => [
           class="http-dump-tabs__raw"
         >
           <EventDetailSection title="cURL">
+            <CutNote
+              v-if="bodyCut || postCut"
+              :text="`${bodyCut || postCut}: these copies are not the original request.`"
+            />
             <CodeSnippet
               language="bash"
               :code="curlCommand"
