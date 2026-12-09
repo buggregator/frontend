@@ -76,7 +76,8 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
   // #5989: the owner asked for no dot grid behind the setup help.
   it('no dot grid behind the setup help; the plain welcome keeps it', async () => {
     const guide = await render({ type: 'smtp' })
-    expect(guide.find('[data-test="setup-guide"]').exists()).toBe(true)
+    // the setup guide is an async component: wait for it, a fixed sleep is flaky under load
+    await vi.waitFor(() => expect(guide.find('[data-test="setup-guide"]').exists()).toBe(true))
     expect(guide.get('.layout-preview-events__welcome').classes()).not.toContain('layout-preview-events__welcome--dots')
 
     const plain = await render()
