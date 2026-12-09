@@ -19,3 +19,5 @@ export {
   smtpWatchMock,
   smtpWelcomeMock,
 }
+
+export { smtpAttemptMock, smtpDroppedMock, smtpPartialMock, smtpRejectedDataMock } from './smtp-rejects';

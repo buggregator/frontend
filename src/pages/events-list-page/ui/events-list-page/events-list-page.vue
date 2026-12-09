@@ -9,8 +9,11 @@ import {
   LayoutSidebar,
   useEmptyHome
 } from '@/widgets/ui'
+import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '@/shared/constants'
+import { useEvents } from '@/shared/lib/use-events'
 import { EventTypes, RouteName, type PageEventTypes } from '@/shared/types'
+import { SegmentedControl } from '@/shared/ui'
 
 const route = useRoute()
 
@@ -24,6 +27,22 @@ const title = computed(() => {
 })
 
 const type = computed(() => (paramsType.value as EventTypes) || ALL_EVENT_TYPES)
+
+// SMTP (#531, design A): Inbox | Rules tabs and All · Accepted · Rejected.
+const isSmtp = computed(() => type.value === EventTypes.Smtp && !isFavorites.value)
+const { events } = useEvents()
+const smtpStatus = useSmtpFeedStatus(events.items)
+const smtpStatusValue = smtpStatus.status
+const smtpFilter = computed(() => (isSmtp.value ? smtpStatus.filter.value : undefined))
+const smtpFilterEmpty = computed(() =>
+  smtpFilter.value
+    ? {
+        title: smtpStatusValue.value === 'rejected' ? 'No rejected mails' : 'No accepted mails',
+        text: 'Mails an SMTP rule answered are marked in the feed.',
+        action: 'Show all mails'
+      }
+    : undefined
+)
 
 // Home of a project with no events: the channel panel, no header (#6012).
 const isHome = computed(() => route.name === RouteName.Home)
@@ -47,7 +66,29 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
         :type="type"
         :title="title"
         :favorites-only="isFavorites"
-      />
+      >
+        <template
+          v-if="isSmtp"
+          #tabs
+        >
+          <SmtpSectionTabs
+            current="inbox"
+            :mails="smtpStatus.options.value[0].count"
+          />
+        </template>
+        <template
+          v-if="isSmtp"
+          #toolbar-lead
+        >
+          <SegmentedControl
+            v-model="smtpStatusValue"
+            :options="smtpStatus.options.value"
+            label="Mails"
+            size="sm"
+            test-prefix="smtp-status-"
+          />
+        </template>
+      </PageHeader>
     </template>
 
     <ChannelPanel
@@ -59,6 +100,9 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
       :type="type"
       :title="title"
       :favorites-only="isFavorites"
+      :filter="smtpFilter"
+      :filter-empty="smtpFilterEmpty"
+      @clear-filter="smtpStatusValue = 'all'"
     />
   </LayoutBase>
 </template>

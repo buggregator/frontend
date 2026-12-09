@@ -1,10 +1,15 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { previewText } from '@/shared/lib/formats'
 import type { NormalizedEvent } from '@/shared/types'
 import { AddressFlow, PreviewCard } from '@/shared/ui'
 import { formatInviteWhen, inviteState, listBadges } from '../../lib/smtp-parts'
+import { smtpRejectInfo } from '../../lib/smtp-reject'
 import type { SMTP } from '../../types'
+import { SmtpRejectLabel } from '../smtp-reject-label'
+
+// Only marked mails need it (#531): its code and CSS load with the first one.
+const SmtpRejectNote = defineAsyncComponent(() => import('../smtp-reject-note/smtp-reject-note.vue'))
 
 type Props = {
   event: NormalizedEvent<SMTP>
@@ -24,6 +29,12 @@ const emailTo = computed(() => {
   if (!to) return null
   return to.name ? `${to.name} <${to.email}>` : to.email
 })
+
+// SMTP mock rules (#531): a mail a rule answered keeps its place in the feed,
+// marked, with the reply the server sent.
+const reject = computed(() => smtpRejectInfo(props.event?.payload))
+const isAttempt = computed(() => !!props.event?.payload?.attempt)
+const refused = computed(() => props.event?.payload?.rejected_recipients ?? [])
 
 const textPreview = computed(() => previewText(props.event?.payload?.text))
 
@@ -47,9 +58,20 @@ const invite = computed(() => {
     <RouterLink
       :to="eventLink"
       class="smtp-body"
+      :class="{ 'smtp-body--attempt': isAttempt }"
     >
       <div class="smtp-body__header">
         <h2 class="smtp-body__subject">
+          <SmtpRejectLabel
+            v-if="reject"
+            class="smtp-body__reject"
+            :kind="reject.kind"
+            :label="reject.label"
+          />
+          <span
+            v-if="isAttempt && !event.payload.subject"
+            class="smtp-body__attempt"
+          >Attempt · no mail body</span>
           {{ event.payload.subject }}
         </h2>
         <span class="smtp-body__badges">
@@ -70,6 +92,12 @@ const invite = computed(() => {
         class="smtp-body__flow"
         :from="emailFrom"
         :to="emailTo"
+      />
+
+      <SmtpRejectNote
+        v-if="reject"
+        :info="reject"
+        :refused="refused.map((r) => r.email)"
       />
 
       <p
@@ -97,6 +125,18 @@ const invite = computed(() => {
   @apply bg-gray-50 dark:bg-gray-900;
   @apply border border-gray-200 dark:border-gray-700;
   @apply hover:border-gray-300 dark:hover:border-gray-600 transition-colors;
+}
+
+.smtp-body--attempt {
+  @apply border-dashed;
+}
+
+.smtp-body__reject {
+  @apply mr-2 align-middle;
+}
+
+.smtp-body__attempt {
+  @apply font-normal opacity-80;
 }
 
 .smtp-body__header {

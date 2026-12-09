@@ -131,3 +131,29 @@ describe('PageHeader: two rows (#6737 A)', () => {
     expect(w.findAll('select')).toHaveLength(1)
   })
 })
+
+// #531: a section puts its own tabs in row 1 and a filter before the feed filters.
+describe('PageHeader: section slots', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the tabs and the toolbar lead the page gives', () => {
+    const wrapper = mount(PageHeader, {
+      props: { type: EventTypes.Smtp, title: 'SMTP' } as never,
+      slots: {
+        tabs: () => h('nav', { 'data-test': 'section-tabs' }),
+        'toolbar-lead': () => h('div', { 'data-test': 'toolbar-lead' })
+      },
+      global: { plugins: [router] }
+    })
+    expect(wrapper.find('[data-test="section-tabs"]').exists()).toBe(true)
+    const toolbar = wrapper.get('[data-test="app-header-toolbar"]')
+    expect(toolbar.element.firstElementChild?.getAttribute('data-test')).toBe('toolbar-lead')
+  })
+})
