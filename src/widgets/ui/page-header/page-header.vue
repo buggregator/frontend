@@ -108,6 +108,14 @@ const toggleUpdate = () => {
       {{ shownCount }}
     </span>
 
+    <!-- A section's own tabs (SMTP: Inbox | Rules, #531). -->
+    <template
+      v-if="$slots.tabs"
+      #tabs
+    >
+      <slot name="tabs" />
+    </template>
+
     <template #controls>
       <SearchBar v-model="searchQuery" />
 
@@ -141,6 +149,7 @@ const toggleUpdate = () => {
 
     <!-- Row 2 (design #6737 A): the feed filters, the period on the right. -->
     <template #toolbar>
+      <slot name="toolbar-lead" />
       <FeedFilterBar class="page-header__filters" />
       <PeriodSelect />
     </template>
