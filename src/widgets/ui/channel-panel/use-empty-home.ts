@@ -42,7 +42,8 @@ export const useEmptyHome = (
   )
 
   const show = ref(false)
-  // The list was on screen with events since the last decision.
+  // The loaded list was on screen with events since the last decision (on a
+  // project switch the old events stay while the new list loads).
   let listSeen = false
   let afterClear = false
   watch(
@@ -55,7 +56,7 @@ export const useEmptyHome = (
     { immediate: true }
   )
   watch(
-    () => events.value.length > 0,
+    () => listState.value === 'ready' && events.value.length > 0,
     (any) => {
       if (!any) return
       if (show.value && afterClear) show.value = false
@@ -69,7 +70,7 @@ export const useEmptyHome = (
   watch([activeProjectKey, isHome], () => {
     afterClear = false
     show.value = isHome.value && isEmpty.value
-    listSeen = !show.value && events.value.length > 0
+    listSeen = !show.value && listState.value === 'ready' && events.value.length > 0
   })
 
   const openList = () => {

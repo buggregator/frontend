@@ -139,4 +139,22 @@ describe('useEmptyHome', () => {
     await flushPromises()
     expect(show.value).toBe(false)
   })
+
+  it('switching to an empty project keeps the panel when its first event comes', async () => {
+    const { show } = useEmptyHome(ref(true), vi.fn())
+    ready([event('a')])
+    await flushPromises()
+    const store = useEventsStore()
+    // As in the app: getAll sets loading at once, the old events stay until the reply.
+    store.setActiveProjectKey('billing')
+    store.setListState('loading')
+    await flushPromises()
+    store.events = []
+    store.setListState('ready')
+    await flushPromises()
+    expect(show.value).toBe(true)
+    store.events = [event('b')]
+    await flushPromises()
+    expect(show.value).toBe(true)
+  })
 })
