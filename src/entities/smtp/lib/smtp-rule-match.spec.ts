@@ -36,6 +36,13 @@ describe('ruleMatchesMail', () => {
     expect(ruleMatchesMail(rule({ stage: 'data', conditions: [{ field: 'subject', op: 'not_exists' }] }), mail('1', 'a@b', []))).toBe(true)
   })
 
+  it('Bcc recipients (plain strings) are recipients too', () => {
+    const r = rule({ stage: 'rcpt', conditions: [{ field: 'to', op: 'equals', value: 'hidden@x' }] })
+    const e = mail('1', 'o@shop', ['a@x'])
+    e.payload.bcc = ['hidden@x'] as never
+    expect(ruleMatchesMail(r, e)).toBe(true)
+  })
+
   it('a project rule matches only its project', () => {
     expect(ruleMatchesMail(rule({ project: 'shop' }), mail('1', 'a@b', [], '', 'blog'))).toBe(false)
     expect(ruleMatchesMail(rule({ project: 'shop' }), mail('1', 'a@b', [], '', 'shop'))).toBe(true)

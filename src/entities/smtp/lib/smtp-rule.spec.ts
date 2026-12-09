@@ -67,6 +67,11 @@ describe('validateRule', () => {
     expect(validateRule(rule({ probability: 30, delay_ms: 2000 }))).toEqual({})
   })
 
+  it('the reply text limit is 512 UTF-8 bytes, as the server counts', () => {
+    expect(validateRule(rule({ reply: { code: 550, enhanced: '', message: 'a'.repeat(512) } }))['reply.message']).toBeUndefined()
+    expect(validateRule(rule({ reply: { code: 550, enhanced: '', message: 'ü'.repeat(257) } }))['reply.message']).toMatch(/512 bytes/)
+  })
+
   it('a condition needs a value unless it checks presence', () => {
     expect(validateRule(rule({ conditions: [{ field: 'to', op: 'equals', value: ' ' }] }))['conditions.0']).toBeTruthy()
     expect(validateRule(rule({ conditions: [{ field: 'to', op: 'exists' }] }))).toEqual({})

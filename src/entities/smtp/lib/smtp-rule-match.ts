@@ -50,9 +50,15 @@ export const conditionHolds = (c: SmtpRuleCondition, v: MailView): boolean => {
   return c.op === 'not_equals' ? !hit : hit
 }
 
+// Bcc comes as plain addresses from the server (accepted envelope recipients
+// not in the headers).
+const emailOf = (a: string | { email?: string }) => (typeof a === 'string' ? a : (a.email ?? ''))
+
 const mailView = (payload: Partial<SMTP>): MailView => ({
   from: payload.from?.[0]?.email ?? '',
-  to: [...(payload.to ?? []), ...(payload.cc ?? [])].map((a) => a.email).filter(Boolean),
+  to: [...(payload.to ?? []), ...(payload.cc ?? []), ...((payload.bcc ?? []) as Array<string | { email?: string }>)]
+    .map(emailOf)
+    .filter(Boolean),
   subject: payload.subject ?? ''
 })
 

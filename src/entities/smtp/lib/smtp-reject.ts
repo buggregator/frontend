@@ -21,7 +21,21 @@ export type SmtpRejectInfo = {
   refused: Set<string>
 }
 
-type RejectSource = Pick<SMTP, 'rejected' | 'attempt' | 'rejected_recipients' | 'to'>
+type RejectSource = Pick<SMTP, 'rejected' | 'attempt' | 'rejected_recipients' | 'to' | 'cc'> & {
+  // the server stores Bcc as plain addresses: accepted envelope recipients
+  // that are not in the headers
+  bcc?: Array<string | { email: string }>
+}
+
+const emailOf = (a: string | { email?: string }) => (typeof a === 'string' ? a : (a.email ?? ''))
+
+/** Everyone the client asked to send to: To, Cc, Bcc and the refused ones, unique. */
+export const envelopeCount = (p: RejectSource): number =>
+  new Set(
+    [...(p.to ?? []), ...(p.cc ?? []), ...(p.bcc ?? []), ...(p.rejected_recipients ?? [])]
+      .map((a) => emailOf(a).trim().toLowerCase())
+      .filter(Boolean)
+  ).size
 
 export const rejectionReply = (r: Pick<SmtpRejection, 'action' | 'code' | 'enhanced' | 'message'>): string =>
   r.action === 'disconnect' ? '' : [r.code, r.enhanced, r.message].filter(Boolean).join(' ')
@@ -49,9 +63,10 @@ export const smtpRejectInfo = (payload: RejectSource | null | undefined): SmtpRe
 
   const code = main.code ? `${main.code} ` : ''
 
-  // Some recipients refused at RCPT, the mail still went on to the others.
-  const total = payload.to?.length ?? 0
-  if (!payload.rejected && !payload.attempt && refusedList.length && total > refusedList.length) {
+  // A received mail (no rejected, no attempt) with refused recipients: the
+  // server took it for at least one other recipient, so it is always partial.
+  if (!payload.rejected && !payload.attempt && refusedList.length) {
+    const total = Math.max(envelopeCount(payload), refusedList.length + 1)
     return {
       ...base,
       kind: 'partial',

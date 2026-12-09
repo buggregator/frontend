@@ -40,6 +40,25 @@ describe('smtpRejectInfo', () => {
     expect(info?.refused.has('kim@full.example.com')).toBe(true)
   })
 
+  it('a mail delivered to a@x, with b@y (Bcc) refused at RCPT, is partial', () => {
+    const info = smtpRejectInfo({
+      to: [{ email: 'a@x.test' }],
+      rejected_recipients: [{ email: 'b@y.test', stage: 'rcpt', action: 'reply', code: 550, enhanced: '5.1.1', message: 'User unknown', rule_id: 'r1', rule_name: 'unknown' }],
+    } as never)
+    expect(info?.kind).toBe('partial')
+  })
+
+  it('the count is the envelope: To, Cc, Bcc strings and the refused, unique', () => {
+    const r = rej({ stage: 'rcpt', code: 452 })
+    const info = smtpRejectInfo({
+      to: [{ email: 'A@x' }],
+      cc: [{ email: 'c@x' }],
+      bcc: ['d@x', 'a@x'],
+      rejected_recipients: [{ ...r, email: 'e@x' }]
+    } as never)
+    expect(info?.label).toBe('1 of 4 rejected · 452 RCPT')
+  })
+
   it('a dropped connection has no reply', () => {
     const info = smtpRejectInfo({ rejected: rej({ action: 'disconnect', code: undefined, enhanced: undefined, message: undefined }), attempt: true })
     expect(info).toMatchObject({ kind: 'dropped', label: 'dropped · DATA', reply: '' })

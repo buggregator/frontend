@@ -281,8 +281,9 @@ export const validateRule = (input: SmtpRuleInput): SmtpRuleErrors => {
       errors['reply.enhanced'] = 'Looks like 4.2.2 and starts with the code’s first digit.'
     }
     const message = input.reply.message.trim()
-    if (message.length > 512 || /[\r\n]/.test(message)) {
-      errors['reply.message'] = 'One line, at most 512 characters.'
+    // the server counts bytes: «ü» is two, an emoji four
+    if (new TextEncoder().encode(message).length > 512 || /[\r\n]/.test(message)) {
+      errors['reply.message'] = 'One line, at most 512 bytes (UTF-8: letters like «ü» take 2).'
     }
   }
 

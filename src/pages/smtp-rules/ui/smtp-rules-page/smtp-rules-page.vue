@@ -23,7 +23,7 @@ import {
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName, type ServerEvent } from '@/shared/types'
-import { AppHeader, SegmentedControl, SkeletonLoader } from '@/shared/ui'
+import { AppHeader, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { SmtpRuleEditor } from '../smtp-rule-editor'
 import { SmtpRuleRow } from '../smtp-rule-row'
 
@@ -205,21 +205,6 @@ onBeforeUnmount(() => {
 
     <div class="smtp-rules">
       <div
-        v-if="state === 'error'"
-        class="smtp-callout smtp-rules__banner"
-        role="alert"
-        data-test="smtp-rules-error"
-      >
-        <span>Could not load the SMTP rules. Is the server reachable?</span>
-        <button
-          type="button"
-          class="smtp-btn"
-          @click="rulesState.load()"
-        >
-          Retry
-        </button>
-      </div>
-      <div
         v-if="actionError"
         class="smtp-callout smtp-rules__banner"
         role="alert"
@@ -227,16 +212,22 @@ onBeforeUnmount(() => {
         {{ actionError }}
       </div>
 
-      <section
+      <StatusPanel
         v-if="state === 'unsupported'"
-        class="smtp-rules__empty"
+        title="This server has no SMTP rules"
+        text="SMTP mock rules came with a newer Buggregator server. Update the server to use them."
         data-test="smtp-rules-unsupported"
-      >
-        <h2 class="smtp-rules__empty-title">
-          This server has no SMTP rules
-        </h2>
-        <p>SMTP mock rules came with a newer Buggregator server. Update the server to use them.</p>
-      </section>
+      />
+
+      <StatusPanel
+        v-else-if="state === 'error'"
+        tone="error"
+        title="Could not load the SMTP rules"
+        text="Is the server reachable? Your rules are safe on the server."
+        action-label="Retry"
+        data-test="smtp-rules-error"
+        @action="rulesState.load()"
+      />
 
       <template v-else>
         <div class="smtp-rules__seg">
@@ -268,22 +259,14 @@ onBeforeUnmount(() => {
               <SkeletonLoader v-if="state === 'loading'" />
 
               <!-- No rules: the server accepts every mail; ready templates. -->
-              <section
+              <StatusPanel
                 v-else-if="state === 'ready' && !rules.length"
-                class="smtp-rules__empty"
+                title="No SMTP rules yet"
+                text="The SMTP server accepts every mail now. Add a rule to answer with an error, a delay or a dropped connection, and test how your app handles it."
+                action-label="+ New rule"
                 data-test="smtp-rules-empty"
+                @action="newRule()"
               >
-                <span
-                  class="smtp-rules__empty-icon"
-                  aria-hidden="true"
-                >⇄</span>
-                <h3 class="smtp-rules__empty-title">
-                  No SMTP rules yet
-                </h3>
-                <p>
-                  The SMTP server accepts every mail now. Add a rule to answer with an error, a delay
-                  or a dropped connection, and test how your app handles it.
-                </p>
                 <div class="smtp-rules__templates">
                   <button
                     v-for="t in RULE_TEMPLATES"
@@ -297,18 +280,11 @@ onBeforeUnmount(() => {
                     <span>{{ t.note }}</span>
                   </button>
                 </div>
-                <button
-                  type="button"
-                  class="smtp-btn smtp-btn--primary"
-                  @click="newRule()"
-                >
-                  + New rule
-                </button>
                 <p class="smtp-rules__muted">
                   Or create rules from tests: <code>POST /api/smtp/rules</code>, or MCP
                   <code>smtp_rule_create</code>.
                 </p>
-              </section>
+              </StatusPanel>
 
               <template v-else-if="state === 'ready'">
                 <template v-if="configRules.length">
@@ -514,18 +490,6 @@ onBeforeUnmount(() => {
 
 .smtp-rules__yaml {
   @apply px-1 rounded bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300;
-}
-
-.smtp-rules__empty {
-  @apply flex flex-col items-center gap-3 max-w-md mx-auto my-8 px-4 text-center text-sm text-gray-700 dark:text-gray-200;
-}
-
-.smtp-rules__empty-icon {
-  @apply text-2xl text-gray-500 dark:text-gray-400;
-}
-
-.smtp-rules__empty-title {
-  @apply text-base font-semibold text-gray-900 dark:text-white;
 }
 
 .smtp-rules__templates {

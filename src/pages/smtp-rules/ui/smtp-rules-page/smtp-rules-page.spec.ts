@@ -55,6 +55,7 @@ describe('SmtpRulesPage (#531, design A)', () => {
     const empty = w.get('[data-test="smtp-rules-empty"]')
     expect(empty.text()).toContain('accepts every mail')
     expect(empty.findAll('.smtp-rules__template')).toHaveLength(4)
+    expect(empty.classes()).toContain('status-panel')
     await w.get('[data-test="smtp-template-mailbox-full"]').trigger('click')
     expect(w.get('[data-test="smtp-rule-editor"]').text()).toContain('New rule')
     expect((w.get('input[placeholder="4.2.2"]').element as HTMLInputElement).value).toBe('4.2.2')
@@ -62,7 +63,13 @@ describe('SmtpRulesPage (#531, design A)', () => {
 
   it('a failed load shows an error with Retry', async () => {
     const w = await mountAt('/smtp/rules', () => Promise.reject(new TypeError('down')))
-    expect(w.get('[data-test="smtp-rules-error"]').text()).toContain('Could not load the SMTP rules')
+    const error = w.get('[data-test="smtp-rules-error"]')
+    expect(error.attributes('role')).toBe('alert')
+    expect(error.text()).toContain('Could not load the SMTP rules')
+    vi.stubGlobal('fetch', vi.fn(() => json({ data: [] })))
+    await error.get('button').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="smtp-rules-empty"]').exists()).toBe(true)
   })
 
   it('an older server without SMTP rules says so', async () => {
