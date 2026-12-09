@@ -4,12 +4,12 @@ import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import { type EventId } from '@/shared/types'
 import {
+  measuredColumns,
   nextSort,
-  sampledColumns,
   sortFunctions,
   type TopFunctionsSort,
   useProfiler,
-  useSampledProfile
+  useProfileTraits
 } from '../../lib'
 import type { ProfilerTopFunctions } from '../../types'
 import { StatBoard } from '../../ui'
@@ -49,11 +49,9 @@ const ariaSort = (key: string) => {
 
 const rows = computed(() => sortFunctions(data.value.functions, sort.value))
 
-// A sampled profile (#527) has no CPU or memory: those columns are all zero.
-const sampled = useSampledProfile()
-const columns = computed(() =>
-  sampled.value ? sampledColumns(data.value.schema) : data.value.schema
-)
+// #421: only what the profile measured; the count named by what it counts.
+const traits = useProfileTraits()
+const columns = computed(() => measuredColumns(data.value.schema, traits.value))
 
 const formatValue = (value: number, format: string) => {
   if (format === 'ms') {

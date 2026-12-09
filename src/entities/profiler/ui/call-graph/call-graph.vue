@@ -4,7 +4,7 @@ import { ref, computed, watchEffect } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
-import { isWallTimeMetric, useProfiler, useSampledProfile } from '../../lib'
+import { isMeasuredKey, useProfiler, useProfileTraits } from '../../lib'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../call-stat-board'
 import { RenderGraph } from '../render-graph'
@@ -19,7 +19,9 @@ const { formatDuration, formatFileSize } = useFormats()
 
 const props = defineProps<Props>()
 const isFullscreen = ref(false)
-const metric = ref(GraphTypes.WALL_TIME as GraphTypes)
+const traits = useProfileTraits()
+// #421: open on the first metric the profile measured.
+const metric = ref(traits.value.metrics[0] as GraphTypes)
 const threshold = ref(1)
 const percent = ref(10)
 // Remembered across profiles: a choice of how to read graphs, not of one profile
@@ -31,7 +33,6 @@ const serverData = ref<ProfilerCallGraph | undefined>()
 const toolbar = ref<ProfilerCallGraph['toolbar']>([])
 
 const graphKey = ref('')
-const sampled = useSampledProfile()
 
 // Search
 const searchQuery = ref('')
@@ -49,7 +50,7 @@ const setMetric = (value: string) => {
   if (Object.values(GraphTypes).includes(value as GraphTypes)) {
     metric.value = value as GraphTypes
   } else {
-    metric.value = GraphTypes.WALL_TIME
+    metric.value = traits.value.metrics[0] as GraphTypes
   }
 }
 
@@ -88,17 +89,24 @@ watchEffect(async () => {
   const { toolbar: tools } = data
 
   serverData.value = data
-  // A sampled profile (#527) has wall time only: no metric to pick.
-  toolbar.value = sampled.value ? tools.filter((tool) => isWallTimeMetric(tool.metric)) : tools
+  // #421: only the measured metrics, the count named by what it counts.
+  const { countLabel } = traits.value
+  toolbar.value = tools
+    .filter((tool) => isMeasuredKey(tool.metric, traits.value))
+    .map((tool) =>
+      tool.metric === GraphTypes.CALLS && countLabel !== 'Calls'
+        ? { ...tool, label: countLabel }
+        : tool
+    )
   graphKey.value = `${metric.value}-${threshold.value}-${percent.value}-${data.recursion ?? ''}`
 })
 
-// One metric (a sampled profile) needs no switch
+// One metric needs no switch
 const metricTools = computed(() => (toolbar.value.length > 1 ? toolbar.value : []))
 
 const percentLabel = computed(() => {
   if (metric.value !== GraphTypes.CALLS) return 'Percent'
-  return sampled.value ? 'Min samples' : 'Min calls'
+  return `Min ${traits.value.countLabel.toLowerCase()}`
 })
 
 // --- Search ---

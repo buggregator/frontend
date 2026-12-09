@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { EventTabs, type TabItem } from '@/shared/ui'
-import { isSampledProfile, provideSampledProfile, samplingNote } from '../../lib/sampled-profile'
+import { profileNote, profileTraits, provideProfileTraits } from '../../lib/profile-traits'
 import type { Profiler } from '../../types'
 import { CallGraph } from '../call-graph'
 import { FlameGraph } from '../flame-graph'
@@ -14,10 +14,11 @@ type Props = {
 
 const props = defineProps<Props>()
 
-// A Sentry SDK profile (#527) is sampled: its views show wall time only.
-const sampled = computed(() => isSampledProfile(props.event.payload))
-provideSampledProfile(sampled)
-const note = computed(() => samplingNote(props.event.payload))
+// #421: what the profile measures and where it came from; its views show
+// only what was measured.
+const traits = computed(() => profileTraits(props.event.payload))
+provideProfileTraits(traits)
+const note = computed(() => profileNote(traits.value, props.event.payload))
 const traceId = computed(() => props.event.payload.trace_id)
 
 // Only the open view is mounted: each draws a large graph.
@@ -36,12 +37,15 @@ const tabs: TabItem[] = [
         class="profiler-page__stat"
       >
         <p
-          v-if="sampled"
+          v-if="note || traceId"
           class="profiler-page__sampled"
+          data-test="profile-note"
         >
-          <span>
-            <strong>Sampled by Sentry:</strong> wall time only<template v-if="note">
-              · {{ note }}</template>
+          <span v-if="note">
+            <strong>{{ note.lead }}</strong><template
+              v-for="detail in note.details"
+              :key="detail"
+            > · {{ detail }}</template>
           </span>
           <RouterLink
             v-if="traceId"

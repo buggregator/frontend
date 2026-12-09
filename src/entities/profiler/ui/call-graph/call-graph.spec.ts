@@ -102,7 +102,7 @@ describe('CallGraph: collapsing recursion', () => {
   })
 })
 
-describe('CallGraph: a profile sampled by Sentry (#527)', () => {
+describe('CallGraph: only what the profile measured (#527, #421)', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', FakeResizeObserver)
     getCallGraph.mockReset()
@@ -110,12 +110,12 @@ describe('CallGraph: a profile sampled by Sentry (#527)', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  const mountGraph = async (sampled: boolean) => {
-    const { provideSampledProfile } = await import('../../lib')
+  const mountGraph = async (payload: Record<string, unknown>) => {
+    const { profileTraits, provideProfileTraits } = await import('../../lib')
     const { computed } = await import('vue')
     const Host = defineComponent({
       setup() {
-        provideSampledProfile(computed(() => sampled))
+        provideProfileTraits(computed(() => profileTraits(payload)))
         return () => h(CallGraph, { id: 'p1' })
       },
     })
@@ -124,8 +124,15 @@ describe('CallGraph: a profile sampled by Sentry (#527)', () => {
     return w
   }
 
-  it('has no metric switch: wall time is the only metric', async () => {
-    expect((await mountGraph(true)).findAll('.call-graph__toolbar-action')).toHaveLength(0)
-    expect((await mountGraph(false)).findAll('.call-graph__toolbar-action').length).toBeGreaterThan(1)
+  it('a Sentry profile has no metric switch: wall time is the only metric', async () => {
+    expect((await mountGraph({ source: 'sentry', sampled: true, peaks: { wt: 5 } })).findAll('.call-graph__toolbar-action')).toHaveLength(0)
+    expect((await mountGraph({})).findAll('.call-graph__toolbar-action').length).toBeGreaterThan(1)
+  })
+
+  it('a memory-only profile opens on memory and offers no CPU or wall time', async () => {
+    const w = await mountGraph({ type: 'Pprof', metrics: ['mu', 'pmu'] })
+    expect(getCallGraph).toHaveBeenLastCalledWith('p1', expect.objectContaining({ metric: 'mu' }))
+    const metrics = w.findAll('.call-graph__toolbar-action').map((b) => b.text())
+    expect(metrics.some((t) => /cpu|wall/i.test(t))).toBe(false)
   })
 })
