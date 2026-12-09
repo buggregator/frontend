@@ -61,6 +61,8 @@ describe('SmtpRuleEditor', () => {
     const { w } = mountEditor({ ...emptyRule(), delay_ms: 2000 })
     const chip = w.findAll('.smtp-chip').find((c) => c.text() === '550')!
     await chip.trigger('click')
+    await vi.dynamicImportSettled()
+    await flushPromises()
     expect((w.get('input[placeholder="4.2.2"]').element as HTMLInputElement).value).toBe('5.1.1')
     expect(w.get('[data-test="smtp-talk"] .smtp-talk__line--hit').text()).toContain('(waits 2 s) 550 5.1.1 User unknown')
   })

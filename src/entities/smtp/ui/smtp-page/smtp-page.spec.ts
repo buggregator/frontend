@@ -177,11 +177,16 @@ describe('SmtpPage: server reply and rule from mail', () => {
     vi.unstubAllGlobals()
   })
 
-  const mountPage = (mock: Parameters<typeof normalizeSmtpEvent>[0]) =>
-    mount(SmtpPage, { props: { event: normalizeSmtpEvent(mock) }, global: { plugins: [router] } })
+  // The server reply and the label are async components: wait for them.
+  const mountPage = async (mock: Parameters<typeof normalizeSmtpEvent>[0]) => {
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(mock) }, global: { plugins: [router] } })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    return wrapper
+  }
 
-  it('a refused mail: the mark, the reply with its meaning, the rule and the dialogue', () => {
-    const wrapper = mountPage(smtpRejectedDataMock)
+  it('a refused mail: the mark, the reply with its meaning, the rule and the dialogue', async () => {
+    const wrapper = await mountPage(smtpRejectedDataMock)
     expect(wrapper.get('.smtp-header__subject [data-test="smtp-reject-label"]').text()).toContain('rejected 451 · DATA')
     const block = wrapper.get('[data-test="smtp-server-reply"]')
     expect(block.text()).toContain('451 4.3.0 Try again later')
@@ -192,8 +197,8 @@ describe('SmtpPage: server reply and rule from mail', () => {
     expect(open.attributes('href')).toBe('/smtp/rules?rule=rule-flaky')
   })
 
-  it('«Make rule from this mail» opens the Rules tab with the mail’s sender and recipient', () => {
-    const wrapper = mountPage(smtpRejectedDataMock)
+  it('«Make rule from this mail» opens the Rules tab with the mail’s sender and recipient', async () => {
+    const wrapper = await mountPage(smtpRejectedDataMock)
     const href = wrapper.get('[data-test="smtp-rule-from-mail"]').attributes('href')!
     const url = new URL(href, 'http://x')
     expect(url.pathname).toBe('/smtp/rules')
@@ -202,14 +207,14 @@ describe('SmtpPage: server reply and rule from mail', () => {
     expect(url.searchParams.get('to')).toBe(smtpRejectedDataMock.payload.to?.[0].email)
   })
 
-  it('an ordinary mail: no reply block, the rule link sits in the header', () => {
-    const wrapper = mountPage(smtpWelcomeMock)
+  it('an ordinary mail: no reply block, the rule link sits in the header', async () => {
+    const wrapper = await mountPage(smtpWelcomeMock)
     expect(wrapper.find('[data-test="smtp-server-reply"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="smtp-rule-from-mail"]').text()).toBe('Make rule from this mail')
   })
 
-  it('an attempt without a body: no relay button, the subject says so', () => {
-    const wrapper = mountPage(smtpAttemptMock)
+  it('an attempt without a body: no relay button, the subject says so', async () => {
+    const wrapper = await mountPage(smtpAttemptMock)
     expect(wrapper.get('.smtp-header__subject').text()).toContain('Attempt · no mail body')
     expect(wrapper.get('[data-test="smtp-server-reply"]').text()).toContain('before DATA')
   })

@@ -1,13 +1,15 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { previewText } from '@/shared/lib/formats'
 import type { NormalizedEvent } from '@/shared/types'
 import { AddressFlow, PreviewCard } from '@/shared/ui'
 import { formatInviteWhen, inviteState, listBadges } from '../../lib/smtp-parts'
 import { smtpRejectInfo } from '../../lib/smtp-reject'
-import { stageInfo } from '../../lib/smtp-rule'
 import type { SMTP } from '../../types'
 import { SmtpRejectLabel } from '../smtp-reject-label'
+
+// Only marked mails need it (#531): its code and CSS load with the first one.
+const SmtpRejectNote = defineAsyncComponent(() => import('../smtp-reject-note/smtp-reject-note.vue'))
 
 type Props = {
   event: NormalizedEvent<SMTP>
@@ -33,13 +35,6 @@ const emailTo = computed(() => {
 const reject = computed(() => smtpRejectInfo(props.event?.payload))
 const isAttempt = computed(() => !!props.event?.payload?.attempt)
 const refused = computed(() => props.event?.payload?.rejected_recipients ?? [])
-const rejectLead = computed(() => {
-  const r = reject.value
-  if (!r) return ''
-  if (r.kind === 'dropped') return `Connection closed at ${stageInfo(r.stage).label}, the app got no reply`
-  if (r.kind === 'partial') return 'Delivered to the others; refused:'
-  return r.attempt ? `Refused before DATA, at ${stageInfo(r.stage).label}:` : 'Mail received in full, then refused:'
-})
 
 const textPreview = computed(() => previewText(props.event?.payload?.text))
 
@@ -99,28 +94,11 @@ const invite = computed(() => {
         :to="emailTo"
       />
 
-      <p
+      <SmtpRejectNote
         v-if="reject"
-        class="smtp-body__reply"
-        data-test="smtp-reject-reply"
-      >
-        <span>{{ rejectLead }}</span>
-        <template v-if="reject.kind === 'partial'">
-          <s
-            v-for="r in refused"
-            :key="r.email"
-            class="smtp-body__refused"
-          >{{ r.email }}</s>
-        </template>
-        <code
-          v-if="reject.reply"
-          class="smtp-body__code"
-        >{{ reject.reply }}</code>
-        <span
-          v-if="reject.ruleId"
-          class="smtp-body__rule"
-        >· rule {{ reject.ruleName || 'no name' }}</span>
-      </p>
+        :info="reject"
+        :refused="refused.map((r) => r.email)"
+      />
 
       <p
         v-if="invite"
@@ -150,7 +128,7 @@ const invite = computed(() => {
 }
 
 .smtp-body--attempt {
-  @apply border-dashed bg-transparent dark:bg-transparent;
+  @apply border-dashed;
 }
 
 .smtp-body__reject {
@@ -158,24 +136,7 @@ const invite = computed(() => {
 }
 
 .smtp-body__attempt {
-  @apply font-normal text-gray-600 dark:text-gray-300;
-}
-
-.smtp-body__reply {
-  @apply flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mb-1.5 text-xs text-gray-600 dark:text-gray-300;
-}
-
-.smtp-body__refused {
-  @apply font-mono text-rose-700 dark:text-rose-300;
-}
-
-.smtp-body__code {
-  @apply font-mono font-semibold text-gray-900 dark:text-gray-100;
-  font-variant-ligatures: none;
-}
-
-.smtp-body__rule {
-  @apply text-gray-500 dark:text-gray-400;
+  @apply font-normal opacity-80;
 }
 
 .smtp-body__header {

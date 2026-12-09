@@ -29,6 +29,13 @@ export default {
     '!./src/pages/sentry/ui/sentry-cron-job-page/**',
     // The Queues tab (#6713): the same, async, own BEM classes only.
     '!./src/entities/sentry/lib/queues/**',
+    // SMTP mock rules (#531): the Rules tab and the async parts of a refused
+    // mail, own BEM classes only.
+    '!./src/pages/smtp-rules/**',
+    '!./src/entities/smtp/ui/smtp-talk/**',
+    '!./src/entities/smtp/ui/smtp-server-reply/**',
+    '!./src/entities/smtp/ui/smtp-reject-label/**',
+    '!./src/entities/smtp/ui/smtp-reject-note/**',
     '!./src/entities/sentry/ui/sentry-queues/**',
     '!./src/pages/sentry/ui/sentry-queues-page/**',
     '!./src/pages/sentry/ui/sentry-queue-job-page/**',

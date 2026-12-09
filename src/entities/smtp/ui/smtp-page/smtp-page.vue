@@ -22,12 +22,13 @@ import type { SMTP, SMTPPart } from '../../types'
 import { SmtpInsights } from '../smtp-insights'
 import { SmtpRejectLabel } from '../smtp-reject-label'
 import { SmtpRelease } from '../smtp-release'
-import { SmtpServerReply } from '../smtp-server-reply'
 
 // Only mails with other parts or an invite need these (#6829): their code and
 // CSS load then, not with the app (first-load budget).
 const SmtpInviteCard = defineAsyncComponent(() => import('../smtp-invite-card/smtp-invite-card.vue'))
 const SmtpPartView = defineAsyncComponent(() => import('../smtp-part-view/smtp-part-view.vue'))
+// Only mails an SMTP rule answered (#531) show the server reply: same reason.
+const SmtpServerReply = defineAsyncComponent(() => import('../smtp-server-reply/smtp-server-reply.vue'))
 
 type Props = {
   event: NormalizedEvent<SMTP>
@@ -453,8 +454,7 @@ onMounted(getAttachmentsRequest)
 }
 
 .smtp-header__rule {
-  @apply text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline rounded;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+  @apply text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline;
 }
 
 .smtp-page__reply {
