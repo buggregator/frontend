@@ -87,11 +87,9 @@ describe('EventPage: tab title', () => {
     })
     await flushPromises()
     useEventsStore().addList([{ uuid: 'abc', type: 'sentry', project: 'default', timestamp: 2, payload: {} }])
-    await new Promise((r) => setTimeout(r, 300))
-    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.get('.ev').text()).toBe('{"n":2}'))
 
     expect(getItem).toHaveBeenCalledTimes(2)
-    expect(wrapper.get('.ev').text()).toBe('{"n":2}')
   })
 
   // #6607: an older id that fails late must not show its error over the new event.
