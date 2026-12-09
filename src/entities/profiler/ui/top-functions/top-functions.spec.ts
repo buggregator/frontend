@@ -97,11 +97,11 @@ describe('TopFunctions: a profile sampled by Sentry (#527)', () => {
       ],
       overall_totals: { cpu: 0, wt: 0, mu: 0, pmu: 0, ct: 0 },
     })
-    const { provideSampledProfile } = await import('../../lib')
+    const { profileTraits, provideProfileTraits } = await import('../../lib')
     const { computed, defineComponent, h } = await import('vue')
     const Host = defineComponent({
       setup() {
-        provideSampledProfile(computed(() => true))
+        provideProfileTraits(computed(() => profileTraits({ source: 'sentry', sampled: true, peaks: { wt: 5 } })))
         return () => h(TopFunctions, { id: 'p1' })
       },
     })

@@ -30,9 +30,19 @@ export interface Profiler {
   hostname: string,
   date: number,
   peaks: StatsBase,
-  // A profile the Sentry SDK sampled (#527): wall time only, CPU and memory 0.
+  // #421: what the profile measures and where it came from; all optional.
+  // Where it came from («sentry», …); else the format in `type`.
   source?: string,
+  // XHProf, XDebug, SPX, Speedscope, Pprof, Blackfire, Phpspy, Collapsed.
+  type?: string,
+  // The file a profile was read from.
+  filename?: string,
+  // `ct` counts samples, not calls.
   sampled?: boolean,
+  // What was measured; without it, the non-zero peaks.
+  metrics?: Array<'wt' | 'cpu' | 'mu' | 'pmu'>,
+  // What `ct` counts when it is not calls or samples (`alloc_objects`).
+  count_type?: string,
   period_ns?: number,
   samples?: number,
   trace_id?: string,

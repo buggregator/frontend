@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, defineProps } from 'vue'
-import { useSampledProfile } from '../../lib/sampled-profile'
+import { useProfileTraits } from '../../lib/profile-traits'
 import { useProfiler } from '../../lib/use-profiler'
 import type { StatBoardCost } from '../../types'
 
@@ -12,8 +12,8 @@ type Props = {
 }
 
 const props = defineProps<Props>()
-const sampled = useSampledProfile()
-const statItems = computed(() => calcStatItems(props.cost, sampled.value))
+const traits = useProfileTraits()
+const statItems = computed(() => calcStatItems(props.cost, traits.value))
 </script>
 
 <template>

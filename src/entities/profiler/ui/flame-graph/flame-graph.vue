@@ -5,7 +5,7 @@ import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { SegmentedControl, type SegmentedOption } from '@/shared/ui'
-import { isWallTimeMetric, useProfiler, useSampledProfile } from '../../lib'
+import { type ProfileMetric, useProfiler, useProfileTraits } from '../../lib'
 import type { CallStackHoverData, ProfileFlameChart, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../../ui/call-stat-board'
 
@@ -27,7 +27,9 @@ const defaultPosition = { x: 0, y: 0 }
 
 const props = defineProps<Props>()
 
-const metric = ref<GraphTypes>(GraphTypes.WALL_TIME)
+const traits = useProfileTraits()
+// #421: open on the first metric the profile measured.
+const metric = ref<GraphTypes>(traits.value.metrics[0] as GraphTypes)
 const canvas = ref<HTMLCanvasElement>()
 const graph = ref<HTMLElement>()
 let flameChartInstance: FlameChart | null = null
@@ -40,10 +42,9 @@ const allMetrics: SegmentedOption<GraphTypes>[] = [
   { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage in bytes.' },
   { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage in bytes.' }
 ]
-// A sampled profile (#527) has wall time only: no metric to pick.
-const sampled = useSampledProfile()
+// #421: only the measured metrics; one needs no switch.
 const toolbar = computed(() =>
-  sampled.value ? allMetrics.filter((m) => isWallTimeMetric(m.value)) : allMetrics
+  allMetrics.filter((m) => traits.value.metrics.includes(m.value as ProfileMetric))
 )
 
 // --- Tooltip ---

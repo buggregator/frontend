@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import type { NormalizedEvent } from '@/shared/types'
 import { RouteName } from '@/shared/types'
 import { PreviewCard } from '@/shared/ui'
-import { isSampledProfile, provideSampledProfile } from '../../lib/sampled-profile'
+import { profileTraits, provideProfileTraits } from '../../lib/profile-traits'
 import { useProfilerCompare } from '../../lib/use-profiler-compare'
 import type { Profiler } from '../../types'
 import { StatBoard } from '../../ui'
@@ -16,7 +16,7 @@ type Props = {
 const props = defineProps<Props>()
 const router = useRouter()
 const eventLink = computed(() => `/profiler/${props.event.id}`)
-provideSampledProfile(computed(() => isSampledProfile(props.event.payload)))
+provideProfileTraits(computed(() => profileTraits(props.event.payload)))
 
 const { compareBase, isSelecting, selectForCompare, reset: resetCompare } = useProfilerCompare()
 const isSelected = computed(() => compareBase.value === props.event.id)
