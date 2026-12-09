@@ -58,4 +58,10 @@ describe('a request Trap cut', () => {
     expect(e.bodyCut.value).toBe('Body cut at 128.0 KB of 5.0 MB')
     expect(e.rawHttp.value.split('\n')[0]).toBe('# Body cut at 128.0 KB of 5.0 MB')
   })
+
+  it('raw HTTP notes a cut file list too', () => {
+    const e = useHttpDumpEvent(ref({ payload: dump({ files_truncated: true }) } as unknown as NormalizedEvent<HttpDump>))
+    expect(e.rawHttp.value.split('\n')[0]).toBe('# File list cut: some files are left out or their names shortened')
+    expect(e.copyCut.value).toBeNull()
+  })
 })

@@ -76,13 +76,15 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const bodyCut = computed(() => cut.value.body)
   const postCut = computed(() => cut.value.post)
   const filesCut = computed(() => cut.value.files)
+  // What the copies warn about: a cut body or cut form fields.
+  const copyCut = computed(() => cut.value.body || cut.value.post)
 
   const curlCommand = computed(() => buildCurlCommand(event.value.payload, window.location.origin))
 
   const rawHttp = computed(() => {
     const req = event.value.payload.request
-    const note = cut.value.body || cut.value.post
-    let raw = note ? `# ${note}\n` : ''
+    const notes = [cut.value.body, cut.value.post, cut.value.files].filter(Boolean)
+    let raw = notes.map((n) => `# ${n}\n`).join('')
     raw += `${req.method} ${req.uri} HTTP/1.1\n`
 
     const headers = req.headers || {}
@@ -196,6 +198,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
     bodyCut,
     postCut,
     filesCut,
+    copyCut,
     curlCommand,
     rawHttp,
     response,

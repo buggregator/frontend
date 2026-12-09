@@ -28,6 +28,7 @@ const {
   hasBody,
   bodySize,
   bodyCut,
+  copyCut,
   curlCommand
 } = useHttpDumpEvent(toRef(props, 'event'))
 
@@ -55,8 +56,8 @@ const copyCurl = () => {
       <button
         class="http-body__copy"
         :class="{ 'http-body__copy--active': isCopied }"
-        :title="bodyCut ? `Copy as cURL (${bodyCut})` : 'Copy as cURL'"
-        :aria-label="bodyCut ? `Copy as cURL (${bodyCut})` : 'Copy as cURL'"
+        :title="copyCut ? `Copy as cURL (${copyCut})` : 'Copy as cURL'"
+        :aria-label="copyCut ? `Copy as cURL (${copyCut})` : 'Copy as cURL'"
         @click.stop.prevent="copyCurl"
       >
         <IconSvg
