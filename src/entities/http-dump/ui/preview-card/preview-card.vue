@@ -27,6 +27,7 @@ const {
   headerCount,
   hasBody,
   bodySize,
+  bodyCut,
   curlCommand
 } = useHttpDumpEvent(toRef(props, 'event'))
 
@@ -54,8 +55,8 @@ const copyCurl = () => {
       <button
         class="http-body__copy"
         :class="{ 'http-body__copy--active': isCopied }"
-        title="Copy as cURL"
-        aria-label="Copy as cURL"
+        :title="bodyCut ? `Copy as cURL (${bodyCut})` : 'Copy as cURL'"
+        :aria-label="bodyCut ? `Copy as cURL (${bodyCut})` : 'Copy as cURL'"
         @click.stop.prevent="copyCurl"
       >
         <IconSvg
@@ -112,7 +113,9 @@ const copyCurl = () => {
         <span
           v-if="hasBody && bodySize"
           class="http-body__tag"
-        >body {{ bodySize }}</span>
+          :class="{ 'http-body__tag--cut': bodyCut }"
+          :title="bodyCut || undefined"
+        >body {{ bodySize }}<template v-if="bodyCut">, cut</template></span>
 
         <span class="http-body__tag">{{ headerCount }} header{{ headerCount > 1 ? 's' : '' }}</span>
       </div>
@@ -174,6 +177,10 @@ const copyCurl = () => {
   @apply inline-flex items-center px-1.5 py-0.5 rounded;
   @apply text-2xs font-mono;
   @apply bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400;
+}
+
+.http-body__tag--cut {
+  @apply bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300;
 }
 
 .http-body__tag--proxy {

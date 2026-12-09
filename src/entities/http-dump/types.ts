@@ -20,6 +20,12 @@ export interface HttpDumpServer {
     uri: string,
     headers: Record<string, string[]>,
     body: string,
+    // Trap cut a long request (frontend#422, trap#418): the body is only its
+    // start, body_size is the whole body in bytes.
+    body_truncated?: boolean,
+    body_size?: number,
+    post_truncated?: boolean,
+    files_truncated?: boolean,
     query: Record<string, unknown>,
     post: Record<string, unknown>,
     cookies: {

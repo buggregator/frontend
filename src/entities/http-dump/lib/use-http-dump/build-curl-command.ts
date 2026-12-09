@@ -1,4 +1,5 @@
 import type { HttpDump } from '../../types'
+import { cutNotes } from './cut-request'
 
 // Wraps a value in single quotes for a POSIX shell.
 const sq = (value: string) => `'${value.replace(/'/g, "'\\''")}'`
@@ -68,6 +69,14 @@ export const buildCurlCommand = (payload: HttpDump, origin?: string): string => 
   }
 
   const notes: string[] = []
+  // A cut request (frontend#422) is not the original: say so on top.
+  const cut = cutNotes(req)
+  const warnings: string[] = []
+  if (multipart) {
+    if (cut.post) warnings.push(`# ${cut.post}. This command does not send the original request.`)
+  } else if (req.body && cut.body) {
+    warnings.push(`# ${cut.body}: this command sends only its start, not the original request.`)
+  }
   if (multipart) {
     for (const [key, val] of Object.entries(req.post || {})) {
       for (const v of [val].flat()) parts.push(`--form-string ${sq(`${key}=${String(v)}`)}`)
@@ -81,5 +90,5 @@ export const buildCurlCommand = (payload: HttpDump, origin?: string): string => 
     parts.push(`--data-raw ${sq(req.body)}`)
   }
 
-  return [parts.join(' \\\n  '), ...notes].join('\n')
+  return [...warnings, parts.join(' \\\n  '), ...notes].join('\n')
 }

@@ -2,9 +2,16 @@
 import { computed, ref, toRef } from 'vue'
 import { useAttachments } from '@/shared/lib/io'
 import type { NormalizedEvent, Attachment } from '@/shared/types'
-import { TableBase, TableBaseRow, FileAttachment, EventDetailSection, SegmentedControl } from '@/shared/ui'
+import {
+  TableBase,
+  TableBaseRow,
+  FileAttachment,
+  EventDetailSection,
+  SegmentedControl
+} from '@/shared/ui'
 import { useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
+import { CutNote } from '../cut-note'
 import { HTML_MODES, HttpBodyView, JSON_MODES } from '../http-body-view'
 
 type Props = {
@@ -23,6 +30,9 @@ const {
   contentType,
   hasBody,
   bodySize,
+  bodyCut,
+  postCut,
+  filesCut,
   hasQuery,
   hasPostData,
   hasHeaders,
@@ -82,6 +92,11 @@ const formParams = computed(() => {
         />
       </template>
 
+      <CutNote
+        v-if="bodyCut"
+        :text="`${bodyCut}: only its start is shown.`"
+      />
+
       <!-- Form URL-encoded: render as table -->
       <template v-if="isFormUrlEncoded">
         <div class="flex items-center gap-2 mb-3">
@@ -139,6 +154,10 @@ const formParams = computed(() => {
       v-if="hasPostData"
       title="POST Data"
     >
+      <CutNote
+        v-if="postCut"
+        :text="postCut"
+      />
       <TableBase>
         <TableBaseRow
           v-for="(value, key) in event.payload.request.post"
@@ -191,6 +210,10 @@ const formParams = computed(() => {
       title="Attachments"
       :count="event.payload.request.files?.length || 0"
     >
+      <CutNote
+        v-if="filesCut"
+        :text="filesCut"
+      />
       <div class="flex gap-x-3">
         <FileAttachment
           v-for="file in event.payload.request.files"
