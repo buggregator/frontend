@@ -7,6 +7,8 @@ import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 // event at all. A period or a search that hides events keeps the usual page.
 // Once shown it stays while the person is on it, so the page does not swap
 // under the cursor when the first event comes; `openList` leaves it.
+// After Clear (the list was on screen with events) the panel is only a pause:
+// the next event brings the list back (server#533).
 export const useEmptyHome = (
   isHome: Ref<boolean>,
   hasAny: () => Promise<boolean> = () => useEventsRequests().hasAny()
@@ -40,17 +42,41 @@ export const useEmptyHome = (
   )
 
   const show = ref(false)
+  // The loaded list was on screen with events since the last decision (on a
+  // project switch the old events stay while the new list loads).
+  let listSeen = false
+  let afterClear = false
   watch(
     () => isHome.value && isEmpty.value,
     (empty) => {
-      if (empty) show.value = true
+      if (!empty || show.value) return
+      afterClear = listSeen
+      show.value = true
+    },
+    { immediate: true }
+  )
+  watch(
+    () => listState.value === 'ready' && events.value.length > 0,
+    (any) => {
+      if (!any) return
+      if (show.value && afterClear) show.value = false
+      if (!show.value) listSeen = true
     },
     { immediate: true }
   )
   // Another project or page: decide again.
+  // The project is also set once on load, after the list came: what is on
+  // screen now counts as seen.
   watch([activeProjectKey, isHome], () => {
+    afterClear = false
     show.value = isHome.value && isEmpty.value
+    listSeen = !show.value && listState.value === 'ready' && events.value.length > 0
   })
 
-  return { show, openList: () => (show.value = false) }
+  const openList = () => {
+    show.value = false
+    listSeen = events.value.length > 0
+  }
+
+  return { show, openList }
 }
