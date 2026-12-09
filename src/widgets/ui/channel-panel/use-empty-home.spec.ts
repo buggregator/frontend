@@ -89,4 +89,54 @@ describe('useEmptyHome', () => {
     await flushPromises()
     expect(show.value).toBe(true)
   })
+
+  // server#533: Clear empties the list on Home; the panel is a pause there,
+  // and the next event brings the list (and the count in the title) back.
+  it('after Clear, the next event brings the list back', async () => {
+    const { show } = useEmptyHome(ref(true), vi.fn())
+    ready([event('a')])
+    await flushPromises()
+    expect(show.value).toBe(false)
+
+    const store = useEventsStore()
+    store.events = [] // Clear
+    await flushPromises()
+    expect(show.value).toBe(true)
+
+    store.events = [event('b')]
+    await flushPromises()
+    expect(show.value).toBe(false)
+  })
+
+  it('an empty project that got events, then was cleared: the panel waits again', async () => {
+    const { show } = useEmptyHome(ref(true), vi.fn())
+    ready()
+    await flushPromises()
+    const store = useEventsStore()
+    store.events = [event('a')]
+    await flushPromises()
+    expect(show.value).toBe(true) // first run: stays
+
+    store.events = []
+    await flushPromises()
+    store.events = [event('b')]
+    await flushPromises()
+    expect(show.value).toBe(true) // the list was never open
+  })
+
+  it('after Clear the list comes back also when the project was set after the list loaded', async () => {
+    const { show } = useEmptyHome(ref(true), vi.fn())
+    ready([event('a')])
+    await flushPromises()
+    const store = useEventsStore()
+    store.setActiveProjectKey('billing') // resolved on load, list already there
+    await flushPromises()
+
+    store.events = []
+    await flushPromises()
+    expect(show.value).toBe(true)
+    store.events = [event('b')]
+    await flushPromises()
+    expect(show.value).toBe(false)
+  })
 })
