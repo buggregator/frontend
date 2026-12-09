@@ -42,7 +42,8 @@ const talk = computed(() => {
     action: main.value.action,
     reply: i.reply,
     from: props.payload.from?.[0]?.email,
-    to: i.stage === 'rcpt' ? refused : props.payload.to?.[0]?.email
+    to: i.stage === 'rcpt' ? refused : props.payload.to?.[0]?.email,
+    short: true
   })
 })
 

@@ -55,6 +55,12 @@ describe('smtpTalk', () => {
     expect(lines.some((l) => l.text.startsWith('DATA'))).toBe(false)
   })
 
+  it('AUTH shows only when a rule answers it; short leaves out the greeting', () => {
+    expect(smtpTalk({ stage: 'data', action: 'reply', reply: 'x' }).some((l) => l.text.startsWith('AUTH'))).toBe(false)
+    expect(smtpTalk({ stage: 'auth', action: 'reply', reply: '535' }).map((l) => l.text)).toContain('AUTH PLAIN …')
+    expect(smtpTalk({ stage: 'mail', action: 'reply', reply: '550', short: true })[0]).toEqual({ who: 'C', text: 'MAIL FROM:<sender@example.com>' })
+  })
+
   it('a drop closes the connection', () => {
     const lines = smtpTalk({ stage: 'data', action: 'disconnect', reply: '' })
     expect(lines[lines.length - 1]).toMatchObject({ text: 'connection closed', hit: true })

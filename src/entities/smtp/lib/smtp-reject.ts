@@ -76,25 +76,30 @@ type TalkInput = {
   from?: string
   to?: string
   delayMs?: number
+  // no greeting (220, EHLO): the mail page shows the envelope part only
+  short?: boolean
 }
 
 /**
  * A short SMTP dialogue up to the step a rule answered, its reply marked:
  * what the client app sees. Addresses fall back to placeholders.
  */
-export const smtpTalk = ({ stage, action, reply, from, to, delayMs }: TalkInput): SmtpTalkLine[] => {
-  const lines: SmtpTalkLine[] = [
-    { who: 'S', text: '220 buggregator ESMTP' },
-    { who: 'C', text: 'EHLO app.local' },
-    { who: 'S', text: '250 OK' }
-  ]
+export const smtpTalk = ({ stage, action, reply, from, to, delayMs, short }: TalkInput): SmtpTalkLine[] => {
+  const lines: SmtpTalkLine[] = short
+    ? []
+    : [
+        { who: 'S', text: '220 buggregator ESMTP' },
+        { who: 'C', text: 'EHLO app.local' },
+        { who: 'S', text: '250 OK' }
+      ]
   const steps: { id: SmtpStage; cmd: string; ok: string }[] = [
     { id: 'auth', cmd: 'AUTH PLAIN …', ok: '235 2.7.0 Authentication succeeded' },
     { id: 'mail', cmd: `MAIL FROM:<${from || 'sender@example.com'}>`, ok: '250 OK' },
     { id: 'rcpt', cmd: `RCPT TO:<${to || 'user@example.com'}>`, ok: '250 OK' },
     { id: 'data', cmd: 'DATA … .', ok: '250 OK: queued' }
   ]
-  for (const step of steps) {
+  // AUTH only when a rule answers it: a client may send none.
+  for (const step of steps.filter((x) => x.id !== 'auth' || stage === 'auth')) {
     lines.push({ who: 'C', text: step.cmd })
     if (step.id !== stage) {
       lines.push({ who: 'S', text: step.ok })

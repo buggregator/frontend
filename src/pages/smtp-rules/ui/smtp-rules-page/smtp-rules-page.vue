@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
           <button
             v-if="state === 'ready'"
             type="button"
-            class="smtp-btn smtp-btn--primary"
+            class="smtp-btn smtp-btn--primary smtp-rules__head-btn"
             data-test="smtp-new-rule"
             @click="newRule()"
           >
@@ -434,6 +434,17 @@ onBeforeUnmount(() => {
 
 .smtp-rules__hide-xs {
   @apply sr-only sm:not-sr-only;
+}
+
+.smtp-rules__head-btn {
+  // the header bar is 36 px: the button stays inside, the hit area reaches 44
+  @media (max-width: 639px) {
+    @apply h-9;
+
+    &::before {
+      @apply inset-x-0 top-0 -bottom-2;
+    }
+  }
 }
 
 .smtp-rules__banner {

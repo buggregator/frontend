@@ -577,6 +577,11 @@ onMounted(() => {
 
 .smtp-editor__title {
   @apply text-xs font-semibold text-gray-900 dark:text-white;
+
+  // focused by script when the editor opens; not a control
+  &:focus {
+    outline: none;
+  }
 }
 
 .smtp-editor__spacer {
