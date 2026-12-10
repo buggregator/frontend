@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   screenshots:
-    runs-on: ubuntu-latest
+    # ubuntu-latest moved to 26.04, where `playwright install --with-deps`
+    # finds none of its font packages; pin until Playwright supports it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     steps:
