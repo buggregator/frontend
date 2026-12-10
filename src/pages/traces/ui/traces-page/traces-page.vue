@@ -178,7 +178,8 @@ const view = computed(() => {
       >
         <FilterChip
           v-if="filters.slower"
-          name="Slower than"
+          name="Duration"
+          op="gt"
           :value="slowerLabel(filters.slower)"
           data-test="traces-slower-chip"
           @remove="setFilters({ slower: 0 })"

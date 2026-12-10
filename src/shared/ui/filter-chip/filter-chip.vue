@@ -7,16 +7,19 @@ type Props = {
   name: string
   value: string
   not?: boolean
+  // «key > value»: a threshold, e.g. «Duration > 1 s» (#9245).
+  op?: 'eq' | 'gt'
   // The name of ✕; by default «Remove filter host is anna-mbp».
   removeLabel?: string
 }
 
-const props = withDefaults(defineProps<Props>(), { not: false, removeLabel: undefined })
+const props = withDefaults(defineProps<Props>(), { not: false, op: 'eq', removeLabel: undefined })
 const emit = defineEmits<{ remove: [] }>()
 
-const sign = computed(() => (props.not ? '≠' : '='))
+const sign = computed(() => (props.op === 'gt' ? '>' : props.not ? '≠' : '='))
+const spoken = computed(() => (props.op === 'gt' ? 'is over' : props.not ? 'is not' : 'is'))
 const removeName = computed(
-  () => props.removeLabel ?? `Remove filter ${props.name} ${props.not ? 'is not' : 'is'} ${props.value}`
+  () => props.removeLabel ?? `Remove filter ${props.name} ${spoken.value} ${props.value}`
 )
 </script>
 
@@ -30,7 +33,7 @@ const removeName = computed(
       class="filter-chip__op"
       aria-hidden="true"
     >{{ sign }}</span>
-    <span class="sr-only">{{ not ? 'is not' : 'is' }}</span>
+    <span class="sr-only">{{ spoken }}</span>
     <span class="filter-chip__value">{{ value }}</span>
     <button
       type="button"
