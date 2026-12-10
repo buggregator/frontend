@@ -92,7 +92,7 @@ describe('profile traits', () => {
     const zeroPeaks = { ct: 40, wt: 0, cpu: 0, mu: 0, pmu: 0 }
 
     it('a sampled profile measures nothing but samples: no wall time board or column, views open on the count', () => {
-      const p = { sampled: true, type: 'Phpspy', metrics: [], samples: 40, peaks: zeroPeaks }
+      const p: Record<string, unknown> = { sampled: true, type: 'Phpspy', metrics: [], samples: 40, peaks: zeroPeaks }
       const t = profileTraits(p)
       expect(t.metrics).toEqual([])
       expect(openingMetric(t)).toBe('ct')
@@ -102,7 +102,7 @@ describe('profile traits', () => {
     })
 
     it('a pprof object count is not four zero metrics: only the count, named by count_type', () => {
-      const p = { type: 'Pprof', metrics: [], count_type: 'inuse_objects', peaks: zeroPeaks }
+      const p: Record<string, unknown> = { type: 'Pprof', metrics: [], count_type: 'inuse_objects', peaks: zeroPeaks }
       const t = profileTraits(p)
       expect(t.metrics).toEqual([])
       expect(calcStatItems(zeroPeaks, t).map((i) => i.title)).toEqual(['Inuse objects'])

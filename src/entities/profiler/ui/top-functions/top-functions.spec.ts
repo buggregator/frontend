@@ -111,3 +111,36 @@ describe('TopFunctions: a profile sampled by Sentry (#527)', () => {
     expect(wrapper.find('.top-fn__row').findAll('.top-fn__td')).toHaveLength(3)
   })
 })
+
+// frontend#429: the table opens sorted by what the profile measured, not by a
+// wall time that is zero everywhere.
+describe('TopFunctions: the first sort follows what the profile measured', () => {
+  const mountWith = async (payload: Record<string, unknown>) => {
+    getTopFunctions.mockReset()
+    getTopFunctions.mockResolvedValue({ functions, schema, overall_totals: { cpu: 0, wt: 0, mu: 0, pmu: 0, ct: 0 } })
+    const { profileTraits, provideProfileTraits } = await import('../../lib')
+    const { computed, defineComponent, h } = await import('vue')
+    const Host = defineComponent({
+      setup() {
+        provideProfileTraits(computed(() => profileTraits(payload)))
+        return () => h(TopFunctions, { id: 'p1' })
+      },
+    })
+    const wrapper = mount(Host)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('a counts-only profile sorts by the count column', async () => {
+    const wrapper = await mountWith({ metrics: [], peaks: { ct: 10, wt: 0, cpu: 0, mu: 0, pmu: 0 } })
+    expect(getTopFunctions).toHaveBeenCalledWith('p1', expect.objectContaining({ metric: 'ct', order: 'desc' }))
+    expect(wrapper.findAll('th').find((th) => th.text().startsWith('CT'))!.attributes('aria-sort')).toBe('descending')
+  })
+
+  it('a memory-only profile sorts by exclusive memory; XHProf keeps exclusive wall time', async () => {
+    await mountWith({ metrics: ['mu'] })
+    expect(getTopFunctions).toHaveBeenCalledWith('p1', expect.objectContaining({ metric: 'excl_mu' }))
+    await mountWith({ peaks: { ct: 10, wt: 100, cpu: 90, mu: 2048, pmu: 4096 } })
+    expect(getTopFunctions).toHaveBeenCalledWith('p1', expect.objectContaining({ metric: 'excl_wt' }))
+  })
+})
