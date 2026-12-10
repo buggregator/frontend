@@ -86,8 +86,7 @@ export const SETTINGS_ITEMS = {
     hint: 'How the left menu is laid out.',
     more:
       'A: Errors, Traces and Logs from every source on top, the menu by SDK below. ' +
-      'B: the menu by data kind only, the SDK is a source filter on each page. ' +
-      'C: one Observability screen with Errors, Traces and Logs tabs.',
+      'B and C are not ready yet.',
     keywords: ['navigation', 'layout', 'sidebar', 'left menu', 'observe', 'observability', 'traces', 'logs', 'errors']
   },
   menuItems: {

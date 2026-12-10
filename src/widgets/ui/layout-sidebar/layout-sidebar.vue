@@ -300,7 +300,7 @@ const isLogsShown = computed(
 // groups; Logs leaves Tools.
 const { navVariant } = storeToRefs(useSettingsStore())
 const isObserveShown = computed(() => navVariant.value === 'a')
-const { counts: kindCounts } = useKindCounts()
+const { counts: kindCounts } = useKindCounts(isObserveShown)
 const observe = computed(() =>
   isObserveShown.value
     ? observeItems(kindCounts.value, {

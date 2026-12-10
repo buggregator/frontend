@@ -10,7 +10,7 @@ import { observeItems } from '../layout-sidebar/observe-nav'
 // data kind arrived, each a link to its page. The menu's «Observe» model and
 // numbers, so the two always agree.
 const { navVariant, availableEvents } = storeToRefs(useSettingsStore())
-const { counts } = useKindCounts()
+const { counts } = useKindCounts(() => navVariant.value === 'a')
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 

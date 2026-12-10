@@ -9,12 +9,12 @@ vi.mock('./use-sentry-events-bus', () => ({ onSentryEvent: vi.fn() }))
 
 const answer = { exceptions: 3, traces: 16, logs: 5, metrics: 0 }
 
-const mountReader = () => {
+const mountReader = (enabled = true) => {
   let api!: ReturnType<typeof useKindCounts>
   mount(
     defineComponent({
       setup() {
-        api = useKindCounts()
+        api = useKindCounts(enabled)
         return () => h('div')
       }
     })
@@ -44,7 +44,7 @@ describe('useKindCounts (#9245)', () => {
 
     await flushPromises()
 
-    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 5 })
+    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 0 })
   })
 
   it('two readers (menu and Home) ask once', async () => {
@@ -63,7 +63,13 @@ describe('useKindCounts (#9245)', () => {
     useEventsStore().setPeriod('1h')
     await flushPromises()
 
-    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 5 })
+    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 0 })
     expect(api().failed.value).toBe(true)
+  })
+
+  it('a reader turned off asks nothing (#433 review)', async () => {
+    mountReader(false)
+    await flushPromises()
+    expect(countCalls()).toBe(0)
   })
 })

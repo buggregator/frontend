@@ -22,7 +22,8 @@ describe('observeItems', () => {
     expect(observeItems({ errors: 0, traces: 2, logs: 0 }, { sentry: true, monolog: true }).map((i) => i.count)).toEqual([null, '2', null])
   })
 
-  it('without Sentry: only Logs (Monolog); without either: nothing', () => {
+  it('Logs only with Monolog: the Logs page shows Monolog lines (#433 review)', () => {
+    expect(observeItems(counts, { sentry: true, monolog: false }).map((i) => i.id)).toEqual(['errors', 'traces'])
     expect(observeItems(counts, { sentry: false, monolog: true }).map((i) => i.id)).toEqual(['logs'])
     expect(observeItems(counts, { sentry: false, monolog: false })).toEqual([])
   })

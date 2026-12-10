@@ -1,5 +1,5 @@
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
@@ -8,8 +8,9 @@ import { onSentryEvent } from './use-sentry-events-bus'
 
 // How much of each data kind arrived, across sources (#9245, design #9236):
 // the «Observe» menu group and the Home counts row read the same numbers.
-// Errors: Sentry exceptions. Traces: Sentry and OTel. Logs: Sentry and OTel
-// logs plus the Monolog events in the feed.
+// Errors: Sentry exceptions. Traces: Sentry and OTel. Logs: the Monolog
+// lines in the feed — what the Logs page shows; Sentry and OTel logs join
+// both with the unified stream (#9244).
 export type KindCounts = { errors: number; traces: number; logs: number }
 
 // The Sentry counts are one shared copy (useSentryCounts): the menu, Home and
@@ -21,12 +22,13 @@ const answered = ref(false)
 // project and period.
 let queued: Promise<void> | null = null
 
-export const useKindCounts = () => {
+// enabled: off, the reader asks nothing (the menu outside variant A).
+export const useKindCounts = (enabled: MaybeRefOrGetter<boolean> = true) => {
   const { counts: sentryCounts, loaded, fetchCounts } = useSentryCounts()
   const { getItemsCount } = useEvents()
   const { activeProjectKey, period } = storeToRefs(useEventsStore())
 
-  const refresh = () =>
+  const ask = () =>
     (queued ??= Promise.resolve()
       .then(() => {
         queued = null
@@ -41,9 +43,18 @@ export const useKindCounts = () => {
         failed.value = true
       }))
 
+  const refresh = () => (toValue(enabled) ? ask() : Promise.resolve())
+
   onMounted(() => {
     if (!loaded.value) refresh()
   })
+  // Turned on later (Settings › Navigation): load what is missing.
+  watch(
+    () => toValue(enabled),
+    (on) => {
+      if (on && !answered.value) refresh()
+    }
+  )
   watch([activeProjectKey, period], refresh)
   onSentryEvent(refresh, ['error', 'trace', 'log'])
 
@@ -54,7 +65,7 @@ export const useKindCounts = () => {
     return {
       errors: c.exceptions ?? 0,
       traces: c.traces ?? 0,
-      logs: (c.logs ?? 0) + getItemsCount.value(EventTypes.Monolog)
+      logs: getItemsCount.value(EventTypes.Monolog)
     }
   })
 
