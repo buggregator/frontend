@@ -1,0 +1,133 @@
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useEventsStore } from '@/shared/stores'
+import type { ServerEvent } from '@/shared/types'
+import { resetKnownTraces, useSentry } from '../../lib'
+import { sentryLaravelMock } from '../../mocks'
+import type { Sentry } from '../../types'
+import PreviewCard from './preview-card.vue'
+
+// The live trace events: the cards' handlers, called by the test.
+const traceHandlers: Array<() => void> = []
+vi.mock('../../lib/use-sentry-events-bus', () => ({
+  onSentryEvent: (fn: () => void) => traceHandlers.push(fn)
+}))
+
+const { normalizeSentryEvent } = useSentry()
+
+const eventWith = (traceId?: string, place: 'contexts' | 'preview' = 'contexts') => {
+  const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
+  const contexts = { ...(event.payload.contexts ?? {}) }
+  delete contexts.trace
+  if (traceId && place === 'contexts') contexts.trace = { trace_id: traceId }
+  event.payload.contexts = contexts
+  const normalized = normalizeSentryEvent(event)
+  if (traceId && place === 'preview') {
+    ;(normalized.payload as Sentry & { trace_id?: string }).trace_id = traceId
+  }
+  return normalized
+}
+
+const stubs = {
+  PreviewCard: { template: '<div><slot /></div>' },
+  SentryException: { template: '<div><slot /></div>' },
+  RouterLink: RouterLinkStub
+}
+const mountCard = (traceId?: string, place: 'contexts' | 'preview' = 'contexts') =>
+  mount(PreviewCard, { props: { event: eventWith(traceId, place) }, global: { stubs } })
+
+// The feed card links to the error's trace only when the server has spans of
+// it (#9251): an SDK sets a trace id on every error, with tracing or without.
+describe('Sentry PreviewCard: trace link', () => {
+  let known: string[]
+  const urls: URL[] = []
+  const fetchMock = vi.fn((url: string) => {
+    urls.push(new URL(url, 'http://x'))
+    return Promise.resolve(
+      new Response(JSON.stringify({ known }), { headers: { 'Content-Type': 'application/json' } })
+    )
+  })
+  const knownCalls = () => urls.filter((u) => u.pathname.endsWith('/traces/known'))
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    useEventsStore().setActiveProjectKey('default')
+    vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockClear()
+    urls.length = 0
+    traceHandlers.length = 0
+    known = []
+    resetKnownTraces()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('a trace the server knows: the link', async () => {
+    known = ['abc123']
+    const w = mountCard('abc123')
+    await flushPromises()
+
+    const link = w.get('[data-test="sentry-card-trace"]')
+    expect(link.text()).toBe('trace →')
+    expect(link.findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'sentry-trace-detail',
+      params: { traceId: 'abc123' }
+    })
+    expect(knownCalls()[0].searchParams.get('ids')).toBe('abc123')
+    expect(knownCalls()[0].searchParams.get('project')).toBe('default')
+  })
+
+  it('a trace id without spans: no link', async () => {
+    const w = mountCard('no-spans')
+    await flushPromises()
+    expect(w.find('[data-test="sentry-card-trace"]').exists()).toBe(false)
+  })
+
+  it('reads the feed preview\'s top-level trace_id', async () => {
+    known = ['from-preview']
+    const w = mountCard('from-preview', 'preview')
+    await flushPromises()
+    expect(w.find('[data-test="sentry-card-trace"]').exists()).toBe(true)
+  })
+
+  it('no trace id: asks nothing, no link', async () => {
+    const w = mountCard()
+    await flushPromises()
+    expect(w.find('[data-test="sentry-card-trace"]').exists()).toBe(false)
+    expect(knownCalls()).toHaveLength(0)
+  })
+
+  it('cards on screen together ask once', async () => {
+    known = ['a']
+    const a = mountCard('a')
+    const b = mountCard('b')
+    const again = mountCard('a')
+    await flushPromises()
+
+    expect(knownCalls()).toHaveLength(1)
+    expect(knownCalls()[0].searchParams.get('ids')).toBe('a,b')
+    expect(a.find('[data-test="sentry-card-trace"]').exists()).toBe(true)
+    expect(again.find('[data-test="sentry-card-trace"]').exists()).toBe(true)
+    expect(b.find('[data-test="sentry-card-trace"]').exists()).toBe(false)
+  })
+
+  it('the trace comes after the error: the link shows when it arrives', async () => {
+    const w = mountCard('late')
+    await flushPromises()
+    expect(w.find('[data-test="sentry-card-trace"]').exists()).toBe(false)
+
+    known = ['late']
+    traceHandlers.forEach((fn) => fn())
+    await flushPromises()
+
+    expect(w.find('[data-test="sentry-card-trace"]').exists()).toBe(true)
+    expect(knownCalls()).toHaveLength(2)
+  })
+
+  it('the server cannot answer: no link', async () => {
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response('', { status: 500 })))
+    const w = mountCard('abc123')
+    await flushPromises()
+    expect(w.find('[data-test="sentry-card-trace"]').exists()).toBe(false)
+  })
+})

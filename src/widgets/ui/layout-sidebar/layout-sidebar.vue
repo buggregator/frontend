@@ -300,7 +300,12 @@ const isLogsShown = computed(
 // groups; Logs leaves Tools.
 const { navVariant } = storeToRefs(useSettingsStore())
 const isObserveShown = computed(() => navVariant.value === 'a')
-const { counts: kindCounts } = useKindCounts(isObserveShown)
+// The Sentry entry counts traces and logs too (#9237): they arrive without a
+// feed event, and «empty» would be wrong.
+const isSentryAvailable = computed(() => availableEvents.value.includes(EventTypes.Sentry))
+const { counts: kindCounts, stored } = useKindCounts(
+  () => isObserveShown.value || isSentryAvailable.value
+)
 const observe = computed(() =>
   isObserveShown.value
     ? observeItems(kindCounts.value, {
@@ -351,9 +356,12 @@ const newBadge = (type: EventType) => {
   return isVisuallyCollapsed.value ? shown : `${shown} new`
 }
 
-const hasEvents = (type: EventType) => getItemsCount.value(type) > 0
+const typeCount = (type: EventType) =>
+  getItemsCount.value(type) +
+  (type === EventTypes.Sentry && stored.value ? stored.value.traces + stored.value.logs : 0)
+const hasEvents = (type: EventType) => typeCount(type) > 0
 const linkLabel = (type: EventType) =>
-  navLinkLabel(PAGES_SETTINGS[type].sidebarTitle, getItemsCount.value(type), newCount(type))
+  navLinkLabel(PAGES_SETTINGS[type].sidebarTitle, typeCount(type), newCount(type))
 </script>
 
 <template>
@@ -575,7 +583,7 @@ const linkLabel = (type: EventType) =>
               v-if="isVisibleEventCounts && hasEvents(type)"
               class="layout-sidebar__count"
             >
-              {{ getItemsCount(type) > 99 ? '99+' : getItemsCount(type) }}
+              {{ typeCount(type) > 99 ? '99+' : typeCount(type) }}
             </span>
           </RouterLink>
         </div>

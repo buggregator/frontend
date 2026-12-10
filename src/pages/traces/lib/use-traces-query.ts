@@ -14,7 +14,7 @@ export const useTracesQuery = (searchDelay = 300) => {
   const setFilters = (patch: Partial<TracesFilters>) => {
     const next = { ...filters.value, ...patch }
     if (sameTracesFilters(next, filters.value)) return Promise.resolve()
-    const { source: _s, q: _q, slower: _d, service: _v, ...rest } = route.query
+    const { source: _s, q: _q, slower: _d, service: _v, errors: _e, sort: _o, ...rest } = route.query
     return router.replace({ query: { ...rest, ...toTracesQuery(next) } })
   }
 

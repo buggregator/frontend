@@ -107,6 +107,32 @@ describe('TracesPage (#9245)', () => {
     expect(router.currentRoute.value.query).toEqual({})
   })
 
+  // #9237: the server's has_errors and sort.
+  it('«With errors» and the order go to the URL and the request', async () => {
+    const { w, router } = await render()
+    const errors = w.get('[data-test="traces-errors"]')
+    expect(errors.attributes('aria-pressed')).toBe('false')
+
+    await errors.trigger('click')
+    await flushPromises()
+    await w.get('[data-test="traces-sort"]').setValue('duration')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toMatchObject({ errors: '1', sort: 'duration' })
+    expect(w.get('[data-test="traces-errors"]').attributes('aria-pressed')).toBe('true')
+    const q = traceCalls().at(-1)!.searchParams
+    expect(q.get('has_errors')).toBe('1')
+    expect(q.get('sort')).toBe('duration')
+  })
+
+  it('Clear takes «with errors» off and keeps the order', async () => {
+    const { w, router } = await render('/traces?errors=1&sort=duration')
+    await w.get('[data-test="traces-no-match"] button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ sort: 'duration' })
+    expect(traceCalls().at(-1)!.searchParams.get('has_errors')).toBeNull()
+  })
+
   it('«Slower than» goes to the URL', async () => {
     const { w, router } = await render()
     await w.get('[data-test="traces-slower"]').setValue('1000')

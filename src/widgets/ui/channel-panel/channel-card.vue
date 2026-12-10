@@ -13,9 +13,11 @@ type Props = {
   count: number | null
   // An event came in the last minute.
   recent?: boolean
+  // What the count is made of, when not only events («2 events, 4 traces»).
+  parts?: string | null
 }
 
-const props = withDefaults(defineProps<Props>(), { recent: false })
+const props = withDefaults(defineProps<Props>(), { recent: false, parts: null })
 
 const isHelpOpen = ref(false)
 
@@ -28,7 +30,7 @@ const statusText = computed(
 )
 const countText = computed(() => {
   if (props.count === null || props.channel.state === 'off') return ''
-  const n = `${props.count} ${props.count === 1 ? 'event' : 'events'}`
+  const n = props.parts || `${props.count} ${props.count === 1 ? 'event' : 'events'}`
   return props.recent ? `${n} · just now` : n
 })
 </script>

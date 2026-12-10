@@ -54,10 +54,16 @@ export interface SentryTrace {
   transaction_id: string
   transaction_name: string
   op: string
+  // «error» when error_count > 0, else the root transaction's (server#540).
   status: string
+  root_status?: string
   duration_ms: number
   span_count: number
+  // failed_spans + exceptions + error_logs
   error_count: number
+  failed_spans?: number
+  exceptions?: number
+  error_logs?: number
   received_at: string
   preview_spans: SentrySpanPreview[]
   // A trace may mix both (Sentry SDK in one service, OTel in the next).
@@ -86,6 +92,18 @@ export interface SentrySpan {
   transaction_id?: string
 }
 
+export interface SentryTraceCounts {
+  // every span of the trace, the root included
+  span_count: number
+  // failed_spans + exceptions + error_logs
+  error_count: number
+  failed_spans: number
+  exceptions: number
+  error_logs: number
+  // «error» when error_count > 0, else the root transaction's
+  status: string
+}
+
 export interface SentryTraceDetail {
   trace_id: string
   transaction: {
@@ -104,6 +122,8 @@ export interface SentryTraceDetail {
     // The profiler event of this transaction, when the SDK sent a profile (#527).
     profile_uuid?: string | null
   }
+  // The same counts as the trace list row (server#540); absent on older servers.
+  summary?: SentryTraceCounts
   spans: SentrySpan[]
   related_errors: SentryRelatedError[]
   related_log_count: number

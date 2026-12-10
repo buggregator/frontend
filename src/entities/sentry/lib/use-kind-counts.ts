@@ -12,6 +12,9 @@ import { onSentryEvent } from './use-sentry-events-bus'
 // lines in the feed — what the Logs page shows; Sentry and OTel logs join
 // both with the unified stream (#9244).
 export type KindCounts = { errors: number; traces: number; logs: number }
+// Rows the server stores without a feed event (#9237): traces and the Sentry
+// and OTel logs. Home and the Sentry menu entry add them to what arrived.
+export type StoredCounts = { traces: number; logs: number }
 
 // The Sentry counts are one shared copy (useSentryCounts): the menu, Home and
 // the Sentry tabs do not ask twice.
@@ -69,7 +72,13 @@ export const useKindCounts = (enabled: MaybeRefOrGetter<boolean> = true) => {
     }
   })
 
-  return { counts, failed, refresh }
+  const stored = computed<StoredCounts | null>(() =>
+    answered.value
+      ? { traces: sentryCounts.value.traces ?? 0, logs: sentryCounts.value.logs ?? 0 }
+      : null
+  )
+
+  return { counts, stored, failed, refresh }
 }
 
 // Tests start from nothing loaded.
