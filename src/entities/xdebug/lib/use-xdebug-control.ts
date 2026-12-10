@@ -47,6 +47,8 @@ export const useXdebugControl = (
   const pending = ref<XdebugCommand | null>(null)
   // The last command sent from here, kept after it settles (banner text).
   const lastCommand = ref<XdebugCommand | null>(null)
+  // The session `lastCommand` went to: a step from another tab names no command.
+  const lastCommandFor = ref<string | null>(null)
   const error = ref('')
   let fallback: ReturnType<typeof setTimeout> | undefined
 
@@ -64,6 +66,7 @@ export const useXdebugControl = (
     if (!s || !canControl.value) return
     pending.value = command
     lastCommand.value = command
+    lastCommandFor.value = s.id
     error.value = ''
     try {
       await api.control(s.id, command)
@@ -86,6 +89,8 @@ export const useXdebugControl = (
     settle()
   })
   watch(() => session.value?.state, (state, before) => {
+    // Resumed without a command from here: another tab, an agent or the IDE stepped.
+    if (before === 'break' && state !== 'break' && !pending.value) lastCommandFor.value = null
     if (state !== 'break') settle()
     // A new pause: a refusal from the last one is old news.
     else if (before && before !== 'break') dismissError()
@@ -100,7 +105,9 @@ export const useXdebugControl = (
   const lastBy = computed(() => {
     const s = session.value
     // `ui` is any browser tab, not only this one.
-    if (s?.last_continuation_by === 'ui') return 'the UI'
+    if (s?.last_continuation_by === 'ui') {
+      return lastCommand.value && lastCommandFor.value === s.id ? COMMAND_LABEL[lastCommand.value].toLowerCase() : 'the UI'
+    }
     if (s?.last_continuation_by === 'agent') return s.last_continuation_agent ? `agent ${s.last_continuation_agent}` : 'an agent'
     return ''
   })

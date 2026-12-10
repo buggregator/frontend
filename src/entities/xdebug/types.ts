@@ -32,7 +32,9 @@ export type XdebugCommand = 'run' | 'step-into' | 'step-over' | 'step-out' | 'st
 
 export type XdebugSessionState = 'starting' | 'break' | 'running' | 'stopping' | 'stopped' | 'detached'
 
-export type XdebugClosedReason = 'ide_unreachable' | 'ide_closed' | 'engine_closed' | 'stopped' | 'detached' | 'idle_detached'
+// `finished`: the script ran to its end; `stopped`: stopped before it (servers
+// before `finished` send `stopped` for both).
+export type XdebugClosedReason = 'ide_unreachable' | 'ide_closed' | 'engine_closed' | 'finished' | 'stopped' | 'detached' | 'idle_detached'
 
 export type XdebugSession = {
   id: string

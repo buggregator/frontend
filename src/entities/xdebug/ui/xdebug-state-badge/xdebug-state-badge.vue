@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { XdebugSessionState } from '../../types'
 import { XdebugIcon, type XdebugIconName } from '../xdebug-icon'
 
-const props = defineProps<{ state: XdebugSessionState | 'stepping' | 'stepping-here' | 'released' }>()
+const props = defineProps<{ state: XdebugSessionState | 'stepping' | 'stepping-here' | 'released' | 'finished' }>()
 
 // Always icon + word: the state never reads by colour alone.
 const view = computed((): { label: string; icon: XdebugIconName | null; tone: string; title: string } => {
@@ -20,6 +20,8 @@ const view = computed((): { label: string; icon: XdebugIconName | null; tone: st
       return { label: 'Running…', icon: null, tone: 'running', title: 'Running to the next breakpoint' }
     case 'released':
       return { label: 'Released', icon: 'clock', tone: 'off', title: 'Released: the script ran on without pausing again' }
+    case 'finished':
+      return { label: 'Finished', icon: 'check', tone: 'off', title: 'The script ran to the end' }
     case 'stopping':
       return { label: 'Stopping', icon: 'x', tone: 'off', title: 'The script is finishing' }
     case 'stopped':

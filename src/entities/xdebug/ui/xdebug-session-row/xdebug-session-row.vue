@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { isLive, sessionTitle, shortFile } from '../../lib/xdebug-format'
+import { isFinished, isLive, sessionTitle, shortFile } from '../../lib/xdebug-format'
 import type { XdebugSession } from '../../types'
 import { XdebugIcon } from '../xdebug-icon'
 import { XdebugStateBadge } from '../xdebug-state-badge'
@@ -14,11 +14,12 @@ const where = computed(() => {
   return s.last_file ? `${shortFile(s.last_file)}:${s.last_line}` : shortFile(s.entry_file)
 })
 
-// Tombstones released from here (UI, agent, idle guard) say so; a step sent
+// Tombstones released from here (UI, agent, idle guard) or finished say so; a step sent
 // from here reads «Running…», one from the IDE «Stepping in IDE…».
 const badge = computed(() => {
   const s = props.session
   if (s.closed_reason === 'detached' || s.closed_reason === 'idle_detached') return 'released'
+  if (isFinished(s)) return 'finished'
   if (props.stepping) return s.driver === 'here' ? 'stepping-here' : 'stepping'
   return s.state
 })

@@ -7,6 +7,7 @@ import {
   flattenValues,
   foldFrames,
   highlightPhp,
+  isFinished,
   isLive,
   sessionTitle,
   shortFile,
@@ -44,12 +45,21 @@ describe('xdebug-format', () => {
   it('explains every close reason with the IDE address', () => {
     expect(closedReasonText('ide_unreachable', '127.0.0.1:9004')).toContain('127.0.0.1:9004')
     expect(closedReasonText('ide_closed', 'x')).toMatch(/IDE/)
-    expect(closedReasonText('engine_closed', 'x')).toMatch(/script/i)
+    expect(closedReasonText('engine_closed', 'x')).toBe('Xdebug closed the connection before the script reported its end.')
     expect(closedReasonText('stopped', 'x')).toMatch(/stopped/i)
+    expect(closedReasonText('finished', 'x')).toBe('The script ran to the end.')
     expect(closedReasonText('detached', 'x')).toBe('The script runs on to the end without pausing again.')
     expect(closedReasonText('idle_detached', 'x', 600)).toBe('Released after 10 minutes without a command. The script ran on to the end.')
     expect(closedReasonText('idle_detached', 'x', 90)).toMatch(/^Released after 90 seconds without a command/)
     expect(closedReasonText('idle_detached', 'x')).toMatch(/^Released after a while without a command/)
+  })
+
+  it('titles a normal finish apart from a stop (servers before «finished» send «stopped» for both)', () => {
+    expect(closedTitle(session({ state: 'stopped', closed_reason: 'finished' }))).toBe('Finished.')
+    expect(isFinished(session({ state: 'stopped', closed_reason: 'finished' }))).toBe(true)
+    expect(closedTitle(session({ state: 'stopped', closed_reason: 'stopped' }))).toBe('Ended.')
+    expect(isFinished(session({ state: 'stopped', closed_reason: 'stopped' }))).toBe(false)
+    expect(isFinished(session({ state: 'stopped' }))).toBe(false)
   })
 
   it('folds runs of vendor frames, keeping the selected one visible', () => {
