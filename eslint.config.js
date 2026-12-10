@@ -36,8 +36,9 @@ export default withVueTs(
     // also pulls the debugger components, and their CSS into the first load.
     // The app shell, the sidebar and the header read the self-update state
     // the same way: the Settings update block stays in the Settings chunk.
+    // The sidebar's «Observe» counts come from the Sentry lib segment (#9245).
     publicApi: {
-      ignoreImports: ['@/entities/*/mocks', '@/entities/xdebug/lib', '@/entities/server-update/lib']
+      ignoreImports: ['@/entities/*/mocks', '@/entities/xdebug/lib', '@/entities/server-update/lib', '@/entities/sentry/lib']
     }
   }),
   {
