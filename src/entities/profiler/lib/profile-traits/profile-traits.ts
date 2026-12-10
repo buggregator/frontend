@@ -12,7 +12,8 @@ export type ProfileMetric = typeof PROFILE_METRICS[number]
 export type ProfileTraits = {
   // `ct` counts samples, not calls.
   sampled: boolean
-  // What was measured, the first one is what the views open on.
+  // What was measured, the first one is what the views open on. Empty: the
+  // profile measures only its counts (frontend#429).
   metrics: ProfileMetric[]
   // What `ct` counts: «Calls», «Samples», «Alloc objects»…
   countLabel: string
@@ -30,6 +31,8 @@ const FORMAT_NAMES: Record<string, string> = { Phpspy: 'phpspy', Pprof: 'pprof',
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 const measuredMetrics = (p: Record<string, unknown>, sampled: boolean): ProfileMetric[] => {
+  // frontend#429: an empty list sent on purpose says «only counts»; a missing one falls back.
+  if (Array.isArray(p.metrics) && p.metrics.length === 0) return []
   if (Array.isArray(p.metrics)) {
     const listed = [...new Set(p.metrics.filter(isMetric))]
     if (listed.length) return listed
@@ -59,6 +62,10 @@ export const profileTraits = (payload: unknown): ProfileTraits => {
     filename: text(p.filename),
   }
 }
+
+// What the call graph and the flame chart open on: the first measured metric,
+// else the count (a counts-only profile, frontend#429).
+export const openingMetric = (traits: ProfileTraits): ProfileMetric | 'ct' => traits.metrics[0] ?? 'ct'
 
 // The metric a key of a cost belongs to: wt, excl_wt, p_wt, d_wt → wt; ct → ct.
 const metricOfKey = (key: string): string => key.match(/(?:^|_)(wt|cpu|mu|pmu|ct)$/)?.[1] ?? ''
@@ -90,7 +97,7 @@ export const samplingNote = (payload: { samples?: unknown; period_ns?: unknown }
 const METRIC_NAMES: Record<ProfileMetric, string> = { wt: 'wall time', cpu: 'CPU', mu: 'memory', pmu: 'peak memory' }
 
 const metricsPhrase = (metrics: ProfileMetric[]): string => {
-  if (metrics.length >= PROFILE_METRICS.length) return ''
+  if (!metrics.length || metrics.length >= PROFILE_METRICS.length) return ''
   const names = metrics.map((m) => METRIC_NAMES[m])
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]
   return `${list} only`

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { barGeometry, waterfallScale } from '../../lib/mini-waterfall'
 import type { SentrySpan } from '../../types'
 
 // Loaded when a span is opened: keeps its styles out of the first load (bundle budget).
@@ -83,13 +84,22 @@ watch(
 // The Service column shows once any span knows its service (OTel, #6523).
 const hasServices = computed(() => props.spans.some((s) => !!s.service_name))
 
+// The axis runs to the latest span end, not the root span end: a queue job
+// may keep working after the request answered (#9248).
+const scale = computed(() => waterfallScale(props.spans, props.totalMs))
+// Where the request ended, in percent; null when every span fits in it.
+const requestEnd = computed(() =>
+  Math.round(scale.value) > Math.round(props.totalMs || 0) && props.totalMs > 0
+    ? (props.totalMs / scale.value) * 100
+    : null
+)
+
 const barStyle = (span: SentrySpan) => {
-  if (!props.totalMs || props.totalMs <= 0) return {}
-  const left = Math.max(0, (span.start_offset_ms / props.totalMs) * 100)
-  const width = Math.max(0.5, (span.duration_ms / props.totalMs) * 100)
+  const geo = barGeometry(span, scale.value)
+  if (!geo) return {}
   return {
-    left: `${left}%`,
-    width: `${Math.min(width, 100 - left)}%`,
+    left: `${geo.left}%`,
+    width: `${geo.width}%`,
     backgroundColor: opColor(span.peer_type, span.op)
   }
 }
@@ -133,6 +143,11 @@ const truncate = (text: string, max: number) => {
       </div>
       <div class="trace-wf__col-bar">
         Timeline
+        <span
+          v-if="requestEnd !== null"
+          class="trace-wf__request-end"
+          data-test="wf-request-end"
+        >· request ended at {{ Math.round(totalMs) }} ms</span>
       </div>
       <div class="trace-wf__col-dur">
         Duration
@@ -200,6 +215,13 @@ const truncate = (text: string, max: number) => {
 
       <!-- Timeline bar cell -->
       <div class="trace-wf__track">
+        <div
+          v-if="requestEnd !== null"
+          class="trace-wf__request-mark"
+          :style="{ left: `${requestEnd}%` }"
+          aria-hidden="true"
+          data-test="wf-request-mark"
+        />
         <div
           class="trace-wf__bar"
           :class="{ 'trace-wf__bar--error': span.is_error }"
@@ -369,6 +391,23 @@ const truncate = (text: string, max: number) => {
   @apply absolute top-0 h-full rounded-sm;
   min-width: 2px;
   @apply transition-all duration-100;
+}
+
+.trace-wf__request-end {
+  @apply normal-case tracking-normal font-normal;
+}
+
+/* No room for the note on a phone; the dashed line stays. */
+@media (max-width: 639px) {
+  .trace-wf__request-end {
+    @apply hidden;
+  }
+}
+
+/* Where the root request ended; spans after it ran on (#9248). */
+.trace-wf__request-mark {
+  @apply absolute -top-1.5 -bottom-1.5 z-10 pointer-events-none;
+  @apply border-l border-dashed border-gray-500 dark:border-gray-400;
 }
 
 .trace-wf__bar--error {
