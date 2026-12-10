@@ -5,7 +5,13 @@ import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { SegmentedControl, type SegmentedOption } from '@/shared/ui'
-import { openingMetric, type ProfileMetric, useProfiler, useProfileTraits } from '../../lib'
+import {
+  flameChartUnits,
+  openingMetric,
+  type ProfileMetric,
+  useProfiler,
+  useProfileTraits
+} from '../../lib'
 import type { CallStackHoverData, ProfileFlameChart, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../../ui/call-stat-board'
 
@@ -298,6 +304,8 @@ const renderChart = async () => {
         }
       },
       options: {
+        // Memory bars come in KB, time bars in ms: the axis says which.
+        timeUnits: flameChartUnits(metric.value),
         tooltip: (data, _, mouse) => {
           if (data === null) {
             activeStatBoard.value = undefined
