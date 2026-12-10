@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ChannelPanel,
+  KindCountsRow,
   PageHeader,
   LayoutPreviewEvents,
   LayoutBase,
@@ -95,8 +96,10 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
       v-if="showChannels"
       @open-list="openList"
     />
+    <!-- Errors · Traces · Logs on Home, menu variant A (#9245). -->
+    <KindCountsRow v-if="isHome && !showChannels" />
     <LayoutPreviewEvents
-      v-else
+      v-if="!showChannels"
       :type="type"
       :title="title"
       :favorites-only="isFavorites"
