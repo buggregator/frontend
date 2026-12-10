@@ -8,6 +8,7 @@ import {
   SentryViewIcon,
   serviceColors,
   spansWithRoot,
+  traceDurationText,
   useSentryTraces,
   useTraceView,
   RequestTimeline,
@@ -86,6 +87,10 @@ const waterfallSpans = computed(() => (detail.value ? spansWithRoot(detail.value
 const serviceCount = computed(
   () => new Set(waterfallSpans.value.map((s) => s.service_name).filter(Boolean)).size
 )
+// «request 3009 ms · trace 5.9 s» when work outlasts the request (#9248).
+const durationText = computed(() =>
+  detail.value ? traceDurationText(waterfallSpans.value, detail.value.transaction.duration_ms) : ''
+)
 const sources = computed(() =>
   (detail.value?.transaction.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s)
 )
@@ -124,7 +129,10 @@ onMounted(async () => {
           <span class="trace-detail__badge trace-detail__badge--op">{{
             detail.transaction.op
           }}</span>
-          <span class="trace-detail__badge">{{ detail.transaction.duration_ms }}ms</span>
+          <span
+            class="trace-detail__badge"
+            data-test="trace-duration"
+          >{{ durationText }}</span>
           <span class="trace-detail__badge">{{ detail.spans.length }} spans</span>
           <span
             v-if="serviceCount"
