@@ -60,7 +60,6 @@ const resetToPage = () => {
   closeEditor()
 }
 
-
 // Stack: one choice for every section; a section without it shows its first.
 const { stack, setStack } = useSetupStack()
 const current = computed(
@@ -103,6 +102,7 @@ const projectKey = computed(() => activeProject.value?.key ?? 'default')
 const what = computed(() => {
   if (props.sectionId === 'sentry') return 'exception'
   if (props.sectionId === 'smtp') return 'message'
+  if (props.sectionId === 'traces') return 'trace'
   return 'event'
 })
 
@@ -531,6 +531,8 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
 
 .setup-guide__stack-hint {
   @apply mt-2;
+  // A URL in the hint has no spaces: break it rather than run off a phone screen.
+  overflow-wrap: anywhere;
 }
 
 .setup-guide__legend {

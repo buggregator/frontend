@@ -124,6 +124,124 @@
       ]
     },
     {
+      "id": "traces",
+      "title": "Send your first trace",
+      "lead": "Buggregator takes traces over OTLP/HTTP from OpenTelemetry SDKs and the Collector, and from the Sentry SDKs with tracing on. Both land in this list.",
+      "docs": "https://docs.buggregator.dev/config/sentry.html",
+      "steps": [
+        "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
+        "Set the DSN below.",
+        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+      ],
+      "stacks": [
+        {
+          "id": "otel-sdk",
+          "label": "OpenTelemetry SDK",
+          "file": ".env (any OTel SDK)",
+          "lang": "bash",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "hint": "Without the header, use the project's own path: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://{host}:{http_port}/api/{project}/integration/otlp/v1/traces. Without either, traces land in default.",
+          "steps": [
+            "Point any OpenTelemetry SDK at Buggregator over OTLP/HTTP: traces go to /v1/traces on port {http_port}, no extra port. Protobuf and JSON both work; gRPC (4317) is not supported.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
+            "Set OTEL_SERVICE_NAME to your service: it shows in the Service column."
+          ],
+          "checked": false,
+          "note": "Paths and header from #6522 (server OTLP build); check against the merged server."
+        },
+        {
+          "id": "otel-collector",
+          "label": "OTel Collector",
+          "file": "otel-collector.yaml",
+          "lang": "yaml",
+          "code": "exporters:\n  otlp_http/buggregator:\n    endpoint: http://{host}:{http_port}\n    headers:\n      X-Buggregator-Project: {project}\n\nservice:\n  pipelines:\n    traces:\n      exporters: [otlp_http/buggregator]\n    logs:\n      exporters: [otlp_http/buggregator]",
+          "hint": "Add the exporter to your existing pipelines next to the ones you have. The project comes from the X-Buggregator-Project header; without it events land in default.",
+          "steps": [
+            "Add an otlp_http exporter pointing at Buggregator, port {http_port}. Collectors older than 0.145 call it otlphttp. The gRPC exporter (otlp_grpc, called otlp in older Collectors) is not supported.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
+            "Restart the Collector: traces show up here."
+          ],
+          "checked": false,
+          "note": "Paths and header from #6522 (server OTLP build); check against the merged server."
+        },
+        {
+          "id": "laravel",
+          "label": "Laravel",
+          "file": ".env",
+          "lang": "dotenv",
+          "code": "SENTRY_LARAVEL_DSN=http://sentry@{host}:{http_port}/{project}\nSENTRY_TRACES_SAMPLE_RATE=1.0",
+          "hint": null,
+          "checked": false,
+          "note": "Values checked on server master with the same PHP library; the Laravel app itself was not run. Library: sentry/sentry 4.x.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
+            "Set the DSN below.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+          ]
+        },
+        {
+          "id": "javascript",
+          "label": "JavaScript",
+          "file": "sentry.init.js",
+          "lang": "javascript",
+          "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  tracesSampleRate: 1.0,\n  enableLogs: true,\n});",
+          "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. It also refuses «-» in the key, so the key is written with «_»: iris_app finds the project iris-app. A key with no such project lands in default.",
+          "checked": true,
+          "note": "Checked with @sentry/node on master before #449; the «_» → «-» lookup is from code and tests of server #449 (d26b6b4), not run live.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
+            "Set the DSN below.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+          ]
+        },
+        {
+          "id": "python",
+          "label": "Python",
+          "file": "settings.py",
+          "lang": "python",
+          "code": "import sentry_sdk\n\nsentry_sdk.init(\n    dsn=\"http://{project}@{host}:{http_port}/1\",\n    traces_sample_rate=1.0,\n    enable_logs=True,\n)",
+          "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. A key with no such project lands in default.",
+          "checked": true,
+          "note": null,
+          "steps": [
+            "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
+            "Set the DSN below.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+          ]
+        },
+        {
+          "id": "go",
+          "label": "Go",
+          "file": "main.go",
+          "lang": "go",
+          "code": "err := sentry.Init(sentry.ClientOptions{\n    Dsn:              \"http://{project}@{host}:{http_port}/1\",\n    EnableTracing:    true,\n    TracesSampleRate: 1.0,\n})",
+          "hint": "The project key goes before @. A key with no such project lands in default.",
+          "checked": false,
+          "note": "Not run against server master.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
+            "Set the DSN below.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+          ]
+        },
+        {
+          "id": "spring-boot",
+          "label": "Spring Boot",
+          "file": "application.properties",
+          "lang": "properties",
+          "code": "sentry.dsn=http://{project}@{host}:{http_port}/1\nsentry.traces-sample-rate=1.0\nsentry.logs.enabled=true",
+          "hint": "The project key goes before @. A key with no such project lands in default.",
+          "checked": false,
+          "note": "Not run against server master.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
+            "Set the DSN below.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+          ]
+        }
+      ]
+    },
+    {
       "id": "crons",
       "title": "Watch your cron jobs",
       "lead": "Buggregator takes Sentry Crons check-ins and a plain ping URL. The Crons tab of Sentry shows every job: when it ran, how long it took, and which runs failed, did not come or hung.",

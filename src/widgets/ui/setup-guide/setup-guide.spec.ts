@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
+import { useConnectionStore } from '@/shared/stores/connections'
+import { ConnectionStatus } from '@/shared/stores/connections/types'
 import { SETUP_SECTION_IDS } from './sections'
 import SetupGuide from './setup-guide.vue'
 import SetupHelpButton from './setup-help-button.vue'
@@ -98,6 +100,38 @@ describe('SetupGuide', () => {
     expect(wrapper.get('[data-test="setup-port-off"]').text()).toBe(
       'The Xdebug proxy is off on this server; 9003 is its default port.'
     )
+  })
+
+  // The empty Traces page shows how to send a trace over OTLP and from a
+  // Sentry SDK (#9320); with no stack chosen yet, OpenTelemetry comes first.
+  it('Traces: OpenTelemetry first, both OTLP paths with the project filled in', async () => {
+    useSettingsStore().ports = { http: 8000 }
+    const wrapper = render('traces')
+    await flushPromises()
+
+    expect(wrapper.get('.setup-guide__title').text()).toBe('Send your first trace')
+    useConnectionStore().setStatus(ConnectionStatus.CONNECTED)
+    await flushPromises()
+    expect(wrapper.get('.setup-guide__status').text()).toContain('first trace')
+    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
+    expect(tabs.slice(0, 2)).toEqual(['OpenTelemetry SDK', 'OTel Collector'])
+    expect(tabs).toContain('Laravel')
+    const code = wrapper.get('[data-test="setup-code"]').text()
+    expect(code).toMatch(/^OTEL_EXPORTER_OTLP_ENDPOINT=http:\/\/localhost:\d+$/m)
+    expect(code).toContain('OTEL_SERVICE_NAME=')
+    expect(wrapper.get('.setup-guide__steps').text()).toContain('/v1/traces')
+    expect(wrapper.get('.setup-guide__stack-hint').text()).toMatch(
+      /http:\/\/localhost:\d+\/api\/iris-app\/integration\/otlp\/v1\/traces/
+    )
+  })
+
+  it('Traces › Laravel: the Sentry DSN with tracing on, the Sentry steps', async () => {
+    useSetupStack().setStack('laravel')
+    const wrapper = render('traces')
+    await flushPromises()
+
+    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('SENTRY_TRACES_SAMPLE_RATE=1.0')
+    expect(wrapper.get('.setup-guide__steps').text()).toContain('turn tracing on')
   })
 
   it('Sentry › OpenTelemetry SDK: its own steps, the project filled into the env and the hint', async () => {

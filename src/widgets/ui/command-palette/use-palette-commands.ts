@@ -73,8 +73,9 @@ export const usePaletteCommands = () => {
       icon: 'pin',
       run: () => router.push({ name: RouteName.Favorites })
     },
-    // Distributed traces and logs (Sentry SDKs and OTel) live under Sentry;
-    // people look for them by these words, not by «Sentry» (#9237).
+    // Traces and the one Logs stream have their own pages (#9216); people look
+    // for them by these words, not by «Sentry» (#9237). Every navigation
+    // variant routes them by name.
     ...(availableEvents.value.includes(EventTypes.Sentry)
       ? [
           {
@@ -82,26 +83,20 @@ export const usePaletteCommands = () => {
             group: 'pages',
             label: 'Traces',
             keywords: ['trace', 'span', 'otel', 'opentelemetry', 'sentry'],
-            icon: 'sentry',
-            run: () => router.push('/sentry/traces')
-          } satisfies Command,
-          {
-            id: 'page-sentry-logs',
-            group: 'pages',
-            label: 'Logs (Sentry/OTel)',
-            keywords: ['otel', 'opentelemetry', 'trace', 'sentry'],
-            icon: 'sentry',
-            run: () => router.push('/sentry/logs')
+            icon: 'trace',
+            run: () => router.push({ name: RouteName.Traces })
           } satisfies Command
         ]
       : []),
-    ...(availableEvents.value.includes(EventTypes.Monolog)
+    // Monolog, Sentry and OTel lines in one stream: shown when either feeds it.
+    ...(availableEvents.value.includes(EventTypes.Monolog) ||
+    availableEvents.value.includes(EventTypes.Sentry)
       ? [
           {
             id: 'page-logs',
             group: 'pages',
             label: 'Logs',
-            keywords: ['monolog', 'search', 'lines'],
+            keywords: ['monolog', 'search', 'lines', 'otel', 'opentelemetry', 'sentry', 'trace'],
             icon: 'monolog',
             run: () => router.push({ name: RouteName.Logs })
           } satisfies Command
