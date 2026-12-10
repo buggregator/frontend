@@ -4,7 +4,7 @@ import { ref, computed, watchEffect } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
-import { isMeasuredKey, useProfiler, useProfileTraits } from '../../lib'
+import { isMeasuredKey, openingMetric, useProfiler, useProfileTraits } from '../../lib'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../call-stat-board'
 import { RenderGraph } from '../render-graph'
@@ -21,7 +21,7 @@ const props = defineProps<Props>()
 const isFullscreen = ref(false)
 const traits = useProfileTraits()
 // #421: open on the first metric the profile measured.
-const metric = ref(traits.value.metrics[0] as GraphTypes)
+const metric = ref(openingMetric(traits.value) as GraphTypes)
 const threshold = ref(1)
 const percent = ref(10)
 // Remembered across profiles: a choice of how to read graphs, not of one profile
@@ -50,7 +50,7 @@ const setMetric = (value: string) => {
   if (Object.values(GraphTypes).includes(value as GraphTypes)) {
     metric.value = value as GraphTypes
   } else {
-    metric.value = traits.value.metrics[0] as GraphTypes
+    metric.value = openingMetric(traits.value) as GraphTypes
   }
 }
 
