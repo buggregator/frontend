@@ -8,6 +8,7 @@ import {
   closedReasonText,
   gutterMarks,
   closedTitle,
+  isFinished,
   isLive,
   sessionTitle,
   splitPath,
@@ -578,9 +579,10 @@ watch(selectedId, (id) => {
           >
             <div
               class="xdebug-page__callout"
+              :class="{ 'xdebug-page__callout--done': isFinished(selected) }"
               role="status"
             >
-              <XdebugIcon name="warn" />
+              <XdebugIcon :name="isFinished(selected) ? 'check' : 'warn'" />
               <div>
                 <p>
                   <b>{{ closedTitle(selected) }}</b>
@@ -897,6 +899,14 @@ watch(selectedId, (id) => {
 
   code {
     @apply font-mono text-xs;
+  }
+}
+
+.xdebug-page__callout--done {
+  @apply border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/60;
+
+  > .xdebug-icon {
+    @apply text-green-700 dark:text-green-400;
   }
 }
 

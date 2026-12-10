@@ -28,7 +28,9 @@ export const closedReasonText = (reason: XdebugClosedReason | undefined, ideAddr
     case 'ide_closed':
       return 'The IDE closed the connection. The script ran on without debugging.'
     case 'engine_closed':
-      return 'The script finished or Xdebug closed the connection.'
+      return 'Xdebug closed the connection before the script reported its end.'
+    case 'finished':
+      return 'The script ran to the end.'
     case 'stopped':
       return 'The session was stopped.'
     case 'detached':
@@ -40,8 +42,12 @@ export const closedReasonText = (reason: XdebugClosedReason | undefined, ideAddr
   }
 }
 
-// Headline of a tombstone: released from here (UI, agent, idle guard), dropped by the IDE, or ended.
+// The script ran to its end: a normal close, not a warning.
+export const isFinished = (s: XdebugSession) => s.closed_reason === 'finished'
+
+// Headline of a tombstone: finished, released from here (UI, agent, idle guard), dropped by the IDE, or ended.
 export const closedTitle = (s: XdebugSession) => {
+  if (isFinished(s)) return 'Finished.'
   if (s.closed_reason === 'detached' || s.closed_reason === 'idle_detached') return 'Released.'
   return s.state === 'detached' ? 'Detached.' : 'Ended.'
 }

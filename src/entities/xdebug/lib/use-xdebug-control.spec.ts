@@ -127,4 +127,27 @@ describe('useXdebugControl', () => {
     current.value = s({ last_continuation_by: null })
     expect(ctl.lastBy.value).toBe('')
   })
+
+  it('names the command when this tab sent the last step of this session', async () => {
+    const { ctl, current } = setup()
+    await ctl.send('step-over')
+    current.value = s({ state: 'running', last_continuation_by: 'ui' })
+    await flushPromises()
+    current.value = s({ last_continuation_by: 'ui' })
+    expect(ctl.lastBy.value).toBe('step over')
+
+    await ctl.send('run')
+    current.value = s({ state: 'running', last_continuation_by: 'ui' })
+    await flushPromises()
+    current.value = s({ last_continuation_by: 'ui' })
+    expect(ctl.lastBy.value).toBe('continue')
+
+    // Another session, stepped from another tab: the command is not known here.
+    current.value = s({ id: '2', last_continuation_by: 'ui' })
+    expect(ctl.lastBy.value).toBe('the UI')
+
+    // An agent stepped after this tab: the agent is named.
+    current.value = s({ last_continuation_by: 'agent', last_continuation_agent: 'claude-07' })
+    expect(ctl.lastBy.value).toBe('agent claude-07')
+  })
 })

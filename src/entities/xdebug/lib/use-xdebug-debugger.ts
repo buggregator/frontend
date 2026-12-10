@@ -75,9 +75,16 @@ export const useXdebugDebugger = (
   const pauses = new Map<string, PauseInfo>()
   const evaluated = new Map<string, Map<string, WatchResult>>()
   const pendingPages = new Set<string>()
-  // Locals of frame 0, taken once per pause, for the «changed» tags.
+  // Locals of frame 0, taken once per pause, for the «changed» tags. They are
+  // compared only with the last pause in the same function at the same depth:
+  // a step into another function has other locals under the same names.
   let localsNow: { key: string; values: Map<string, string> } | null = null
   let localsBefore: Map<string, string> | null = null
+  const localsByScope = new Map<string, Map<string, string>>()
+  const scopeOf = () => {
+    const top = stack.value[0]
+    return `${stack.value.length}|${top?.where ?? ''}|${top?.file ?? ''}`
+  }
   let eventCounter = 0
 
   const id = computed(() => session.value?.id ?? null)
@@ -179,8 +186,11 @@ export const useXdebugDebugger = (
       }
       const key = pauseKey(sid)
       if (localsNow?.key !== key) {
-        localsBefore = localsNow?.values ?? null
-        localsNow = { key, values: flattenValues(list) }
+        const scope = scopeOf()
+        const values = flattenValues(list)
+        localsBefore = localsByScope.get(scope) ?? null
+        localsByScope.set(scope, values)
+        localsNow = { key, values }
       }
       changed.value = changedNames(localsBefore, localsNow.values)
     } catch (e) {
@@ -337,6 +347,7 @@ export const useXdebugDebugger = (
     tokens.ctx += 1
     localsNow = null
     localsBefore = null
+    localsByScope.clear()
     stack.value = []
     stackState.value = 'idle'
     frame.value = 0

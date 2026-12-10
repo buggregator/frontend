@@ -77,6 +77,31 @@ describe('useXdebugDebugger', () => {
     expect([...dbg.changed.value]).toEqual(['$a'])
   })
 
+  it('does not mark «changed» when the pause moves into another function', async () => {
+    const { api, session, dbg } = setup()
+    await flushPromises()
+
+    // Step into: a new frame on top, other locals under the same names.
+    const inner = { level: 0, where: 'Discount->rate', file: 'file:///app/Discount.php', line: 12, vendor: false }
+    api.getStack.mockResolvedValueOnce([inner, ...frames.map((f) => ({ ...f, level: f.level + 1 }))])
+    api.setLocals([v('$a', '9'), v('$b', '2')])
+    session.value = { ...session.value!, state: 'running' }
+    dbg.apply({ event: 'session.status', data: { id: '1', state: 'running' } })
+    session.value = { ...session.value!, state: 'break' }
+    dbg.apply({ event: 'session.status', data: { id: '1', state: 'break', line: 12 } })
+    await flushPromises()
+    expect(dbg.changed.value.size).toBe(0)
+
+    // Step out: back in the first function, compared with its own last values.
+    api.setLocals([v('$a', '1'), v('$b', '3')])
+    session.value = { ...session.value!, state: 'running' }
+    dbg.apply({ event: 'session.status', data: { id: '1', state: 'running' } })
+    session.value = { ...session.value!, state: 'break' }
+    dbg.apply({ event: 'session.status', data: { id: '1', state: 'break', line: 44 } })
+    await flushPromises()
+    expect([...dbg.changed.value]).toEqual(['$b'])
+  })
+
   // The server repeats `break` for every plain Xdebug reply (eval, a cold
   // read, the target lookup); re-reading on each one looped with watches.
   it('reloads only on a new pause, not on a repeated break at the same place', async () => {
