@@ -1,0 +1,131 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { useEventsStore } from '@/shared/stores'
+import { RouteName } from '@/shared/types'
+import TracesPage from './traces-page.vue'
+
+vi.mock('@/widgets/ui', () => ({
+  LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
+  LayoutSidebar: { template: '<nav />' },
+  SetupGuide: { props: ['kicker'], template: '<div data-test="setup-guide">{{ kicker }}</div>' }
+}))
+
+// The live trace events: the page's handler, called by the test.
+const sentryHandlers: Array<() => void> = []
+vi.mock('@/entities/sentry/lib/use-sentry-events-bus', () => ({
+  onSentryEvent: (fn: () => void) => sentryHandlers.push(fn)
+}))
+
+const trace = (id: string) => ({
+  trace_id: id,
+  transaction_name: 'POST /orders',
+  op: 'http.server',
+  status: 'ok',
+  duration_ms: 3009,
+  span_count: 5,
+  error_count: 0,
+  services: ['gateway'],
+  sources: ['otel'],
+  received_at: '2026-12-10T10:00:00Z'
+})
+
+describe('TracesPage (#9245)', () => {
+  let list: unknown[]
+  const urls: URL[] = []
+  const fetchMock = vi.fn((url: string) => {
+    const u = new URL(url, 'http://x')
+    urls.push(u)
+    return Promise.resolve(
+      new Response(JSON.stringify({ data: list, meta: { total: list.length } }), {
+        headers: { 'Content-Type': 'application/json' }
+      })
+    )
+  })
+  const traceCalls = () => urls.filter((u) => u.pathname.endsWith('/traces'))
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    useEventsStore().setActiveProjectKey('default')
+    vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockClear()
+    urls.length = 0
+    sentryHandlers.length = 0
+    list = []
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const render = async (path = '/traces') => {
+    const page = { template: '<div/>' }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', name: RouteName.Home, component: page },
+        { path: '/traces', name: RouteName.Traces, component: page },
+        { path: '/sentry/traces/:traceId', name: RouteName.SentryTraceDetail, component: page }
+      ]
+    })
+    await router.push(path)
+    const w = mount(TracesPage, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    return { w, router }
+  }
+
+  it('sends the URL filters with the request', async () => {
+    await render('/traces?source=otel&q=/orders&slower=500&service=mailer')
+    const q = traceCalls().at(-1)!.searchParams
+
+    expect(q.get('source')).toBe('otel')
+    expect(q.get('name')).toBe('/orders')
+    expect(q.get('min_duration')).toBe('500')
+    expect(q.get('service')).toBe('mailer')
+  })
+
+  it('lists the traces with a total', async () => {
+    list = [trace('t1'), trace('t2')]
+    const { w } = await render()
+
+    expect(w.findAll('[data-test="trace-row"]')).toHaveLength(2)
+    expect(w.get('[data-test="traces-total"]').text()).toBe('2 traces')
+  })
+
+  it('nothing at all: the setup guide with the Traces kicker', async () => {
+    const { w } = await render()
+    expect(w.get('[data-test="traces-empty"]').text()).toBe('Traces')
+  })
+
+  it('filters that match nothing: says so and clears them', async () => {
+    const { w, router } = await render('/traces?slower=2000&service=api')
+    expect(w.find('[data-test="traces-empty"]').exists()).toBe(false)
+    expect(w.get('[data-test="traces-slower-chip"]').text()).toContain('2 s')
+
+    await w.get('[data-test="traces-no-match"] button').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('«Slower than» goes to the URL', async () => {
+    const { w, router } = await render()
+    await w.get('[data-test="traces-slower"]').setValue('1000')
+    await flushPromises()
+    expect(router.currentRoute.value.query.slower).toBe('1000')
+  })
+
+  it('paused: new traces wait, resume loads them', async () => {
+    list = [trace('t1')]
+    const { w } = await render()
+    const before = traceCalls().length
+
+    await w.getComponent({ name: 'PauseButton' }).vm.$emit('toggle-update')
+    sentryHandlers.forEach((fn) => fn())
+    await flushPromises()
+    expect(traceCalls().length).toBe(before)
+
+    await w.getComponent({ name: 'PauseButton' }).vm.$emit('toggle-update')
+    await flushPromises()
+    expect(traceCalls().length).toBe(before + 1)
+  })
+})

@@ -18,6 +18,7 @@ const ProfilerComparePage = () =>
 const SettingsPage = () => import('@/pages/settings').then((m) => m.SettingsPage)
 const XdebugPage = () => import('@/pages/xdebug').then((m) => m.XdebugPage)
 const LogsPage = () => import('@/pages/logs').then((m) => m.LogsPage)
+const TracesPage = () => import('@/pages/traces').then((m) => m.TracesPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
 const sentryPages = () => import('@/pages/sentry')
@@ -104,6 +105,15 @@ export const routes = [
     component: AuditPage,
     meta: {
       middleware: [requireAuthOn, auth]
+    }
+  },
+  // Traces from every source, Sentry SDK and OpenTelemetry (#9245).
+  {
+    path: '/traces',
+    name: RouteName.Traces,
+    component: TracesPage,
+    meta: {
+      middleware: [auth]
     }
   },
   {
