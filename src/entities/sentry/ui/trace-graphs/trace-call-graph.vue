@@ -123,6 +123,7 @@ const onKeydown = (e: KeyboardEvent) => {
 
 const selected = computed(() => props.spans.find((s) => s.span_id === pinned.value) ?? null)
 const details = computed(() => (detailsOpen.value ? selected.value : null))
+const spanIdSet = computed(() => new Set(props.spans.map((s) => s.span_id)))
 const selfMsOf = (id: string) => {
   const n = graph.value.nodes.find((x) => x.id === id)
   return n && 'selfMs' in n.data ? (n.data.selfMs as number) : undefined
@@ -272,12 +273,15 @@ watch(
         >
           <template #related>
             <TraceSpanRelated
+              :trace-id="traceId ?? ''"
               :span-id="details.span_id"
+              :span-ids="spanIdSet"
               :errors="relatedErrors ?? []"
               :log-count="relatedLogCount ?? 0"
               :profile-uuid="profileUuid"
               :is-root="!!rootSpanId && details.span_id === rootSpanId"
               @open-view="emit('open-view', $event)"
+              @show-in-waterfall="emit('show-in-waterfall', $event)"
             />
           </template>
         </SpanDetails>

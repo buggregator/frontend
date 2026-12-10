@@ -147,7 +147,7 @@ export interface SentryRelatedError {
   id: string
   exception_type: string
   received_at: string
-  // The span the error happened in. No server sends it yet (#9277 adds it).
+  // The span the error happened in (server#543); older servers leave it out.
   span_id?: string | null
 }
 

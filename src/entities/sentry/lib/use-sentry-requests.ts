@@ -88,9 +88,14 @@ export const useSentryRequests = () => {
 
   // A trace's logs, all of them: no project and no header period, as for the
   // trace detail whose related_log_count names the tab (#6533 related-logs).
-  const getTraceLogs = (traceId: string, page: number) =>
+  // With a span: that span's logs only (server#543, #9279).
+  const getTraceLogs = (traceId: string, page: number, spanId?: string) =>
     fetchJSON<PaginatedResponse<SentryLog>>(
-      `${BASE}/logs?${new URLSearchParams({ trace_id: traceId, page: String(page) }).toString()}`
+      `${BASE}/logs?${new URLSearchParams({
+        trace_id: traceId,
+        ...(spanId ? { span_id: spanId } : {}),
+        page: String(page)
+      }).toString()}`
     )
 
   const getMetrics = (params: Record<string, string> = {}) => {
