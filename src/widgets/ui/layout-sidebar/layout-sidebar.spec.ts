@@ -369,12 +369,15 @@ describe('LayoutSidebar: groups and «new» badges', () => {
     expect(groups[3].find('a[title="Mock server"]').exists()).toBe(true)
   })
 
-  it('has the Logs page in Tools while the server takes Monolog records', () => {
+  it('has the Logs page in Tools while the server takes Monolog or Sentry logs (#9258)', () => {
     useSettingsStore().navVariant = 'b'
     const logs = expanded().get('a[title="Logs"]')
     expect(logs.attributes('href')).toBe('/logs')
 
     useSettingsStore().availableEvents = ['sentry', 'smtp']
+    expect(expanded().find('a[title="Logs"]').exists()).toBe(true)
+
+    useSettingsStore().availableEvents = ['smtp']
     expect(expanded().find('a[title="Logs"]').exists()).toBe(false)
   })
 

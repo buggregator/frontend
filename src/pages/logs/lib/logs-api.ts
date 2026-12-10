@@ -1,15 +1,23 @@
 import { storeToRefs } from 'pinia'
-import type { Monolog } from '@/entities/monolog'
-import { REST_API_URL, type FacetCounts } from '@/shared/lib/io'
+import { REST_API_URL } from '@/shared/lib/io'
 import { useEventsStore, useProfileStore } from '@/shared/stores'
-import type { ServerEvent } from '@/shared/types'
 import type { LogsHistogram } from './log-bars'
+import { normalizeLogLine, type LogLine, type LogSource } from './log-line'
 import type { LogsFilters } from './logs-filters'
 
-// The server's log endpoints (buggregator/server: facets, q, histogram).
-// Every one takes the same filters: type=monolog, project, window, level,
-// channel, trace (repeatable) and q.
-export type LogsFacets = FacetCounts
+// The server's unified log endpoints (#9258): GET /api/logs, /api/logs/facets
+// and /api/logs/histogram take the same filters — source and level as comma
+// lists, channel, service, trace_id, search (in the message), project and
+// window. Facets and the histogram came later: a server without them answers
+// 404 and the page goes on without counts or chart.
+
+// Counts per value of each facet; a facet's counts ignore its own pick.
+export type LogsFacets = {
+  source?: Record<string, number>
+  level?: Record<string, number>
+  channel?: Record<string, number>
+  service?: Record<string, number>
+}
 
 export class LogsLoadError extends Error {
   constructor(readonly status: number) {
@@ -24,30 +32,39 @@ export const HISTOGRAM_BUCKET = 60
 type Narrow = { search?: boolean }
 
 // The query string for these filters; `search: false` leaves out the search
-// and the level and channel picks (the whole window, for «of N lines»).
+// and every pick (the whole window, for «of N lines»).
 export const logsParams = (
   f: LogsFilters,
   project: string | undefined,
   { search = true }: Narrow = {}
 ) => {
-  const params = new URLSearchParams({ type: 'monolog' })
+  const params = new URLSearchParams()
   if (project) params.set('project', project)
   // Always sent, «all» too: without it the server applies ui.default_window.
   params.set('window', f.window)
-  if (f.trace) params.append('trace', f.trace)
+  if (f.trace) params.set('trace_id', f.trace)
   if (search) {
-    f.levels.forEach((l) => params.append('level', l))
-    f.channels.forEach((c) => params.append('channel', c))
-    if (f.q) params.set('q', f.q)
+    if (f.sources.length) params.set('source', f.sources.join(','))
+    if (f.levels.length) params.set('level', f.levels.join(','))
+    if (f.channel) params.set('channel', f.channel)
+    if (f.service) params.set('service', f.service)
+    if (f.q) params.set('search', f.q)
   }
   return params
 }
+
+export type LogsPage = { rows: LogLine[]; total: number }
 
 export const useLogsApi = () => {
   const { token } = storeToRefs(useProfileStore())
   const { activeProjectKey } = storeToRefs(useEventsStore())
 
-  const get = async <T>(path: string, params: URLSearchParams): Promise<T> => {
+  // optional: a 404 is «not on this server», answered with null.
+  const get = async <T>(
+    path: string,
+    params: URLSearchParams,
+    optional = false
+  ): Promise<T | null> => {
     let res: Response
     try {
       res = await fetch(`${REST_API_URL}${path}?${params}`, {
@@ -56,42 +73,48 @@ export const useLogsApi = () => {
     } catch {
       throw new LogsLoadError(0)
     }
+    if (optional && res.status === 404) return null
     if (!res.ok) throw new LogsLoadError(res.status)
     return (await res.json()) as T
   }
 
-  const list = async (f: LogsFilters, offset = 0) => {
-    const params = logsParams(f, activeProjectKey.value)
-    params.set('limit', String(LOGS_PAGE_SIZE))
-    if (offset) params.set('offset', String(offset))
-    const body = await get<{ data?: ServerEvent<Monolog>[] }>('/api/events/preview', params)
-    return Array.isArray(body?.data) ? body.data : []
+  // A page of lines, newest first. sources: only these, whatever the filters
+  // say (the live refetch of Sentry and OTel lines).
+  const list = async (
+    f: LogsFilters,
+    page = 1,
+    { limit = LOGS_PAGE_SIZE, sources }: { limit?: number; sources?: LogSource[] } = {}
+  ): Promise<LogsPage> => {
+    const params = logsParams(sources ? { ...f, sources } : f, activeProjectKey.value)
+    params.set('limit', String(limit))
+    if (page > 1) params.set('page', String(page))
+    const body = await get<{ data?: unknown; meta?: { total?: number } }>('/api/logs', params)
+    const rows = Array.isArray(body?.data)
+      ? (body.data as Record<string, unknown>[]).map(normalizeLogLine)
+      : []
+    return { rows, total: Number(body?.meta?.total) || rows.length }
   }
 
   // Whether the project has any log at all, whatever the window: «No logs
   // yet» only then.
   const hasAny = async () => {
-    const params = new URLSearchParams({ type: 'monolog', limit: '1', window: 'all' })
+    const params = new URLSearchParams({ limit: '1', window: 'all' })
     if (activeProjectKey.value) params.set('project', activeProjectKey.value)
-    const body = await get<{ data?: unknown[] }>('/api/events/preview', params)
+    const body = await get<{ data?: unknown[] }>('/api/logs', params)
     return Array.isArray(body?.data) && body.data.length > 0
   }
 
-  const facets = async (f: LogsFilters, narrow: Narrow = {}) => {
-    const body = await get<{ data?: LogsFacets }>(
-      '/api/events/facets',
-      logsParams(f, activeProjectKey.value, narrow)
-    )
-    return body?.data ?? {}
-  }
+  const facets = async (f: LogsFilters, narrow: Narrow = {}): Promise<LogsFacets | null> =>
+    get<LogsFacets>('/api/logs/facets', logsParams(f, activeProjectKey.value, narrow), true)
 
-  const histogram = async (f: LogsFilters) => {
+  const histogram = async (f: LogsFilters): Promise<LogsHistogram | null> => {
     const params = logsParams(f, activeProjectKey.value)
     params.set('bucket', String(HISTOGRAM_BUCKET))
-    const body = await get<Partial<LogsHistogram>>('/api/events/histogram', params)
+    const body = await get<Partial<LogsHistogram>>('/api/logs/histogram', params, true)
+    if (!body) return null
     return {
-      bucket: Number(body?.bucket) || HISTOGRAM_BUCKET,
-      data: Array.isArray(body?.data) ? body.data : []
+      bucket: Number(body.bucket) || HISTOGRAM_BUCKET,
+      data: Array.isArray(body.data) ? body.data : []
     }
   }
 

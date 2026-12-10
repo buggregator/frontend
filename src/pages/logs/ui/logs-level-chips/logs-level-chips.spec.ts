@@ -1,23 +1,25 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import type { LogLevel } from '../../lib'
 import LogsLevelChips from './logs-level-chips.vue'
 
-const counts = { debug: 412, info: 1208, notice: 3, warning: 37, error: 11, critical: 6 }
-const render = (modelValue: string[] = [], c: Record<string, number> = counts) =>
+const counts = { trace: 0, debug: 412, info: 1208, warn: 37, error: 11, fatal: 6 }
+const render = (modelValue: LogLevel[] = [], c: Record<string, number> | null = counts) =>
   mount(LogsLevelChips, { props: { counts: c, modelValue, 'onUpdate:modelValue': () => {} } })
 
 describe('LogsLevelChips', () => {
-  it('shows the six common levels with counts, all on without a pick', () => {
+  it('shows the six shared levels with counts, all on without a pick', () => {
     const chips = render().findAll('button')
     expect(chips.map((c) => c.attributes('data-level'))).toEqual([
+      'trace',
       'debug',
       'info',
-      'notice',
-      'warning',
+      'warn',
       'error',
-      'critical'
+      'fatal'
     ])
-    expect(chips[1].attributes('aria-label')).toBe('Info, 1,208 lines')
+    expect(chips[2].attributes('aria-label')).toBe('Info, 1,208 lines')
+    expect(chips[0].text()).toContain('0')
     expect(chips.every((c) => c.attributes('aria-pressed') === 'true')).toBe(true)
   })
 
@@ -25,22 +27,20 @@ describe('LogsLevelChips', () => {
     const wrapper = render()
     await wrapper.get('[data-level="debug"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([
-      [['info', 'notice', 'warning', 'error', 'critical']]
+      [['trace', 'info', 'warn', 'error', 'fatal']]
     ])
   })
 
   it('turning the last one back on is all again', async () => {
-    const wrapper = render(['info', 'notice', 'warning', 'error', 'critical'])
+    const wrapper = render(['trace', 'info', 'warn', 'error', 'fatal'])
     expect(wrapper.get('[data-level="debug"]').attributes('aria-pressed')).toBe('false')
     await wrapper.get('[data-level="debug"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([[[]]])
   })
 
-  it('adds alert and emergency once there are some', () => {
-    const levels = render([], { ...counts, emergency: 1 })
-      .findAll('button')
-      .map((c) => c.attributes('data-level'))
-    expect(levels).toContain('emergency')
-    expect(levels).not.toContain('alert')
+  it('no counts (a server without facets): the chips without numbers', () => {
+    const chips = render([], null).findAll('button')
+    expect(chips[2].attributes('aria-label')).toBe('Info')
+    expect(chips[2].find('.level-chips__count').exists()).toBe(false)
   })
 })

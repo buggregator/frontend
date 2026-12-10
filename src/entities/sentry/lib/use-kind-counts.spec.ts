@@ -44,7 +44,19 @@ describe('useKindCounts (#9245)', () => {
 
     await flushPromises()
 
-    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 0 })
+    // Logs: the Sentry/OTel logs the server stored, no Monolog line yet.
+    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 5 })
+  })
+
+  // #9258: the Logs page is one stream; its count is Monolog + Sentry/OTel.
+  it('logs: the Monolog lines in the feed plus the Sentry/OTel logs', async () => {
+    const api = mountReader()
+    await flushPromises()
+    useEventsStore().addList([
+      { uuid: 'm1', type: 'monolog', project: 'default', timestamp: 1, payload: {} },
+      { uuid: 'm2', type: 'monolog', project: 'default', timestamp: 2, payload: {} }
+    ])
+    expect(api().counts.value?.logs).toBe(7)
   })
 
   // #9237: Home and the Sentry menu entry add traces and Sentry/OTel logs.
@@ -71,7 +83,7 @@ describe('useKindCounts (#9245)', () => {
     useEventsStore().setPeriod('1h')
     await flushPromises()
 
-    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 0 })
+    expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 5 })
     expect(api().failed.value).toBe(true)
   })
 

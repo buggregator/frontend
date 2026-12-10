@@ -6,41 +6,88 @@ import {
   searchWords,
   toLogsQuery,
   toggleLevel,
-  windowSeconds
+  windowSeconds,
+  type LogsFilters
 } from './logs-filters'
+
+const none: LogsFilters = {
+  q: '',
+  sources: [],
+  levels: [],
+  channel: '',
+  service: '',
+  window: '1h',
+  trace: ''
+}
 
 describe('logs filters ↔ URL query', () => {
   it('reads the query, repeated keys as lists, the last hour by default', () => {
     expect(
       parseLogsQuery({
         q: ' order  ',
-        level: ['ERROR', 'warning', 'warning'],
+        source: ['sentry', 'OTEL', 'nope'],
+        level: ['ERROR', 'warn', 'warn'],
         channel: 'payments',
+        service: 'checkout-api',
         trace: 'abc'
       })
     ).toEqual({
       q: 'order',
-      levels: ['error', 'warning'],
-      channels: ['payments'],
+      sources: ['sentry', 'otel'],
+      levels: ['warn', 'error'],
+      channel: 'payments',
+      service: 'checkout-api',
       window: '1h',
       trace: 'abc'
     })
-    expect(parseLogsQuery({})).toEqual({ q: '', levels: [], channels: [], window: '1h', trace: '' })
+    expect(parseLogsQuery({})).toEqual(none)
+  })
+
+  it('maps the old Monolog level names of older links', () => {
+    expect(
+      parseLogsQuery({ level: ['warning', 'notice', 'critical', 'alert', 'emergency', 'bogus'] })
+        .levels
+    ).toEqual(['info', 'warn', 'fatal'])
+    expect(toLogsQuery(parseLogsQuery({ level: ['warning', 'error'] })).level).toEqual([
+      'warn',
+      'error'
+    ])
+  })
+
+  it('every source or every level picked is no pick', () => {
+    const f = parseLogsQuery({
+      source: ['monolog', 'sentry', 'otel'],
+      level: ['trace', 'debug', 'info', 'warn', 'error', 'fatal']
+    })
+    expect(f.sources).toEqual([])
+    expect(f.levels).toEqual([])
   })
 
   it('writes only what differs from the defaults', () => {
-    expect(toLogsQuery({ q: '', levels: [], channels: [], window: '1h', trace: '' })).toEqual({
+    expect(toLogsQuery(none)).toEqual({
       q: undefined,
+      source: undefined,
       level: undefined,
       channel: undefined,
+      service: undefined,
       window: undefined,
       trace: undefined
     })
-    const f = { q: 'card', levels: ['error'], channels: ['a', 'b'], window: '24h', trace: 't1' }
+    const f: LogsFilters = {
+      q: 'card',
+      sources: ['sentry'],
+      levels: ['error'],
+      channel: 'app',
+      service: '',
+      window: '24h',
+      trace: 't1'
+    }
     expect(toLogsQuery(f)).toEqual({
       q: 'card',
+      source: ['sentry'],
       level: ['error'],
-      channel: ['a', 'b'],
+      channel: 'app',
+      service: undefined,
       window: '24h',
       trace: 't1'
     })
@@ -68,8 +115,9 @@ describe('logs filters ↔ URL query', () => {
   })
 
   it('narrowing: a search or a pick, not the window or a trace', () => {
-    const base = { q: '', levels: [], channels: [], window: '3h', trace: 't' }
+    const base = { ...none, window: '3h', trace: 't' }
     expect(hasNarrowing(base)).toBe(false)
-    expect(hasNarrowing({ ...base, channels: ['a'] })).toBe(true)
+    expect(hasNarrowing({ ...base, service: 'a' })).toBe(true)
+    expect(hasNarrowing({ ...base, sources: ['otel'] })).toBe(true)
   })
 })

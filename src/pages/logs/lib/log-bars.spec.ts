@@ -5,21 +5,16 @@ import { barsLabel, toLogBars } from './log-bars'
 describe('toLogBars', () => {
   const now = 1_000_000_020 // 20 s into a minute
 
-  it('fills the whole hour with empty minutes, error and worse as errors', () => {
+  it('fills the whole hour with empty minutes, error and fatal as errors', () => {
     const minute = Math.floor(now / 60) * 60
     const bars = toLogBars(
-      {
-        bucket: 60,
-        data: [
-          { t: minute - 120, count: 10, levels: { error: 2, critical: 1, warning: 3, info: 4 } }
-        ]
-      },
+      { bucket: 60, data: [{ t: minute - 120, total: 10, error: 3 }] },
       '1h',
       now
     )
     expect(bars).toHaveLength(60)
     expect(bars[bars.length - 1].t).toBe(minute)
-    expect(bars[57]).toEqual({ t: minute - 120, values: { error: 3, warning: 3, other: 4 } })
+    expect(bars[57]).toEqual({ t: minute - 120, values: { error: 3, other: 7 } })
     expect(bars[0].values).toEqual({})
   })
 
@@ -31,8 +26,8 @@ describe('toLogBars', () => {
 
   it('all time starts at the first line', () => {
     const first = Math.floor((now - 600) / 60) * 60
-    const bars = toLogBars({ bucket: 60, data: [{ t: first, count: 1 }] }, 'all', now)
-    expect(bars[0]).toEqual({ t: first, values: { error: 0, warning: 0, other: 1 } })
+    const bars = toLogBars({ bucket: 60, data: [{ t: first, total: 1 }] }, 'all', now)
+    expect(bars[0]).toEqual({ t: first, values: { error: 0, other: 1 } })
     expect(bars).toHaveLength(11)
   })
 
@@ -42,8 +37,8 @@ describe('toLogBars', () => {
       {
         bucket: 60,
         data: [
-          { t: now - 26 * 3600, count: 5, levels: { info: 5 } },
-          { t: now - day, count: 3, levels: { error: 3 } }
+          { t: now - 26 * 3600, total: 5, error: 0 },
+          { t: now - day, total: 3, error: 3 }
         ]
       },
       'all',
@@ -55,11 +50,36 @@ describe('toLogBars', () => {
   })
 
   it('names the bar width for screen readers', () => {
-    expect(barsLabel([{ t: 0, values: {} }, { t: 60, values: {} }])).toBe('Log lines per minute')
-    expect(barsLabel([{ t: 0, values: {} }, { t: 420, values: {} }])).toBe('Log lines per 7 minutes')
-    expect(barsLabel([{ t: 0, values: {} }, { t: 3600, values: {} }])).toBe('Log lines per hour')
-    expect(barsLabel([{ t: 0, values: {} }, { t: 7200, values: {} }])).toBe('Log lines per 2 hours')
-    expect(barsLabel([{ t: 0, values: {} }, { t: 30, values: {} }])).toBe('Log lines per 30 seconds')
+    expect(
+      barsLabel([
+        { t: 0, values: {} },
+        { t: 60, values: {} }
+      ])
+    ).toBe('Log lines per minute')
+    expect(
+      barsLabel([
+        { t: 0, values: {} },
+        { t: 420, values: {} }
+      ])
+    ).toBe('Log lines per 7 minutes')
+    expect(
+      barsLabel([
+        { t: 0, values: {} },
+        { t: 3600, values: {} }
+      ])
+    ).toBe('Log lines per hour')
+    expect(
+      barsLabel([
+        { t: 0, values: {} },
+        { t: 7200, values: {} }
+      ])
+    ).toBe('Log lines per 2 hours')
+    expect(
+      barsLabel([
+        { t: 0, values: {} },
+        { t: 30, values: {} }
+      ])
+    ).toBe('Log lines per 30 seconds')
     expect(barsLabel([])).toBe('Log lines over time')
   })
 

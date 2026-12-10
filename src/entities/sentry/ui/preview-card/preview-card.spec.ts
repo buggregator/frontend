@@ -73,6 +73,7 @@ describe('Sentry PreviewCard: trace link', () => {
       name: 'sentry-trace-detail',
       params: { traceId: 'abc123' }
     })
+    expect(knownCalls()[0].pathname).toBe('/api/traces/known')
     expect(knownCalls()[0].searchParams.get('ids')).toBe('abc123')
     expect(knownCalls()[0].searchParams.get('project')).toBe('default')
   })

@@ -1,7 +1,13 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { parseLogsQuery, sameFilters, toLogsQuery, type LogsFilters } from './logs-filters'
+import {
+  LOGS_QUERY_KEYS,
+  parseLogsQuery,
+  sameFilters,
+  toLogsQuery,
+  type LogsFilters
+} from './logs-filters'
 
 // The Logs page's filters, kept in the URL query (shareable, Back works).
 // The search box is typed into `search`; it reaches the URL after a pause in
@@ -16,7 +22,9 @@ export const useLogsQuery = (searchDelay = 300) => {
     const next = { ...filters.value, ...patch }
     if (sameFilters(next, filters.value)) return Promise.resolve()
     // Keys of other pages' features (none today) stay as they are.
-    const { q: _q, level: _l, channel: _c, window: _w, trace: _t, ...rest } = route.query
+    const rest = Object.fromEntries(
+      Object.entries(route.query).filter(([key]) => !LOGS_QUERY_KEYS.includes(key))
+    )
     return router.replace({ query: { ...rest, ...toLogsQuery(next) } })
   }
 

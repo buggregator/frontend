@@ -1,3 +1,4 @@
+export * from './log-line'
 export * from './logs-filters'
 export * from './logs-api'
 export * from './log-bars'
