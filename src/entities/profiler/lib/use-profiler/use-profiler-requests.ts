@@ -2,13 +2,12 @@ import { storeToRefs } from "pinia";
 import { REST_API_URL } from "@/shared/lib/io";
 import {useProfileStore} from "@/shared/stores";
 import type { EventId } from "@/shared/types";
-import type {ProfileFlameChart, ProfilerCallGraph, ProfilerTopFunctions, ProfilerSummary, ProfilerComparison} from "../../types";
+import type {ProfileFlameChart, ProfilerCallGraph, ProfilerTopFunctions, ProfilerComparison} from "../../types";
 
 type TUseProfilerRequests = () => {
   getTopFunctions: (id: EventId, params?: Record<string, string>) => Promise<ProfilerTopFunctions>
   getCallGraph: (id: EventId, params?: Record<string, string>) => Promise<ProfilerCallGraph>
   getFlameChart: (id: EventId, params?: Record<string, string>) => Promise<ProfileFlameChart[]>
-  getSummary: (id: EventId) => Promise<ProfilerSummary>
   compareProfiles: (baseId: EventId, compareId: EventId) => Promise<ProfilerComparison>
 }
 
@@ -94,9 +93,6 @@ export const useProfilerRequests: TUseProfilerRequests = () => {
     })
 
 
-  const getSummary = (id: EventId) => fetch(getProfilerPartsRestUrl({ id, type: 'summary' as ProfilerPartType }), { headers: headers() })
-    .then((response) => response.json())
-
   const compareProfiles = (baseId: EventId, compareId: EventId) => fetch(
     `${REST_API_URL}/api/profiler/compare?base=${baseId}&compare=${compareId}`,
     { headers: headers() },
@@ -106,7 +102,6 @@ export const useProfilerRequests: TUseProfilerRequests = () => {
     getTopFunctions,
     getCallGraph,
     getFlameChart,
-    getSummary,
     compareProfiles,
   }
 }

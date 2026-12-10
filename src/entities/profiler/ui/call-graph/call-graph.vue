@@ -4,7 +4,7 @@ import { ref, computed, watchEffect } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
-import { isMeasuredKey, openingMetric, useProfiler, useProfileTraits } from '../../lib'
+import { isMeasuredKey, openingMetric, signedDelta, useProfiler, useProfileTraits } from '../../lib'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../call-stat-board'
 import { RenderGraph } from '../render-graph'
@@ -176,10 +176,7 @@ function getStepDelta(index: number, key: string): string | null {
   if (index === 0) return null
   const current = selectedPath.value[index]?.cost?.[key] || 0
   const prev = selectedPath.value[index - 1]?.cost?.[key] || 0
-  const delta = current - prev
-  if (delta === 0) return null
-  const sign = delta > 0 ? '+' : ''
-  return `${sign}${formatMetricValue(key, delta)}`
+  return signedDelta(current - prev, (amount) => formatMetricValue(key, amount))
 }
 
 const currentMetricKey = computed(() => {

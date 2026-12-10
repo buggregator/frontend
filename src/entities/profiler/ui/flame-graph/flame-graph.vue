@@ -5,7 +5,13 @@ import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { SegmentedControl, type SegmentedOption } from '@/shared/ui'
-import { openingMetric, type ProfileMetric, useProfiler, useProfileTraits } from '../../lib'
+import {
+  flameChartUnits,
+  openingMetric,
+  type ProfileMetric,
+  useProfiler,
+  useProfileTraits
+} from '../../lib'
 import type { CallStackHoverData, ProfileFlameChart, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../../ui/call-stat-board'
 
@@ -39,8 +45,8 @@ let flameData: ProfileFlameChart[] = []
 const allMetrics: SegmentedOption<GraphTypes>[] = [
   { label: 'Wall time', value: GraphTypes.WALL_TIME, title: 'Wall time in ms.' },
   { label: 'CPU', value: GraphTypes.CPU, title: 'CPU time in ms.' },
-  { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage in bytes.' },
-  { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage in bytes.' }
+  { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage, axis in KB.' },
+  { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage, axis in KB.' }
 ]
 // #421: only the measured metrics; one needs no switch.
 const toolbar = computed(() =>
@@ -298,6 +304,8 @@ const renderChart = async () => {
         }
       },
       options: {
+        // Memory bars come in KB, time bars in ms: the axis says which.
+        timeUnits: flameChartUnits(metric.value),
         tooltip: (data, _, mouse) => {
           if (data === null) {
             activeStatBoard.value = undefined
