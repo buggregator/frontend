@@ -2,6 +2,8 @@
 import moment from 'moment'
 import { computed, ref, watch } from 'vue'
 import {
+  errorText,
+  errorTitle,
   MiniWaterfall,
   SOURCE_LABEL,
   servicesChain,
@@ -77,8 +79,8 @@ const logTime = (ts: string) => moment(ts).format('HH:mm:ss')
 // «Mailer failed · app/Mailer.php:42»
 const frameText = (f: SentryTraceRelatedError['frame']) =>
   f?.file ? `${f.file}${f.line ? `:${f.line}` : ''}` : ''
-const errorText = (err: SentryTraceRelatedError) =>
-  [err.exception_value, frameText(err.frame)].filter(Boolean).join(' · ')
+const errorLine = (err: SentryTraceRelatedError) =>
+  [errorText(err), frameText(err.frame)].filter(Boolean).join(' · ')
 </script>
 
 <template>
@@ -189,12 +191,12 @@ const errorText = (err: SentryTraceRelatedError) =>
                 class="trace-preview__item trace-preview__item--error"
                 data-test="trace-preview-error"
               >
-                <span class="trace-preview__item-title"><span aria-hidden="true">⊗</span> {{ err.exception_type || 'Exception' }}</span>
+                <span class="trace-preview__item-title"><span aria-hidden="true">⊗</span> {{ errorTitle(err, 'Exception') }}</span>
                 <span
-                  v-if="errorText(err)"
+                  v-if="errorLine(err)"
                   class="trace-preview__item-text"
                 >{{
-                  errorText(err)
+                  errorLine(err)
                 }}</span>
               </RouterLink>
             </li>

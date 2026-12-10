@@ -132,3 +132,29 @@ describe('Sentry PreviewCard: trace link', () => {
     expect(w.find('[data-test="sentry-card-trace"]').exists()).toBe(false)
   })
 })
+
+// The feed card titles a chained exception by the thrown one, the last value
+// of the Sentry protocol's list (#9406).
+describe('PreviewCard: a chained exception (#9406)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"data":[]}'))))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the thrown exception, not its cause', () => {
+    const event = eventWith()
+    event.payload.exception = {
+      values: [
+        { type: 'RuntimeException', value: 'y', stacktrace: { frames: [] } },
+        { type: 'PaymentDeclinedException', value: 'x', stacktrace: { frames: [] } }
+      ]
+    } as Sentry['exception']
+    const w = mount(PreviewCard, {
+      props: { event },
+      global: { stubs: { ...stubs, SentryException: { props: ['exception'], template: '<div class="exc-stub">{{ exception.type }}</div>' } } }
+    })
+    expect(w.get('.exc-stub').text()).toBe('PaymentDeclinedException')
+    w.unmount()
+  })
+})
