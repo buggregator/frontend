@@ -89,6 +89,8 @@ export const useXdebugControl = (
     settle()
   })
   watch(() => session.value?.state, (state, before) => {
+    // Resumed without a command from here: another tab, an agent or the IDE stepped.
+    if (before === 'break' && state !== 'break' && !pending.value) lastCommandFor.value = null
     if (state !== 'break') settle()
     // A new pause: a refusal from the last one is old news.
     else if (before && before !== 'break') dismissError()

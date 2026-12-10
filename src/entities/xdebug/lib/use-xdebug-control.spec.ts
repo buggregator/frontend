@@ -128,6 +128,21 @@ describe('useXdebugControl', () => {
     expect(ctl.lastBy.value).toBe('')
   })
 
+  it('does not name this tab\'s old command for a later step from another tab', async () => {
+    const { ctl, current } = setup()
+    await ctl.send('step-over')
+    current.value = s({ state: 'running', last_continuation_by: 'ui' })
+    await flushPromises()
+    current.value = s({ last_continuation_by: 'ui' })
+    await flushPromises()
+    expect(ctl.lastBy.value).toBe('step over')
+    current.value = s({ state: 'running', last_continuation_by: 'ui' })
+    await flushPromises()
+    current.value = s({ last_continuation_by: 'ui' })
+    await flushPromises()
+    expect(ctl.lastBy.value).toBe('the UI')
+  })
+
   it('names the command when this tab sent the last step of this session', async () => {
     const { ctl, current } = setup()
     await ctl.send('step-over')
