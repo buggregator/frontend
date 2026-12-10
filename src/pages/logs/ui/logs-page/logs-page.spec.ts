@@ -8,7 +8,9 @@ import { RouteName } from '@/shared/types'
 import { logLine, logsServer, monologEvent, type LogsReply } from '../../lib/test-utils'
 import LogsPage from './logs-page.vue'
 
-vi.mock('@/widgets/ui', () => ({
+vi.mock('@/widgets/ui', async () => ({
+  // The real row: the page's specs read its lines.
+  LogLineRow: (await import('@/widgets/ui/log-line-row/log-line-row.vue')).default,
   LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
   LayoutSidebar: { template: '<nav />' },
   ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
@@ -29,9 +31,10 @@ vi.mock('@/widgets/ui', () => ({
 
 // The Sentry/OTel log notices: the page's handler, called by the test.
 const notices: (() => void)[] = []
-vi.mock('@/entities/sentry/lib', async () => {
+vi.mock('@/entities/sentry/lib', async (importOriginal) => {
   const { computed } = await import('vue')
   return {
+    ...(await importOriginal<typeof import('@/entities/sentry/lib')>()),
     onSentryEvent: (fn: () => void) => notices.push(fn),
     // Every trace is stored here; the rule itself is the row's test.
     useKnownTrace: () => computed(() => true)

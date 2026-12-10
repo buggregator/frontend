@@ -1,11 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { MonologBody, hasEntries, monologContextSummary } from '@/entities/monolog'
-import { useKnownTrace } from '@/entities/sentry/lib'
-import { copyTextToClipboard } from '@/shared/lib/clipboard'
-import { RouteName } from '@/shared/types'
-import { HighlightText } from '@/shared/ui'
-import { ExpandableRow } from '@/shared/ui/expandable-row'
 import {
   SOURCE_LABELS,
   SOURCE_SHORT,
@@ -15,21 +10,30 @@ import {
   logLevelLabel,
   logLineText,
   monologParts,
+  useKnownTrace,
   type LogLine
-} from '../../lib'
+} from '@/entities/sentry/lib'
+import { copyTextToClipboard } from '@/shared/lib/clipboard'
+import { RouteName } from '@/shared/types'
+import { HighlightText } from '@/shared/ui'
+import { ExpandableRow } from '@/shared/ui/expandable-row'
 
 // One line of the Logs page, whatever sent it (#9258, design #9236 A): time,
 // level, source, channel or service, message (search words marked), a short
 // context, «trace →». It unfolds into the whole message with Monolog's
 // context and extra, or the Sentry / OTel attributes, and the request the
-// line belongs to.
+// line belongs to. The Logs page's rows and a trace's «Related logs».
 type Props = {
   line: LogLine
   // Search words to mark in the message.
   terms?: string[]
+  // Inside a trace page (#6533 related-logs): its spans; a line of one of them
+  // gets a «span →» button, and no line links to the same trace.
+  traceSpans?: Set<string> | null
 }
 
-const props = withDefaults(defineProps<Props>(), { terms: () => [] })
+const props = withDefaults(defineProps<Props>(), { terms: () => [], traceSpans: null })
+const emit = defineEmits<{ span: [spanId: string] }>()
 const expanded = defineModel<boolean>('expanded', { default: false })
 
 const isMonolog = computed(() => props.line.source === 'monolog')
@@ -43,7 +47,10 @@ const attributes = computed(() => (isMonolog.value ? [] : attributeEntries(props
 const traceId = computed(() => props.line.trace_id || null)
 // «trace →» only for a trace the server has stored (#9251 rule): SDKs put a
 // trace id on lines without tracing. «All lines of this request» needs none.
-const traceKnown = useKnownTrace(traceId)
+const traceKnown = useKnownTrace(() => (props.traceSpans ? null : traceId.value))
+const spanInTrace = computed(
+  () => !!props.line.span_id && !!props.traceSpans?.has(props.line.span_id)
+)
 
 const copied = ref<'idle' | 'done' | 'failed'>('idle')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -82,7 +89,9 @@ const copy = async () => {
         class="log-row__source"
         :title="SOURCE_LABELS[line.source]"
         data-test="log-source"
-      >{{ SOURCE_SHORT[line.source] }}</span>
+      >{{
+        SOURCE_SHORT[line.source]
+      }}</span>
       <span
         class="log-row__origin"
         :title="origin"
@@ -103,10 +112,21 @@ const copy = async () => {
     </div>
 
     <template
-      v-if="traceId && traceKnown"
+      v-if="spanInTrace || (!traceSpans && traceId && traceKnown)"
       #actions
     >
+      <button
+        v-if="spanInTrace"
+        type="button"
+        class="log-row__trace-link"
+        title="Show this span in the waterfall"
+        data-test="log-span"
+        @click="emit('span', line.span_id)"
+      >
+        span →
+      </button>
       <RouterLink
+        v-else
         :to="{ name: RouteName.SentryTraceDetail, params: { traceId } }"
         class="log-row__trace-link"
         :aria-label="`Trace ${traceId}`"

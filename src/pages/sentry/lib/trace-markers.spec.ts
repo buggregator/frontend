@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { LogLine } from '@/entities/sentry'
 import { RouteName, type ServerEvent } from '@/shared/types'
 import { traceMarkers } from './trace-markers'
 
@@ -46,16 +47,37 @@ describe('traceMarkers', () => {
     expect(dump).toMatchObject({ lane: 'dumps', label: 'POST /hook' })
   })
 
-  it('adds the trace errors and Sentry logs', () => {
+  it('adds the trace errors and the Sentry and OTel logs', () => {
+    const line = (over: Partial<LogLine>): LogLine => ({
+      source: 'sentry', id: 'l1', level: 'warn', level_name: 'warn', body: 'slow', channel: '', service_name: '',
+      trace_id: 't', span_id: '', timestamp: '2026-11-22T10:00:00.010Z', project: '', attributes: null, ...over
+    })
     const markers = traceMarkers(
       START,
       [],
       [{ id: 'e1', exception_type: 'OrderFailedException', received_at: '2026-11-22T10:00:00.364Z' }],
-      [{ id: 'l1', level: 'warn', body: 'slow', severity_number: null, trace_id: 't', span_id: null, log_ts: '2026-11-22T10:00:00.010Z', attributes: null }]
+      [line({}), line({ source: 'otel', id: 'l2', level: 'error', body: 'boom', service_name: 'api', timestamp: '2026-11-22T10:00:00.020Z' })]
     )
     expect(markers).toMatchObject([
       { lane: 'events', atMs: 364, tone: 'error', label: 'OrderFailedException', to: { name: RouteName.SentryExceptionDetail, params: { id: 'e1' } } },
-      { lane: 'logs', atMs: 10, tone: 'warning', label: 'WARN slow' }
+      { lane: 'logs', atMs: 10, tone: 'warning', label: 'WARN slow', details: ['Sentry log'] },
+      { lane: 'logs', atMs: 20, tone: 'error', label: 'ERROR boom', details: ['OpenTelemetry log · api'] }
     ])
+  })
+
+  // received_at is whole seconds: an error 205 ms into the request stood
+  // before its start. The server's event_ts carries the event's own time.
+  it('places an error by event_ts, by received_at on an older server', () => {
+    const [byEventTs, byReceived] = traceMarkers(
+      '2026-11-22T10:00:00.100Z',
+      [],
+      [
+        { id: 'e1', exception_type: 'A', received_at: '2026-11-22T10:00:00Z', event_ts: '2026-11-22T10:00:00.305Z' },
+        { id: 'e2', exception_type: 'B', received_at: '2026-11-22T10:00:01Z' }
+      ],
+      []
+    )
+    expect(byEventTs.atMs).toBe(205)
+    expect(byReceived.atMs).toBe(900)
   })
 })

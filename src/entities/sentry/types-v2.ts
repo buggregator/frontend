@@ -150,7 +150,12 @@ export interface SentryRelatedError {
   id: string
   exception_type: string
   message?: string
+  // When the server received it, whole seconds.
   received_at: string
+  // When the error happened, by the event's own timestamp: ISO UTC with
+  // milliseconds ("2026-12-10T10:00:00.205Z"); received_at when the event has
+  // none. Older servers leave it out: place the error by received_at then.
+  event_ts?: string | null
   // The span the error happened in (server#543); older servers leave it out.
   span_id?: string | null
 }

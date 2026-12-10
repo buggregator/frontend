@@ -5,7 +5,8 @@ import { describeLoadError, useEventsRequests } from '@/shared/lib/io'
 import { traceMarkers } from './trace-markers'
 
 // Loads what the request timeline adds to the spans (#6715): the events of
-// other modules with the trace id and the trace's first page of Sentry logs.
+// other modules with the trace id and the trace's first page of Sentry and
+// OTel logs (Monolog records come with the events already).
 // A failed load leaves the spans on screen and says what is missing.
 export const useTraceMarkers = (detail: Ref<SentryTraceDetail | null>) => {
   const { getByTrace } = useEventsRequests()
@@ -25,7 +26,7 @@ export const useTraceMarkers = (detail: Ref<SentryTraceDetail | null>) => {
 
       const [events, logs] = await Promise.allSettled([
         getByTrace(traceId),
-        d.related_log_count ? getTraceLogs(traceId, 1) : Promise.resolve(null)
+        d.related_log_count ? getTraceLogs(traceId, 1, undefined, ['sentry', 'otel']) : Promise.resolve(null)
       ])
       if (id !== last) return
       markers.value = traceMarkers(

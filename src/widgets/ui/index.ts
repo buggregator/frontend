@@ -13,3 +13,5 @@ export * from './kind-counts-row';
 export * from './dump-source-switch';
 export * from './kind-cards';
 export * from './observability-tabs';
+export * from './log-line-row';
+export * from './trace-related-logs';

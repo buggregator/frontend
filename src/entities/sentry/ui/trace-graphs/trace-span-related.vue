@@ -4,12 +4,12 @@ import { RouteName } from '@/shared/types'
 import { errorTitle } from '../../lib/error-title'
 import { useSentryRequests } from '../../lib/use-sentry-requests'
 import type { SentryRelatedError } from '../../types'
-import TraceRelatedLogs from '../trace-related-logs/trace-related-logs.vue'
 
 // What else the trace has about one span (#9243): its errors, its logs and the
 // profile. The server says which span each error and log came from
 // (server#543); an error list without span ids falls back to the trace's
-// errors, a span with no logs to the trace's logs.
+// errors, a span with no logs to the trace's logs. The span's log list is the
+// `logs` slot: the trace page puts the Logs rows there (widgets layer).
 
 type Props = {
   traceId: string
@@ -73,6 +73,7 @@ const hasAny = computed(
     traceLogs.value > 0 ||
     profile.value !== ''
 )
+const showSpan = (spanId: string) => emit('show-in-waterfall', spanId)
 const logsId = computed(() => `span-related-logs-${props.spanId}`)
 </script>
 
@@ -140,15 +141,19 @@ const logsId = computed(() => `span-related-logs-${props.spanId}`)
         </RouterLink>
       </li>
     </ul>
-    <TraceRelatedLogs
+    <div
       v-if="logsOpen"
       :id="logsId"
       class="span-related__logs"
-      :trace-id="traceId"
-      :span-id="spanId"
-      :span-ids="spanIds"
-      @span="emit('show-in-waterfall', $event)"
-    />
+    >
+      <slot
+        name="logs"
+        :trace-id="traceId"
+        :span-id="spanId"
+        :span-ids="spanIds"
+        :show-span="showSpan"
+      />
+    </div>
   </div>
 </template>
 

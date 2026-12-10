@@ -6,6 +6,7 @@ import {
   LayoutBase,
   LayoutSidebar,
   OBSERVABILITY_PHONE_QUERY,
+  LogLineRow,
   ObservabilityTabs,
   SetupHelpButton,
   useSetupValues
@@ -43,7 +44,6 @@ import {
   type LogLine,
   type LogSource
 } from '../../lib'
-import { LogLineRow } from '../log-line-row'
 import { LogsLevelChips } from '../logs-level-chips'
 
 // Every log as one searchable, filterable stream (#6701 variant A; #9258):

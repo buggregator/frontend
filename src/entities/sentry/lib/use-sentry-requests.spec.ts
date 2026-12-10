@@ -84,3 +84,69 @@ describe('events store: period', () => {
     expect(useEventsStore().period).toBe('all')
   })
 })
+
+// A trace's logs come off the unified stream GET /api/logs (#9258): Monolog,
+// Sentry and OTel lines, as the trace's related_log_count counts them.
+describe('useSentryRequests: getTraceLogs', () => {
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
+  const fetchMock = vi.fn<(url: string) => Promise<Response>>()
+  const call = (i: number) => {
+    const url = new URL(fetchMock.mock.calls[i][0], 'http://x')
+    return { path: url.pathname, query: Object.fromEntries(url.searchParams) }
+  }
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    useEventsStore().setActiveProjectKey('shop')
+    useEventsStore().setPeriod('15m')
+    vi.stubGlobal('fetch', fetchMock)
+    fetchMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('asks /api/logs for the trace, the span, the sources and the page; normalises the rows', async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        data: [
+          { source: 'monolog', id: 'u1', level: 'warn', level_name: 'WARNING', body: 'slow', channel: 'app', trace_id: 'abc', span_id: null, timestamp: '2026-12-10T10:00:00.120Z', attributes: { context: {}, extra: {} } }
+        ],
+        meta: { total: 7, page: 2, limit: 100 }
+      })
+    )
+    const res = await useSentryRequests().getTraceLogs('abc', 2, 's1', ['sentry', 'otel'])
+    expect(call(0)).toEqual({
+      path: '/api/logs',
+      query: { trace_id: 'abc', span_id: 's1', source: 'sentry,otel', page: '2' }
+    })
+    expect(res.meta.total).toBe(7)
+    expect(res.data[0]).toMatchObject({ source: 'monolog', level: 'warn', level_name: 'WARNING', channel: 'app', span_id: '' })
+  })
+
+  it.each([
+    ['404', () => new Response('not found', { status: 404 })],
+    ['its web UI', () => new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } })]
+  ])('a server before /api/logs (%s): the Sentry and OTel logs of /api/sentry/logs', async (_, first) => {
+    fetchMock.mockResolvedValueOnce(first()).mockResolvedValueOnce(
+      json({
+        data: [{ id: 'l1', level: 'error', severity_number: 17, body: 'boom', trace_id: 'abc', span_id: 's1', log_ts: '2026-12-10T10:00:00.5Z', attributes: null, source: 'otel', service_name: 'api' }],
+        meta: { total: 1, page: 1, limit: 50 }
+      })
+    )
+    const res = await useSentryRequests().getTraceLogs('abc', 1, 's1', ['sentry', 'otel'])
+    expect(call(1)).toEqual({ path: '/api/sentry/logs', query: { trace_id: 'abc', span_id: 's1', page: '1' } })
+    expect(res).toEqual({
+      data: [expect.objectContaining({ source: 'otel', id: 'l1', level: 'error', body: 'boom', span_id: 's1', service_name: 'api', timestamp: '2026-12-10T10:00:00.5Z' })],
+      meta: { total: 1 }
+    })
+  })
+
+  it('a server error is an error, no fallback', async () => {
+    fetchMock.mockResolvedValue(new Response('', { status: 500 }))
+    await expect(useSentryRequests().getTraceLogs('abc', 1)).rejects.toThrow('500')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

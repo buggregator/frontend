@@ -1,11 +1,20 @@
 import { monologLevelColor } from '@/entities/monolog'
-import { errorTitle, sentryLogTone, type MarkerTone, type TimelineMarker } from '@/entities/sentry'
-import type { SentryLog, SentryRelatedError } from '@/entities/sentry/types'
+import {
+  SOURCE_LABELS,
+  errorTitle,
+  sentryLogTone,
+  type LogLine,
+  type MarkerTone,
+  type TimelineMarker
+} from '@/entities/sentry'
+import type { SentryRelatedError } from '@/entities/sentry/types'
 import { EventTypes, RouteName, type ServerEvent } from '@/shared/types'
 
 // The other modules' events of one request (#6715) as moments on its scale:
 // Monolog records, mails and HTTP dumps with the same trace id (#6714), plus
-// the trace's Sentry errors and logs. Each is placed by its own time.
+// the trace's Sentry errors and its Sentry and OTel logs. Each is placed by its
+// own time: an error by event_ts (milliseconds), received_at (whole seconds,
+// which can put it before the request starts) on an older server.
 
 type Address = { name?: string; email: string }
 type Payload = Record<string, unknown>
@@ -66,7 +75,7 @@ export const traceMarkers = (
   startTs: string,
   events: ServerEvent<unknown>[],
   errors: SentryRelatedError[],
-  logs: SentryLog[]
+  logs: LogLine[]
 ): TimelineMarker[] => {
   const start = ms(startTs) ?? 0
   return [
@@ -74,7 +83,7 @@ export const traceMarkers = (
     ...errors.map((e) => ({
       id: e.id,
       lane: 'events' as const,
-      atMs: (ms(e.received_at) ?? start) - start,
+      atMs: (ms(e.event_ts) ?? ms(e.received_at) ?? start) - start,
       label: errorTitle(e),
       tone: 'error' as const,
       to: { name: RouteName.SentryExceptionDetail, params: { id: e.id } },
@@ -83,10 +92,10 @@ export const traceMarkers = (
     ...logs.map((l) => ({
       id: l.id,
       lane: 'logs' as const,
-      atMs: (ms(l.log_ts) ?? start) - start,
+      atMs: (ms(l.timestamp) ?? start) - start,
       label: `${l.level.toUpperCase()} ${l.body}`,
       tone: sentryLogTone(l.level),
-      details: [`Sentry log${l.service_name ? ` · ${l.service_name}` : ''}`]
+      details: [`${SOURCE_LABELS[l.source]} log${l.service_name ? ` · ${l.service_name}` : ''}`]
     }))
   ]
 }
