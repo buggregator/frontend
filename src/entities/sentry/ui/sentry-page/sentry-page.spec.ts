@@ -110,3 +110,44 @@ describe('SentryPage: trace link in the header', () => {
     expect(w.find('[data-test="sentry-header-trace"]').exists()).toBe(false)
   })
 })
+
+// A chained exception: the Sentry protocol lists the cause first, the thrown
+// exception last. The header and the chain start with the thrown one (#9406).
+describe('SentryPage: a chained exception (#9406)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"error":"not found"}', { status: 404 }))))
+  })
+
+  it('titles the event by the thrown exception; «Caused by» goes below it', async () => {
+    const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
+    event.payload.exception = {
+      values: [
+        { type: 'RuntimeException', value: 'y', mechanism: { type: 'chained', handled: true }, stacktrace: { frames: [] } },
+        { type: 'PaymentDeclinedException', value: 'x', mechanism: { type: 'generic', handled: false }, stacktrace: { frames: [] } }
+      ]
+    } as Sentry['exception']
+    const w = mount(SentryPage, {
+      props: { event: normalizeSentryEvent(event) },
+      global: {
+        stubs: {
+          SentryEventFeedback: true,
+          SentryException: { props: ['exception'], template: '<div class="exc-stub">{{ exception.type }}</div>' },
+          SentryPageBreadcrumbs: true,
+          SentryPageRequest: true,
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(w.get('.sentry-header').text()).toContain('PaymentDeclinedException')
+    expect(w.get('.sentry-header').text()).not.toContain('RuntimeException')
+    // Handled or not is the thrown exception's mechanism, not the cause's.
+    expect(w.get('.sentry-header').text()).toContain('Unhandled')
+    const cards = w.findAll('.sentry-exceptions__card')
+    expect(cards.map((c) => c.get('.exc-stub').text())).toEqual(['PaymentDeclinedException', 'RuntimeException'])
+    expect(cards[0].find('.sentry-exceptions__caused').exists()).toBe(false)
+    expect(cards[1].get('.sentry-exceptions__caused').text()).toBe('Caused by')
+    w.unmount()
+  })
+})

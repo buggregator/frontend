@@ -31,13 +31,16 @@ const topLevelStacktrace = (payload?: Sentry): Stacktrace | undefined => {
   return undefined
 }
 
-// resolveExceptionValues returns the event's exception values, or — for a message
-// event whose stacktrace is attached at the top level or under threads (PHP
-// captureMessage with attach_stacktrace, some JS SDKs) — a single synthesized
-// exception so the trace renders like any other.
+// resolveExceptionValues returns the event's exception chain, the thrown
+// exception first and its causes after it, or — for a message event whose
+// stacktrace is attached at the top level or under threads (PHP captureMessage
+// with attach_stacktrace, some JS SDKs) — a single synthesized exception so
+// the trace renders like any other.
+// The Sentry protocol lists the chain oldest first: the thrown exception is
+// the LAST value, and sentry.io titles the event by it (#9406).
 export const resolveExceptionValues = (payload?: Sentry): SentryException[] => {
   const values = sentryList<SentryException>(payload?.exception)
-  if (values.length > 0) return values
+  if (values.length > 0) return [...values].reverse()
 
   const stacktrace = topLevelStacktrace(payload)
   if (stacktrace) {
