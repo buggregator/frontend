@@ -6,6 +6,7 @@ import { type EventId } from '@/shared/types'
 import {
   measuredColumns,
   nextSort,
+  openingMetric,
   sortFunctions,
   type TopFunctionsSort,
   useProfiler,
@@ -20,7 +21,15 @@ type Props = {
 
 const { getTopFunctions } = useProfiler()
 const props = defineProps<Props>()
-const sort = ref<TopFunctionsSort>({ key: 'excl_wt', order: 'desc' })
+// #421: only what the profile measured; the count named by what it counts.
+const traits = useProfileTraits()
+// frontend#429: open on the exclusive cost of the first measured metric, or on
+// the count column of a counts-only profile (not on a wall time of zeros).
+const firstMetric = openingMetric(traits.value)
+const sort = ref<TopFunctionsSort>({
+  key: firstMetric === 'ct' ? 'ct' : `excl_${firstMetric}`,
+  order: 'desc'
+})
 
 const data = ref<ProfilerTopFunctions>({
   functions: [],
@@ -49,8 +58,6 @@ const ariaSort = (key: string) => {
 
 const rows = computed(() => sortFunctions(data.value.functions, sort.value))
 
-// #421: only what the profile measured; the count named by what it counts.
-const traits = useProfileTraits()
 const columns = computed(() => measuredColumns(data.value.schema, traits.value))
 
 const formatValue = (value: number, format: string) => {

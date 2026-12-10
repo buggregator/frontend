@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { calcStatItems } from '../use-profiler/calc-stat-items'
-import { measuredColumns, profileNote, profileTraits, samplingNote } from './profile-traits'
+import { measuredColumns, openingMetric, profileNote, profileTraits, samplingNote } from './profile-traits'
 
 const col = (key: string, label: string, values: string[]) => ({
   key, label, description: '', sortable: true, values: values.map((v) => ({ key: v as never, format: 'ms' })),
@@ -85,5 +85,39 @@ describe('profile traits', () => {
     expect(note({ type: 'Pprof', metrics: ['cpu', 'wt'] }))
       .toEqual({ lead: 'pprof', details: ['CPU and wall time only'] })
     expect(note({ peaks: xhprofPeaks })).toBeNull()
+  })
+
+  // frontend#429: `metrics: []` sent as an empty list: the profile measures only its counts.
+  describe('counts only (`metrics: []`)', () => {
+    const zeroPeaks = { ct: 40, wt: 0, cpu: 0, mu: 0, pmu: 0 }
+
+    it('a sampled profile measures nothing but samples: no wall time board or column, views open on the count', () => {
+      const p: Record<string, unknown> = { sampled: true, type: 'Phpspy', metrics: [], samples: 40, peaks: zeroPeaks }
+      const t = profileTraits(p)
+      expect(t.metrics).toEqual([])
+      expect(openingMetric(t)).toBe('ct')
+      expect(calcStatItems(zeroPeaks, t).map((i) => i.title)).toEqual(['Samples'])
+      expect(measuredColumns(schema, t).map((c) => c.label)).toEqual(['Function', 'Samples'])
+      expect(profileNote(t, p)).toEqual({ lead: 'Sampled profile', details: ['phpspy', '40 samples'] })
+    })
+
+    it('a pprof object count is not four zero metrics: only the count, named by count_type', () => {
+      const p: Record<string, unknown> = { type: 'Pprof', metrics: [], count_type: 'inuse_objects', peaks: zeroPeaks }
+      const t = profileTraits(p)
+      expect(t.metrics).toEqual([])
+      expect(calcStatItems(zeroPeaks, t).map((i) => i.title)).toEqual(['Inuse objects'])
+      expect(measuredColumns(schema, t).map((c) => c.label)).toEqual(['Function', 'Inuse objects'])
+      expect(profileNote(t, p)).toEqual({ lead: 'pprof', details: [] })
+    })
+
+    it('a missing `metrics` keeps the fallback; a list of only unknown names too', () => {
+      expect(profileTraits({ sampled: true, peaks: zeroPeaks }).metrics).toEqual(['wt'])
+      expect(profileTraits({ peaks: zeroPeaks }).metrics).toEqual(['wt', 'cpu', 'mu', 'pmu'])
+      expect(profileTraits({ metrics: ['bogus'], peaks: zeroPeaks }).metrics).toEqual(['wt', 'cpu', 'mu', 'pmu'])
+    })
+
+    it('views open on the first measured metric when there is one', () => {
+      expect(openingMetric(profileTraits({ metrics: ['mu', 'wt'] }))).toBe('mu')
+    })
   })
 })
