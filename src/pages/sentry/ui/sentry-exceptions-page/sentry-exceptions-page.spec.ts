@@ -13,6 +13,7 @@ const settle = async () => {
 }
 
 const sentryCounts = ref({ exceptions: 0, traces: 0, logs: 0, metrics: 0 })
+const countsLoaded = ref(true)
 
 vi.mock('@/entities/sentry/lib', async () => ({
   ...(await vi.importActual<object>('@/entities/sentry/lib/use-sentry-filters')),
@@ -28,7 +29,7 @@ vi.mock('@/entities/sentry/lib', async () => ({
     fetchList: vi.fn(),
   }),
   onSentryEvent: vi.fn(),
-  useSentryCounts: () => ({ counts: sentryCounts, fetchCounts: vi.fn(() => Promise.resolve()) }),
+  useSentryCounts: () => ({ counts: sentryCounts, loaded: countsLoaded }),
 }))
 
 const memoryStorage = () => {
@@ -47,6 +48,7 @@ describe('SentryExceptionsPage', () => {
     setActivePinia(createPinia())
     reloadSentryFilters()
     sentryCounts.value = { exceptions: 0, traces: 0, logs: 0, metrics: 0 }
+    countsLoaded.value = true
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -129,6 +131,17 @@ describe('SentryExceptionsPage', () => {
       await settle()
 
       expect(wrapper.find('.guide-stub').exists()).toBe(true)
+      expect(wrapper.find('[data-test="sentry-no-exceptions"]').exists()).toBe(false)
+    })
+
+    // Review of #431: the setup guide flashed before the counts came.
+    it('Group by type: neither the guide nor the panel until the counts come', async () => {
+      countsLoaded.value = false
+      const wrapper = groupedPage()
+      await settle()
+
+      expect(wrapper.find('[data-test="sentry-counts-wait"]').exists()).toBe(true)
+      expect(wrapper.find('.guide-stub').exists()).toBe(false)
       expect(wrapper.find('[data-test="sentry-no-exceptions"]').exists()).toBe(false)
     })
 

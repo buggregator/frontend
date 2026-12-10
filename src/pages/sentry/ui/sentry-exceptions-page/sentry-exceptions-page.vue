@@ -73,17 +73,13 @@ watch([activeProjectKey, period], () => {
 })
 
 // No exception yet, but traces or logs arrived (#9237): say so and link
-// there instead of the setup guide. The counts follow project and period.
-const { counts, fetchCounts } = useSentryCounts()
-const refreshCounts = () => fetchCounts().catch(() => {})
+// there instead of the setup guide. SentrySubNav fetches the counts for the
+// current project and period; the page reads the same ones.
+const { counts, loaded: countsLoaded } = useSentryCounts()
 const otherTelemetry = computed(() => (counts.value.traces ?? 0) + (counts.value.logs ?? 0) > 0)
-
-watch([activeProjectKey, period], refreshCounts)
-onSentryEvent(refreshCounts)
 
 onMounted(() => {
   if (grouped.value) fetchList()
-  refreshCounts()
 })
 
 onSentryEvent(() => {
@@ -128,6 +124,15 @@ onSentryEvent(() => {
       <!-- No exception yet: how to send the first one (#5941). A level that
            matches nothing says so, with a way back (the level sits behind the
            filter button). -->
+      <!-- Wait for the counts: the setup guide would flash before them. -->
+      <div
+        v-else-if="!sentryFilters.exceptionsLevel && !countsLoaded"
+        class="sentry-exceptions-page__loading"
+        data-test="sentry-counts-wait"
+      >
+        Loading...
+      </div>
+
       <SentryNoExceptions
         v-else-if="!sentryFilters.exceptionsLevel && otherTelemetry"
         :traces="counts.traces"
@@ -171,10 +176,18 @@ onSentryEvent(() => {
       @clear-filter="sentryFilters.exceptionsLevel = ''"
     >
       <template
-        v-if="otherTelemetry"
+        v-if="otherTelemetry || !countsLoaded"
         #empty
       >
+        <div
+          v-if="!countsLoaded"
+          class="sentry-exceptions-page__loading"
+          data-test="sentry-counts-wait"
+        >
+          Loading...
+        </div>
         <SentryNoExceptions
+          v-else
           :traces="counts.traces"
           :logs="counts.logs"
         />

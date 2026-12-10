@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { Ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { RouteName, type NormalizedEvent } from '@/shared/types'
+import type { NormalizedEvent } from '@/shared/types'
 import { PreviewCard } from '@/shared/ui'
 import { resolveExceptionValues, sentryMessageText } from '../../lib'
 import type { Sentry, SentryException as Exception } from '../../types'
@@ -40,17 +40,6 @@ const exception: Ref<Exception> = computed(() =>
 )
 
 const showBadge = computed(() => props.occurrenceCount > 1)
-
-// An exception sent inside a trace links to it from the card (#9237). The
-// trace page says «Trace not found» when no span of it has arrived. The feed
-// gets the server's preview (top-level trace_id); a full event has contexts.
-const traceLink = computed(() => {
-  const payload = props.event.payload as Sentry & { trace_id?: unknown }
-  const id = payload?.trace_id ?? payload?.contexts?.trace?.trace_id
-  return typeof id === 'string' && id
-    ? { name: RouteName.SentryTraceDetail, params: { traceId: id } }
-    : null
-})
 </script>
 
 <template>
@@ -94,15 +83,6 @@ const traceLink = computed(() => {
         </RouterLink>
       </div>
 
-      <RouterLink
-        v-if="traceLink"
-        :to="traceLink"
-        class="sentry-body__trace"
-        data-test="sentry-card-trace"
-      >
-        trace <span aria-hidden="true">&rarr;</span>
-      </RouterLink>
-
       <div
         v-if="showBadge"
         class="sentry-body__count-badge"
@@ -136,11 +116,6 @@ const traceLink = computed(() => {
   @apply bg-gray-100 dark:bg-gray-800;
   @apply text-gray-600 dark:text-gray-300;
   @apply font-mono;
-}
-
-.sentry-body__trace {
-  @apply inline-block mt-1.5 text-xs font-medium;
-  @apply text-blue-700 dark:text-blue-400 hover:underline;
 }
 
 .sentry-body__count-badge {

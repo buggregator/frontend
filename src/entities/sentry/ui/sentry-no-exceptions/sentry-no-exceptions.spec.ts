@@ -12,8 +12,8 @@ describe('SentryNoExceptions', () => {
 
     expect(w.text()).toContain('No exceptions yet')
     expect(w.text()).toContain('4 traces, 1 log arrived.')
-    expect(w.get('[data-test="sentry-no-exceptions-traces"]').findComponent(RouterLinkStub).props('to')).toBe('/sentry/traces')
-    expect(w.get('[data-test="sentry-no-exceptions-logs"]').findComponent(RouterLinkStub).props('to')).toBe('/sentry/logs')
+    expect(w.get('[data-test="sentry-no-exceptions-traces"]').findComponent(RouterLinkStub).props('to')).toEqual({ name: 'sentry-traces' })
+    expect(w.get('[data-test="sentry-no-exceptions-logs"]').findComponent(RouterLinkStub).props('to')).toEqual({ name: 'sentry-logs' })
   })
 
   it('only traces: no logs link', () => {

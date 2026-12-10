@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { RouteName } from '@/shared/types'
 import { StatusPanel } from '@/shared/ui'
 
 // The Exceptions tab when no exception came but traces or logs did (#9237):
@@ -27,7 +28,7 @@ const arrived = computed(() =>
     <div class="sentry-no-exc__links">
       <RouterLink
         v-if="traces > 0"
-        to="/sentry/traces"
+        :to="{ name: RouteName.SentryTraces }"
         class="sentry-no-exc__link"
         data-test="sentry-no-exceptions-traces"
       >
@@ -35,7 +36,7 @@ const arrived = computed(() =>
       </RouterLink>
       <RouterLink
         v-if="logs > 0"
-        to="/sentry/logs"
+        :to="{ name: RouteName.SentryLogs }"
         class="sentry-no-exc__link"
         data-test="sentry-no-exceptions-logs"
       >
