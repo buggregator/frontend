@@ -4,9 +4,9 @@ import { RouteName } from '@/shared/types'
 import type { SentryRelatedError } from '../../types'
 
 // What else the trace has about one span (#9243): its errors, the logs and the
-// profile. Errors are the span's own when the server says which span each
-// came from (#9244); until then, a way to the trace's errors. Logs have no
-// span filter on the server yet: a way to the trace's logs.
+// profile. Errors are the span's own once the server says which span each
+// came from (#9277, not sent yet); until then, a way to the trace's errors.
+// Logs have no span filter on the server yet: a way to the trace's logs.
 
 type Props = {
   spanId: string
