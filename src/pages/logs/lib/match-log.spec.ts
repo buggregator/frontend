@@ -19,8 +19,11 @@ const otel = logLine('2', {
 const f = (query: Record<string, string | string[]>) => parseLogsQuery(query)
 
 describe('matchesLog', () => {
-  it('needs every search word in the message, any case', () => {
-    expect(matchesLog(monolog, f({ q: 'ORDER card' }))).toBe(true)
+  // The server matches the phrase as one substring: a live line must too, or
+  // it would be gone on reload (#435 review).
+  it('needs the whole search phrase in the message, any case', () => {
+    expect(matchesLog(monolog, f({ q: 'CARD for order' }))).toBe(true)
+    expect(matchesLog(monolog, f({ q: 'order card' }))).toBe(false)
     expect(matchesLog(monolog, f({ q: 'order refund' }))).toBe(false)
     // The channel is not the message.
     expect(matchesLog(monolog, f({ q: 'payments' }))).toBe(false)
