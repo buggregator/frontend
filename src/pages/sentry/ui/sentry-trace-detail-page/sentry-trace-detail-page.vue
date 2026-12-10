@@ -244,8 +244,14 @@ onMounted(async () => {
           v-if="activeTab === 'graph'"
           :spans="waterfallSpans"
           :selected-span-id="selectedSpanId"
+          :trace-id="detail.trace_id"
+          :related-errors="detail.related_errors"
+          :related-log-count="detail.related_log_count"
+          :profile-uuid="detail.transaction.profile_uuid"
+          :root-span-id="detail.transaction.span_id"
           @select="selectedSpanId = $event"
           @show-in-waterfall="showInWaterfall"
+          @open-view="selectView"
         />
         <TraceSequence
           v-if="activeTab === 'sequence'"

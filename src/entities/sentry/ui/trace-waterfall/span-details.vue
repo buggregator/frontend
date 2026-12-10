@@ -10,6 +10,8 @@ import type { SentrySpan } from '../../types'
 type Props = {
   span: SentrySpan
   traceId?: string
+  // Time in the span itself, not in its children (the call graph knows it, #9243).
+  selfMs?: number
 }
 
 const props = defineProps<Props>()
@@ -24,7 +26,9 @@ const STACK_PREVIEW = 8
 const stackLines = computed(() => (exception.value?.stacktrace ?? '').split('\n'))
 const fullStack = ref(false)
 const stackShown = computed(() =>
-  fullStack.value ? stackLines.value.join('\n') : stackLines.value.slice(0, STACK_PREVIEW).join('\n')
+  fullStack.value
+    ? stackLines.value.join('\n')
+    : stackLines.value.slice(0, STACK_PREVIEW).join('\n')
 )
 
 const sourceLabel = computed(() => (props.span.source ? SOURCE_LABEL[props.span.source] : ''))
@@ -52,7 +56,13 @@ const spanRows = computed(() =>
     // Skewed host clocks can put a span before the root: a real minus sign.
     ['start', formatOffset(props.span.start_offset_ms)],
     ['duration', `${props.span.duration_ms} ms`],
-    ['scope', parts.value.scope ? [parts.value.scope.name, parts.value.scope.version].filter(Boolean).join(' ') : '']
+    ['self_time', props.selfMs === undefined ? '' : `${Math.round(props.selfMs * 10) / 10} ms`],
+    [
+      'scope',
+      parts.value.scope
+        ? [parts.value.scope.name, parts.value.scope.version].filter(Boolean).join(' ')
+        : ''
+    ]
   ].filter(([, v]) => v !== '')
 )
 
@@ -81,12 +91,15 @@ const select = (id: Tab) => {
 
 const title = computed(() => props.span.description || props.span.op)
 const subtitle = computed(() =>
-  [props.span.service_name, parts.value.kind, `${props.span.duration_ms} ms`].filter(Boolean).join(' · ')
+  [props.span.service_name, parts.value.kind, `${props.span.duration_ms} ms`]
+    .filter(Boolean)
+    .join(' · ')
 )
 
 // Phone: a sheet over the list; Esc and the close button bring focus back.
 const closeBtn = ref<HTMLButtonElement | null>(null)
-const isPhone = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches
+const isPhone = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches
 const onKey = (e: KeyboardEvent) => {
   if (e.key === 'Escape') emit('close')
 }
@@ -138,7 +151,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         v-if="sourceLabel"
         class="span-details__source"
         data-test="span-source"
-      >{{ sourceLabel }}</span>
+      >{{
+        sourceLabel
+      }}</span>
     </header>
 
     <Tabs
@@ -357,11 +372,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         </p>
       </div>
     </div>
+
+    <!-- Errors, logs and the profile of the span, from the view that opened it -->
+    <slot name="related" />
   </section>
 </template>
 
 <style lang="scss" scoped>
 .span-details {
+  container: span-details / inline-size;
   @apply rounded border border-gray-200 dark:border-gray-700;
   @apply bg-white dark:bg-gray-800 text-xs cursor-auto;
 }
@@ -408,7 +427,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   @apply grid gap-3;
 }
 
-@media (min-width: 1024px) {
+/* Two columns when the panel itself is wide (the waterfall row), one in a side
+   panel (the call graph, the request view), whatever the window (#9243). */
+@container span-details (min-width: 44rem) {
   .span-details__overview {
     @apply grid-cols-2;
   }
