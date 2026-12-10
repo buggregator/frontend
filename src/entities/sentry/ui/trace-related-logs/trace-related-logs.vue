@@ -6,9 +6,10 @@ import type { SentryLog } from '../../types'
 import SentryLogRow from '../sentry-logs-list/sentry-log-row.vue'
 
 // A trace's logs inline on the trace page (#6533 related-logs): the Logs rows,
-// oldest first; «span →» opens the log's span in the Waterfall.
+// oldest first; «span →» opens the log's span in the Waterfall. With `spanId`,
+// one span's logs (the span panel of the call graph, #9279).
 
-type Props = { traceId: string; spanIds: Set<string> }
+type Props = { traceId: string; spanIds: Set<string>; spanId?: string }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ span: [spanId: string] }>()
@@ -23,11 +24,11 @@ const error = ref('')
 let lastRequest = 0
 const loadPage = async (next: number) => {
   const id = ++lastRequest
-  const traceId = props.traceId
+  const { traceId, spanId } = props
   loading.value = true
   error.value = ''
   try {
-    const res = await getTraceLogs(traceId, next)
+    const res = await getTraceLogs(traceId, next, spanId)
     if (id !== lastRequest) return
     const seen = new Set(next === 1 ? [] : logs.value.map((l) => l.id))
     logs.value = [...(next === 1 ? [] : logs.value), ...res.data.filter((l) => !seen.has(l.id))]
@@ -39,7 +40,11 @@ const loadPage = async (next: number) => {
     if (id === lastRequest) loading.value = false
   }
 }
-watch(() => props.traceId, () => loadPage(1), { immediate: true })
+watch(
+  () => [props.traceId, props.spanId],
+  () => loadPage(1),
+  { immediate: true }
+)
 
 // Time order reads with the waterfall; the server lists newest first.
 const ordered = computed(() =>
@@ -51,7 +56,7 @@ const hasMore = computed(() => logs.value.length < total.value)
 <template>
   <section
     class="trace-logs"
-    aria-label="Logs of this trace"
+    :aria-label="spanId ? 'Logs of this span' : 'Logs of this trace'"
     data-test="trace-related-logs"
   >
     <p
@@ -77,7 +82,7 @@ const hasMore = computed(() => logs.value.length < total.value)
       v-else-if="!logs.length"
       class="trace-logs__state"
     >
-      No logs for this trace.
+      No logs for this {{ spanId ? 'span' : 'trace' }}.
     </p>
     <template v-else>
       <SentryLogRow

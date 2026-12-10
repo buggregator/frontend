@@ -1,19 +1,31 @@
-import { mount, RouterLinkStub } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import SpanDetails from '../trace-waterfall/span-details.vue'
 import TraceSpanRelated from './trace-span-related.vue'
 
+const getTraceLogs = vi.fn()
+vi.mock('../../lib/use-sentry-requests', () => ({ useSentryRequests: () => ({ getTraceLogs }) }))
+
 // #9243: a span opened from the call graph shows what else the trace has about it.
 const render = (props: Partial<InstanceType<typeof TraceSpanRelated>['$props']> = {}) =>
   mount(TraceSpanRelated, {
-    props: { spanId: 's2', errors: [], logCount: 0, isRoot: false, ...props },
+    props: { traceId: 't1', spanId: 's2', spanIds: new Set(['s1', 's2']), errors: [], logCount: 0, isRoot: false, ...props },
     global: { stubs: { RouterLink: RouterLinkStub } },
   })
+
+const logRow = (id: string, spanId: string | null) => ({
+  id, level: 'info', severity_number: 9, body: `body ${id}`, trace_id: 't1', span_id: spanId, log_ts: '2026-12-10T10:00:00Z', attributes: {},
+})
 
 const error = (id: string, spanId?: string) => ({ id, exception_type: `E${id}`, received_at: '', span_id: spanId })
 
 describe('TraceSpanRelated (#9243)', () => {
+  beforeEach(() => {
+    getTraceLogs.mockReset()
+    getTraceLogs.mockResolvedValue({ data: [], meta: { total: 0 } })
+  })
+
   it('nothing related: renders nothing', () => {
     expect(render().find('[data-test="span-related"]').exists()).toBe(false)
   })
@@ -33,8 +45,9 @@ describe('TraceSpanRelated (#9243)', () => {
     expect(w.emitted('open-view')?.[0]).toEqual(['errors'])
   })
 
-  it('logs lead to the trace\'s logs', async () => {
+  it('a span without logs of its own: a way to the trace\'s logs', async () => {
     const w = render({ logCount: 1 })
+    await flushPromises()
     expect(w.get('[data-test="span-related-logs"]').text()).toBe('1 log in this trace')
     await w.get('[data-test="span-related-logs"]').trigger('click')
     expect(w.emitted('open-view')?.[0]).toEqual(['logs'])
@@ -62,5 +75,42 @@ describe('SpanDetails: self time and the related slot (#9243)', () => {
 
   it('no self time row without it', () => {
     expect(mount(SpanDetails, { props: { span } }).text()).not.toContain('self_time')
+  })
+})
+
+// #9279: the server filters logs by span (server#543).
+describe('TraceSpanRelated: the span\'s own logs (#9279)', () => {
+  beforeEach(() => getTraceLogs.mockReset())
+
+  it('counts the span\'s logs and lists them on demand', async () => {
+    getTraceLogs.mockResolvedValue({ data: [logRow('a', 's2'), logRow('b', 's2')], meta: { total: 2 } })
+    const w = render({ logCount: 5 })
+    await flushPromises()
+    expect(getTraceLogs).toHaveBeenCalledWith('t1', 1, 's2')
+    const btn = w.get('[data-test="span-related-span-logs"]')
+    expect(btn.text()).toBe('2 logs in this span')
+    expect(btn.attributes('aria-expanded')).toBe('false')
+    expect(w.find('[data-test="span-related-logs"]').exists()).toBe(false)
+
+    await btn.trigger('click')
+    await flushPromises()
+    expect(btn.attributes('aria-expanded')).toBe('true')
+    const list = w.get('[data-test="trace-related-logs"]')
+    expect(list.attributes('aria-label')).toBe('Logs of this span')
+    expect(list.findAll('.log-row')).toHaveLength(2)
+  })
+
+  it('a server without the span filter (logs of other spans come back): the trace link stays', async () => {
+    getTraceLogs.mockResolvedValue({ data: [logRow('a', 's2'), logRow('b', 's1')], meta: { total: 2 } })
+    const w = render({ logCount: 2 })
+    await flushPromises()
+    expect(w.find('[data-test="span-related-span-logs"]').exists()).toBe(false)
+    expect(w.get('[data-test="span-related-logs"]').text()).toBe('2 logs in this trace')
+  })
+
+  it('no logs in the trace: no request', async () => {
+    render({ logCount: 0 })
+    await flushPromises()
+    expect(getTraceLogs).not.toHaveBeenCalled()
   })
 })
