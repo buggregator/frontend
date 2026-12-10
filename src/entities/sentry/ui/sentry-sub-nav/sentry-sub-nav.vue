@@ -63,17 +63,21 @@ const countOf = (id: SentryTab) => {
   return counts.value[id] ?? 0
 }
 
-// Tabs without data stay hidden; Exceptions and the open tab always show.
+// Tabs without data stay hidden. Exceptions, Traces and Logs always show
+// (#9237): a project that sends only traces or logs must find them.
+const ALWAYS_SHOWN: SentryTab[] = ['exceptions', 'traces', 'logs']
 const isShown = (id: SentryTab) => {
-  if (id === 'exceptions') return true
+  if (ALWAYS_SHOWN.includes(id)) return true
   if (id === 'crons') return !cronsUnsupported.value && (hasCrons.value || id === props.current)
   if (id === 'queues') return !queuesUnsupported.value && (countOf(id) > 0 || id === props.current)
   return id === props.current || countOf(id) > 0
 }
 const tabs = computed<TabItem[]>(() =>
-  TABS.filter((t) => isShown(t.id)).map((t) => ({ ...t, count: countOf(t.id) > 0 ? countOf(t.id) : null }))
+  TABS.filter((t) => isShown(t.id)).map((t) => ({
+    ...t,
+    count: countOf(t.id) > 0 ? countOf(t.id) : null
+  }))
 )
-
 </script>
 
 <template>

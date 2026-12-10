@@ -16,3 +16,4 @@ export * from "./use-sentry-feedback";
 export * from "./crons";
 export * from "./request-timeline";
 export * from "./queues";
+export * from "./trace-label";

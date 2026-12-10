@@ -34,3 +34,25 @@ describe('TracePreviewCard (#6523)', () => {
     expect(w.find('[data-test="trace-source"]').exists()).toBe(false)
   })
 })
+
+// UX audit quick fixes (#9237).
+describe('TracePreviewCard: status and counts', () => {
+  const status = (s: string) => mount(TracePreviewCard, { props: { trace: trace({ status: s }) } })
+
+  it.each(['error', 'internal_error', 'deadline_exceeded'])('a failed status «%s» reads red', (s) => {
+    expect(status(s).get('[data-test="trace-status"]').classes()).toContain('trace-card__label--error')
+  })
+
+  it('ok is green; unset is neutral', () => {
+    expect(status('ok').get('[data-test="trace-status"]').classes()).toContain('trace-card__label--ok')
+    const unset = status('unset').get('[data-test="trace-status"]').classes()
+    expect(unset).not.toContain('trace-card__label--ok')
+    expect(unset).not.toContain('trace-card__label--error')
+  })
+
+  it('one span is «1 span»', () => {
+    const w = mount(TracePreviewCard, { props: { trace: trace({ span_count: 1 }) } })
+    expect(w.get('.trace-card__footer').text()).toContain('1 span')
+    expect(w.get('.trace-card__footer').text()).not.toContain('1 spans')
+  })
+})

@@ -11,6 +11,7 @@ import {
   useSentryTraces,
   useTraceView,
   RequestTimeline,
+  spansLabel,
   TraceCallGraph,
   TraceFlameGraph,
   TraceInsight,
@@ -125,7 +126,7 @@ onMounted(async () => {
             detail.transaction.op
           }}</span>
           <span class="trace-detail__badge">{{ detail.transaction.duration_ms }}ms</span>
-          <span class="trace-detail__badge">{{ detail.spans.length }} spans</span>
+          <span class="trace-detail__badge">{{ spansLabel(detail.spans.length) }}</span>
           <span
             v-if="serviceCount"
             class="trace-detail__badge"

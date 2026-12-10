@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import moment from 'moment'
 import { computed, ref, watch } from 'vue'
-import type { NormalizedEvent } from '@/shared/types'
+import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { EventDetailLayout, EventTabs, type TabItem } from '@/shared/ui'
 import { resolveExceptionValues, sentryList, sentryMessageText } from '../../lib/resolve-exceptions'
+import { traceLinkLabel } from '../../lib/trace-label'
 import { useSentryRequests } from '../../lib/use-sentry-requests'
 import type { Sentry, SentryBreadcrumb, SentryTraceSummary } from '../../types'
 import { SentryException } from '../sentry-exception'
@@ -78,7 +79,11 @@ const hasSdk = computed(() => !!props.event.payload.sdk)
 const tabs = computed<TabItem[]>(() => {
   const list: (TabItem | false)[] = [
     hasException.value && { id: 'exceptions', label: 'Exceptions', count: exceptionsLength.value },
-    hasBreadcrumbs.value && { id: 'breadcrumbs', label: 'Breadcrumbs', count: breadcrumbs.value.length },
+    hasBreadcrumbs.value && {
+      id: 'breadcrumbs',
+      label: 'Breadcrumbs',
+      count: breadcrumbs.value.length
+    },
     hasRequest.value && { id: 'request', label: 'Request' },
     !!hasContextTab.value && { id: 'context', label: 'Context' },
     hasSdk.value && { id: 'sdk', label: 'SDK' },
@@ -175,6 +180,17 @@ const loadTraceSummary = async (id: string) => {
   }
 }
 
+// The header link to the trace (#9237): shown only once the server has the
+// trace (spans arrived), the same rule as «View full trace» in the Context tab.
+const headerTrace = computed(() => {
+  const s = traceSummary.value
+  if (!s || !((s.span_count ?? 0) > 0 || (s.preview_spans?.length ?? 0) > 0)) return null
+  return {
+    to: { name: RouteName.SentryTraceDetail, params: { traceId: s.trace_id } },
+    label: traceLinkLabel(s.span_count ?? 0, s.duration_ms ?? 0)
+  }
+})
+
 watch(
   traceId,
   (id) => {
@@ -216,6 +232,15 @@ watch(
             v-if="release"
             class="sentry-header__meta"
           >{{ release }}</span>
+
+          <RouterLink
+            v-if="headerTrace"
+            :to="headerTrace.to"
+            class="sentry-header__trace"
+            data-test="sentry-header-trace"
+          >
+            {{ headerTrace.label }} <span aria-hidden="true">&rarr;</span>
+          </RouterLink>
         </div>
 
         <!-- Exception title + message -->
@@ -432,6 +457,12 @@ watch(
 .sentry-header__meta {
   @apply text-2xs font-mono px-2 py-0.5 rounded;
   @apply bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400;
+}
+
+.sentry-header__trace {
+  @apply text-xs font-medium px-2 py-0.5 rounded ml-auto;
+  @apply text-blue-700 dark:text-blue-400 hover:underline;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
 }
 
 .sentry-header__type {

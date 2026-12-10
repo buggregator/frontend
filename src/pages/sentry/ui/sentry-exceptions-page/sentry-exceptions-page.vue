@@ -7,6 +7,8 @@ import {
   useSentryExceptions,
   onSentryEvent,
   SentryExceptionGroupCard,
+  SentryNoExceptions,
+  useSentryCounts,
   useSentryFilters
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
@@ -70,8 +72,18 @@ watch([activeProjectKey, period], () => {
   if (grouped.value) fetchList()
 })
 
+// No exception yet, but traces or logs arrived (#9237): say so and link
+// there instead of the setup guide. The counts follow project and period.
+const { counts, fetchCounts } = useSentryCounts()
+const refreshCounts = () => fetchCounts().catch(() => {})
+const otherTelemetry = computed(() => (counts.value.traces ?? 0) + (counts.value.logs ?? 0) > 0)
+
+watch([activeProjectKey, period], refreshCounts)
+onSentryEvent(refreshCounts)
+
 onMounted(() => {
   if (grouped.value) fetchList()
+  refreshCounts()
 })
 
 onSentryEvent(() => {
@@ -116,6 +128,12 @@ onSentryEvent(() => {
       <!-- No exception yet: how to send the first one (#5941). A level that
            matches nothing says so, with a way back (the level sits behind the
            filter button). -->
+      <SentryNoExceptions
+        v-else-if="!sentryFilters.exceptionsLevel && otherTelemetry"
+        :traces="counts.traces"
+        :logs="counts.logs"
+      />
+
       <SetupGuide
         v-else-if="!sentryFilters.exceptionsLevel"
         section-id="sentry"
@@ -151,7 +169,17 @@ onSentryEvent(() => {
         action: 'Show all levels'
       }"
       @clear-filter="sentryFilters.exceptionsLevel = ''"
-    />
+    >
+      <template
+        v-if="otherTelemetry"
+        #empty
+      >
+        <SentryNoExceptions
+          :traces="counts.traces"
+          :logs="counts.logs"
+        />
+      </template>
+    </LayoutPreviewEvents>
   </div>
 </template>
 

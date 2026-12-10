@@ -111,7 +111,11 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
           :key="f.key"
         >
           <button
-            :ref="(el) => { if (i === 0) firstField = el as HTMLButtonElement }"
+            :ref="
+              (el) => {
+                if (i === 0) firstField = el as HTMLButtonElement
+              }
+            "
             type="button"
             class="ffp__field"
             @click="chooseField(f.key)"
@@ -121,7 +125,9 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
             <span
               v-if="status === 'ready'"
               class="ffp__field-count"
-            >{{ f.values ? `${f.values} ${f.values === 1 ? 'value' : 'values'}` : 'none yet' }}</span>
+            >{{
+              f.values ? `${f.values} ${f.values === 1 ? 'value' : 'values'}` : 'none yet'
+            }}</span>
             <span
               class="ffp__chevron"
               aria-hidden="true"
@@ -144,16 +150,18 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
         </button>
       </p>
       <p class="ffp__note">
-        SMTP, SMS, CSP, broadcast and Xdebug traces have no fields to filter by.
+        SMTP, SMS, CSP, broadcast and Xdebug function traces have no fields to filter by.
       </p>
     </template>
 
     <template v-else>
       <div class="ffp__head">
-        <span>{{ current.label }}<span
+        <span>{{ current.label
+        }}<span
           v-if="status === 'ready'"
           class="ffp__faint"
-        > · {{ current.values }} {{ current.values === 1 ? 'value' : 'values' }}</span></span>
+        >
+          · {{ current.values }} {{ current.values === 1 ? 'value' : 'values' }}</span></span>
         <button
           type="button"
           class="ffp__link"
@@ -335,10 +343,22 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
   background: var(--ffp-hover);
 }
 
-.ffp__field-label { grid-area: label; }
-.ffp__field-count { grid-area: count; font-size: 12px; color: var(--ffp-faint); }
-.ffp__chevron { grid-area: chevron; color: var(--ffp-faint); }
-.ffp__field-sent { grid-area: sent; font-size: 12px; }
+.ffp__field-label {
+  grid-area: label;
+}
+.ffp__field-count {
+  grid-area: count;
+  font-size: 12px;
+  color: var(--ffp-faint);
+}
+.ffp__chevron {
+  grid-area: chevron;
+  color: var(--ffp-faint);
+}
+.ffp__field-sent {
+  grid-area: sent;
+  font-size: 12px;
+}
 
 .ffp__search {
   margin: 0 12px 6px;

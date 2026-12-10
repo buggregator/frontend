@@ -24,7 +24,7 @@ const TYPE_KEYWORDS: Partial<Record<string, string[]>> = {
   'var-dump': ['dump', 'symfony'],
   monolog: ['logs', 'logging'],
   ray: ['debug', 'spatie'],
-  'xdebug-trace': ['trace', 'xdebug']
+  'xdebug-trace': ['xdebug', 'function trace']
 }
 
 // Everything the Ctrl/⌘+K window offers, from the same sources as the menu
@@ -73,6 +73,28 @@ export const usePaletteCommands = () => {
       icon: 'pin',
       run: () => router.push({ name: RouteName.Favorites })
     },
+    // Distributed traces and logs (Sentry SDKs and OTel) live under Sentry;
+    // people look for them by these words, not by «Sentry» (#9237).
+    ...(availableEvents.value.includes(EventTypes.Sentry)
+      ? [
+          {
+            id: 'page-traces',
+            group: 'pages',
+            label: 'Traces',
+            keywords: ['trace', 'span', 'otel', 'opentelemetry', 'sentry'],
+            icon: 'sentry',
+            run: () => router.push('/sentry/traces')
+          } satisfies Command,
+          {
+            id: 'page-sentry-logs',
+            group: 'pages',
+            label: 'Logs (Sentry/OTel)',
+            keywords: ['otel', 'opentelemetry', 'trace', 'sentry'],
+            icon: 'sentry',
+            run: () => router.push('/sentry/logs')
+          } satisfies Command
+        ]
+      : []),
     ...(availableEvents.value.includes(EventTypes.Monolog)
       ? [
           {

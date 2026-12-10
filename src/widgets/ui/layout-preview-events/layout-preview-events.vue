@@ -394,6 +394,13 @@ const clearSearch = () => {
         data-test="sticky-only"
       />
 
+      <!-- A page's own empty state (Sentry exceptions with traces or logs
+           arrived, #9237) in place of the setup welcome. -->
+      <slot
+        v-else-if="$slots.empty"
+        name="empty"
+      />
+
       <section
         v-else
         class="layout-preview-events__welcome"
