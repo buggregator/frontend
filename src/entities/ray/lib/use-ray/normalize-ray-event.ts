@@ -37,17 +37,18 @@ export const normalizeRayEvent = (event: ServerEvent<RayDump>): NormalizedEvent<
     .map(payload => payload.type)
     .filter(Boolean)
 
+  // The last ->color() / ->size() wins, as in Ray.
   const color = (event?.payload?.payloads || [])
     .filter(payload => payload.type === 'color')
     .map(payload => (payload.content as RayContentColor)?.color)
     .filter(Boolean)
-    .shift() || 'black' as RayDumpMeta['color']
+    .pop() || 'black' as RayDumpMeta['color']
 
   const size = ((event?.payload?.payloads || [])
     .filter(payload => payload.type === 'size')
     .map(payload => (payload.content as RayContentSize)?.size)
     .filter(Boolean)
-    .shift() || 'md') as RayDumpMeta['size']
+    .pop() || 'md') as RayDumpMeta['size']
 
   return normalizeEvent<RayDump, RayDumpMeta>(event, {
     type: EventTypes.RayDump,

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
 import { EditorLink, IconSvg } from '@/shared/ui'
+import { rayFrameTitle } from '../../lib/ray-frames'
 import type { RayFrame } from '../../types'
 
 type Props = {
@@ -9,14 +10,18 @@ type Props = {
   isOpen?: boolean
 }
 
+// isOpen used to mean the opposite (true collapsed the snippet); a trace and an
+// origin pass nothing and stay open as before.
 const props = withDefaults(defineProps<Props>(), {
-  isOpen: false
+  isOpen: true
 })
 
-const collapsed = ref(props.isOpen)
+const collapsed = ref(!props.isOpen)
 const { buildLink } = useIdeLink()
 
 const ideLink = computed(() => buildLink(props.file.file_name, props.file.line_number))
+
+const title = computed(() => rayFrameTitle(props.file))
 
 const hasSnippets = computed(() => (props.file.snippet ? props.file.snippet.length > 0 : false))
 </script>
@@ -31,7 +36,7 @@ const hasSnippets = computed(() => (props.file.snippet ? props.file.snippet.leng
         class="ray-file__title"
         :title="file.file_name"
       >
-        <span class="ray-file__fn">{{ file.class || 'null' }}:{{ file.method }}</span>
+        <span class="ray-file__fn">{{ title }}</span>
         <span class="ray-file__meta">at line {{ file.line_number }}</span>
         <EditorLink
           v-if="ideLink"

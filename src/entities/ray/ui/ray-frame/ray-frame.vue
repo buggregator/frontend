@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
 import { EditorLink } from '@/shared/ui'
+import { rayFrameTitle } from '../../lib/ray-frames'
 import type { RayFrame } from '../../types'
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 const props = defineProps<Props>()
 const { buildLink } = useIdeLink()
 
+const title = computed(() => rayFrameTitle(props.frame))
 const ideLink = computed(() => buildLink(props.frame.file_name, props.frame.line_number))
 </script>
 
@@ -22,12 +24,12 @@ const ideLink = computed(() => buildLink(props.frame.file_name, props.frame.line
       class="ray-frame__link"
       :href="ideLink"
     >
-      <code class="ray-frame__code">{{ frame.class || 'null' }}:{{ frame.method }}</code>
+      <code class="ray-frame__code">{{ title }}</code>
     </EditorLink>
     <code
       v-else
       class="ray-frame__code"
-    >{{ frame.class || 'null' }}:{{ frame.method }}</code>
+    >{{ title }}</code>
   </div>
 </template>
 

@@ -1,9 +1,8 @@
 <script lang="ts" setup>
-import { computed, withDefaults } from 'vue'
+import { computed, ref } from 'vue'
+import { RAY_VISIBLE_FRAMES, visibleRayFrames } from '../../lib/ray-frames'
 import type { RayContentException } from '../../types'
 import { RayFile } from '../ray-file'
-
-const RAY_MAX_EXCEPTION_FRAMES = 10
 
 type Props = {
   exception: RayContentException
@@ -11,14 +10,15 @@ type Props = {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  maxFrames: 0
+  maxFrames: RAY_VISIBLE_FRAMES
 })
 
-const exceptionFrames = computed(() => {
-  const frames = props.exception.frames || []
+const showAll = ref(false)
 
-  return frames.slice(0 - RAY_MAX_EXCEPTION_FRAMES).reverse()
-})
+// Ray sends the frames innermost first: frames[0] is the throwing line.
+const frames = computed(() => props.exception.frames || [])
+const shownFrames = computed(() => visibleRayFrames(frames.value, props.maxFrames, showAll.value))
+const canToggle = computed(() => props.maxFrames > 0 && frames.value.length > props.maxFrames)
 </script>
 
 <template>
@@ -33,12 +33,23 @@ const exceptionFrames = computed(() => {
 
     <div class="ray-exception__files">
       <RayFile
-        v-for="(file, i) in exceptionFrames"
+        v-for="(file, i) in shownFrames"
         :key="i"
         :file="file"
-        :is-open="i !== 0"
+        :is-open="i === 0"
       />
     </div>
+
+    <button
+      v-if="canToggle"
+      type="button"
+      class="ray-exception__toggle"
+      data-test="ray-exception-toggle"
+      :aria-expanded="showAll"
+      @click.stop="showAll = !showAll"
+    >
+      {{ showAll ? `Show first ${maxFrames} frames` : `Show all ${frames.length} frames` }}
+    </button>
   </div>
 </template>
 
@@ -66,5 +77,12 @@ const exceptionFrames = computed(() => {
 .ray-exception__files {
   @apply flex flex-col;
   @apply border-t border-gray-200 dark:border-gray-700;
+}
+
+.ray-exception__toggle {
+  @apply py-2 px-3 text-xs text-left font-medium;
+  @apply border-t border-gray-200 dark:border-gray-700;
+  @apply text-blue-600 dark:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-800;
+  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
 }
 </style>

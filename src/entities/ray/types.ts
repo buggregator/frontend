@@ -20,6 +20,8 @@ export enum RayEventTypes {
   Event = "event",
   Job = "job_event",
   Lock = "create_lock",
+  Separator = "separator",
+  NewScreen = "new_screen",
 }
 
 export interface RayFrame {
@@ -159,6 +161,14 @@ export interface RayContentLock {
   state?: RayLockState,
 }
 
+export interface RayContentNotify {
+  value: string,
+}
+
+export interface RayContentNewScreen {
+  name: string,
+}
+
 export interface RayContentCustom {
   content?: string,
   label?: string,
@@ -184,7 +194,8 @@ export interface RayPayload {
     | RayContentLog
     | RayContentEvent
     | RayContentCustom
-    | { value: string }
+    | RayContentNotify
+    | RayContentNewScreen
     | RayContentColor
     | RayContentLabel
     | RayContentLock
