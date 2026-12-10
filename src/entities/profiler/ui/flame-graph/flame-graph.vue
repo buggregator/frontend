@@ -5,7 +5,7 @@ import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { SegmentedControl, type SegmentedOption } from '@/shared/ui'
-import { type ProfileMetric, useProfiler, useProfileTraits } from '../../lib'
+import { openingMetric, type ProfileMetric, useProfiler, useProfileTraits } from '../../lib'
 import type { CallStackHoverData, ProfileFlameChart, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../../ui/call-stat-board'
 
@@ -29,7 +29,7 @@ const props = defineProps<Props>()
 
 const traits = useProfileTraits()
 // #421: open on the first metric the profile measured.
-const metric = ref<GraphTypes>(traits.value.metrics[0] as GraphTypes)
+const metric = ref<GraphTypes>(openingMetric(traits.value) as GraphTypes)
 const canvas = ref<HTMLCanvasElement>()
 const graph = ref<HTMLElement>()
 let flameChartInstance: FlameChart | null = null

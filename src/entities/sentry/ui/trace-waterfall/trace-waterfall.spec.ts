@@ -159,3 +159,33 @@ describe('TraceWaterfall with OpenTelemetry spans (#6523)', () => {
     expect(document.activeElement).toBe(labels[1].element)
   })
 })
+
+// #9248: the axis runs to the latest span end, not the root span end.
+describe('TraceWaterfall with spans that outlast the request', () => {
+  const root = span({ span_id: 'r', duration_ms: 3009 })
+  const job = span({ span_id: 'j', parent_span_id: 'r', op: 'queue.process', start_offset_ms: 3400, duration_ms: 2500 })
+  const bars = (w: ReturnType<typeof mount>) =>
+    w.findAll('.trace-wf__bar').map((b) => (b.element as HTMLElement).style)
+
+  it('draws a span past the root end in full', () => {
+    const w = mount(TraceWaterfall, { props: { spans: [root, job], totalMs: 3009 } })
+    const [r, j] = bars(w)
+    expect(parseFloat(r.width)).toBeCloseTo((3009 / 5900) * 100, 1)
+    expect(parseFloat(j.left)).toBeCloseTo((3400 / 5900) * 100, 1)
+    expect(parseFloat(j.width)).toBeCloseTo((2500 / 5900) * 100, 1)
+  })
+
+  it('marks where the request ended', () => {
+    const w = mount(TraceWaterfall, { props: { spans: [root, job], totalMs: 3009 } })
+    expect(w.get('[data-test="wf-request-end"]').text()).toContain('request ended at 3009 ms')
+    const marks = w.findAll('[data-test="wf-request-mark"]')
+    expect(marks).toHaveLength(2)
+    expect(parseFloat((marks[0].element as HTMLElement).style.left)).toBeCloseTo((3009 / 5900) * 100, 1)
+  })
+
+  it('no mark when every span fits the request', () => {
+    const w = mount(TraceWaterfall, { props: { spans: [root], totalMs: 3009 } })
+    expect(w.find('[data-test="wf-request-end"]').exists()).toBe(false)
+    expect(w.find('[data-test="wf-request-mark"]').exists()).toBe(false)
+  })
+})

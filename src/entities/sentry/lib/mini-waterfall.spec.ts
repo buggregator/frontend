@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barGeometry, waterfallScale } from './mini-waterfall'
+import { barGeometry, traceDurationText, waterfallScale } from './mini-waterfall'
 
 const span = (start_offset_ms: number, duration_ms: number) => ({ start_offset_ms, duration_ms })
 
@@ -43,5 +43,20 @@ describe('barGeometry', () => {
   it('has no geometry without a scale or with broken numbers', () => {
     expect(barGeometry(span(0, 10), 0)).toBeNull()
     expect(barGeometry(span(Number.NaN, 10), 100)).toEqual({ left: 0, width: 10 })
+  })
+})
+
+// #9248: a queue job keeps working after the request answered.
+describe('traceDurationText', () => {
+  it('is the request duration when every span fits', () => {
+    expect(traceDurationText([span(0, 50), span(100, 80)], 200)).toBe('200 ms')
+  })
+
+  it('names the request and the whole trace when work outlasts the request', () => {
+    expect(traceDurationText([span(0, 3009), span(3400, 2500)], 3009)).toBe('request 3009 ms · trace 5.9 s')
+  })
+
+  it('ignores a rounding overrun under 1 ms', () => {
+    expect(traceDurationText([span(0, 200.4)], 200)).toBe('200 ms')
   })
 })

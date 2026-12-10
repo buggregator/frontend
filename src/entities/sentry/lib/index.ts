@@ -18,3 +18,4 @@ export * from "./request-timeline";
 export * from "./queues";
 export * from "./trace-label";
 export * from "./use-kind-counts";
+export { traceDurationText } from './mini-waterfall';
