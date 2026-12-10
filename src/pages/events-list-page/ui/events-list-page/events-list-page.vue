@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ChannelPanel,
+  DumpSourceSwitch,
+  KindCards,
   KindCountsRow,
   PageHeader,
   LayoutPreviewEvents,
@@ -77,16 +79,19 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
             :mails="smtpStatus.options.value[0].count"
           />
         </template>
-        <template
-          v-if="isSmtp"
-          #toolbar-lead
-        >
+        <template #toolbar-lead>
           <SegmentedControl
+            v-if="isSmtp"
             v-model="smtpStatusValue"
             :options="smtpStatus.options.value"
             label="Mails"
             size="sm"
             test-prefix="smtp-status-"
+          />
+          <!-- Dumps: Ray · VarDumper, menu variant B (#9246). -->
+          <DumpSourceSwitch
+            v-else-if="!isFavorites"
+            :type="type"
           />
         </template>
       </PageHeader>
@@ -98,6 +103,8 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
     />
     <!-- Errors · Traces · Logs on Home, menu variant A (#9245). -->
     <KindCountsRow v-if="isHome && !showChannels" />
+    <!-- A card per data kind on Home, menu variant B (#9246). -->
+    <KindCards v-if="isHome && !showChannels" />
     <LayoutPreviewEvents
       v-if="!showChannels"
       :type="type"

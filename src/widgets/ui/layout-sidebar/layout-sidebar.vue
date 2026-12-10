@@ -16,8 +16,10 @@ import { useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stor
 import { useConnectionStore } from '@/shared/stores/connections'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
+import { isKindActive, kindLinkLabel, type KindNavItem } from './kind-nav'
 import { navLinkLabel } from './nav-label'
 import { OBSERVE_ROUTES, observeItems, type ObserveItem } from './observe-nav'
+import { useKindNav } from './use-kind-nav'
 import { useSidebarDrawer } from './use-sidebar-drawer'
 
 const { isConnectedWS } = storeToRefs(useConnectionStore())
@@ -284,7 +286,7 @@ const availableTypes = computed(() =>
 )
 const isShown = (id: string) => !hiddenMenuItems.value.includes(id)
 const navGroups = computed(() =>
-  MENU_EVENT_GROUPS.map((group) => ({
+  navVariant.value === 'b' ? [] : MENU_EVENT_GROUPS.map((group) => ({
     ...group,
     types: group.types.filter((type) => availableEvents.value.includes(type) && isShown(type))
   })).filter((group) => group.types.length > 0)
@@ -307,8 +309,11 @@ const isObserveShown = computed(() => navVariant.value === 'a')
 // The Sentry entry counts traces and logs too (#9237): they arrive without a
 // feed event, and «empty» would be wrong.
 const isSentryAvailable = computed(() => availableEvents.value.includes(EventTypes.Sentry))
+// Menu variant B (#9246): the whole menu by data kind; the SDK groups and
+// Tools give way to it.
+const isKindNav = computed(() => navVariant.value === 'b')
 const { counts: kindCounts, stored } = useKindCounts(
-  () => isObserveShown.value || isSentryAvailable.value
+  () => isObserveShown.value || isKindNav.value || isSentryAvailable.value
 )
 const observe = computed(() =>
   isObserveShown.value
@@ -322,6 +327,7 @@ const isObserveActive = (item: ObserveItem) =>
   OBSERVE_ROUTES[item.id].includes(route.name as RouteName)
 const isToolsLogsShown = computed(() => isLogsShown.value && !isObserveShown.value)
 
+const { groups: kindGroups } = useKindNav(isKindNav)
 const navTypesCount = computed(() => navGroups.value.reduce((n, g) => n + g.types.length, 0))
 
 
@@ -335,7 +341,7 @@ const updateMoreBelow = () => {
 useResizeObserver(scrollList, updateMoreBelow)
 // The box keeps its size when entries come or go: check again then too.
 watch(
-  () => [navTypesCount.value, isVisuallyCollapsed.value],
+  () => [navTypesCount.value, kindGroups.value.length, isVisuallyCollapsed.value],
   () => nextTick(updateMoreBelow)
 )
 
@@ -366,6 +372,13 @@ const typeCount = (type: EventType) =>
 const hasEvents = (type: EventType) => typeCount(type) > 0
 const linkLabel = (type: EventType) =>
   navLinkLabel(PAGES_SETTINGS[type].sidebarTitle, typeCount(type), newCount(type))
+
+const kindNew = (item: KindNavItem) => item.types.reduce((n, type) => n + newCount(type), 0)
+const kindNewBadge = (item: KindNavItem) => {
+  const n = kindNew(item)
+  const shown = n > 99 ? '99+' : String(n)
+  return isVisuallyCollapsed.value ? shown : `${shown} new`
+}
 </script>
 
 <template>
@@ -544,6 +557,52 @@ const linkLabel = (type: EventType) =>
         </div>
 
         <div
+          v-for="group in kindGroups"
+          :key="group.id"
+          role="group"
+          :aria-labelledby="`nav-group-${group.id}`"
+          class="layout-sidebar__group"
+          :data-test="`nav-kind-${group.id}`"
+        >
+          <p
+            :id="`nav-group-${group.id}`"
+            class="layout-sidebar__group-title"
+          >
+            {{ group.title }}
+          </p>
+          <RouterLink
+            v-for="item in group.items"
+            :key="item.id"
+            :to="item.to"
+            :title="item.label"
+            :aria-label="kindLinkLabel(item, kindNew(item))"
+            class="layout-sidebar__link"
+            :class="{
+              'layout-sidebar__link--active': isKindActive(item, route),
+              'layout-sidebar__link--empty': item.empty
+            }"
+            :data-test="`nav-kind-${item.id}`"
+          >
+            <span class="layout-sidebar__link-icon-wrap">
+              <IconSvg
+                class="layout-sidebar__link-icon"
+                :name="item.icon"
+              />
+            </span>
+            <span class="layout-sidebar__link-label">{{ item.label }}</span>
+            <span
+              v-if="kindNew(item) > 0"
+              class="layout-sidebar__new-count"
+              data-test="nav-new"
+            >{{ kindNewBadge(item) }}</span>
+            <span
+              v-if="item.count"
+              class="layout-sidebar__count"
+            >{{ item.count }}</span>
+          </RouterLink>
+        </div>
+
+        <div
           v-for="group in navGroups"
           :key="group.id"
           role="group"
@@ -593,7 +652,7 @@ const linkLabel = (type: EventType) =>
         </div>
 
         <div
-          v-if="isToolsLogsShown || isMockServerShown || isXdebugShown"
+          v-if="!isKindNav && (isToolsLogsShown || isMockServerShown || isXdebugShown)"
           role="group"
           aria-labelledby="nav-group-tools"
           class="layout-sidebar__group"
