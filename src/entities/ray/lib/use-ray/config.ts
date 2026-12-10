@@ -13,6 +13,8 @@ import {
   type RayContentLog,
   type RayContentMail,
   type RayContentMeasure,
+  type RayContentNewScreen,
+  type RayContentNotify,
   type RayContentObject,
   type RayContentSQL,
   type RayContentView,
@@ -30,8 +32,10 @@ import { RayLock } from "../../ui/ray-lock";
 import { RayLog } from "../../ui/ray-log";
 import { RayMail } from "../../ui/ray-mail";
 import { RayMeasure } from "../../ui/ray-measure";
-import { RayOrigin } from "../../ui/ray-origin";
+import { RayNewScreen } from "../../ui/ray-new-screen";
+import { RayNotify } from "../../ui/ray-notify";
 import { RayQuery } from "../../ui/ray-query";
+import { RaySeparator } from "../../ui/ray-separator";
 import { RayTable } from "../../ui/ray-table";
 import { RayTrace } from "../../ui/ray-trace";
 import { RayView } from "../../ui/ray-view";
@@ -138,7 +142,19 @@ export const COMPONENT_TYPE_MAP: Record<RayEventTypes, {
     }),
   },
   [RayEventTypes.Notify]: {
-    view: RayOrigin,
-    getProps: (payload: RayPayload) => ({ origin: payload.origin }),
+    view: RayNotify,
+    getProps: (payload: RayPayload) => ({
+      text: String((payload.content as RayContentNotify)?.value ?? ''),
+    }),
+  },
+  [RayEventTypes.Separator]: {
+    view: RaySeparator,
+    getProps: () => ({}),
+  },
+  [RayEventTypes.NewScreen]: {
+    view: RayNewScreen,
+    getProps: (payload: RayPayload) => ({
+      name: (payload.content as RayContentNewScreen)?.name || '',
+    }),
   },
 };

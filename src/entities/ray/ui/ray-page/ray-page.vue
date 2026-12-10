@@ -1,29 +1,20 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import type { NormalizedEvent, OneOfValues } from '@/shared/types'
+import type { NormalizedEvent } from '@/shared/types'
 import { TableBase, TableBaseRow, EventDetailLayout, EventDetailSection } from '@/shared/ui'
-import { useRay } from '../../lib'
-import { rayColorClass } from '../../lib/ray-color'
-import { RayEventTypes, type RayDump, type RayDumpMeta } from '../../types'
+import type { RayDump, RayDumpMeta } from '../../types'
+import { RayPayloads } from '../ray-payloads'
 
 type Props = {
   event: NormalizedEvent<RayDump, RayDumpMeta>
 }
 
-const { COMPONENT_TYPE_MAP } = useRay()
-
 const props = defineProps<Props>()
 
 const title = computed(() => {
-  const type = String(props.event.payload.payloads[0].type || 'Unknown type')
+  const type = String(props.event.payload.payloads[0]?.type || 'Unknown type').replace(/_/g, ' ')
   return type[0].toUpperCase() + type.slice(1)
 })
-
-const classes = computed(() => rayColorClass(props.event?.meta?.color))
-
-const getComponent: (type: RayEventTypes | string) => OneOfValues<typeof COMPONENT_TYPE_MAP> = (
-  type
-) => COMPONENT_TYPE_MAP[type as RayEventTypes]
 </script>
 
 <template>
@@ -32,18 +23,7 @@ const getComponent: (type: RayEventTypes | string) => OneOfValues<typeof COMPONE
     :date="event.date"
   >
     <EventDetailSection>
-      <template
-        v-for="payload in event.payload.payloads"
-        :key="`${payload.type}-${payload.origin ? payload.origin.line_number : ''}`"
-      >
-        <div v-if="payload.type && getComponent(payload.type)">
-          <Component
-            :is="getComponent(payload.type).view"
-            v-bind="{ ...getComponent(payload.type).getProps(payload) }"
-            :class="classes"
-          />
-        </div>
-      </template>
+      <RayPayloads :payloads="event.payload.payloads" />
     </EventDetailSection>
 
     <EventDetailSection title="Origin">

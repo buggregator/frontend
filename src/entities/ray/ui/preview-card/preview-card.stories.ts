@@ -21,7 +21,10 @@ import {
   rayTraceMock,
   rayLockMock,
   rayBooleanTrueMock,
-  rayBooleanFalseMock
+  rayBooleanFalseMock,
+  raySeparatorMock,
+  rayNewScreenMock,
+  rayClearScreenMock
 } from '../../mocks';
 import {
   rayLaravelEloquentMock, rayLaravelEventsMock, rayLaravelJobsMock,
@@ -103,6 +106,18 @@ export const Counter: StoryObj<typeof PreviewCard> = {
 
 export const Color: StoryObj<typeof PreviewCard> = {
   args: { event: normalizeRayEvent(rayColorMock), }
+}
+
+export const Separator: StoryObj<typeof PreviewCard> = {
+  args: { event: normalizeRayEvent(raySeparatorMock), }
+}
+
+export const NewScreen: StoryObj<typeof PreviewCard> = {
+  args: { event: normalizeRayEvent(rayNewScreenMock), }
+}
+
+export const ClearScreen: StoryObj<typeof PreviewCard> = {
+  args: { event: normalizeRayEvent(rayClearScreenMock), }
 }
 
 export const Carbon: StoryObj<typeof PreviewCard> = {

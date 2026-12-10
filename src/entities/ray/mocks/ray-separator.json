@@ -1,0 +1,28 @@
+{
+  "uuid": "da076402-6f98-4ada-bae2-d77d405cf427",
+  "type": "ray",
+  "payload": {
+    "uuid": "5c1e2a43-36b0-4f42-9a6e-9a1d2f3e8b10",
+    "payloads": [
+      {
+        "type": "separator",
+        "content": [],
+        "origin": {
+          "file": "/app/Modules/Ray/RayCommon.php",
+          "line_number": 120,
+          "hostname": "ButschsterLpp"
+        }
+      }
+    ],
+    "meta": {
+      "php_version": "8.2.5",
+      "php_version_id": 80205,
+      "project_name": "",
+      "laravel_version": "9.52.4",
+      "laravel_ray_package_version": "1.32.2.0",
+      "ray_package_version": "1.36.2.0"
+    }
+  },
+  "timestamp": 1673266869,
+  "project": null
+}
