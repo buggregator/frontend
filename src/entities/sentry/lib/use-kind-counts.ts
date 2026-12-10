@@ -3,8 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
-import { onSentryEvent } from './use-sentry-events-bus'
 import { resetSentryCounts, useSentryCounts } from './use-sentry-counts'
+import { onSentryEvent } from './use-sentry-events-bus'
 
 // How much of each data kind arrived, across sources (#9245, design #9236):
 // the «Observe» menu group and the Home counts row read the same numbers.
