@@ -117,6 +117,31 @@ describe('useLogsData', () => {
     vi.useRealTimers()
   })
 
+  it('live lines go in by their time: a Sentry line older than the newest Monolog line lands below it', async () => {
+    reply = { list: [logLine('a', { timestamp: '2026-11-22T13:00:00.000Z' })], facets: {} }
+    const { data } = start({ q: 'line' })
+    await flushPromises()
+
+    // Monolog over the WebSocket at once.
+    data.addLines([logLine('m1', { timestamp: '2026-11-22T13:00:05.000Z' })])
+    // Sentry and OTel on the later notice: one older than m1, one newer, one
+    // a repeat, one that does not match the search, one without a time.
+    data.addLines([
+      logLine('s1', { source: 'sentry', timestamp: '2026-11-22T13:00:02.000Z' }),
+      logLine('o1', { source: 'otel', timestamp: '2026-11-22T13:00:07.000Z' }),
+      logLine('m1', { timestamp: '2026-11-22T13:00:05.000Z' }),
+      logLine('s2', { source: 'sentry', body: 'other', timestamp: '2026-11-22T13:00:03.000Z' }),
+      logLine('s3', { source: 'sentry', timestamp: '' })
+    ])
+    expect(data.rows.value.map((l) => `${l.source}:${l.id}`)).toEqual([
+      'sentry:s3',
+      'otel:o1',
+      'monolog:m1',
+      'sentry:s1',
+      'monolog:a'
+    ])
+  })
+
   it('loads the next page; lines that repeat after a shift are dropped', async () => {
     reply = { list: Array.from({ length: LOGS_PAGE_SIZE }, (_, i) => logLine(`p${i}`)), facets: {} }
     const { data } = start()
