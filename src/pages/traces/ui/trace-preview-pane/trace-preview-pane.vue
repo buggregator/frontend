@@ -59,14 +59,17 @@ const traceLink = computed(() => ({
   name: RouteName.SentryTraceDetail,
   params: { traceId: props.trace.trace_id }
 }))
-const logsLink = computed(() => ({ name: RouteName.Logs, query: { trace: props.trace.trace_id } }))
+// The whole trace, as the count beside it: Logs would show the last hour only.
+const logsLink = computed(() => ({
+  name: RouteName.Logs,
+  query: { trace: props.trace.trace_id, window: 'all' }
+}))
 
+// The unified stream's levels (#9258).
 const LEVEL_TONE: Record<string, string> = {
   fatal: 'error',
-  critical: 'error',
   error: 'error',
-  warn: 'warn',
-  warning: 'warn'
+  warn: 'warn'
 }
 const levelTone = (level: string) => LEVEL_TONE[level.toLowerCase()] ?? 'plain'
 const logTime = (ts: string) => moment(ts).format('HH:mm:ss')

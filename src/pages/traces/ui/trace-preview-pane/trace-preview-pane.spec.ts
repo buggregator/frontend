@@ -88,7 +88,7 @@ describe('TracePreviewPane', () => {
 
     const link = wrapper.get('[data-test="trace-preview-logs"]')
     expect(link.text()).toBe('Logs of this trace · 2')
-    expect(link.findComponent(RouterLinkStub).props('to')).toEqual({ name: RouteName.Logs, query: { trace: 'abc123' } })
+    expect(link.findComponent(RouterLinkStub).props('to')).toEqual({ name: RouteName.Logs, query: { trace: 'abc123', window: 'all' } })
     expect(
       wrapper.get('[data-test="trace-preview-open"]').findComponent(RouterLinkStub).props('to')
     ).toEqual({ name: RouteName.SentryTraceDetail, params: { traceId: 'abc123' } })
