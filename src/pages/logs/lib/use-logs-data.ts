@@ -82,7 +82,8 @@ export const useLogsData = (
     state.value = 'loading'
     error.value = ''
     try {
-      const [list] = await Promise.all([api.list(f), loadCounts(f, mine)])
+      // Counts and the chart are extras: their failure never hides the lines.
+      const [list] = await Promise.all([api.list(f), loadCounts(f, mine).catch(() => {})])
       if (!mine()) return
       const any = list.rows.length > 0 || hasNarrowing(f) || !!f.trace || (await api.hasAny())
       if (!mine()) return

@@ -98,6 +98,16 @@ describe('useLogsApi', () => {
     fetchMock.mockImplementation(() => json({ data: [] }))
   })
 
+  // Found on a stand: an unknown path falls through to the web UI with 200.
+  it('a server that answers its web UI for facets or histogram: null, no error', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(new Response('<!doctype html><html></html>', { headers: { 'Content-Type': 'text/html' } }))
+    )
+    expect(await useLogsApi().facets(f)).toBeNull()
+    expect(await useLogsApi().histogram(f)).toBeNull()
+    fetchMock.mockImplementation(() => json({ data: [] }))
+  })
+
   it('asks whether the project has any log, whatever the window', async () => {
     fetchMock.mockImplementationOnce(() => json({ data: [{}] }))
     expect(await useLogsApi().hasAny()).toBe(true)

@@ -9,7 +9,8 @@ import type { LogsFilters } from './logs-filters'
 // and /api/logs/histogram take the same filters — source and level as comma
 // lists, channel, service, trace_id, search (in the message), project and
 // window. Facets and the histogram came later: a server without them answers
-// 404 and the page goes on without counts or chart.
+// 404, or its web UI (index.html with 200: unknown paths fall through to the
+// SPA), and the page goes on without counts or chart.
 
 // Counts per value of each facet; a facet's counts ignore its own pick.
 export type LogsFacets = {
@@ -59,7 +60,7 @@ export const useLogsApi = () => {
   const { token } = storeToRefs(useProfileStore())
   const { activeProjectKey } = storeToRefs(useEventsStore())
 
-  // optional: a 404 is «not on this server», answered with null.
+  // optional: a 404 or a page that is not JSON is «not on this server», null.
   const get = async <T>(
     path: string,
     params: URLSearchParams,
@@ -75,7 +76,13 @@ export const useLogsApi = () => {
     }
     if (optional && res.status === 404) return null
     if (!res.ok) throw new LogsLoadError(res.status)
-    return (await res.json()) as T
+    if (!optional) return (await res.json()) as T
+    if (!(res.headers.get('Content-Type') ?? '').includes('json')) return null
+    try {
+      return (await res.json()) as T
+    } catch {
+      return null
+    }
   }
 
   // A page of lines, newest first. sources: only these, whatever the filters
