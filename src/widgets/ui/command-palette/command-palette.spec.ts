@@ -100,6 +100,45 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
+  // Distributed traces are found by the words people use, not by «Sentry» (#9237).
+  it.each(['otel', 'opentelemetry', 'span', 'trace'])('finds Traces by «%s»', async (word) => {
+    const { wrapper, type, options } = await setup()
+
+    await type(word)
+
+    expect(options().map((o) => o.dataset.command)).toContain('page-traces')
+    wrapper.unmount()
+  })
+
+  it.each(['otel', 'opentelemetry'])('finds Sentry/OTel logs by «%s»', async (word) => {
+    const { wrapper, type, options } = await setup()
+
+    await type(word)
+
+    expect(options().map((o) => o.dataset.command)).toContain('page-sentry-logs')
+    wrapper.unmount()
+  })
+
+  it('opens Sentry traces and logs from the palette', async () => {
+    const { router, wrapper, type, key } = await setup()
+    router.addRoute({ path: '/sentry/traces', component: { template: '<div/>' } })
+
+    await type('traces')
+    await key('Enter')
+
+    expect(router.currentRoute.value.path).toBe('/sentry/traces')
+    wrapper.unmount()
+  })
+
+  it('names Xdebug traces as function traces', async () => {
+    const { wrapper, type } = await setup()
+
+    await type('xdebug')
+
+    expect(document.querySelector('[data-command="page-xdebug-trace"]')?.textContent).toContain('Xdebug function traces')
+    wrapper.unmount()
+  })
+
   it('moves with the arrows and opens with Enter', async () => {
     const { router, wrapper, type, key, active, input } = await setup()
 

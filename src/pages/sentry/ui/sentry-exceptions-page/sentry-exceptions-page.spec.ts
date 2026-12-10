@@ -1,10 +1,19 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { LayoutPreviewEvents } from '@/widgets/ui'
 import { reloadSentryFilters, useSentryFilters } from '@/entities/sentry'
 import SentryExceptionsPage from './sentry-exceptions-page.vue'
+
+// SentryNoExceptions is async: wait for its chunk, then for the render.
+const settle = async () => {
+  await vi.dynamicImportSettled()
+  await flushPromises()
+}
+
+const sentryCounts = ref({ exceptions: 0, traces: 0, logs: 0, metrics: 0 })
+const countsLoaded = ref(true)
 
 vi.mock('@/entities/sentry/lib', async () => ({
   ...(await vi.importActual<object>('@/entities/sentry/lib/use-sentry-filters')),
@@ -20,6 +29,7 @@ vi.mock('@/entities/sentry/lib', async () => ({
     fetchList: vi.fn(),
   }),
   onSentryEvent: vi.fn(),
+  useSentryCounts: () => ({ counts: sentryCounts, loaded: countsLoaded }),
 }))
 
 const memoryStorage = () => {
@@ -37,6 +47,8 @@ describe('SentryExceptionsPage', () => {
     vi.stubGlobal('localStorage', memoryStorage())
     setActivePinia(createPinia())
     reloadSentryFilters()
+    sentryCounts.value = { exceptions: 0, traces: 0, logs: 0, metrics: 0 }
+    countsLoaded.value = true
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -88,5 +100,65 @@ describe('SentryExceptionsPage', () => {
     await panel.get('button').trigger('click')
     expect(f.exceptionsLevel).toBe('')
     expect(wrapper.find('[data-test="grouped-level-empty"]').exists()).toBe(false)
+  })
+
+  // #9237: traces or logs arrived but no exception: say so, link there.
+  describe('no exceptions, other telemetry arrived', () => {
+    const groupedPage = () => {
+      useSentryFilters().exceptionsView = 'grouped'
+      return mount(SentryExceptionsPage, {
+        global: {
+          stubs: {
+            LayoutPreviewEvents: true,
+            SetupGuide: { template: '<div class="guide-stub" />' },
+            RouterLink: RouterLinkStub
+          }
+        }
+      })
+    }
+
+    it('Group by type: traces and logs instead of the setup guide', async () => {
+      sentryCounts.value = { exceptions: 0, traces: 4, logs: 12, metrics: 0 }
+      const wrapper = groupedPage()
+      await settle()
+
+      expect(wrapper.get('[data-test="sentry-no-exceptions"]').text()).toContain('4 traces, 12 logs arrived.')
+      expect(wrapper.find('.guide-stub').exists()).toBe(false)
+    })
+
+    it('Group by type: nothing arrived at all keeps the setup guide', async () => {
+      const wrapper = groupedPage()
+      await settle()
+
+      expect(wrapper.find('.guide-stub').exists()).toBe(true)
+      expect(wrapper.find('[data-test="sentry-no-exceptions"]').exists()).toBe(false)
+    })
+
+    // Review of #431: the setup guide flashed before the counts came.
+    it('Group by type: neither the guide nor the panel until the counts come', async () => {
+      countsLoaded.value = false
+      const wrapper = groupedPage()
+      await settle()
+
+      expect(wrapper.find('[data-test="sentry-counts-wait"]').exists()).toBe(true)
+      expect(wrapper.find('.guide-stub').exists()).toBe(false)
+      expect(wrapper.find('[data-test="sentry-no-exceptions"]').exists()).toBe(false)
+    })
+
+    it('timeline: gives the feed its own empty state only when something arrived', async () => {
+      const mountTimeline = () =>
+        mount(SentryExceptionsPage, {
+          global: { stubs: { LayoutPreviewEvents: { template: '<div><slot name="empty" /></div>' }, RouterLink: RouterLinkStub } }
+        })
+
+      const none = mountTimeline()
+      await settle()
+      expect(none.find('[data-test="sentry-no-exceptions"]').exists()).toBe(false)
+
+      sentryCounts.value = { exceptions: 0, traces: 1, logs: 0, metrics: 0 }
+      const some = mountTimeline()
+      await settle()
+      expect(some.find('[data-test="sentry-no-exceptions"]').exists()).toBe(true)
+    })
   })
 })

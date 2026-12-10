@@ -101,7 +101,8 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
   },
   [PAGE_TYPES.XdebugTrace]: {
     title: 'Xdebug Trace',
-    sidebarTitle: 'Xdebug traces',
+    // Function traces of PHP, not distributed traces (Sentry/OTel, #9237).
+    sidebarTitle: 'Xdebug function traces',
     iconName: 'trace',
     eventType: EventTypes.XdebugTrace,
   }

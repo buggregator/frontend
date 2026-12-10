@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { RouteName } from '@/shared/types'
 import { SOURCE_LABEL, servicesChain } from '../../lib/otel'
+import { spansLabel } from '../../lib/trace-label'
 import type { SentryTrace } from '../../types'
 import { MiniWaterfall } from '../mini-waterfall'
 
@@ -17,6 +18,15 @@ const router = useRouter()
 // Which services the trace went through and what sent it (#6523).
 const services = computed(() => servicesChain(props.trace.services))
 const sources = computed(() => (props.trace.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s))
+
+// A failed trace reads red, not amber (#9237); the same rule as a failed
+// span in lib/otel.ts: any status but ok/unset. An unset status is neutral.
+const statusTone = computed(() => {
+  const status = props.trace.status
+  if (status === 'ok') return 'trace-card__label--ok'
+  if (!status || status === 'unset') return ''
+  return 'trace-card__label--error'
+})
 
 const formattedTime = computed(() => moment(props.trace.received_at).fromNow())
 
@@ -49,8 +59,10 @@ const navigateToDetail = () => {
       </span>
 
       <span
+        v-if="trace.status"
         class="trace-card__label"
-        :class="trace.status === 'ok' ? 'trace-card__label--ok' : 'trace-card__label--warn'"
+        :class="statusTone"
+        data-test="trace-status"
       >
         {{ trace.status }}
       </span>
@@ -86,7 +98,7 @@ const navigateToDetail = () => {
 
     <!-- Footer meta -->
     <div class="trace-card__footer">
-      <span class="trace-card__meta">{{ trace.span_count }} spans</span>
+      <span class="trace-card__meta">{{ spansLabel(trace.span_count) }}</span>
       <span class="trace-card__meta trace-card__meta--mono">{{ trace.duration_ms }}ms</span>
     </div>
   </div>
@@ -145,11 +157,6 @@ const navigateToDetail = () => {
 .trace-card__label--ok {
   @apply text-green-600 dark:text-green-400;
   @apply bg-green-50 dark:bg-green-500/10;
-}
-
-.trace-card__label--warn {
-  @apply text-amber-600 dark:text-amber-400;
-  @apply bg-amber-50 dark:bg-amber-500/10;
 }
 
 .trace-card__services {

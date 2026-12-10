@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RouteName } from '@/shared/types'
+import { spansLabel } from '../../lib/trace-label'
 import type { SentryTraceSummary } from '../../types'
 import { MiniWaterfall } from '../mini-waterfall'
 
@@ -37,7 +38,9 @@ const hasFullTrace = computed(() => {
       <span
         v-if="traceSummary.span_count"
         class="trace-ctx__stat"
-      >{{ traceSummary.span_count }} spans</span>
+      >{{
+        spansLabel(traceSummary.span_count)
+      }}</span>
       <span
         v-if="traceSummary.duration_ms"
         class="trace-ctx__stat"

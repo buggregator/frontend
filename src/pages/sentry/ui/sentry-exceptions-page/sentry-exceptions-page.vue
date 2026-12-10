@@ -7,6 +7,8 @@ import {
   useSentryExceptions,
   onSentryEvent,
   SentryExceptionGroupCard,
+  SentryNoExceptions,
+  useSentryCounts,
   useSentryFilters
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
@@ -70,6 +72,12 @@ watch([activeProjectKey, period], () => {
   if (grouped.value) fetchList()
 })
 
+// No exception yet, but traces or logs arrived (#9237): say so and link
+// there instead of the setup guide. SentrySubNav fetches the counts for the
+// current project and period; the page reads the same ones.
+const { counts, loaded: countsLoaded } = useSentryCounts()
+const otherTelemetry = computed(() => (counts.value.traces ?? 0) + (counts.value.logs ?? 0) > 0)
+
 onMounted(() => {
   if (grouped.value) fetchList()
 })
@@ -116,6 +124,21 @@ onSentryEvent(() => {
       <!-- No exception yet: how to send the first one (#5941). A level that
            matches nothing says so, with a way back (the level sits behind the
            filter button). -->
+      <!-- Wait for the counts: the setup guide would flash before them. -->
+      <div
+        v-else-if="!sentryFilters.exceptionsLevel && !countsLoaded"
+        class="sentry-exceptions-page__loading"
+        data-test="sentry-counts-wait"
+      >
+        Loading...
+      </div>
+
+      <SentryNoExceptions
+        v-else-if="!sentryFilters.exceptionsLevel && otherTelemetry"
+        :traces="counts.traces"
+        :logs="counts.logs"
+      />
+
       <SetupGuide
         v-else-if="!sentryFilters.exceptionsLevel"
         section-id="sentry"
@@ -151,7 +174,25 @@ onSentryEvent(() => {
         action: 'Show all levels'
       }"
       @clear-filter="sentryFilters.exceptionsLevel = ''"
-    />
+    >
+      <template
+        v-if="otherTelemetry || !countsLoaded"
+        #empty
+      >
+        <div
+          v-if="!countsLoaded"
+          class="sentry-exceptions-page__loading"
+          data-test="sentry-counts-wait"
+        >
+          Loading...
+        </div>
+        <SentryNoExceptions
+          v-else
+          :traces="counts.traces"
+          :logs="counts.logs"
+        />
+      </template>
+    </LayoutPreviewEvents>
   </div>
 </template>
 

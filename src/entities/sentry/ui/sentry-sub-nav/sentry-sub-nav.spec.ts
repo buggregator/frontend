@@ -71,7 +71,7 @@ describe('SentrySubNav: tabs', () => {
     vi.unstubAllGlobals()
   })
 
-  it('marks the current tab, shows counts, hides tabs without data', async () => {
+  it('marks the current tab, shows counts, hides tabs without data (not Traces/Logs)', async () => {
     const wrapper = mount(SentrySubNav, {
       props: { current: 'logs' },
       global: { stubs: { RouterLink: RouterLinkStub } }
@@ -79,19 +79,36 @@ describe('SentrySubNav: tabs', () => {
     await flushPromises()
 
     expect(wrapper.get('nav').attributes('aria-label')).toBe('Sentry')
-    expect(wrapper.findAll('a').map((a) => a.text())).toEqual(['Exceptions 21', 'Logs 66'])
+    expect(wrapper.findAll('a').map((a) => a.text())).toEqual(['Exceptions 21', 'Traces', 'Logs 66'])
     expect(wrapper.get('[data-test="sentry-tab-logs"]').attributes('aria-current')).toBe('page')
     expect(wrapper.get('[data-test="sentry-tab-exceptions"]').attributes('aria-current')).toBeUndefined()
   })
 
-  it('the open tab shows even with no data (a trace page under Traces)', async () => {
+  it('Traces and Logs show with no data, so a traces-only project finds them (#9237)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.includes('/api/crons')
+            ? new Response('', { status: 404 })
+            : new Response(JSON.stringify({ exceptions: 0, traces: 0, logs: 0, metrics: 0 }))
+        )
+      )
+    )
+    const wrapper = mount(SentrySubNav, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    await flushPromises()
+
+    expect(wrapper.findAll('a').map((a) => a.text())).toEqual(['Exceptions', 'Traces', 'Logs'])
+  })
+
+  it('the open tab shows even with no data (Metrics)', async () => {
     const wrapper = mount(SentrySubNav, {
-      props: { current: 'traces' },
+      props: { current: 'metrics' },
       global: { stubs: { RouterLink: RouterLinkStub } }
     })
     await flushPromises()
 
-    expect(wrapper.find('[data-test="sentry-tab-traces"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="sentry-tab-metrics"]').exists()).toBe(true)
   })
 })
 

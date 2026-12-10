@@ -2,6 +2,7 @@ export * from './preview-card';
 export * from './sentry-page';
 export * from './sentry-sub-nav';
 export * from './sentry-exception-group-card';
+export * from './sentry-no-exceptions';
 export * from './mini-waterfall';
 export * from './trace-preview-card';
 export * from './trace-waterfall';

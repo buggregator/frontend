@@ -1,9 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ServerEvent } from '@/shared/types'
 import { useSentry } from '../../lib'
-import { sentryGoMessageMock, sentryLaravelMock } from '../../mocks'
+import { mockTraceDetail, sentryGoMessageMock, sentryLaravelMock } from '../../mocks'
 import type { Sentry } from '../../types'
 import SentryPage from './sentry-page.vue'
 
@@ -63,5 +63,50 @@ describe('SentryPage: a sentry-go message event (#7098)', () => {
     // The breadcrumb time: an RFC 3339 string, not Unix seconds.
     expect(w.text()).not.toContain('Invalid date')
     w.unmount()
+  })
+})
+
+// The trace link sits in the header, not only in the Context tab (#9237).
+describe('SentryPage: trace link in the header', () => {
+  const withTrace = () => {
+    const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
+    event.payload.contexts = { ...(event.payload.contexts ?? {}), trace: { trace_id: mockTraceDetail.trace_id } }
+    return normalizeSentryEvent(event)
+  }
+  const mountPage = () =>
+    mount(SentryPage, {
+      props: { event: withTrace() },
+      global: { stubs: { SentryEventFeedback: true, SentryException: true, RouterLink: RouterLinkStub } }
+    })
+
+  // The feedback block is an async component: load it up front, so it does
+  // not resolve after the test environment is gone.
+  beforeAll(async () => {
+    await import('../sentry-feedback/sentry-event-feedback.vue')
+  })
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('links to the trace with its spans and duration once the server has it', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(mockTraceDetail)))))
+    const w = mountPage()
+    await flushPromises()
+
+    const link = w.get('[data-test="sentry-header-trace"]')
+    expect(link.text()).toBe('Trace · 5 spans · 234 ms →')
+    expect(link.findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'sentry-trace-detail',
+      params: { traceId: mockTraceDetail.trace_id }
+    })
+  })
+
+  it('no link while the server has no spans of the trace (404)', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"error":"not found"}', { status: 404 }))))
+    const w = mountPage()
+    await flushPromises()
+
+    expect(w.find('[data-test="sentry-header-trace"]').exists()).toBe(false)
   })
 })
