@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   attributeEntries,
   fromMonologEvent,
+  insertByTime,
   logKey,
   logLineText,
   normalizeLogLine,
@@ -122,5 +123,36 @@ describe('attributes and copy', () => {
         })
       )
     ).toBe('[2026-11-22T13:00:00.000Z] checkout-api.ERROR: Boom {"a":1}')
+  })
+})
+
+describe('insertByTime', () => {
+  const ids = (lines: ReturnType<typeof logLine>[]) => lines.map((l) => l.id)
+  const at = (id: string, timestamp: string, source: 'monolog' | 'sentry' = 'monolog') =>
+    logLine(id, { source, timestamp })
+
+  it('puts each new line where its time belongs in a newest-first list, times compared as numbers', () => {
+    const rows = [at('m2', '2026-11-22T13:00:05.000Z'), at('m1', '2026-11-22T13:00:01.000Z')]
+    const fresh = [
+      at('s1', '2026-11-22T13:00:03Z', 'sentry'),
+      at('s2', '2026-11-22T15:00:06.250+02:00', 'sentry'),
+      at('s0', '2026-11-22T12:59:59.000Z', 'sentry')
+    ]
+    expect(ids(insertByTime(rows, fresh))).toEqual(['s2', 'm2', 's1', 'm1', 's0'])
+  })
+
+  it('equal times: the list keeps its order, a later arrival goes above', () => {
+    const t = '2026-11-22T13:00:00.000Z'
+    const rows = [at('a', t), at('b', t)]
+    expect(ids(insertByTime(rows, [at('x', t), at('y', t)]))).toEqual(['y', 'x', 'a', 'b'])
+  })
+
+  it('a line without a readable time stays on top', () => {
+    const rows = [at('a', '2026-11-22T13:00:00.000Z')]
+    expect(ids(insertByTime(rows, [at('x', ''), at('y', '2026-11-22T13:00:01.000Z')]))).toEqual([
+      'x',
+      'y',
+      'a'
+    ])
   })
 })

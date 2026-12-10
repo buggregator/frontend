@@ -1,7 +1,7 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import type { LogsHistogram } from './log-bars'
-import { LOG_SOURCES, logKey, type LogLine } from './log-line'
+import { LOG_SOURCES, insertByTime, logKey, type LogLine } from './log-line'
 import { LOGS_PAGE_SIZE, useLogsApi, type LogsFacets } from './logs-api'
 import { hasNarrowing, sameFilters, type LogsFilters } from './logs-filters'
 import { matchesLog } from './match-log'
@@ -18,7 +18,7 @@ const sum = (counts: Record<string, number> | undefined, only: string[] = []) =>
 
 // The lines, counts and chart of the Logs page for the filters and project
 // given. A new filter or project loads again (an older reply that lands late
-// is dropped); live lines are added on top and the counts follow them.
+// is dropped); live lines go in by their time and the counts follow them.
 export const useLogsData = (
   filters: Ref<LogsFilters>,
   project: Ref<string | undefined>,
@@ -131,7 +131,9 @@ export const useLogsData = (
     { maxWait: refreshDelay * 4 }
   )
 
-  // New lines, oldest first: those that match and are not on screen go on top.
+  // New lines, oldest first: those that match and are not on screen go in
+  // by their time (a Sentry or OTel line fetched later may be older than a
+  // Monolog line already shown).
   const addLines = (lines: LogLine[]) => {
     if (state.value !== 'ready' || !lines.length) return
     const known = new Set(rows.value.map(logKey))
@@ -140,10 +142,10 @@ export const useLogsData = (
       const key = logKey(line)
       if (known.has(key) || !matchesLog(line, filters.value)) continue
       known.add(key)
-      fresh.unshift(line)
+      fresh.push(line)
     }
     if (fresh.length) {
-      rows.value = [...fresh, ...rows.value]
+      rows.value = insertByTime(rows.value, fresh)
       liveAdded.value += fresh.length
     }
     hasAnyLogs.value = true

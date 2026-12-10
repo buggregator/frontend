@@ -233,12 +233,22 @@ describe('LogsPage', () => {
     wrapper.unmount()
   })
 
-  it('live: a Monolog line over the WebSocket and Sentry logs on their notice go on top', async () => {
+  it('live: a Monolog line over the WebSocket and Sentry logs on their notice go in by time', async () => {
     reply = { list: [logLine('a')], facets: {} }
     const { wrapper } = await render()
-    useEventsStore().addList([monologEvent('m1', { message: 'from socket' })])
+    // 13:00:10 UTC, at once; the Sentry line of 13:00:05 comes later.
+    useEventsStore().addList([
+      monologEvent('m1', { message: 'from socket' }, { timestamp: 1795352410 })
+    ])
     reply = {
-      list: [logLine('s1', { source: 'sentry', body: 'from sentry' }), logLine('a')],
+      list: [
+        logLine('s1', {
+          source: 'sentry',
+          body: 'from sentry',
+          timestamp: '2026-11-22T13:00:05.000Z'
+        }),
+        logLine('a')
+      ],
       facets: {}
     }
     notices.forEach((fn) => fn())
@@ -246,7 +256,7 @@ describe('LogsPage', () => {
     const ids = wrapper
       .findAll('[role="listitem"]')
       .map((r) => r.get('[data-test="log-message"]').text())
-    expect(ids).toEqual(['from sentry', 'from socket', 'line a'])
+    expect(ids).toEqual(['from socket', 'from sentry', 'line a'])
     wrapper.unmount()
   })
 
