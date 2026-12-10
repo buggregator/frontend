@@ -17,7 +17,8 @@ vi.mock('@/entities/sentry', async (importOriginal) => ({
 }))
 vi.mock('../../lib/use-trace-markers', () => ({ useTraceMarkers: () => ({ markers: ref([]), error: ref(null) }) }))
 
-const detail = (profile_uuid?: string | null) => ({
+const detail = (profile_uuid?: string | null, summary?: object) => ({
+  summary,
   trace_id: 't1',
   transaction: {
     id: 'tx1', transaction_name: 'GET /', op: 'http.server', status: 'ok',
@@ -54,5 +55,29 @@ describe('SentryTraceDetailPage: profile link (#527)', () => {
     fetchDetail.mockResolvedValue(detail(null))
     const w = await mountPage()
     expect(w.find('[data-test="trace-profile-link"]').exists()).toBe(false)
+  })
+})
+
+// The page says what the list row says (server#540 summary, #9237).
+describe('SentryTraceDetailPage: counts from the summary', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    fetchDetail.mockReset()
+  })
+
+  it('spans and errors as the server counted them', async () => {
+    fetchDetail.mockResolvedValue(
+      detail(null, { span_count: 5, error_count: 2, failed_spans: 1, exceptions: 1, error_logs: 0, status: 'error' })
+    )
+    const w = await mountPage()
+    expect(w.get('[data-test="trace-span-count"]').text()).toBe('5 spans')
+    expect(w.get('[data-test="trace-error-count"]').text()).toBe('2 errors')
+  })
+
+  it('an older server without a summary: the spans it sent, no error badge', async () => {
+    fetchDetail.mockResolvedValue(detail(null))
+    const w = await mountPage()
+    expect(w.get('[data-test="trace-span-count"]').text()).toBe('0 spans')
+    expect(w.find('[data-test="trace-error-count"]').exists()).toBe(false)
   })
 })

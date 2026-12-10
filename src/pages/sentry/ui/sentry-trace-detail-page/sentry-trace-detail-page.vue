@@ -92,6 +92,9 @@ const serviceCount = computed(
 const durationText = computed(() =>
   detail.value ? traceDurationText(waterfallSpans.value, detail.value.transaction.duration_ms) : ''
 )
+// The list row's numbers (server#540), so the list and the page agree (#9237).
+const spanCount = computed(() => detail.value?.summary?.span_count ?? detail.value?.spans.length ?? 0)
+const errorCount = computed(() => detail.value?.summary?.error_count ?? 0)
 const sources = computed(() =>
   (detail.value?.transaction.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s)
 )
@@ -134,7 +137,15 @@ onMounted(async () => {
             class="trace-detail__badge"
             data-test="trace-duration"
           >{{ durationText }}</span>
-          <span class="trace-detail__badge">{{ spansLabel(detail.spans.length) }}</span>
+          <span
+            class="trace-detail__badge"
+            data-test="trace-span-count"
+          >{{ spansLabel(spanCount) }}</span>
+          <span
+            v-if="errorCount"
+            class="trace-detail__badge trace-detail__badge--error"
+            data-test="trace-error-count"
+          >{{ errorCount }} error{{ errorCount !== 1 ? 's' : '' }}</span>
           <span
             v-if="serviceCount"
             class="trace-detail__badge"
@@ -317,6 +328,11 @@ onMounted(async () => {
 
 .trace-detail__badge--source {
   @apply font-mono bg-transparent dark:bg-transparent border border-gray-200 dark:border-gray-600;
+}
+
+.trace-detail__badge--error {
+  @apply font-semibold;
+  @apply text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-500/[.12];
 }
 
 .trace-detail__badge--op {
