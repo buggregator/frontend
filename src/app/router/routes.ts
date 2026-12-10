@@ -1,6 +1,7 @@
 import type { RouteLocation } from 'vue-router'
 import {EventsListPage} from "@/pages/events-list-page";
 import {RouteName} from "@/shared/types";
+import { sentryTabToKindPage } from './kind-redirects'
 import {auth, checkType, requireAuthOn} from "./middlewares";
 
 // The feed is the first screen, so it stays in the main chunk. Every other
@@ -68,9 +69,10 @@ export const routes = [
     children: [
       { path: '', redirect: '/sentry/exceptions' },
       { path: 'exceptions', name: RouteName.SentryExceptions, component: SentryExceptionsPage },
-      { path: 'traces', name: RouteName.SentryTraces, component: SentryTracesPage },
+      // Menu variant B opens Traces and Logs with Source: Sentry (#9246).
+      { path: 'traces', name: RouteName.SentryTraces, component: SentryTracesPage, beforeEnter: sentryTabToKindPage(RouteName.Traces) },
       { path: 'traces/:traceId', name: RouteName.SentryTraceDetail, component: SentryTraceDetailPage },
-      { path: 'logs', name: RouteName.SentryLogs, component: SentryLogsPage },
+      { path: 'logs', name: RouteName.SentryLogs, component: SentryLogsPage, beforeEnter: sentryTabToKindPage(RouteName.Logs) },
       { path: 'metrics', name: RouteName.SentryMetrics, component: SentryMetricsPage },
       { path: 'feedback', name: RouteName.SentryFeedback, component: SentryFeedbackPage },
       { path: 'crons', name: RouteName.SentryCrons, component: SentryCronsPage },

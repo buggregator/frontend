@@ -80,11 +80,11 @@ const THEME_OPTIONS: SegmentedOption<'light' | 'dark' | 'system'>[] = [
   { value: 'system', label: 'System' }
 ]
 
-// B and C are offered once they are built (#9246); until then they show,
-// switched off, without a description.
+// C is offered once it is built (#9246); until then it shows, switched off,
+// without a description.
 const NAV_OPTIONS: SegmentedOption<NavVariant>[] = [
   { value: 'a', label: 'A · Observe on top' },
-  { value: 'b', label: 'B', disabled: true, title: 'Coming soon' },
+  { value: 'b', label: 'B · By data kind' },
   { value: 'c', label: 'C', disabled: true, title: 'Coming soon' }
 ]
 

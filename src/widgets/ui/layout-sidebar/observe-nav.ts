@@ -1,7 +1,7 @@
 import { RouteName } from '@/shared/types'
 
 // The «Observe» menu group (#9245, design #9236 A): the data kinds, whatever
-// sent them. One model for the menu variants; B and C lay it out their way.
+// sent them. Variant B has its own model by data kind (kind-nav.ts).
 export type ObserveItem = {
   id: 'errors' | 'traces' | 'logs'
   label: string

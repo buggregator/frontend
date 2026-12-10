@@ -47,6 +47,7 @@ const router = createRouter({
     { path: '/logs', name: RouteName.Logs, component: page },
     { path: '/traces', name: RouteName.Traces, component: page },
     { path: '/sentry/exceptions', name: RouteName.SentryExceptions, component: page },
+    { path: '/sentry/metrics', name: RouteName.SentryMetrics, component: page },
     { path: '/audit', name: RouteName.Audit, component: page },
     { path: '/login', name: RouteName.Login, component: page },
     { path: '/:type', name: RouteName.EventList, component: page },
@@ -360,7 +361,7 @@ describe('LayoutSidebar: groups and «new» badges', () => {
   }
 
   it('puts event types in named groups, tools last', () => {
-    useSettingsStore().navVariant = 'b'
+    useSettingsStore().navVariant = 'c'
     const groups = expanded().findAll('[role="group"]')
     const names = groups.map((g) => g.get('.layout-sidebar__group-title').text())
 
@@ -370,7 +371,7 @@ describe('LayoutSidebar: groups and «new» badges', () => {
   })
 
   it('has the Logs page in Tools while the server takes Monolog or Sentry logs (#9258)', () => {
-    useSettingsStore().navVariant = 'b'
+    useSettingsStore().navVariant = 'c'
     const logs = expanded().get('a[title="Logs"]')
     expect(logs.attributes('href')).toBe('/logs')
 
@@ -402,8 +403,39 @@ describe('LayoutSidebar: groups and «new» badges', () => {
     expect(expanded().find('[data-test="nav-observe-traces"]').exists()).toBe(true)
   })
 
-  it('variant B: no Observe group', () => {
+  // Menu variant B (#9246): the menu by data kind, the SDK a source filter.
+  it('variant B: kinds in «Your app» and «Messages», no SDK groups, no Observe', () => {
     useSettingsStore().navVariant = 'b'
+    kindCounts.value = { errors: 3, traces: 16, logs: 0 }
+    const wrapper = expanded()
+    const titles = wrapper.findAll('[role="group"]').map((g) => g.get('.layout-sidebar__group-title').text())
+
+    expect(titles).toEqual(['Your app', 'Messages', 'Sentry extras', 'Tools'])
+    expect(wrapper.find('[data-test="nav-observe"]').exists()).toBe(false)
+    expect(wrapper.find('a[title="Ray"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="nav-kind-traces"]').attributes('href')).toBe('/traces')
+    expect(wrapper.get('[data-test="nav-kind-traces"]').attributes('aria-label')).toBe('Traces, 16')
+    expect(wrapper.get('[data-test="nav-kind-logs"]').classes()).toContain('layout-sidebar__link--empty')
+  })
+
+  it('variant B: Errors carries the Sentry «N new»; Mail its count', () => {
+    useSettingsStore().navVariant = 'b'
+    kindCounts.value = { errors: 3, traces: 16, logs: 0 }
+    const wrapper = expanded()
+
+    expect(wrapper.get('[data-test="nav-kind-errors"]').get('[data-test="nav-new"]').text()).toBe('3 new')
+    expect(wrapper.get('[data-test="nav-kind-errors"]').attributes('aria-label')).toBe('Errors, 3 new, 3')
+  })
+
+  it('variant B: lights Traces on the Traces page', async () => {
+    useSettingsStore().navVariant = 'b'
+    await router.push('/traces')
+    expect(expanded().get('[data-test="nav-kind-traces"]').classes()).toContain('layout-sidebar__link--active')
+    await router.push('/')
+  })
+
+  it('variant C (not built yet): no Observe group', () => {
+    useSettingsStore().navVariant = 'c'
     expect(expanded().find('[data-test="nav-observe"]').exists()).toBe(false)
   })
 
@@ -437,7 +469,7 @@ describe('LayoutSidebar: groups and «new» badges', () => {
   })
 
   it('leaves out entries turned off in Settings › Menu, with their «new» badge and an emptied group', () => {
-    useSettingsStore().navVariant = 'b'
+    useSettingsStore().navVariant = 'c'
     useSettingsStore().hiddenMenuItems = ['sentry', 'profiler', 'inspector', 'mock-server', 'logs']
     const wrapper = expanded()
 

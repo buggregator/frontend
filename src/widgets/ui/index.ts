@@ -10,3 +10,5 @@ export * from './key-hint-bar';
 export * from './setup-guide';
 export * from './channel-panel';
 export * from './kind-counts-row';
+export * from './dump-source-switch';
+export * from './kind-cards';
