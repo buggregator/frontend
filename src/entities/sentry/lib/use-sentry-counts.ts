@@ -36,3 +36,11 @@ export const useSentryCounts = () => {
     fetchCounts,
   }
 }
+
+// Tests start from nothing loaded.
+export const resetSentryCounts = () => {
+  counts.value = { exceptions: 0, traces: 0, logs: 0, metrics: 0 }
+  loading.value = false
+  loaded.value = false
+  inflight = null
+}
