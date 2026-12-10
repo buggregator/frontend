@@ -127,6 +127,8 @@ export interface SentryRelatedError {
   id: string
   exception_type: string
   received_at: string
+  // The span the error happened in, from servers that send it (#9244).
+  span_id?: string | null
 }
 
 export interface SentryLog {
