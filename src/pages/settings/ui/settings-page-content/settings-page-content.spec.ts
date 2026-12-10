@@ -234,7 +234,7 @@ describe('SettingsPageContent: theme, search, sections (#5874)', () => {
     await wrapper.get('input[aria-label="Search settings"]').setValue('zzz')
 
     expect(wrapper.text()).toContain('No settings match «zzz».')
-    expect(wrapper.findAll('.settings-row--dim').length).toBe(12)
+    expect(wrapper.findAll('.settings-row--dim').length).toBe(13)
 
     await wrapper.get('.settings__empty button').trigger('click')
 
@@ -264,5 +264,33 @@ describe('SettingsPageContent: theme, search, sections (#5874)', () => {
     await wrapper.get('input[aria-label="Search settings"]').setValue('screen reader')
 
     expect(wrapper.get('[data-setting="single-key-shortcuts"] button[aria-expanded]').attributes('aria-expanded')).toBe('true')
+  })
+})
+
+// Settings › Menu › Navigation (#9245): switches the menu layout in place.
+describe('SettingsPageContent: navigation layout', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const navButton = (wrapper: ReturnType<typeof mount>, label: string) =>
+    wrapper.findAll('[data-setting="nav-variant"] button').find((b) => b.text().startsWith(label))!
+
+  it('A by default; a pick is stored and takes effect without a reload', async () => {
+    const wrapper = mount(SettingsPageContent)
+
+    expect(navButton(wrapper, 'A').attributes('aria-pressed')).toBe('true')
+
+    await navButton(wrapper, 'C').trigger('click')
+
+    expect(navButton(wrapper, 'C').attributes('aria-pressed')).toBe('true')
+    expect(useSettingsStore().navVariant).toBe('c')
+    expect(localStorage.getItem('nav_variant')).toBe('c')
   })
 })

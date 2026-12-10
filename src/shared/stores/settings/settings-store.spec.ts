@@ -246,3 +246,34 @@ describe('settingsStore.themeMode', () => {
     expect(useSettingsStore().themeType).toBe('light')
   })
 })
+
+// The left menu layout, Settings › Menu (#9245).
+describe('settingsStore.navVariant', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('is A by default', () => {
+    expect(useSettingsStore().navVariant).toBe('a')
+  })
+
+  it('keeps the pick and reads it back', () => {
+    useSettingsStore().setNavVariant('c')
+    expect(localStorage.getItem('nav_variant')).toBe('c')
+
+    setActivePinia(createPinia())
+    expect(useSettingsStore().navVariant).toBe('c')
+  })
+
+  it('an unknown stored value falls back to A', () => {
+    localStorage.setItem('nav_variant', 'z')
+    expect(useSettingsStore().navVariant).toBe('a')
+  })
+})

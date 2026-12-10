@@ -13,7 +13,7 @@ import {
 } from '@/shared/constants'
 import { pathToIDEFilePath } from '@/shared/lib/helpers/pathToIDEFilePath'
 import { STICKY_LIMIT_MAX } from '@/shared/lib/sticky-events'
-import { useSettingsStore } from '@/shared/stores'
+import { type NavVariant, useSettingsStore } from '@/shared/stores'
 import type { FilePathMapping } from '@/shared/types'
 import {
   EventDetailLayout,
@@ -51,6 +51,7 @@ const {
   isKeyHintsEnabled,
   isMonologInlineContext,
   stickyLimit,
+  navVariant,
   customFilePathMapping,
   isActiveFilePathMapping,
   codeEditor,
@@ -77,6 +78,12 @@ const THEME_OPTIONS: SegmentedOption<'light' | 'dark' | 'system'>[] = [
   { value: 'light', label: 'Light', icon: 'sun' },
   { value: 'dark', label: 'Dark', icon: 'moon' },
   { value: 'system', label: 'System' }
+]
+
+const NAV_OPTIONS: SegmentedOption<NavVariant>[] = [
+  { value: 'a', label: 'A · Observe on top' },
+  { value: 'b', label: 'B · By data kind' },
+  { value: 'c', label: 'C · One screen' }
 ]
 
 // «About & updates» needs GET /api/update; older servers show «About».
@@ -310,6 +317,19 @@ useTitle('Settings | Buggregator')
           tabindex="-1"
         >
           <div class="s-card">
+            <SettingsRow
+              v-slot="{ labelId, hintId }"
+              :item="SETTINGS_ITEMS.navVariant"
+            >
+              <SegmentedControl
+                :model-value="navVariant"
+                :options="NAV_OPTIONS"
+                :aria-labelledby="labelId"
+                :aria-describedby="hintId"
+                data-test="nav-variant"
+                @update:model-value="settingsStore.setNavVariant"
+              />
+            </SettingsRow>
             <SettingsMenuItems />
           </div>
         </EventDetailSection>

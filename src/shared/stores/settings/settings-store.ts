@@ -3,7 +3,7 @@ import {IDE_KEY_DEFAULT, IDE_KEYS} from "../../constants";
 import {REST_API_URL} from "../../lib/io/constants";
 import {describeLoadError} from "../../lib/io/request-result";
 import {EventTypes, type FilePathMapping, type TSettings} from "../../types";
-import {THEME_MODES} from "./constants";
+import {THEME_MODES, type NavVariant} from "./constants";
 import {
   getStoredEventsCountVisibility,
   getStoredFixedHeader,
@@ -26,6 +26,7 @@ import {
   getStoredDesktopNotifications, setStoredDesktopNotifications,
   getStoredMonologInlineContext, setStoredMonologInlineContext,
   getStoredHiddenMenuItems, setStoredHiddenMenuItems,
+  getStoredNavVariant, setStoredNavVariant,
 } from "./local-storage-actions";
 import {toUpdateInfo, type UpdateInfo} from "./update-info";
 
@@ -68,6 +69,8 @@ export const useSettingsStore = defineStore("settingsStore", {
     customFilePathMapping: getStoredCustomFilePathMapping() || [],
     // Left-menu entries turned off in Settings › Menu; their events are still stored.
     hiddenMenuItems: getStoredHiddenMenuItems(),
+    // The left menu layout, Settings › Menu (#9245).
+    navVariant: getStoredNavVariant(),
   }),
   getters: {
     // The server gives the path with or without its leading slash.
@@ -132,6 +135,7 @@ export const useSettingsStore = defineStore("settingsStore", {
         isActiveFilePathMapping: getStoredIsActiveCustomFilePathMapping() || false,
         customFilePathMapping: getStoredCustomFilePathMapping() || [],
         hiddenMenuItems: getStoredHiddenMenuItems(),
+        navVariant: getStoredNavVariant(),
       })
       // Shown, not written back: a missing key stays missing.
       this.themeMode = getStoredThemeMode();
@@ -184,6 +188,10 @@ export const useSettingsStore = defineStore("settingsStore", {
       this.isKeyHintsEnabled = !this.isKeyHintsEnabled;
 
       setStoredKeyHints(this.isKeyHintsEnabled)
+    },
+    setNavVariant(variant: NavVariant) {
+      this.navVariant = variant;
+      setStoredNavVariant(variant);
     },
     setMenuItemHidden(id: string, hidden: boolean) {
       const rest = this.hiddenMenuItems.filter((item) => item !== id);
