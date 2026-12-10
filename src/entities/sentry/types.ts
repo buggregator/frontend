@@ -41,6 +41,9 @@ export type {
   SentryExceptionEntry,
   SentryBreadcrumbEntry,
   PaginatedResponse,
+  SentryTraceRelated,
+  SentryTraceRelatedError,
+  SentryTraceRelatedLog,
 } from './types-v2'
 
 export type SentryFrame = SentryTypes.StackFrame

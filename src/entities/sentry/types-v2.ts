@@ -151,6 +151,31 @@ export interface SentryRelatedError {
   span_id?: string | null
 }
 
+// GET /api/traces/{id}/related (server#541): a trace's exceptions and logs in
+// one answer, for the trace panel of menu variant C (#9246).
+export interface SentryTraceRelatedError extends SentryRelatedError {
+  exception_value?: string | null
+  // The top frame of the app.
+  frame?: { file?: string; function?: string; line?: number } | null
+}
+// A line of the unified log stream (#9258), the fields the panel shows.
+export interface SentryTraceRelatedLog {
+  id: string
+  source: 'monolog' | 'sentry' | 'otel' | string
+  level: string
+  level_name?: string
+  body: string
+  channel?: string
+  service_name?: string
+  timestamp: string
+}
+export interface SentryTraceRelated {
+  trace_id: string
+  exceptions: SentryTraceRelatedError[]
+  logs: SentryTraceRelatedLog[]
+  logs_total: number
+}
+
 export interface SentryLog {
   id: string
   level: string

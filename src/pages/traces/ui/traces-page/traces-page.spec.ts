@@ -2,13 +2,15 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { useEventsStore } from '@/shared/stores'
+import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import TracesPage from './traces-page.vue'
 
 vi.mock('@/widgets/ui', () => ({
   LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
   LayoutSidebar: { template: '<nav />' },
+  ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
+  OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',
   SetupGuide: { props: ['kicker'], template: '<div data-test="setup-guide">{{ kicker }}</div>' }
 }))
 
@@ -63,6 +65,7 @@ describe('TracesPage (#9245)', () => {
       routes: [
         { path: '/', name: RouteName.Home, component: page },
         { path: '/traces', name: RouteName.Traces, component: page },
+        { path: '/logs', name: RouteName.Logs, component: page },
         { path: '/sentry/traces/:traceId', name: RouteName.SentryTraceDetail, component: page }
       ]
     })
@@ -155,5 +158,57 @@ describe('TracesPage (#9245)', () => {
     await w.getComponent({ name: 'PauseButton' }).vm.$emit('toggle-update')
     await flushPromises()
     expect(traceCalls().length).toBe(before + 1)
+  })
+
+  // Menu variant C (#9246): the Traces tab of «Observability», a trace panel from 1280 px.
+  describe('variant C', () => {
+    const screen = (width: number) =>
+      vi.stubGlobal('matchMedia', (query: string) => {
+        const min = /min-width:\s*(\d+)px/.exec(query)
+        const max = /max-width:\s*(\d+)px/.exec(query)
+        const matches = (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]))
+        return { matches, media: query, addEventListener: () => {}, removeEventListener: () => {} }
+      })
+    beforeEach(() => {
+      useSettingsStore().navVariant = 'c'
+      list = [trace('t1'), trace('t2')]
+    })
+
+    it('1440 px: the tabs in the header; a click picks the trace for the panel, the page stays', async () => {
+      screen(1440)
+      const { w, router } = await render()
+      expect(w.get('[data-test="obs-tabs"]').attributes('data-block')).toBe('no')
+      expect(w.text()).toContain('Observability')
+
+      await w.findAll('[data-test="trace-row"]')[1].trigger('click', { button: 0 })
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/traces')
+      expect(w.get('[data-test="trace-preview"]').text()).toContain('POST /orders')
+      expect(w.findAll('[data-test="trace-row"]')[1].attributes('aria-current')).toBe('true')
+
+      await w.get('[data-test="trace-preview-close"]').trigger('click')
+      await flushPromises()
+      expect(w.find('[data-test="trace-preview"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(w.findAll('[data-test="trace-row"]')[1].element)
+      w.unmount()
+    })
+
+    it('below 1280 px: no panel, a row opens the trace page', async () => {
+      screen(1024)
+      const { w, router } = await render()
+      await w.findAll('[data-test="trace-row"]')[0].trigger('click', { button: 0 })
+      await flushPromises()
+      expect(w.find('[data-test="trace-preview"]').exists()).toBe(false)
+      expect(router.currentRoute.value.name).toBe(RouteName.SentryTraceDetail)
+      w.unmount()
+    })
+
+    it('phone: the tabs leave the header for a full-width track', async () => {
+      screen(390)
+      const { w } = await render()
+      expect(w.findAll('[data-test="obs-tabs"]')).toHaveLength(1)
+      expect(w.get('[data-test="obs-tabs"]').attributes('data-block')).toBe('yes')
+      w.unmount()
+    })
   })
 })

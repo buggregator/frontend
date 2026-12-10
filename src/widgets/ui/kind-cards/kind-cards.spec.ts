@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EventTypes, RouteName } from '@/shared/types'
 import type { KindNavGroup, KindNavItem } from '../layout-sidebar/kind-nav'
-import { kindCards } from './kind-cards'
+import { kindCards, toObservability } from './kind-cards'
 
 const item = (over: Partial<KindNavItem>): KindNavItem => ({
   id: 'x',
@@ -51,5 +51,11 @@ describe('kindCards', () => {
   it('the count: «0» when nothing arrived, empty while not known', () => {
     const value = (id: string) => cards.find((c) => c.id === id)!.value
     expect([value('errors'), value('traces'), value('html')]).toEqual(['3', '', '0'])
+  })
+
+  it('variant C: the Errors card opens the Errors tab of «Observability»; others stay', () => {
+    const cards = kindCards(groups, () => 0).map(toObservability)
+    expect(cards.find((c) => c.id === 'errors')?.to).toEqual({ name: RouteName.Home, query: { obs: '1' } })
+    expect(cards.find((c) => c.id === 'dumps')?.to).toEqual({ name: RouteName.Home })
   })
 })

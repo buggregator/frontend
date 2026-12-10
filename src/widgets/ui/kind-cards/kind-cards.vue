@@ -5,16 +5,20 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useSettingsStore } from '@/shared/stores'
 import { IconSvg } from '@/shared/ui'
 import { useKindNav } from '../layout-sidebar/use-kind-nav'
-import { kindCards } from './kind-cards'
+import { kindCards, toObservability } from './kind-cards'
 
-// Home, menu variant B (#9246, design #9236 B): a card per data kind, each a
-// link to its page.
+// Home, menu variants B and C (#9246, design #9236 B/C): a card per data kind,
+// each a link to its page. In C Errors, Traces and Logs open the
+// «Observability» screen on that tab.
 const { navVariant } = storeToRefs(useSettingsStore())
-const isOn = computed(() => navVariant.value === 'b')
+const isOn = computed(() => navVariant.value === 'b' || navVariant.value === 'c')
 const { groups } = useKindNav(isOn)
 const { getItemsCount } = useEvents()
 
-const cards = computed(() => kindCards(groups.value, (t) => getItemsCount.value(t)))
+const cards = computed(() => {
+  const all = kindCards(groups.value, (t) => getItemsCount.value(t))
+  return navVariant.value === 'c' ? all.map(toObservability) : all
+})
 
 const cardLabel = (card: { label: string; value: string }) =>
   card.value ? `${card.label}, ${card.value}` : card.label
@@ -49,7 +53,9 @@ const cardLabel = (card: { label: string; value: string }) =>
           v-for="source in card.sources"
           :key="source"
           class="kind-cards__source"
-        >{{ source }}</span>
+        >{{
+          source
+        }}</span>
       </span>
     </RouterLink>
   </nav>

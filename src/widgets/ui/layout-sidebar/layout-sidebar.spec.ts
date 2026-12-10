@@ -370,16 +370,48 @@ describe('LayoutSidebar: groups and «new» badges', () => {
     expect(groups[3].find('a[title="Mock server"]').exists()).toBe(true)
   })
 
-  it('has the Logs page in Tools while the server takes Monolog or Sentry logs (#9258)', () => {
+  // Menu variant C (#9246): one «Observability» entry under «All events»;
+  // the Logs page is its tab, not a tool.
+  it('variant C: Observability with the sum of errors, traces and logs; no Logs in Tools', () => {
     useSettingsStore().navVariant = 'c'
-    const logs = expanded().get('a[title="Logs"]')
-    expect(logs.attributes('href')).toBe('/logs')
+    kindCounts.value = { errors: 3, traces: 16, logs: 25 }
+    const wrapper = expanded()
+    const entry = wrapper.get('[data-test="nav-observability"]')
 
-    useSettingsStore().availableEvents = ['sentry', 'smtp']
-    expect(expanded().find('a[title="Logs"]').exists()).toBe(true)
+    expect(entry.attributes('href')).toBe('/traces')
+    expect(entry.attributes('aria-label')).toBe('Observability, 44')
+    expect(wrapper.find('a[title="Logs"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="nav-observe"]').exists()).toBe(false)
+  })
+
+  it('variant C: Observability while the server takes Sentry or Monolog', () => {
+    useSettingsStore().navVariant = 'c'
+    useSettingsStore().availableEvents = ['monolog', 'smtp']
+    expect(expanded().find('[data-test="nav-observability"]').exists()).toBe(true)
 
     useSettingsStore().availableEvents = ['smtp']
-    expect(expanded().find('a[title="Logs"]').exists()).toBe(false)
+    expect(expanded().find('[data-test="nav-observability"]').exists()).toBe(false)
+  })
+
+  it('variant C: its tabs light Observability, not Sentry; Sentry pages light Sentry', async () => {
+    useSettingsStore().navVariant = 'c'
+    const active = (w: ReturnType<typeof expanded>, sel: string) =>
+      w.get(sel).classes().includes('layout-sidebar__link--active')
+
+    await router.push('/logs')
+    let wrapper = expanded()
+    expect(active(wrapper, '[data-test="nav-observability"]')).toBe(true)
+
+    await router.push('/sentry/exceptions?obs=1')
+    wrapper = expanded()
+    expect(active(wrapper, '[data-test="nav-observability"]')).toBe(true)
+    expect(active(wrapper, 'a[title="Sentry"]')).toBe(false)
+
+    await router.push('/sentry/exceptions')
+    wrapper = expanded()
+    expect(active(wrapper, '[data-test="nav-observability"]')).toBe(false)
+    expect(active(wrapper, 'a[title="Sentry"]')).toBe(true)
+    await router.push('/')
   })
 
   // Menu variant A (#9245): «Observe» first, Logs moves there from Tools.
@@ -434,10 +466,6 @@ describe('LayoutSidebar: groups and «new» badges', () => {
     await router.push('/')
   })
 
-  it('variant C (not built yet): no Observe group', () => {
-    useSettingsStore().navVariant = 'c'
-    expect(expanded().find('[data-test="nav-observe"]').exists()).toBe(false)
-  })
 
   // The server serves mocks from the http-dump module (#6019).
   it('has no Mock server link when the server has http-dump off', () => {

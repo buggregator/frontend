@@ -282,15 +282,19 @@ describe('SettingsPageContent: navigation layout', () => {
   const navButton = (wrapper: ReturnType<typeof mount>, label: string) =>
     wrapper.findAll('[data-setting="nav-variant"] button').find((b) => b.text().startsWith(label))!
 
-  it('A by default; C is switched off until it is built (#433 review)', async () => {
+  it('A by default', () => {
     const wrapper = mount(SettingsPageContent)
 
     expect(navButton(wrapper, 'A').attributes('aria-pressed')).toBe('true')
-    expect(navButton(wrapper, 'C').attributes('aria-disabled')).toBe('true')
+  })
 
+  it('C is built (#9246): picking it switches the menu', async () => {
+    const wrapper = mount(SettingsPageContent)
+
+    expect(navButton(wrapper, 'C').attributes('aria-disabled')).toBeUndefined()
+    expect(wrapper.get('[data-setting="nav-variant"]').text()).toContain('One Observability screen')
     await navButton(wrapper, 'C').trigger('click')
-    expect(useSettingsStore().navVariant).toBe('a')
-    expect(wrapper.get('[data-setting="nav-variant"]').text()).not.toContain('One Observability screen')
+    expect(useSettingsStore().navVariant).toBe('c')
   })
 
   it('B is built (#9246): picking it switches the menu', async () => {

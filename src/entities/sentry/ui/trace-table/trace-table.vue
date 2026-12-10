@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import moment from 'moment'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
 import { SOURCE_LABEL, servicesChain } from '../../lib/otel'
@@ -10,7 +10,46 @@ import type { SentryTrace } from '../../types'
 // The trace list of the Traces section (#9245, design #9236 A): one row per
 // trace, read left to right — did it fail, what was asked, where it went,
 // what sent it, how big, how slow, when. Shared with variants B and C.
-const props = defineProps<{ traces: SentryTrace[] }>()
+// selectable (menu variant C, #9246): a click or Enter picks the row for the
+// panel beside the list instead of opening the trace; ↑↓ move the pick.
+// Ctrl/⌘/Shift-click still opens the trace page.
+const props = withDefaults(
+  defineProps<{
+    traces: SentryTrace[]
+    selectable?: boolean
+    selectedId?: string | null
+    // Beside a panel: no Service and Source columns (they are in the panel).
+    compact?: boolean
+  }>(),
+  { selectable: false, selectedId: null, compact: false }
+)
+const emit = defineEmits<{ select: [trace: SentryTrace] }>()
+
+const list = ref<HTMLElement | undefined>()
+
+// In the capture phase: RouterLink's own click handler runs first otherwise
+// and navigates; it skips an event whose default is prevented.
+const onRowClick = (e: MouseEvent, trace: SentryTrace) => {
+  if (!props.selectable || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+    return
+  e.preventDefault()
+  emit('select', trace)
+}
+
+const onListKeydown = (e: KeyboardEvent) => {
+  if (!props.selectable || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
+  const links = Array.from(
+    list.value?.querySelectorAll<HTMLElement>('[data-test="trace-row"]') ?? []
+  )
+  if (!links.length) return
+  const at = links.indexOf(document.activeElement as HTMLElement)
+  const from = at >= 0 ? at : props.traces.findIndex((t) => t.trace_id === props.selectedId)
+  const next = Math.min(links.length - 1, Math.max(0, from + (e.key === 'ArrowDown' ? 1 : -1)))
+  e.preventDefault()
+  links[next]?.focus()
+  const trace = props.traces[next]
+  if (trace) emit('select', trace)
+}
 
 const STATUS_ICON = { ok: '✓', error: '⊗', neutral: '·' } as const
 
@@ -46,6 +85,7 @@ const rows = computed(() =>
 <template>
   <div
     class="trace-table"
+    :class="{ 'trace-table--compact': compact }"
     data-test="trace-table"
   >
     <div
@@ -54,15 +94,19 @@ const rows = computed(() =>
     >
       <span>Status</span>
       <span>Request</span>
-      <span>Service</span>
-      <span>Source</span>
+      <span class="trace-table__head-service">Service</span>
+      <span class="trace-table__head-sources">Source</span>
       <span class="trace-table__num">Spans</span>
       <span>Errors</span>
       <span class="trace-table__num">Duration</span>
       <span class="trace-table__num">When</span>
     </div>
 
-    <ul class="trace-table__list">
+    <ul
+      ref="list"
+      class="trace-table__list"
+      @keydown="onListKeydown"
+    >
       <li
         v-for="row in rows"
         :key="row.trace.trace_id"
@@ -70,7 +114,11 @@ const rows = computed(() =>
         <RouterLink
           :to="row.to"
           class="trace-table__row"
+          :class="{ 'trace-table__row--selected': selectable && row.trace.trace_id === selectedId }"
+          :aria-current="selectable && row.trace.trace_id === selectedId ? 'true' : undefined"
           data-test="trace-row"
+          :data-trace-id="row.trace.trace_id"
+          @click.capture="onRowClick($event, row.trace)"
         >
           <span
             class="trace-table__status"
@@ -93,14 +141,18 @@ const rows = computed(() =>
           <span
             class="trace-table__service"
             :title="row.trace.services?.join(' → ')"
-          >{{ row.services || '—' }}</span>
+          >{{
+            row.services || '—'
+          }}</span>
 
           <span class="trace-table__sources">
             <span
               v-for="source in row.sources"
               :key="source"
               class="trace-table__source"
-            >{{ source }}</span>
+            >{{
+              source
+            }}</span>
           </span>
 
           <span class="trace-table__spans trace-table__num">{{ row.spans }}</span>
@@ -109,7 +161,8 @@ const rows = computed(() =>
             v-if="row.errors > 0"
             class="trace-table__errors"
             data-test="trace-row-errors"
-          ><span aria-hidden="true">⚠</span> {{ row.errors }} {{ row.errors === 1 ? 'error' : 'errors' }}</span>
+          ><span aria-hidden="true">⚠</span> {{ row.errors }}
+            {{ row.errors === 1 ? 'error' : 'errors' }}</span>
           <span
             v-else
             class="trace-table__no-errors"
@@ -165,6 +218,24 @@ $cols: 9.5rem minmax(12rem, 2fr) minmax(8rem, 1.2fr) 6rem 5rem 7rem 10rem 4.5rem
   @apply text-gray-800 dark:text-gray-200;
   @apply hover:bg-gray-50 dark:hover:bg-gray-800;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
+}
+
+.trace-table--compact {
+  .trace-table__head,
+  .trace-table__row {
+    @apply gap-x-2;
+    grid-template-columns: 7.5rem minmax(8rem, 1fr) 4rem 6rem 7rem 3.5rem;
+  }
+  .trace-table__head-service,
+  .trace-table__head-sources,
+  .trace-table__service,
+  .trace-table__sources {
+    @apply hidden;
+  }
+}
+
+.trace-table__row--selected {
+  @apply bg-blue-50 dark:bg-blue-950/40 ring-1 ring-inset ring-blue-600 dark:ring-blue-400;
 }
 
 .trace-table__num {

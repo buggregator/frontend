@@ -1,5 +1,6 @@
 import { EventTypes, type EventType } from '@/shared/types'
 import type { KindNavGroup, KindNavItem } from '../layout-sidebar/kind-nav'
+import { OBSERVABILITY_MARK } from '../observability-tabs/observability-tabs'
 
 // Home's cards in menu variant B (#9246, design #9236 B): one per data kind,
 // from the menu's own model, so the two always agree.
@@ -50,3 +51,10 @@ export const kindCards = (groups: KindNavGroup[], feedCount: (type: EventType) =
         sources: STORED_SOURCES[item.id] ?? types.map((t) => SOURCE_NAMES[t] ?? t)
       }
     })
+
+// Menu variant C (#9246): the Errors card opens the exceptions list as the
+// Errors tab of «Observability»; Traces and Logs are its tabs already.
+export const toObservability = (card: KindCard): KindCard =>
+  card.id === 'errors' && typeof card.to === 'object' && 'name' in card.to
+    ? { ...card, to: { ...card.to, query: { [OBSERVABILITY_MARK]: '1' } } }
+    : card

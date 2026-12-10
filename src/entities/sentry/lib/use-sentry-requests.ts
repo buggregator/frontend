@@ -8,6 +8,7 @@ import type {
   SentryExceptionDetail,
   SentryTrace,
   SentryTraceDetail,
+  SentryTraceRelated,
   SentryLog,
   SentryMetric,
   SentryServiceMap,
@@ -80,6 +81,22 @@ export const useSentryRequests = () => {
   // server answers 404 when the trace has no transaction in that project.
   const getTraceDetail = (traceId: string) =>
     fetchJSON<SentryTraceDetail>(`${TRACES}/${traceId}`)
+
+  // A trace's exceptions and logs (server#541), in the selected project. An
+  // older server has no such route: the SPA answers it with HTML, read as
+  // «nothing known» (null), not as an error.
+  const getTraceRelated = async (traceId: string): Promise<SentryTraceRelated | null> => {
+    const qs = new URLSearchParams(withProject()).toString()
+    const res = await fetch(`${TRACES}/${encodeURIComponent(traceId)}/related${qs ? `?${qs}` : ''}`, {
+      headers: headers()
+    })
+    if (res.status === 404) return null
+    if (!res.ok) {
+      throw Object.assign(new Error(`Request failed: ${res.status} ${res.statusText}`), { status: res.status })
+    }
+    if (!(res.headers.get('content-type') ?? '').includes('json')) return null
+    return res.json()
+  }
 
   const getLogs = (params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(withScope(params)).toString()
@@ -185,6 +202,7 @@ export const useSentryRequests = () => {
     getTraces,
     getKnownTraces,
     getTraceDetail,
+    getTraceRelated,
     getLogs,
     getTraceLogs,
     getMetrics,

@@ -1,8 +1,16 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
+import { useMediaQuery, useTitle } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
-import { LayoutBase, LayoutSidebar, SetupHelpButton } from '@/widgets/ui'
+import {
+  LayoutBase,
+  LayoutSidebar,
+  OBSERVABILITY_PHONE_QUERY,
+  ObservabilityTabs,
+  SetupHelpButton,
+  observabilityTabOf
+} from '@/widgets/ui'
 import {
   SentryFilterButton,
   SentryListViews,
@@ -13,11 +21,14 @@ import {
   type SentryTab
 } from '@/entities/sentry'
 import { useEvents } from '@/shared/lib/use-events'
+import { useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
 import { AppHeader, PeriodSelect, provideHeaderToolbar } from '@/shared/ui'
 
 // Its own chunk, as on the feeds.
-const FeedFilterBar = defineAsyncComponent(() => import('@/widgets/ui/feed-filter-bar').then((m) => m.FeedFilterBar))
+const FeedFilterBar = defineAsyncComponent(() =>
+  import('@/widgets/ui/feed-filter-bar').then((m) => m.FeedFilterBar)
+)
 
 useTitle('Sentry | Buggregator')
 
@@ -48,20 +59,33 @@ const TAB_OF_ROUTE: Partial<Record<string, SentryTab>> = {
 const route = useRoute()
 const heading = computed(() => HEADINGS[String(route.name)] ?? '')
 const tab = computed(() => TAB_OF_ROUTE[String(route.name)] ?? '')
+// Menu variant C (#9246): the exceptions list opened as the Errors tab, and
+// the trace page, sit under «Observability» with its tabs.
+const { navVariant } = storeToRefs(useSettingsStore())
+const isObservability = computed(
+  () => navVariant.value === 'c' && observabilityTabOf(route.name, route.query) !== null
+)
+const isPhone = useMediaQuery(OBSERVABILITY_PHONE_QUERY)
 // The filters belong to a list: none on the trace page; Feedback, Crons and
 // Queues have none in the header.
 const filterTab = computed(() =>
-  route.name === RouteName.SentryTraceDetail || ['feedback', 'crons', 'queues'].includes(tab.value) ? '' : tab.value
+  route.name === RouteName.SentryTraceDetail || ['feedback', 'crons', 'queues'].includes(tab.value)
+    ? ''
+    : tab.value
 )
 // Lists with more than one view get the view switch in row 2 (#6543 B, #6737 A).
-const viewTab = computed(() => (filterTab.value === 'traces' || filterTab.value === 'exceptions' ? filterTab.value : null))
+const viewTab = computed(() =>
+  filterTab.value === 'traces' || filterTab.value === 'exceptions' ? filterTab.value : null
+)
 const isTrace = computed(() => route.name === RouteName.SentryTraceDetail)
 
 // The tab's own filters are chips of the filter bar; the feed filters apply
 // only to the exceptions timeline, which is the event feed.
 const sentryFilters = useSentryFilters()
 const chips = computed(() => (filterTab.value ? sentryFilterChips(filterTab.value) : []))
-const feedFacets = computed(() => tab.value === 'exceptions' && sentryFilters.exceptionsView === 'timeline')
+const feedFacets = computed(
+  () => tab.value === 'exceptions' && sentryFilters.exceptionsView === 'timeline'
+)
 
 // «How to set up» on every Sentry tab once Sentry has events (#5941).
 const { getItemsCount } = useEvents()
@@ -99,7 +123,12 @@ provideHeaderToolbar()
           aria-hidden="true"
         >/</span>
 
+        <span
+          v-if="isObservability"
+          class="nav__crumb nav__current"
+        >Observability</span>
         <RouterLink
+          v-else
           to="/sentry/exceptions"
           class="nav__crumb nav__current"
         >
@@ -108,7 +137,11 @@ provideHeaderToolbar()
 
         <!-- The sections; on a phone they fill row 1 and scroll sideways. -->
         <template #tabs>
-          <SentrySubNav :current="tab" />
+          <ObservabilityTabs v-if="isObservability && !isPhone" />
+          <SentrySubNav
+            v-else-if="!isObservability"
+            :current="tab"
+          />
         </template>
 
         <template #controls>
@@ -149,11 +182,19 @@ provideHeaderToolbar()
       </AppHeader>
     </template>
 
+    <ObservabilityTabs
+      v-if="isObservability && isPhone"
+      class="sentry-layout__obs-tabs"
+      block
+    />
     <RouterView />
   </LayoutBase>
 </template>
 
 <style lang="scss" scoped>
+.sentry-layout__obs-tabs {
+  @apply px-4 pt-3;
+}
 .sentry-layout__sep {
   @apply hidden sm:block flex-none w-px h-5 bg-gray-200 dark:bg-gray-700;
 }

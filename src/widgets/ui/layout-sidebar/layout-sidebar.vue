@@ -16,6 +16,7 @@ import { useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stor
 import { useConnectionStore } from '@/shared/stores/connections'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
+import { observabilityTabOf, observabilityTotal } from '../observability-tabs/observability-tabs'
 import { isKindActive, kindLinkLabel, type KindNavItem } from './kind-nav'
 import { navLinkLabel } from './nav-label'
 import { OBSERVE_ROUTES, observeItems, type ObserveItem } from './observe-nav'
@@ -286,10 +287,12 @@ const availableTypes = computed(() =>
 )
 const isShown = (id: string) => !hiddenMenuItems.value.includes(id)
 const navGroups = computed(() =>
-  navVariant.value === 'b' ? [] : MENU_EVENT_GROUPS.map((group) => ({
-    ...group,
-    types: group.types.filter((type) => availableEvents.value.includes(type) && isShown(type))
-  })).filter((group) => group.types.length > 0)
+  navVariant.value === 'b'
+    ? []
+    : MENU_EVENT_GROUPS.map((group) => ({
+        ...group,
+        types: group.types.filter((type) => availableEvents.value.includes(type) && isShown(type))
+      })).filter((group) => group.types.length > 0)
 )
 const isMockServerShown = computed(
   () => isMockServerAvailable.value && isShown(MENU_TOOL_IDS.mockServer)
@@ -312,8 +315,25 @@ const isSentryAvailable = computed(() => availableEvents.value.includes(EventTyp
 // Menu variant B (#9246): the whole menu by data kind; the SDK groups and
 // Tools give way to it.
 const isKindNav = computed(() => navVariant.value === 'b')
+// Menu variant C (#9246): one «Observability» entry for the Errors, Traces
+// and Logs screen; the SDK groups stay.
+const isObservabilityNav = computed(() => navVariant.value === 'c')
 const { counts: kindCounts, stored } = useKindCounts(
-  () => isObserveShown.value || isKindNav.value || isSentryAvailable.value
+  () =>
+    isObserveShown.value || isKindNav.value || isObservabilityNav.value || isSentryAvailable.value
+)
+const isObservabilityShown = computed(
+  () =>
+    isObservabilityNav.value &&
+    (availableEvents.value.includes(EventTypes.Sentry) ||
+      availableEvents.value.includes(EventTypes.Monolog))
+)
+const observabilityCount = computed(() => {
+  const n = observabilityTotal(kindCounts.value)
+  return !n ? null : n > 999 ? '999+' : String(n)
+})
+const isObservabilityActive = computed(
+  () => isObservabilityNav.value && observabilityTabOf(route.name, route.query) !== null
 )
 const observe = computed(() =>
   isObserveShown.value
@@ -325,11 +345,12 @@ const observe = computed(() =>
 )
 const isObserveActive = (item: ObserveItem) =>
   OBSERVE_ROUTES[item.id].includes(route.name as RouteName)
-const isToolsLogsShown = computed(() => isLogsShown.value && !isObserveShown.value)
+const isToolsLogsShown = computed(
+  () => isLogsShown.value && !isObserveShown.value && !isObservabilityNav.value
+)
 
 const { groups: kindGroups } = useKindNav(isKindNav)
 const navTypesCount = computed(() => navGroups.value.reduce((n, g) => n + g.types.length, 0))
-
 
 // A fade at the list's bottom edge while more of it is below the fold.
 const scrollList = ref<HTMLElement | undefined>()
@@ -347,8 +368,11 @@ watch(
 
 // One rule for every menu entry: the page it opens is the current one.
 const isRouteActive = (name: RouteName) => route.name === name
+// In variant C the Sentry pages that are tabs of «Observability» light that
+// entry, not Sentry.
 const isTypeActive = (type: EventType) =>
-  route.params.type === type || (type === 'sentry' && route.path.startsWith('/sentry'))
+  route.params.type === type ||
+  (type === 'sentry' && route.path.startsWith('/sentry') && !isObservabilityActive.value)
 
 // «N new» since the person last looked at a type (blue, in both widths); the
 // total (grey, expanded only, behind the «event counts» setting). What is on
@@ -519,6 +543,33 @@ const kindNewBadge = (item: KindNavItem) => {
           <span class="layout-sidebar__link-label">All events</span>
         </RouterLink>
 
+        <RouterLink
+          v-if="isObservabilityShown"
+          :to="{ name: RouteName.Traces }"
+          title="Observability"
+          :aria-label="
+            observabilityCount ? `Observability, ${observabilityCount}` : 'Observability'
+          "
+          class="layout-sidebar__link"
+          :class="{ 'layout-sidebar__link--active': isObservabilityActive }"
+          :aria-current="isObservabilityActive ? 'page' : undefined"
+          data-test="nav-observability"
+        >
+          <span class="layout-sidebar__link-icon-wrap">
+            <IconSvg
+              class="layout-sidebar__link-icon"
+              name="trace"
+            />
+          </span>
+          <span class="layout-sidebar__link-label">Observability</span>
+          <span
+            v-if="observabilityCount"
+            class="layout-sidebar__count"
+          >{{
+            observabilityCount
+          }}</span>
+        </RouterLink>
+
         <div
           v-if="observe.length"
           role="group"
@@ -594,7 +645,9 @@ const kindNewBadge = (item: KindNavItem) => {
               v-if="kindNew(item) > 0"
               class="layout-sidebar__new-count"
               data-test="nav-new"
-            >{{ kindNewBadge(item) }}</span>
+            >{{
+              kindNewBadge(item)
+            }}</span>
             <span
               v-if="item.count"
               class="layout-sidebar__count"
