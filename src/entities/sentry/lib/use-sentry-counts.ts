@@ -8,25 +8,25 @@ const counts = ref<SentryCounts>({ exceptions: 0, traces: 0, logs: 0, metrics: 0
 const loading = ref(false)
 // The first answer (or failure) has come: until then an empty state would guess.
 const loaded = ref(false)
-let inflight: Promise<void> | null = null
+// Every call asks the server: the project and period are read when it is made.
+// Only the latest call's answer counts (a project switch mid-request).
+let lastCall = 0
 
 export const useSentryCounts = () => {
   const { getCounts } = useSentryRequests()
 
-  // Calls made while a request runs share it.
-  const fetchCounts = (): Promise<void> => {
-    if (inflight) return inflight
+  const fetchCounts = async (): Promise<void> => {
+    const current = ++lastCall
     loading.value = true
-    inflight = (async () => {
-      try {
-        counts.value = await getCounts()
-      } finally {
+    try {
+      const answer = await getCounts()
+      if (current === lastCall) counts.value = answer
+    } finally {
+      if (current === lastCall) {
         loading.value = false
         loaded.value = true
-        inflight = null
       }
-    })()
-    return inflight
+    }
   }
 
   return {
