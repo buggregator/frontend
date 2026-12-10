@@ -1,10 +1,16 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
+import { useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
-import { LayoutBase, LayoutSidebar, SetupGuide } from '@/widgets/ui'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import {
+  LayoutBase,
+  LayoutSidebar,
+  OBSERVABILITY_PHONE_QUERY,
+  ObservabilityTabs,
+  SetupGuide
+} from '@/widgets/ui'
 import { onSentryEvent, TraceTable, useSentryTraces } from '@/entities/sentry'
-import { useEventsStore } from '@/shared/stores'
+import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import {
   AppHeader,
@@ -24,6 +30,7 @@ import {
   type TracesSort,
   type TracesSource
 } from '../../lib'
+import { TracePreviewPane } from '../trace-preview-pane'
 
 // Traces from every source in one list (#9245, design #9236 A): Sentry SDK
 // and OpenTelemetry, filtered by source, route, duration and service, the
@@ -31,8 +38,21 @@ import {
 
 useTitle('Traces | Buggregator')
 
+// Menu variant C (#9246): the page is the Traces tab of «Observability».
+const { navVariant } = storeToRefs(useSettingsStore())
+const isObservability = computed(() => navVariant.value === 'c')
+const isPhone = useMediaQuery(OBSERVABILITY_PHONE_QUERY)
+
 const { filters, search, setFilters } = useTracesQuery()
-const { traces, hasLoaded, error, isInitialLoading, total, filters: request, fetchList } = useSentryTraces()
+const {
+  traces,
+  hasLoaded,
+  error,
+  isInitialLoading,
+  total,
+  filters: request,
+  fetchList
+} = useSentryTraces()
 
 const applyFilters = () => {
   request.source = filters.value.source || null
@@ -110,6 +130,26 @@ const clearFilters = () => {
   setFilters({ source: '', q: '', slower: 0, service: '', errors: false })
 }
 
+// ---- the trace panel (variant C) ----------------------------------------------
+// From 1280 px the selected trace shows beside the list; narrower, a row opens
+// the trace page as everywhere else.
+const isWide = useMediaQuery('(min-width: 1280px)')
+const hasPane = computed(() => isObservability.value && isWide.value)
+const selectedId = ref<string | null>(null)
+const body = ref<HTMLElement | undefined>()
+const selected = computed(() =>
+  hasPane.value ? (traces.value.find((t) => t.trace_id === selectedId.value) ?? null) : null
+)
+const closePane = async () => {
+  const id = selectedId.value
+  selectedId.value = null
+  await nextTick()
+  // Back to the row the panel was opened from.
+  Array.from(body.value?.querySelectorAll<HTMLElement>('[data-trace-id]') ?? [])
+    .find((el) => el.dataset.traceId === id)
+    ?.focus()
+}
+
 // ---- what the page shows ------------------------------------------------------
 const view = computed(() => {
   if (isInitialLoading.value) return 'loading'
@@ -137,16 +177,31 @@ const view = computed(() => {
           class="traces-page__sep"
           aria-hidden="true"
         >/</span>
-        <span class="traces-page__crumb">Observe</span>
-        <span
-          class="traces-page__sep"
-          aria-hidden="true"
-        >/</span>
-        <span class="traces-page__current">Traces</span>
+        <template v-if="isObservability">
+          <span class="traces-page__current">Observability</span>
+        </template>
+        <template v-else>
+          <span class="traces-page__crumb">Observe</span>
+          <span
+            class="traces-page__sep"
+            aria-hidden="true"
+          >/</span>
+          <span class="traces-page__current">Traces</span>
+        </template>
+        <template
+          v-if="isObservability && !isPhone"
+          #tabs
+        >
+          <ObservabilityTabs />
+        </template>
       </AppHeader>
     </template>
 
     <div class="traces-page">
+      <ObservabilityTabs
+        v-if="isObservability && isPhone"
+        block
+      />
       <div
         class="traces-page__toolbar"
         role="search"
@@ -268,15 +323,35 @@ const view = computed(() => {
         data-test="traces-empty"
       />
 
-      <template v-else>
-        <TraceTable :traces="traces" />
-        <p
-          class="traces-page__footer"
-          data-test="traces-total"
-        >
-          {{ total }} trace{{ total !== 1 ? 's' : '' }}
-        </p>
-      </template>
+      <div
+        v-else
+        ref="body"
+        class="traces-page__body"
+        :class="{ 'traces-page__body--pane': selected }"
+      >
+        <div class="traces-page__list">
+          <TraceTable
+            :traces="traces"
+            :selectable="hasPane"
+            :selected-id="selected?.trace_id ?? null"
+            :compact="!!selected"
+            @select="selectedId = $event.trace_id"
+          />
+          <p
+            class="traces-page__footer"
+            data-test="traces-total"
+          >
+            {{ total }} trace{{ total !== 1 ? 's' : '' }}
+          </p>
+        </div>
+        <TracePreviewPane
+          v-if="selected"
+          :key="selected.trace_id"
+          class="traces-page__pane"
+          :trace="selected"
+          @close="closePane"
+        />
+      </div>
     </div>
   </LayoutBase>
 </template>
@@ -334,6 +409,17 @@ a.traces-page__crumb:hover {
 
 .traces-page__chips {
   @apply flex flex-wrap gap-2;
+}
+
+.traces-page__body--pane {
+  @apply grid gap-0 items-start;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+}
+.traces-page__list {
+  @apply min-w-0;
+}
+.traces-page__pane {
+  @apply sticky top-0 max-h-[calc(100vh-7rem)];
 }
 
 .traces-page__footer {

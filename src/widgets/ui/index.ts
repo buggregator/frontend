@@ -12,3 +12,4 @@ export * from './channel-panel';
 export * from './kind-counts-row';
 export * from './dump-source-switch';
 export * from './kind-cards';
+export * from './observability-tabs';

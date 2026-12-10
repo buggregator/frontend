@@ -11,6 +11,8 @@ import LogsPage from './logs-page.vue'
 vi.mock('@/widgets/ui', () => ({
   LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
   LayoutSidebar: { template: '<nav />' },
+  ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
+  OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',
   SetupHelpButton: {
     props: ['sectionId'],
     template: '<button data-test="setup-help" :data-section="sectionId">How to set up</button>'

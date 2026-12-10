@@ -122,7 +122,7 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
     ? [
         {
           id: 'sentry-extras',
-          label: 'Metrics, crons, queues',
+          label: 'Metrics, crons, queues, feedback',
           icon: 'sentry',
           to: { name: RouteName.SentryMetrics },
           types: [],

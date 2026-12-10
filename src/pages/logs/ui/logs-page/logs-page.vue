@@ -1,10 +1,17 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
+import { useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { LayoutBase, LayoutSidebar, SetupHelpButton, useSetupValues } from '@/widgets/ui'
+import {
+  LayoutBase,
+  LayoutSidebar,
+  OBSERVABILITY_PHONE_QUERY,
+  ObservabilityTabs,
+  SetupHelpButton,
+  useSetupValues
+} from '@/widgets/ui'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
-import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
+import { PERIOD_OPTIONS, useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import {
   AppHeader,
@@ -47,6 +54,10 @@ import { LogsLevelChips } from '../logs-level-chips'
 useTitle('Logs | Buggregator')
 
 const { activeProjectKey } = storeToRefs(useEventsStore())
+// Menu variant C (#9246): the page is the Logs tab of «Observability».
+const { navVariant } = storeToRefs(useSettingsStore())
+const isObservability = computed(() => navVariant.value === 'c')
+const isPhone = useMediaQuery(OBSERVABILITY_PHONE_QUERY)
 const { filters, search, setFilters } = useLogsQuery()
 const data = useLogsData(filters, activeProjectKey)
 const {
@@ -206,8 +217,14 @@ const setExpanded = (line: LogLine, open: boolean) => {
           class="logs-page__sep"
           aria-hidden="true"
         >/</span>
-        <span class="logs-page__current">Logs</span>
+        <span class="logs-page__current">{{ isObservability ? 'Observability' : 'Logs' }}</span>
 
+        <template
+          v-if="isObservability && !isPhone"
+          #tabs
+        >
+          <ObservabilityTabs />
+        </template>
         <template #controls>
           <SetupHelpButton
             section-id="monolog"
@@ -218,6 +235,10 @@ const setExpanded = (line: LogLine, open: boolean) => {
     </template>
 
     <div class="logs-page">
+      <ObservabilityTabs
+        v-if="isObservability && isPhone"
+        block
+      />
       <div
         class="logs-page__toolbar"
         role="search"

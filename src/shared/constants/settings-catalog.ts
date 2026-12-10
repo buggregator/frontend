@@ -87,7 +87,10 @@ export const SETTINGS_ITEMS = {
     more:
       'A: Errors, Traces and Logs from every source on top, the menu by SDK below. ' +
       'B: the whole menu by data kind (Errors, Traces, Logs, Dumps, Mail…); ' +
-      'the SDK is a source filter inside each page. C is not ready yet.',
+      'where a kind has several sources, the SDK is a source filter on its page. ' +
+      'C: one «Observability» screen with Errors, Traces and Logs tabs; ' +
+      'Traces and Logs share search, service and source; a picked trace has ' +
+      'its errors and logs in a panel on the right.',
     keywords: ['navigation', 'layout', 'sidebar', 'left menu', 'observe', 'observability', 'traces', 'logs', 'errors']
   },
   menuItems: {

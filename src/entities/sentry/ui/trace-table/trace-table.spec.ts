@@ -1,5 +1,7 @@
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { RouteName } from '@/shared/types'
 import type { SentryTrace } from '../../types'
 import TraceTable from './trace-table.vue'
 
@@ -63,5 +65,80 @@ describe('TraceTable', () => {
     expect(links[0].props('to')).toEqual({ name: 'sentry-trace-detail', params: { traceId: 'slow' } })
     const fills = w.findAll('.trace-table__bar-fill').map((f) => (f.element as HTMLElement).style.width)
     expect(fills).toEqual(['100%', '25%'])
+  })
+
+  // Menu variant C (#9246): beside the trace panel, rows are picked, not opened.
+  describe('selectable', () => {
+    const mountPick = (traces: SentryTrace[], selectedId: string | null = null) =>
+      mount(TraceTable, {
+        props: { traces, selectable: true, selectedId, compact: true },
+        // A link with an href, so it takes the focus as in the app.
+        global: { stubs: { RouterLink: { props: ['to'], template: '<a href="#trace"><slot /></a>' } } },
+        attachTo: document.body
+      })
+    const three = [trace({ trace_id: 'a' }), trace({ trace_id: 'b' }), trace({ trace_id: 'c' })]
+
+    it('a click picks the row; a Ctrl-click is left to the link', async () => {
+      const wrapper = mountPick(three)
+      const rows = wrapper.findAll('[data-test="trace-row"]')
+
+      await rows[1].trigger('click', { button: 0 })
+      expect(wrapper.emitted('select')?.[0]).toEqual([three[1]])
+
+      await rows[2].trigger('click', { button: 0, ctrlKey: true })
+      expect(wrapper.emitted('select')).toHaveLength(1)
+      wrapper.unmount()
+    })
+
+    it('with the real router a pick does not leave the page', async () => {
+      const page = { template: '<div />' }
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+          { path: '/traces', name: RouteName.Traces, component: page },
+          { path: '/traces/:traceId', name: RouteName.SentryTraceDetail, component: page }
+        ]
+      })
+      await router.push('/traces')
+      const wrapper = mount(TraceTable, { props: { traces: three, selectable: true }, global: { plugins: [router] } })
+
+      await wrapper.findAll('[data-test="trace-row"]')[0].trigger('click', { button: 0 })
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/traces')
+      expect(wrapper.emitted('select')).toHaveLength(1)
+    })
+
+    it('marks the picked row for the eye and the screen reader', () => {
+      const rows = mountPick(three, 'b').findAll('[data-test="trace-row"]')
+      expect(rows[1].classes()).toContain('trace-table__row--selected')
+      expect(rows[1].attributes('aria-current')).toBe('true')
+      expect(rows[0].attributes('aria-current')).toBeUndefined()
+    })
+
+    it('↓ and ↑ move the pick and the focus, and stop at the ends', async () => {
+      const wrapper = mountPick(three, 'a')
+      const rows = wrapper.findAll('[data-test="trace-row"]')
+      ;(rows[0].element as HTMLElement).focus()
+
+      await rows[0].trigger('keydown', { key: 'ArrowDown' })
+      expect(wrapper.emitted('select')?.at(-1)).toEqual([three[1]])
+      expect(document.activeElement).toBe(rows[1].element)
+
+      await rows[1].trigger('keydown', { key: 'ArrowUp' })
+      await rows[0].trigger('keydown', { key: 'ArrowUp' })
+      expect(wrapper.emitted('select')?.at(-1)).toEqual([three[0]])
+      wrapper.unmount()
+    })
+
+    it('not selectable: no pick, the row is a plain link', async () => {
+      const wrapper = mountTable(three)
+      await wrapper.findAll('[data-test="trace-row"]')[0].trigger('click', { button: 0 })
+      await wrapper.findAll('[data-test="trace-row"]')[0].trigger('keydown', { key: 'ArrowDown' })
+      expect(wrapper.emitted('select')).toBeUndefined()
+    })
+
+    it('compact: no Service and Source columns', () => {
+      expect(mountPick(three).classes()).toContain('trace-table--compact')
+    })
   })
 })
