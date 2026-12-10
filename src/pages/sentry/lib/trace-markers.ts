@@ -1,5 +1,5 @@
 import { monologLevelColor } from '@/entities/monolog'
-import { sentryLogTone, type MarkerTone, type TimelineMarker } from '@/entities/sentry'
+import { errorTitle, sentryLogTone, type MarkerTone, type TimelineMarker } from '@/entities/sentry'
 import type { SentryLog, SentryRelatedError } from '@/entities/sentry/types'
 import { EventTypes, RouteName, type ServerEvent } from '@/shared/types'
 
@@ -75,7 +75,7 @@ export const traceMarkers = (
       id: e.id,
       lane: 'events' as const,
       atMs: (ms(e.received_at) ?? start) - start,
-      label: e.exception_type || 'Error',
+      label: errorTitle(e),
       tone: 'error' as const,
       to: { name: RouteName.SentryExceptionDetail, params: { id: e.id } },
       details: ['Sentry error']

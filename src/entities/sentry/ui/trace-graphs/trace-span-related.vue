@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { RouteName } from '@/shared/types'
+import { errorTitle } from '../../lib/error-title'
 import { useSentryRequests } from '../../lib/use-sentry-requests'
 import type { SentryRelatedError } from '../../types'
 import TraceRelatedLogs from '../trace-related-logs/trace-related-logs.vue'
@@ -94,7 +95,7 @@ const logsId = computed(() => `span-related-logs-${props.spanId}`)
           class="span-related__link span-related__link--error"
           data-test="span-related-error"
         >
-          {{ err.exception_type || 'Error' }}
+          {{ errorTitle(err) }}
         </RouterLink>
       </li>
       <li v-if="traceErrors">

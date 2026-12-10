@@ -3,6 +3,8 @@ export interface SentryErrorGroup {
   fingerprint: string
   exception_type: string
   exception_value: string
+  // A message event (captureMessage) has no exception: its text (server#546).
+  message?: string
   count: number
   first_seen: string
   last_seen: string
@@ -19,6 +21,7 @@ export interface SentryExceptionItem {
   occurrence_count: number
   exception_type: string
   exception_value: string
+  message?: string
   level: string
   handled: boolean | null
   transaction: string
@@ -146,6 +149,7 @@ export interface SentryNPlusOne {
 export interface SentryRelatedError {
   id: string
   exception_type: string
+  message?: string
   received_at: string
   // The span the error happened in (server#543); older servers leave it out.
   span_id?: string | null

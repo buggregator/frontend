@@ -12,6 +12,7 @@ import {
   useSentryTraces,
   useTraceView,
   RequestTimeline,
+  errorTitle,
   spansLabel,
   TraceCallGraph,
   TraceFlameGraph,
@@ -93,7 +94,9 @@ const durationText = computed(() =>
   detail.value ? traceDurationText(waterfallSpans.value, detail.value.transaction.duration_ms) : ''
 )
 // The list row's numbers (server#540), so the list and the page agree (#9237).
-const spanCount = computed(() => detail.value?.summary?.span_count ?? detail.value?.spans.length ?? 0)
+const spanCount = computed(
+  () => detail.value?.summary?.span_count ?? detail.value?.spans.length ?? 0
+)
 const errorCount = computed(() => detail.value?.summary?.error_count ?? 0)
 const sources = computed(() =>
   (detail.value?.transaction.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s)
@@ -140,7 +143,9 @@ onMounted(async () => {
           <span
             class="trace-detail__badge"
             data-test="trace-span-count"
-          >{{ spansLabel(spanCount) }}</span>
+          >{{
+            spansLabel(spanCount)
+          }}</span>
           <span
             v-if="errorCount"
             class="trace-detail__badge trace-detail__badge--error"
@@ -272,7 +277,7 @@ onMounted(async () => {
               :to="{ name: RouteName.SentryExceptionDetail, params: { id: err.id } }"
               class="trace-detail__error-link"
             >
-              {{ err.exception_type || 'Error' }}
+              {{ errorTitle(err) }}
             </RouterLink>
             <span class="trace-detail__error-time">{{ formatTime(err.received_at) }}</span>
           </div>

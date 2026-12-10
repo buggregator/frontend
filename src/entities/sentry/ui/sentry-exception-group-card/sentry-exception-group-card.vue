@@ -3,6 +3,7 @@ import moment from 'moment'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { RouteName } from '@/shared/types'
+import { errorText } from '../../lib/error-title'
 import type { SentryErrorGroup } from '../../types'
 
 type Props = {
@@ -73,12 +74,12 @@ const isHandled = computed(() => props.group.handled)
     <div class="exc-group__body">
       <div
         class="exc-group__exception-type"
-        :title="group.exception_type"
+        :title="group.exception_type || 'Message'"
       >
-        {{ shortClassName(group.exception_type) }}
+        {{ group.exception_type ? shortClassName(group.exception_type) : 'Message' }}
       </div>
 
-      <pre class="exc-group__message">{{ group.exception_value }}</pre>
+      <pre class="exc-group__message">{{ errorText(group) }}</pre>
     </div>
 
     <!-- Footer meta -->
