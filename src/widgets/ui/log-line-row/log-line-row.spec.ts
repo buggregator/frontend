@@ -1,20 +1,40 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LogLine } from '../../lib'
-import { logLine } from '../../lib/test-utils'
+import type { LogLine } from '@/entities/sentry/lib'
 import LogLineRow from './log-line-row.vue'
 
 vi.mock('@/shared/lib/clipboard', () => ({ copyTextToClipboard: vi.fn(() => Promise.resolve()) }))
 
 // Which trace ids the server has stored (GET /traces/known, #9251 rule).
 const knownIds = new Set<string>(['aca37ea6'])
-vi.mock('@/entities/sentry/lib', async () => {
+vi.mock('@/entities/sentry/lib', async (importOriginal) => {
   const { computed, toValue } = await import('vue')
   return {
+    ...(await importOriginal<typeof import('@/entities/sentry/lib')>()),
     useKnownTrace: (id: () => string | null) => computed(() => knownIds.has(toValue(id) ?? ''))
   }
 })
+
+// A row of GET /api/logs: a Monolog line unless `over` says otherwise.
+const logLine = (id: string, over: Partial<LogLine> = {}): LogLine => {
+  const source = over.source ?? 'monolog'
+  return {
+    source,
+    id,
+    level: 'info',
+    level_name: source === 'monolog' ? 'INFO' : 'info',
+    body: `line ${id}`,
+    channel: source === 'monolog' ? 'app' : '',
+    service_name: source === 'monolog' ? '' : 'checkout-api',
+    trace_id: '',
+    span_id: '',
+    timestamp: '2026-11-22T13:00:00.000Z',
+    project: 'default',
+    attributes: source === 'monolog' ? { context: {}, extra: [] } : {},
+    ...over
+  }
+}
 
 // Moved from the Monolog row (MonologLogRow) when the Logs page took every source (#9258).
 const monolog = logLine('u1', {
@@ -137,5 +157,19 @@ describe('LogLineRow', () => {
     await wrapper.get('[data-test="log-copy"]').trigger('click')
     await new Promise((r) => setTimeout(r))
     expect(wrapper.get('[data-test="log-copy"]').text()).toBe('Copied')
+  })
+
+  // In a trace's «Related logs» (#6533): «span →» for a span of the trace, no
+  // link to the trace on screen.
+  it('inside a trace: «span →» for its span, no «trace →»', async () => {
+    const spans = new Set(['s1'])
+    const own = render({ line: { ...otel, trace_id: 'aca37ea6', span_id: 's1' }, traceSpans: spans })
+    expect(own.find('[data-test="log-trace-link"]').exists()).toBe(false)
+    await own.get('[data-test="log-span"]').trigger('click')
+    expect(own.emitted('span')).toEqual([['s1']])
+
+    const monologInTrace = render({ traceSpans: spans })
+    expect(monologInTrace.find('[data-test="log-span"]').exists()).toBe(false)
+    expect(monologInTrace.find('[data-test="log-trace-link"]').exists()).toBe(false)
   })
 })

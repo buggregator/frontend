@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import { logKey, useSentryRequests, type LogLine } from '@/entities/sentry/lib'
 import { describeLoadError } from '@/shared/lib/io'
-import { useSentryRequests } from '../../lib/use-sentry-requests'
-import type { SentryLog } from '../../types'
-import SentryLogRow from '../sentry-logs-list/sentry-log-row.vue'
+import LogLineRow from '../log-line-row/log-line-row.vue'
 
-// A trace's logs inline on the trace page (#6533 related-logs): the Logs rows,
-// oldest first; «span →» opens the log's span in the Waterfall. With `spanId`,
-// one span's logs (the span panel of the call graph, #9279).
+// A trace's logs inline on the trace page (#6533 related-logs): the Logs
+// page's rows — Monolog, Sentry and OpenTelemetry lines of the unified stream,
+// as related_log_count counts them — oldest first; «span →» opens the line's
+// span in the Waterfall. With `spanId`, one span's logs (the span panel of the
+// call graph, #9279).
 
 type Props = { traceId: string; spanIds: Set<string>; spanId?: string }
 
@@ -15,7 +16,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ span: [spanId: string] }>()
 
 const { getTraceLogs } = useSentryRequests()
-const logs = ref<SentryLog[]>([])
+const logs = ref<LogLine[]>([])
 const total = ref(0)
 const page = ref(0)
 const loading = ref(false)
@@ -30,8 +31,12 @@ const loadPage = async (next: number) => {
   try {
     const res = await getTraceLogs(traceId, next, spanId)
     if (id !== lastRequest) return
-    const seen = new Set(next === 1 ? [] : logs.value.map((l) => l.id))
-    logs.value = [...(next === 1 ? [] : logs.value), ...res.data.filter((l) => !seen.has(l.id))]
+    // Lines of different sources may share an id: the key is both.
+    const seen = new Set(next === 1 ? [] : logs.value.map(logKey))
+    logs.value = [
+      ...(next === 1 ? [] : logs.value),
+      ...res.data.filter((l) => !seen.has(logKey(l)))
+    ]
     total.value = res.meta.total
     page.value = next
   } catch (e) {
@@ -48,7 +53,7 @@ watch(
 
 // Time order reads with the waterfall; the server lists newest first.
 const ordered = computed(() =>
-  [...logs.value].sort((a, b) => (a.log_ts ?? '').localeCompare(b.log_ts ?? ''))
+  [...logs.value].sort((a, b) => a.timestamp.localeCompare(b.timestamp))
 )
 const hasMore = computed(() => logs.value.length < total.value)
 </script>
@@ -85,10 +90,10 @@ const hasMore = computed(() => logs.value.length < total.value)
       No logs for this {{ spanId ? 'span' : 'trace' }}.
     </p>
     <template v-else>
-      <SentryLogRow
-        v-for="log in ordered"
-        :key="log.id"
-        :log="log"
+      <LogLineRow
+        v-for="line in ordered"
+        :key="logKey(line)"
+        :line="line"
         :trace-spans="spanIds"
         @span="emit('span', $event)"
       />

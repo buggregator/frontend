@@ -22,3 +22,4 @@ export * from "./use-kind-counts";
 export { traceDurationText } from './mini-waterfall';
 export * from "./use-known-traces";
 export * from "./use-trace-related";
+export * from "./log-line";

@@ -3,6 +3,7 @@ import { useTitle } from '@vueuse/core'
 import moment from 'moment'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { TraceRelatedLogs } from '@/widgets/ui'
 import {
   SOURCE_LABEL,
   SentryViewIcon,
@@ -17,7 +18,6 @@ import {
   TraceCallGraph,
   TraceFlameGraph,
   TraceInsight,
-  TraceRelatedLogs,
   TraceSequence,
   TraceWaterfall
 } from '@/entities/sentry'
@@ -257,7 +257,16 @@ onMounted(async () => {
           @select="selectedSpanId = $event"
           @show-in-waterfall="showInWaterfall"
           @open-view="selectView"
-        />
+        >
+          <template #span-logs="{ traceId: logsTrace, spanId, spanIds: logsSpans, showSpan }">
+            <TraceRelatedLogs
+              :trace-id="logsTrace"
+              :span-id="spanId"
+              :span-ids="logsSpans"
+              @span="showSpan"
+            />
+          </template>
+        </TraceCallGraph>
         <TraceSequence
           v-if="activeTab === 'sequence'"
           :trace-id="detail.trace_id"

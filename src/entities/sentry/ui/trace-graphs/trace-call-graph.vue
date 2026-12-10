@@ -16,6 +16,7 @@ import './trace-graph-theme.css'
 // group per service, calls go down inside a service and right into the next.
 // Hover or focus a node: its path lights up, the rest dims; click pins, Esc clears.
 // A pinned span opens its details on the right (#9243): the waterfall's panel.
+// Slot `span-logs`: the list of a span's logs, opened from that panel.
 
 const SpanDetails = defineAsyncComponent(() => import('../trace-waterfall/span-details.vue'))
 
@@ -282,7 +283,14 @@ watch(
               :is-root="!!rootSpanId && details.span_id === rootSpanId"
               @open-view="emit('open-view', $event)"
               @show-in-waterfall="emit('show-in-waterfall', $event)"
-            />
+            >
+              <template #logs="logs">
+                <slot
+                  name="span-logs"
+                  v-bind="logs"
+                />
+              </template>
+            </TraceSpanRelated>
           </template>
         </SpanDetails>
       </aside>

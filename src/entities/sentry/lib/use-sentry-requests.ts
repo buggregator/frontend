@@ -22,6 +22,10 @@ import type {
   QueueJobDetail,
   QueueSummary,
 } from '../types'
+import { fromSentryLog, normalizeLogLine, type LogLine, type LogSource } from './log-line'
+
+// A page of a trace's log lines.
+export type LogLinesPage = { data: LogLine[]; meta: { total: number } }
 
 const BASE = `${REST_API_URL}/api/sentry`
 // Traces from every source (Sentry SDK and OpenTelemetry): the server's
@@ -103,17 +107,41 @@ export const useSentryRequests = () => {
     return fetchJSON<PaginatedResponse<SentryLog>>(`${BASE}/logs${qs ? `?${qs}` : ''}`)
   }
 
-  // A trace's logs, all of them: no project and no header period, as for the
+  // A trace's logs from every source — Monolog, Sentry and OpenTelemetry — off
+  // the unified stream GET /api/logs (#9258), as the trace's related_log_count
+  // counts them; newest first. No project and no header period, as for the
   // trace detail whose related_log_count names the tab (#6533 related-logs).
-  // With a span: that span's logs only (server#543, #9279).
-  const getTraceLogs = (traceId: string, page: number, spanId?: string) =>
-    fetchJSON<PaginatedResponse<SentryLog>>(
-      `${BASE}/logs?${new URLSearchParams({
-        trace_id: traceId,
-        ...(spanId ? { span_id: spanId } : {}),
-        page: String(page)
-      }).toString()}`
-    )
+  // With a span: that span's logs only (server#543, #9279; Monolog lines carry
+  // no span, so none of them). `sources` narrows the stream (the timeline takes
+  // Monolog from the events). A server before /api/logs answers 404 or its web
+  // UI (HTML): the Sentry and OTel logs of /api/sentry/logs then, as before.
+  const getTraceLogs = async (
+    traceId: string,
+    page: number,
+    spanId?: string,
+    sources?: LogSource[]
+  ): Promise<LogLinesPage> => {
+    const params = new URLSearchParams({
+      trace_id: traceId,
+      ...(spanId ? { span_id: spanId } : {}),
+      ...(sources?.length ? { source: sources.join(',') } : {}),
+      page: String(page)
+    })
+    const res = await fetch(`${REST_API_URL}/api/logs?${params}`, { headers: headers() })
+    if (res.ok && (res.headers.get('content-type') ?? '').includes('json')) {
+      const body = (await res.json()) as { data?: unknown; meta?: { total?: number } }
+      const data = Array.isArray(body.data)
+        ? (body.data as Record<string, unknown>[]).map(normalizeLogLine)
+        : []
+      return { data, meta: { total: Number(body.meta?.total) || data.length } }
+    }
+    if (res.ok || res.status === 404) {
+      params.delete('source')
+      const old = await fetchJSON<PaginatedResponse<SentryLog>>(`${BASE}/logs?${params}`)
+      return { data: old.data.map(fromSentryLog), meta: { total: old.meta.total } }
+    }
+    throw Object.assign(new Error(`Request failed: ${res.status} ${res.statusText}`), { status: res.status })
+  }
 
   const getMetrics = (params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(withScope(params)).toString()

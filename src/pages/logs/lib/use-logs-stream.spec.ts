@@ -9,7 +9,8 @@ import { useLogsStream } from './use-logs-stream'
 
 // The Sentry/OTel log notices: the stream's handler and its kinds, called by the test.
 const notices: { fn: () => void; kinds: readonly string[] }[] = []
-vi.mock('@/entities/sentry/lib', () => ({
+vi.mock('@/entities/sentry/lib', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/entities/sentry/lib')>()),
   onSentryEvent: (fn: () => void, kinds: readonly string[]) => notices.push({ fn, kinds })
 }))
 

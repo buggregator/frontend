@@ -8,14 +8,23 @@ const getTraceLogs = vi.fn()
 vi.mock('../../lib/use-sentry-requests', () => ({ useSentryRequests: () => ({ getTraceLogs }) }))
 
 // #9243: a span opened from the call graph shows what else the trace has about it.
+// The span's log list is the page's (the `logs` slot): here a stand-in that
+// shows what the slot gets.
+type LogsSlot = { traceId: string; spanId: string; spanIds: Set<string>; showSpan: (id: string) => void }
 const render = (props: Partial<InstanceType<typeof TraceSpanRelated>['$props']> = {}) =>
   mount(TraceSpanRelated, {
     props: { traceId: 't1', spanId: 's2', spanIds: new Set(['s1', 's2']), errors: [], logCount: 0, isRoot: false, ...props },
+    slots: {
+      logs: (p: LogsSlot) =>
+        h('button', { 'data-test': 'slot-logs', 'data-span': `${p.traceId}/${p.spanId}/${p.spanIds.size}`, onClick: () => p.showSpan('s1') }),
+    },
     global: { stubs: { RouterLink: RouterLinkStub } },
   })
 
-const logRow = (id: string, spanId: string | null) => ({
-  id, level: 'info', severity_number: 9, body: `body ${id}`, trace_id: 't1', span_id: spanId, log_ts: '2026-12-10T10:00:00Z', attributes: {},
+// A row of GET /api/logs (a Monolog line has no span: span_id '').
+const logRow = (id: string, spanId: string) => ({
+  source: spanId ? 'sentry' : 'monolog', id, level: 'info', level_name: 'info', body: `body ${id}`, channel: '', service_name: '',
+  trace_id: 't1', span_id: spanId, timestamp: '2026-12-10T10:00:00.000Z', project: '', attributes: {},
 })
 
 const error = (id: string, spanId?: string) => ({ id, exception_type: `E${id}`, received_at: '', span_id: spanId })
@@ -92,20 +101,24 @@ describe('TraceSpanRelated: the span\'s own logs (#9279)', () => {
     expect(btn.attributes('aria-expanded')).toBe('false')
     expect(w.find('[data-test="span-related-logs"]').exists()).toBe(false)
 
+    expect(w.find('[data-test="slot-logs"]').exists()).toBe(false)
+
     await btn.trigger('click')
     await flushPromises()
     expect(btn.attributes('aria-expanded')).toBe('true')
-    const list = w.get('[data-test="trace-related-logs"]')
-    expect(list.attributes('aria-label')).toBe('Logs of this span')
-    expect(list.findAll('.log-row')).toHaveLength(2)
+    const list = w.get(`#${btn.attributes('aria-controls')}`)
+    const slot = list.get('[data-test="slot-logs"]')
+    expect(slot.attributes('data-span')).toBe('t1/s2/2')
+    await slot.trigger('click')
+    expect(w.emitted('show-in-waterfall')).toEqual([['s1']])
   })
 
-  it('a server without the span filter (logs of other spans come back): the trace link stays', async () => {
-    getTraceLogs.mockResolvedValue({ data: [logRow('a', 's2'), logRow('b', 's1')], meta: { total: 2 } })
-    const w = render({ logCount: 2 })
+  it('a server without the span filter (logs of other spans, Monolog lines come back): the trace link stays', async () => {
+    getTraceLogs.mockResolvedValue({ data: [logRow('a', 's2'), logRow('b', 's1'), logRow('c', '')], meta: { total: 3 } })
+    const w = render({ logCount: 3 })
     await flushPromises()
     expect(w.find('[data-test="span-related-span-logs"]').exists()).toBe(false)
-    expect(w.get('[data-test="span-related-logs"]').text()).toBe('2 logs in this trace')
+    expect(w.get('[data-test="span-related-logs"]').text()).toBe('3 logs in this trace')
   })
 
   it('no logs in the trace: no request', async () => {
