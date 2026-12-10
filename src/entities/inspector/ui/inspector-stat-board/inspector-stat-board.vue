@@ -10,7 +10,8 @@ type Props = {
 const props = defineProps<Props>()
 
 const processDate = computed(
-  () => inspectorTimestampToDate(props.transaction.timestamp)?.toString() ?? '—'
+  // Local date and time, as in the card header tooltip; no time zone name.
+  () => inspectorTimestampToDate(props.transaction.timestamp)?.toLocaleString() ?? '—'
 )
 const processResult = computed(() => (props.transaction.result || 'success').toUpperCase())
 </script>

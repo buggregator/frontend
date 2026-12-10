@@ -26,14 +26,14 @@ describe('Inspector list card', () => {
   it('shows the transaction date from Unix seconds, not January 1970', () => {
     const text = mountCard(1678366953.702228).text()
 
-    expect(text).toContain(new Date(1678366953702).toString())
+    expect(text).toContain(new Date(1678366953702).toLocaleString())
     expect(text).not.toContain('1970')
   })
 
   it('shows the same date when the timestamp comes in milliseconds', () => {
     const text = mountCard(1678366953702).text()
 
-    expect(text).toContain(new Date(1678366953702).toString())
+    expect(text).toContain(new Date(1678366953702).toLocaleString())
     expect(text).not.toContain('1970')
   })
 })
