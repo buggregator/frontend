@@ -1,0 +1,310 @@
+<script lang="ts" setup>
+import moment from 'moment'
+import { computed } from 'vue'
+import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { RouteName } from '@/shared/types'
+import { SOURCE_LABEL, servicesChain } from '../../lib/otel'
+import { spansLabel, splitRequest, traceStatusTone } from '../../lib/trace-label'
+import type { SentryTrace } from '../../types'
+
+// The trace list of the Traces section (#9245, design #9236 A): one row per
+// trace, read left to right — did it fail, what was asked, where it went,
+// what sent it, how big, how slow, when. Shared with variants B and C.
+const props = defineProps<{ traces: SentryTrace[] }>()
+
+const STATUS_ICON = { ok: '✓', error: '⊗', neutral: '·' } as const
+
+// The bars compare the traces on screen: the slowest fills the track.
+const maxMs = computed(() => Math.max(1, ...props.traces.map((t) => t.duration_ms ?? 0)))
+
+const rows = computed(() =>
+  props.traces.map((trace) => {
+    const tone = traceStatusTone(trace.status)
+    const request = splitRequest(trace.transaction_name || '')
+    const op = request.method || !trace.op || trace.op === 'http.server' ? '' : trace.op
+    return {
+      trace,
+      to: { name: RouteName.SentryTraceDetail, params: { traceId: trace.trace_id } },
+      tone,
+      statusIcon: STATUS_ICON[tone],
+      status: trace.status || 'unset',
+      method: request.method,
+      route: request.route || trace.trace_id.slice(0, 12),
+      op,
+      services: servicesChain(trace.services),
+      sources: (trace.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s),
+      spans: spansLabel(trace.span_count ?? 0),
+      errors: trace.error_count ?? 0,
+      duration: formatDuration(trace.duration_ms ?? 0, { unit: 'ms', style: 'compact' }),
+      barPct: Math.max(2, Math.round(((trace.duration_ms ?? 0) / maxMs.value) * 100)),
+      age: moment(trace.received_at).fromNow(true)
+    }
+  })
+)
+</script>
+
+<template>
+  <div
+    class="trace-table"
+    data-test="trace-table"
+  >
+    <div
+      class="trace-table__head"
+      aria-hidden="true"
+    >
+      <span>Status</span>
+      <span>Request</span>
+      <span>Service</span>
+      <span>Source</span>
+      <span class="trace-table__num">Spans</span>
+      <span>Errors</span>
+      <span class="trace-table__num">Duration</span>
+      <span class="trace-table__num">When</span>
+    </div>
+
+    <ul class="trace-table__list">
+      <li
+        v-for="row in rows"
+        :key="row.trace.trace_id"
+      >
+        <RouterLink
+          :to="row.to"
+          class="trace-table__row"
+          data-test="trace-row"
+        >
+          <span
+            class="trace-table__status"
+            :class="`trace-table__status--${row.tone}`"
+            data-test="trace-row-status"
+          ><span aria-hidden="true">{{ row.statusIcon }}</span> {{ row.status }}</span>
+
+          <span class="trace-table__request">
+            <span
+              v-if="row.op"
+              class="trace-table__op"
+            >{{ row.op }}</span>
+            <span
+              v-if="row.method"
+              class="trace-table__method"
+            >{{ row.method }}</span>
+            <span class="trace-table__route">{{ row.route }}</span>
+          </span>
+
+          <span
+            class="trace-table__service"
+            :title="row.trace.services?.join(' → ')"
+          >{{ row.services || '—' }}</span>
+
+          <span class="trace-table__sources">
+            <span
+              v-for="source in row.sources"
+              :key="source"
+              class="trace-table__source"
+            >{{ source }}</span>
+          </span>
+
+          <span class="trace-table__spans trace-table__num">{{ row.spans }}</span>
+
+          <span
+            v-if="row.errors > 0"
+            class="trace-table__errors"
+            data-test="trace-row-errors"
+          ><span aria-hidden="true">⚠</span> {{ row.errors }} {{ row.errors === 1 ? 'error' : 'errors' }}</span>
+          <span
+            v-else
+            class="trace-table__no-errors"
+          ><span aria-hidden="true">—</span><span class="sr-only">no errors</span></span>
+
+          <span class="trace-table__duration">
+            <span
+              class="trace-table__bar"
+              aria-hidden="true"
+            >
+              <span
+                class="trace-table__bar-fill"
+                :class="{ 'trace-table__bar-fill--error': row.tone === 'error' }"
+                :style="{ width: `${row.barPct}%` }"
+              />
+            </span>
+            <span class="trace-table__duration-value">{{ row.duration }}</span>
+          </span>
+
+          <span class="trace-table__age trace-table__num">{{ row.age }}</span>
+        </RouterLink>
+      </li>
+    </ul>
+  </div>
+</template>
+
+<style lang="scss" scoped>
+// Columns: status, request, service, source, spans, errors, duration, when.
+$cols: 9.5rem minmax(12rem, 2fr) minmax(8rem, 1.2fr) 6rem 5rem 7rem 10rem 4.5rem;
+
+.trace-table {
+  @apply text-xs;
+}
+
+.trace-table__head,
+.trace-table__row {
+  @apply grid items-center gap-x-3 px-4;
+  grid-template-columns: $cols;
+}
+
+.trace-table__head {
+  @apply py-2 text-2xs font-semibold uppercase tracking-wide;
+  @apply text-gray-600 dark:text-gray-400;
+  @apply border-b border-gray-200 dark:border-gray-700;
+}
+
+.trace-table__list > li + li {
+  @apply border-t border-gray-200 dark:border-gray-700;
+}
+
+.trace-table__row {
+  @apply py-2 min-h-[2.5rem];
+  @apply text-gray-800 dark:text-gray-200;
+  @apply hover:bg-gray-50 dark:hover:bg-gray-800;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
+}
+
+.trace-table__num {
+  @apply text-right;
+}
+
+.trace-table__status {
+  @apply inline-flex items-center gap-1 justify-self-start px-1.5 py-0.5 rounded-[3px];
+  @apply text-2xs font-medium font-mono whitespace-nowrap;
+}
+
+.trace-table__status--ok {
+  @apply text-green-700 bg-green-50 dark:text-green-300 dark:bg-green-500/10;
+}
+
+.trace-table__status--error {
+  @apply text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-500/[.12];
+}
+
+.trace-table__status--neutral {
+  @apply text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700;
+}
+
+.trace-table__request {
+  @apply flex items-center gap-1.5 min-w-0 font-mono;
+}
+
+.trace-table__op {
+  @apply shrink-0 px-1.5 py-0.5 rounded-[3px] text-2xs font-semibold;
+  @apply text-violet-700 bg-violet-50 dark:text-violet-300 dark:bg-violet-500/[.14];
+}
+
+.trace-table__method {
+  @apply shrink-0 text-gray-600 dark:text-gray-400;
+}
+
+.trace-table__route {
+  @apply truncate font-semibold text-gray-900 dark:text-gray-100;
+}
+
+.trace-table__service {
+  @apply truncate font-mono text-gray-600 dark:text-gray-400;
+}
+
+.trace-table__sources {
+  @apply flex flex-wrap gap-1;
+}
+
+.trace-table__source {
+  @apply px-1.5 py-0.5 rounded-[3px] text-2xs font-mono whitespace-nowrap;
+  @apply text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600;
+}
+
+.trace-table__spans,
+.trace-table__age {
+  @apply font-mono text-gray-600 dark:text-gray-400 whitespace-nowrap;
+}
+
+.trace-table__errors {
+  @apply justify-self-start px-1.5 py-0.5 rounded-[3px] text-2xs font-semibold whitespace-nowrap;
+  @apply text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-500/[.12];
+}
+
+.trace-table__no-errors {
+  @apply text-gray-500 dark:text-gray-400;
+}
+
+.trace-table__duration {
+  @apply flex items-center gap-2;
+}
+
+.trace-table__bar {
+  @apply flex-1 h-1.5 rounded-sm bg-gray-200 dark:bg-gray-700 overflow-hidden;
+}
+
+.trace-table__bar-fill {
+  @apply block h-full bg-gray-500 dark:bg-gray-400;
+}
+
+.trace-table__bar-fill--error {
+  @apply bg-red-600 dark:bg-red-400;
+}
+
+.trace-table__duration-value {
+  @apply w-14 text-right font-mono font-semibold whitespace-nowrap;
+}
+
+// Phone (and the narrow column under 1024 px): two lines per trace — the
+// route and its duration; then status, errors, services, source, spans, age.
+@media (max-width: 1023px) {
+  .trace-table__head {
+    @apply hidden;
+  }
+
+  .trace-table__row {
+    @apply flex flex-wrap gap-x-2 gap-y-1 py-2.5;
+  }
+
+  .trace-table__request {
+    order: 1;
+    flex: 1 1 60%;
+  }
+
+  .trace-table__duration {
+    order: 2;
+  }
+
+  .trace-table__bar {
+    @apply hidden;
+  }
+
+  .trace-table__status {
+    order: 3;
+  }
+
+  .trace-table__errors,
+  .trace-table__no-errors {
+    order: 4;
+  }
+
+  .trace-table__no-errors {
+    @apply hidden;
+  }
+
+  .trace-table__service {
+    order: 5;
+    max-width: 50%;
+  }
+
+  .trace-table__sources {
+    order: 6;
+  }
+
+  .trace-table__spans {
+    order: 7;
+  }
+
+  .trace-table__age {
+    order: 8;
+    @apply ml-auto;
+  }
+}
+</style>

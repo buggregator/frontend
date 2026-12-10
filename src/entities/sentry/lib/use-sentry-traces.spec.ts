@@ -58,3 +58,19 @@ describe('useSentryTraces: service filter (#6544)', () => {
     expect(getTraces).toHaveBeenLastCalledWith({ page: '1', source: 'otel', service: 'checkout-api' })
   })
 })
+
+describe('useSentryTraces: route search and «slower than» (#9245)', () => {
+  beforeEach(() => {
+    getTraces.mockReset()
+    getTraces.mockResolvedValue({ data: [], meta: { total: 0 } })
+  })
+
+  it('sends name and min_duration only when set', async () => {
+    const traces = useSentryTraces()
+    traces.filters.name = 'checkout'
+    traces.filters.minDuration = 500
+    await traces.fetchList()
+
+    expect(getTraces).toHaveBeenLastCalledWith({ page: '1', name: 'checkout', min_duration: '500' })
+  })
+})

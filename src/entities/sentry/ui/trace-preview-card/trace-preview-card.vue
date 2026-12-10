@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { RouteName } from '@/shared/types'
 import { SOURCE_LABEL, servicesChain } from '../../lib/otel'
-import { spansLabel } from '../../lib/trace-label'
+import { spansLabel, traceStatusTone } from '../../lib/trace-label'
 import type { SentryTrace } from '../../types'
 import { MiniWaterfall } from '../mini-waterfall'
 
@@ -19,14 +19,9 @@ const router = useRouter()
 const services = computed(() => servicesChain(props.trace.services))
 const sources = computed(() => (props.trace.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s))
 
-// A failed trace reads red, not amber (#9237); the same rule as a failed
-// span in lib/otel.ts: any status but ok/unset. An unset status is neutral.
-const statusTone = computed(() => {
-  const status = props.trace.status
-  if (status === 'ok') return 'trace-card__label--ok'
-  if (!status || status === 'unset') return ''
-  return 'trace-card__label--error'
-})
+// A failed trace reads red, not amber (#9237); unset is neutral.
+const TONE_CLASS = { ok: 'trace-card__label--ok', error: 'trace-card__label--error', neutral: '' }
+const statusTone = computed(() => TONE_CLASS[traceStatusTone(props.trace.status)])
 
 const formattedTime = computed(() => moment(props.trace.received_at).fromNow())
 

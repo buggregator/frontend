@@ -5,6 +5,7 @@ export * from './sentry-exception-group-card';
 export * from './sentry-no-exceptions';
 export * from './mini-waterfall';
 export * from './trace-preview-card';
+export * from './trace-table';
 export * from './trace-waterfall';
 export * from './trace-context-block';
 export * from './service-map';
