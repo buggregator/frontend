@@ -127,7 +127,7 @@
       "id": "traces",
       "title": "Send your first trace",
       "lead": "Buggregator takes traces over OTLP/HTTP from OpenTelemetry SDKs and the Collector, and from the Sentry SDKs with tracing on. Both land in this list.",
-      "docs": "https://docs.buggregator.dev/config/sentry.html",
+      "docs": "https://docs.buggregator.dev/config/traces.html",
       "steps": [
         "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
         "Set the DSN below.",

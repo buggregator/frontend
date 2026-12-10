@@ -62,7 +62,8 @@ describe('SetupGuide', () => {
     ['queues', 'queues'],
     ['crons', 'crons'],
     ['broadcast', 'broadcast'],
-    ['csp', 'csp']
+    ['csp', 'csp'],
+    ['traces', 'traces']
   ])('%s links to its docs page', (sectionId, page) => {
     expect(render(sectionId).get('.setup-guide__docs').attributes('href')).toBe(
       `https://docs.buggregator.dev/config/${page}.html`
