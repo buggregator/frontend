@@ -27,9 +27,14 @@ vi.mock('@/widgets/ui', () => ({
 
 // The Sentry/OTel log notices: the page's handler, called by the test.
 const notices: (() => void)[] = []
-vi.mock('@/entities/sentry/lib', () => ({
-  onSentryEvent: (fn: () => void) => notices.push(fn)
-}))
+vi.mock('@/entities/sentry/lib', async () => {
+  const { computed } = await import('vue')
+  return {
+    onSentryEvent: (fn: () => void) => notices.push(fn),
+    // Every trace is stored here; the rule itself is the row's test.
+    useKnownTrace: () => computed(() => true)
+  }
+})
 
 describe('LogsPage', () => {
   let reply: LogsReply

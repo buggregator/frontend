@@ -7,6 +7,15 @@ import LogLineRow from './log-line-row.vue'
 
 vi.mock('@/shared/lib/clipboard', () => ({ copyTextToClipboard: vi.fn(() => Promise.resolve()) }))
 
+// Which trace ids the server has stored (GET /traces/known, #9251 rule).
+const knownIds = new Set<string>(['aca37ea6'])
+vi.mock('@/entities/sentry/lib', async () => {
+  const { computed, toValue } = await import('vue')
+  return {
+    useKnownTrace: (id: () => string | null) => computed(() => knownIds.has(toValue(id) ?? ''))
+  }
+})
+
 // Moved from the Monolog row (MonologLogRow) when the Logs page took every source (#9258).
 const monolog = logLine('u1', {
   level: 'error',
@@ -75,6 +84,15 @@ describe('LogLineRow', () => {
       params: { traceId: 'aca37ea6' }
     })
     expect(render({ line: otel }).find('[data-test="log-trace-link"]').exists()).toBe(false)
+  })
+
+  it('no «trace →» for a trace the server has not stored', () => {
+    knownIds.delete('aca37ea6')
+    try {
+      expect(render().find('[data-test="log-trace-link"]').exists()).toBe(false)
+    } finally {
+      knownIds.add('aca37ea6')
+    }
   })
 
   it('marks every search word in the message', () => {

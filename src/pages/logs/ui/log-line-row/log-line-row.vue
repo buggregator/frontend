@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { MonologBody, hasEntries, monologContextSummary } from '@/entities/monolog'
+import { useKnownTrace } from '@/entities/sentry/lib'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { RouteName } from '@/shared/types'
 import { HighlightText } from '@/shared/ui'
@@ -40,6 +41,9 @@ const parts = computed(() => (isMonolog.value ? monologParts(props.line) : null)
 const summary = computed(() => (parts.value ? monologContextSummary(parts.value.context) : ''))
 const attributes = computed(() => (isMonolog.value ? [] : attributeEntries(props.line.attributes)))
 const traceId = computed(() => props.line.trace_id || null)
+// «trace →» only for a trace the server has stored (#9251 rule): SDKs put a
+// trace id on lines without tracing. «All lines of this request» needs none.
+const traceKnown = useKnownTrace(traceId)
 
 const copied = ref<'idle' | 'done' | 'failed'>('idle')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -99,7 +103,7 @@ const copy = async () => {
     </div>
 
     <template
-      v-if="traceId"
+      v-if="traceId && traceKnown"
       #actions
     >
       <RouterLink
