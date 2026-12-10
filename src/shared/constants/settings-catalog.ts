@@ -80,6 +80,15 @@ export const SETTINGS_ITEMS = {
       'permission once; it works on localhost and https only.',
     keywords: ['notification', 'alert', 'popup', 'desktop', 'browser', 'error', 'exception', 'push']
   },
+  navVariant: {
+    id: 'nav-variant',
+    label: 'Navigation',
+    hint: 'How the left menu is laid out.',
+    more:
+      'A: Errors, Traces and Logs from every source on top, the menu by SDK below. ' +
+      'B and C are not ready yet.',
+    keywords: ['navigation', 'layout', 'sidebar', 'left menu', 'observe', 'observability', 'traces', 'logs', 'errors']
+  },
   menuItems: {
     id: 'menu-items',
     label: 'Menu items',
@@ -146,7 +155,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: 'menu',
     title: 'Menu',
-    items: [SETTINGS_ITEMS.menuItems]
+    items: [SETTINGS_ITEMS.navVariant, SETTINGS_ITEMS.menuItems]
   },
   {
     id: 'keyboard',

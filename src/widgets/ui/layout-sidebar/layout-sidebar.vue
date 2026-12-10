@@ -4,6 +4,7 @@ import { onClickOutside, useMediaQuery, useResizeObserver } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
 import { MENU_EVENT_GROUPS, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
@@ -16,6 +17,7 @@ import { useConnectionStore } from '@/shared/stores/connections'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
 import { navLinkLabel } from './nav-label'
+import { OBSERVE_ROUTES, observeItems, type ObserveItem } from './observe-nav'
 import { useSidebarDrawer } from './use-sidebar-drawer'
 
 const { isConnectedWS } = storeToRefs(useConnectionStore())
@@ -294,6 +296,23 @@ const isXdebugShown = computed(() => xdebugEnabled.value && isShown(MENU_TOOL_ID
 const isLogsShown = computed(
   () => availableEvents.value.includes(EventTypes.Monolog) && isShown(MENU_TOOL_IDS.logs)
 )
+// Menu variant A (#9245): «Observe» — Errors, Traces, Logs — above the SDK
+// groups; Logs leaves Tools.
+const { navVariant } = storeToRefs(useSettingsStore())
+const isObserveShown = computed(() => navVariant.value === 'a')
+const { counts: kindCounts } = useKindCounts(isObserveShown)
+const observe = computed(() =>
+  isObserveShown.value
+    ? observeItems(kindCounts.value, {
+        sentry: availableEvents.value.includes(EventTypes.Sentry),
+        monolog: availableEvents.value.includes(EventTypes.Monolog)
+      }).filter((item) => item.id !== 'logs' || isShown(MENU_TOOL_IDS.logs))
+    : []
+)
+const isObserveActive = (item: ObserveItem) =>
+  OBSERVE_ROUTES[item.id].includes(route.name as RouteName)
+const isToolsLogsShown = computed(() => isLogsShown.value && !isObserveShown.value)
+
 const navTypesCount = computed(() => navGroups.value.reduce((n, g) => n + g.types.length, 0))
 
 
@@ -476,6 +495,43 @@ const linkLabel = (type: EventType) =>
         </RouterLink>
 
         <div
+          v-if="observe.length"
+          role="group"
+          aria-labelledby="nav-group-observe"
+          class="layout-sidebar__group"
+          data-test="nav-observe"
+        >
+          <p
+            id="nav-group-observe"
+            class="layout-sidebar__group-title"
+          >
+            Observe
+          </p>
+          <RouterLink
+            v-for="item in observe"
+            :key="item.id"
+            :to="item.to"
+            :title="item.label"
+            :aria-label="item.count ? `${item.label}, ${item.count}` : item.label"
+            class="layout-sidebar__link"
+            :class="{ 'layout-sidebar__link--active': isObserveActive(item) }"
+            :data-test="`nav-observe-${item.id}`"
+          >
+            <span class="layout-sidebar__link-icon-wrap">
+              <IconSvg
+                class="layout-sidebar__link-icon"
+                :name="item.icon"
+              />
+            </span>
+            <span class="layout-sidebar__link-label">{{ item.label }}</span>
+            <span
+              v-if="item.count"
+              class="layout-sidebar__count"
+            >{{ item.count }}</span>
+          </RouterLink>
+        </div>
+
+        <div
           v-for="group in navGroups"
           :key="group.id"
           role="group"
@@ -525,7 +581,7 @@ const linkLabel = (type: EventType) =>
         </div>
 
         <div
-          v-if="isLogsShown || isMockServerShown || isXdebugShown"
+          v-if="isToolsLogsShown || isMockServerShown || isXdebugShown"
           role="group"
           aria-labelledby="nav-group-tools"
           class="layout-sidebar__group"
@@ -538,7 +594,7 @@ const linkLabel = (type: EventType) =>
           </p>
 
           <RouterLink
-            v-if="isLogsShown"
+            v-if="isToolsLogsShown"
             :to="{ name: RouteName.Logs }"
             title="Logs"
             aria-label="Logs"

@@ -1,7 +1,7 @@
 import {IDE_KEYS, IDE_KEY_DEFAULT} from "../../constants";
 import {clampStickyLimit, STICKY_LIMIT_DEFAULT} from "../../lib/sticky-events/sticky-list";
 import {LocalStorageKeys} from "../../types";
-import {THEME_MODES} from "./constants";
+import {NAV_VARIANT_DEFAULT, NAV_VARIANTS, THEME_MODES, type NavVariant} from "./constants";
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -182,4 +182,18 @@ export const getStoredStickyLimit = (): number => {
 
 export const setStoredStickyLimit = (limit: number) => {
   window?.localStorage?.setItem(LocalStorageKeys.StickyLimit, String(clampStickyLimit(limit)));
+};
+
+// The left menu layout (#9245); an unknown stored value falls back to A.
+export const getStoredNavVariant = (): NavVariant => {
+  const stored = window?.localStorage?.getItem(LocalStorageKeys.NavVariant);
+  return NAV_VARIANTS.includes(stored as NavVariant) ? (stored as NavVariant) : NAV_VARIANT_DEFAULT;
+};
+
+export const setStoredNavVariant = (variant: NavVariant) => {
+  try {
+    window?.localStorage?.setItem(LocalStorageKeys.NavVariant, variant);
+  } catch {
+    // Storage blocked: the choice lasts until the page reloads.
+  }
 };

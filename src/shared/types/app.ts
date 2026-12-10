@@ -12,6 +12,7 @@ export enum RouteName {
   Xdebug = 'xdebug',
   Broadcast = 'broadcast',
   Logs = 'logs',
+  Traces = 'traces',
   Audit = 'audit',
   NotFound = 'not-found',
   SentryExceptions = 'sentry-exceptions',

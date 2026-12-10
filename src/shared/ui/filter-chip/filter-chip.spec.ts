@@ -26,4 +26,11 @@ describe('FilterChip', () => {
     const w = mount(FilterChip, { props: { name: 'Service', value: 'api', removeLabel: 'Show all services' } })
     expect(w.get('button').attributes('aria-label')).toBe('Show all services')
   })
+
+  it('a threshold reads «Duration > 1 s», spoken «is over» (#9245)', () => {
+    const w = mount(FilterChip, { props: { name: 'Duration', value: '1 s', op: 'gt' } })
+    expect(w.get('.filter-chip__op').text()).toBe('>')
+    expect(w.get('.sr-only').text()).toBe('is over')
+    expect(w.get('button').attributes('aria-label')).toBe('Remove filter Duration is over 1 s')
+  })
 })

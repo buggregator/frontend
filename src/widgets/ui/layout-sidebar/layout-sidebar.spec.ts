@@ -19,6 +19,8 @@ vi.mock('@/shared/lib/use-seen-events', () => ({
   useSeenEvents: () => ({ newCount: (type: string) => fresh.value[type] ?? 0 }),
 }))
 vi.mock('@/entities/xdebug/lib', () => ({ useXdebugEnabled: () => ref(false) }))
+const kindCounts = ref<{ errors: number; traces: number; logs: number } | null>(null)
+vi.mock('@/entities/sentry/lib', () => ({ useKindCounts: () => ({ counts: kindCounts }) }))
 
 const memoryStorage = () => {
   const items = new Map<string, string>()
@@ -40,6 +42,8 @@ const router = createRouter({
     { path: '/mock-server', name: RouteName.MockServer, component: page },
     { path: '/xdebug', name: RouteName.Xdebug, component: page },
     { path: '/logs', name: RouteName.Logs, component: page },
+    { path: '/traces', name: RouteName.Traces, component: page },
+    { path: '/sentry/exceptions', name: RouteName.SentryExceptions, component: page },
     { path: '/audit', name: RouteName.Audit, component: page },
     { path: '/login', name: RouteName.Login, component: page },
     { path: '/:type', name: RouteName.EventList, component: page },
@@ -340,6 +344,7 @@ describe('LayoutSidebar: groups and «new» badges', () => {
   }
 
   it('puts event types in named groups, tools last', () => {
+    useSettingsStore().navVariant = 'b'
     const groups = expanded().findAll('[role="group"]')
     const names = groups.map((g) => g.get('.layout-sidebar__group-title').text())
 
@@ -349,11 +354,38 @@ describe('LayoutSidebar: groups and «new» badges', () => {
   })
 
   it('has the Logs page in Tools while the server takes Monolog records', () => {
+    useSettingsStore().navVariant = 'b'
     const logs = expanded().get('a[title="Logs"]')
     expect(logs.attributes('href')).toBe('/logs')
 
     useSettingsStore().availableEvents = ['sentry', 'smtp']
     expect(expanded().find('a[title="Logs"]').exists()).toBe(false)
+  })
+
+  // Menu variant A (#9245): «Observe» first, Logs moves there from Tools.
+  it('variant A: Observe — Errors, Traces, Logs — with counts, above the SDK groups', () => {
+    useSettingsStore().navVariant = 'a'
+    kindCounts.value = { errors: 3, traces: 16, logs: 0 }
+    const groups = expanded().findAll('[role="group"]')
+    const observe = groups[0]
+
+    expect(observe.get('.layout-sidebar__group-title').text()).toBe('Observe')
+    expect(observe.findAll('a').map((a) => a.attributes('href'))).toEqual(['/sentry/exceptions', '/traces', '/logs'])
+    expect(observe.get('[data-test="nav-observe-traces"]').attributes('aria-label')).toBe('Traces, 16')
+    expect(observe.get('[data-test="nav-observe-logs"]').find('.layout-sidebar__count').exists()).toBe(false)
+    expect(groups.at(-1)!.find('a[title="Logs"]').exists()).toBe(false)
+  })
+
+  it('variant A: Logs turned off in Settings › Menu leaves Observe too', () => {
+    useSettingsStore().navVariant = 'a'
+    useSettingsStore().hiddenMenuItems = ['logs']
+    expect(expanded().find('[data-test="nav-observe-logs"]').exists()).toBe(false)
+    expect(expanded().find('[data-test="nav-observe-traces"]').exists()).toBe(true)
+  })
+
+  it('variant B: no Observe group', () => {
+    useSettingsStore().navVariant = 'b'
+    expect(expanded().find('[data-test="nav-observe"]').exists()).toBe(false)
   })
 
   // The server serves mocks from the http-dump module (#6019).
@@ -386,6 +418,7 @@ describe('LayoutSidebar: groups and «new» badges', () => {
   })
 
   it('leaves out entries turned off in Settings › Menu, with their «new» badge and an emptied group', () => {
+    useSettingsStore().navVariant = 'b'
     useSettingsStore().hiddenMenuItems = ['sentry', 'profiler', 'inspector', 'mock-server', 'logs']
     const wrapper = expanded()
 

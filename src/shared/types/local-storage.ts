@@ -18,6 +18,8 @@ export enum LocalStorageKeys {
   // Sticky events (frontend#415): ids in the order made sticky, and the cap.
   StickyEvents = "sticky_events",
   StickyLimit = "sticky_limit",
+  // The left menu layout: a / b / c (#9245, variants of design #9236).
+  NavVariant = "nav_variant",
   // Whose synced settings this browser holds (user id from /api/me, #6772).
   SettingsOwner = "settings_owner",
 }

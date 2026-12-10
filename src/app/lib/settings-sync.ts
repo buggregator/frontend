@@ -29,6 +29,7 @@ export const SYNCED_KEYS: readonly string[] = [
   LocalStorageKeys.MonologInlineContext,
   // the cap follows the person; which events are sticky stays in this browser
   LocalStorageKeys.StickyLimit,
+  LocalStorageKeys.NavVariant,
   ...SENTRY_FILTER_STORAGE_KEYS,
   TRACE_VIEW_STORAGE,
   SERVICE_MAP_PAUSE_STORAGE,

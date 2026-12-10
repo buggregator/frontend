@@ -9,3 +9,4 @@ export * from './layout-preview-events';
 export * from './key-hint-bar';
 export * from './setup-guide';
 export * from './channel-panel';
+export * from './kind-counts-row';
