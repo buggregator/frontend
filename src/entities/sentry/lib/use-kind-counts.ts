@@ -16,6 +16,10 @@ export type KindCounts = { errors: number; traces: number; logs: number }
 // the Sentry tabs do not ask twice.
 const failed = ref(false)
 const answered = ref(false)
+// Readers that ask in the same tick (the menu and Home on mount, both on a
+// project switch) share one request, made after the tick so it sees the new
+// project and period.
+let queued: Promise<void> | null = null
 
 export const useKindCounts = () => {
   const { counts: sentryCounts, loaded, fetchCounts } = useSentryCounts()
@@ -23,7 +27,11 @@ export const useKindCounts = () => {
   const { activeProjectKey, period } = storeToRefs(useEventsStore())
 
   const refresh = () =>
-    fetchCounts()
+    (queued ??= Promise.resolve()
+      .then(() => {
+        queued = null
+        return fetchCounts()
+      })
       .then(() => {
         answered.value = true
         failed.value = false
@@ -31,7 +39,7 @@ export const useKindCounts = () => {
       .catch(() => {
         // The last numbers stay; the reader may say they could not be refreshed.
         failed.value = true
-      })
+      }))
 
   onMounted(() => {
     if (!loaded.value) refresh()
@@ -58,4 +66,5 @@ export const resetKindCounts = () => {
   resetSentryCounts()
   failed.value = false
   answered.value = false
+  queued = null
 }
