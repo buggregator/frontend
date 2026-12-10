@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 import type { Ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import type { NormalizedEvent } from '@/shared/types'
+import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { PreviewCard } from '@/shared/ui'
-import { resolveExceptionValues, sentryMessageText } from '../../lib'
+import { resolveExceptionValues, sentryMessageText, useKnownTrace } from '../../lib'
 import type { Sentry, SentryException as Exception } from '../../types'
 import { SentryException } from '../sentry-exception'
 
@@ -40,6 +40,21 @@ const exception: Ref<Exception> = computed(() =>
 )
 
 const showBadge = computed(() => props.occurrenceCount > 1)
+
+// «trace →» only when the server has spans of the error's trace (#9251): an
+// SDK sets a trace id on every error, with tracing or without. The feed gets
+// the server's preview (top-level trace_id); a full event has contexts.
+const traceId = computed(() => {
+  const payload = props.event.payload as Sentry & { trace_id?: unknown }
+  const id = payload?.trace_id ?? payload?.contexts?.trace?.trace_id
+  return typeof id === 'string' && id ? id : null
+})
+const traceKnown = useKnownTrace(traceId)
+const traceLink = computed(() =>
+  traceKnown.value && traceId.value
+    ? { name: RouteName.SentryTraceDetail, params: { traceId: traceId.value } }
+    : null
+)
 </script>
 
 <template>
@@ -83,6 +98,15 @@ const showBadge = computed(() => props.occurrenceCount > 1)
         </RouterLink>
       </div>
 
+      <RouterLink
+        v-if="traceLink"
+        :to="traceLink"
+        class="sentry-body__trace"
+        data-test="sentry-card-trace"
+      >
+        trace <span aria-hidden="true">&rarr;</span>
+      </RouterLink>
+
       <div
         v-if="showBadge"
         class="sentry-body__count-badge"
@@ -116,6 +140,12 @@ const showBadge = computed(() => props.occurrenceCount > 1)
   @apply bg-gray-100 dark:bg-gray-800;
   @apply text-gray-600 dark:text-gray-300;
   @apply font-mono;
+}
+
+.sentry-body__trace {
+  @apply inline-block mt-1.5 text-xs font-medium;
+  @apply text-blue-700 dark:text-blue-400 hover:underline;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-sm;
 }
 
 .sentry-body__count-badge {

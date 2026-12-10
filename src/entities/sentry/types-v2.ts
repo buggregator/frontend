@@ -54,10 +54,16 @@ export interface SentryTrace {
   transaction_id: string
   transaction_name: string
   op: string
+  // «error» when error_count > 0, else the root transaction's (server#540).
   status: string
+  root_status?: string
   duration_ms: number
   span_count: number
+  // failed_spans + exceptions + error_logs
   error_count: number
+  failed_spans?: number
+  exceptions?: number
+  error_logs?: number
   received_at: string
   preview_spans: SentrySpanPreview[]
   // A trace may mix both (Sentry SDK in one service, OTel in the next).

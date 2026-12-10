@@ -47,6 +47,14 @@ describe('useKindCounts (#9245)', () => {
     expect(api().counts.value).toEqual({ errors: 3, traces: 16, logs: 0 })
   })
 
+  // #9237: Home and the Sentry menu entry add traces and Sentry/OTel logs.
+  it('stored: the server\'s traces and Sentry/OTel logs, null until it answers', async () => {
+    const api = mountReader()
+    expect(api().stored.value).toBeNull()
+    await flushPromises()
+    expect(api().stored.value).toEqual({ traces: 16, logs: 5 })
+  })
+
   it('two readers (menu and Home) ask once', async () => {
     mountReader()
     mountReader()

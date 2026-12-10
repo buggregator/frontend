@@ -2,11 +2,13 @@
 import { useNow } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
+import { EventTypes, RouteName } from '@/shared/types'
 import { useSetupValues } from '../setup-guide'
 import ChannelCard from './channel-card.vue'
 import { buildChannelGroups, type Channel } from './channels'
@@ -43,7 +45,40 @@ const groups = computed(() =>
 const channels = computed(() => groups.value.flatMap((g) => g.channels))
 const listening = computed(() => channels.value.filter((c) => c.state === 'listening').length)
 
-const countOf = (c: Channel) => (c.eventType ? getItemsCount.value(c.eventType) : null)
+// Traces and Sentry/OTel logs come without a feed event (#9237): Home counts
+// them too, so «Nothing has arrived» is not said while they are there.
+const { stored: storedCounts } = useKindCounts(() =>
+  availableEvents.value.includes(EventTypes.Sentry)
+)
+const stored = computed(() => storedCounts.value ?? { traces: 0, logs: 0 })
+const storedTotal = computed(() => stored.value.traces + stored.value.logs)
+
+const countOf = (c: Channel) => {
+  if (!c.eventType) return null
+  const n = getItemsCount.value(c.eventType)
+  return c.eventType === EventTypes.Sentry ? n + storedTotal.value : n
+}
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+// «2 events, 4 traces, 1 log» on the Sentry card; null: the usual «N events».
+const partsOf = (c: Channel) => {
+  if (c.eventType !== EventTypes.Sentry || storedTotal.value === 0) return null
+  const events = getItemsCount.value(EventTypes.Sentry)
+  return [
+    events > 0 ? plural(events, 'event') : '',
+    stored.value.traces > 0 ? plural(stored.value.traces, 'trace') : '',
+    stored.value.logs > 0 ? plural(stored.value.logs, 'log') : ''
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+const storedText = computed(() =>
+  [
+    stored.value.traces > 0 ? plural(stored.value.traces, 'trace') : '',
+    stored.value.logs > 0 ? plural(stored.value.logs, 'log') : ''
+  ]
+    .filter(Boolean)
+    .join(' and ')
+)
 const total = computed(() => getItemsCount.value())
 
 // «just now» for a minute after a channel's count grew; one polite line for
@@ -128,12 +163,33 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
     </h1>
 
     <div class="channel-panel__lead">
-      <p v-if="total === 0">
+      <p v-if="total === 0 && storedTotal === 0">
         Nothing has arrived in {{ projectName }} yet. Each card shows where to point your app;
         counts fill in as events come.
       </p>
+      <template v-else-if="total === 0">
+        <p data-test="channel-panel-stored">
+          No events in the feed yet, but {{ storedText }} arrived in {{ projectName }}.
+        </p>
+        <RouterLink
+          v-if="stored.traces > 0"
+          :to="{ name: RouteName.SentryTraces }"
+          class="channel-panel__open"
+          data-test="channel-panel-open-traces"
+        >
+          Open traces
+        </RouterLink>
+        <RouterLink
+          v-if="stored.logs > 0"
+          :to="{ name: RouteName.SentryLogs }"
+          class="channel-panel__open"
+          data-test="channel-panel-open-logs"
+        >
+          Open logs
+        </RouterLink>
+      </template>
       <template v-else>
-        <p>{{ eventsWord(total) }} so far.</p>
+        <p>{{ eventsWord(total) }}{{ storedTotal > 0 ? ` and ${storedText}` : '' }} so far.</p>
         <button
           type="button"
           class="channel-panel__open"
@@ -166,6 +222,7 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
           :key="channel.id"
           :channel="channel"
           :count="countOf(channel)"
+          :parts="partsOf(channel)"
           :recent="isRecent(channel)"
         />
       </div>

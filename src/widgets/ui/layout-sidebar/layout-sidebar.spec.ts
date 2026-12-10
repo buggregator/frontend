@@ -20,7 +20,10 @@ vi.mock('@/shared/lib/use-seen-events', () => ({
 }))
 vi.mock('@/entities/xdebug/lib', () => ({ useXdebugEnabled: () => ref(false) }))
 const kindCounts = ref<{ errors: number; traces: number; logs: number } | null>(null)
-vi.mock('@/entities/sentry/lib', () => ({ useKindCounts: () => ({ counts: kindCounts }) }))
+const storedCounts = ref<{ traces: number; logs: number } | null>(null)
+vi.mock('@/entities/sentry/lib', () => ({
+  useKindCounts: () => ({ counts: kindCounts, stored: storedCounts })
+}))
 
 const memoryStorage = () => {
   const items = new Map<string, string>()
@@ -336,6 +339,19 @@ describe('LayoutSidebar: groups and «new» badges', () => {
     vi.unstubAllGlobals()
     totals.value = {}
     fresh.value = {}
+    storedCounts.value = null
+  })
+
+  // #9237: traces and Sentry/OTel logs arrive without a feed event.
+  it('Sentry counts its traces and logs too, and is not dimmed for them', () => {
+    totals.value = { sentry: 0 }
+    fresh.value = {}
+    storedCounts.value = { traces: 4, logs: 2 }
+    const sentry = expanded().get('a[title="Sentry"]')
+
+    expect(sentry.classes()).not.toContain('layout-sidebar__link--empty')
+    expect(sentry.get('.layout-sidebar__count').text()).toBe('6')
+    expect(sentry.attributes('aria-label')).toBe('Sentry, 6 events')
   })
 
   const expanded = () => {

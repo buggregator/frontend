@@ -17,7 +17,13 @@ import {
   StatusPanel,
   type SegmentedOption
 } from '@/shared/ui'
-import { SLOWER_OPTIONS, slowerLabel, useTracesQuery, type TracesSource } from '../../lib'
+import {
+  SLOWER_OPTIONS,
+  slowerLabel,
+  useTracesQuery,
+  type TracesSort,
+  type TracesSource
+} from '../../lib'
 
 // Traces from every source in one list (#9245, design #9236 A): Sentry SDK
 // and OpenTelemetry, filtered by source, route, duration and service, the
@@ -33,6 +39,8 @@ const applyFilters = () => {
   request.name = filters.value.q || null
   request.minDuration = filters.value.slower || null
   request.service = filters.value.service || null
+  request.hasErrors = filters.value.errors
+  request.sort = filters.value.sort
 }
 applyFilters()
 
@@ -81,12 +89,25 @@ const slower = computed({
   get: () => String(filters.value.slower),
   set: (value: string) => setFilters({ slower: Number(value) })
 })
+const sort = computed({
+  get: () => filters.value.sort,
+  set: (value: TracesSort) => setFilters({ sort: value })
+})
+const toggleErrors = () => setFilters({ errors: !filters.value.errors })
 const narrowed = computed(
-  () => !!(filters.value.source || filters.value.q || filters.value.slower || filters.value.service)
+  () =>
+    !!(
+      filters.value.source ||
+      filters.value.q ||
+      filters.value.slower ||
+      filters.value.service ||
+      filters.value.errors
+    )
 )
+// The order stays: it hides nothing.
 const clearFilters = () => {
   search.value = ''
-  setFilters({ source: '', q: '', slower: 0, service: '' })
+  setFilters({ source: '', q: '', slower: 0, service: '', errors: false })
 }
 
 // ---- what the page shows ------------------------------------------------------
@@ -160,6 +181,27 @@ const view = computed(() => {
               >
                 {{ slowerLabel(ms) }}
               </option>
+            </select>
+          </label>
+          <button
+            type="button"
+            class="traces-page__toggle"
+            :class="{ 'traces-page__toggle--on': filters.errors }"
+            :aria-pressed="filters.errors"
+            data-test="traces-errors"
+            @click="toggleErrors"
+          >
+            With errors
+          </button>
+          <label class="traces-page__slower">
+            <span class="traces-page__slower-label">Sort</span>
+            <select
+              v-model="sort"
+              class="traces-page__select"
+              data-test="traces-sort"
+            >
+              <option value="recent">Newest first</option>
+              <option value="duration">Slowest first</option>
             </select>
           </label>
           <PeriodSelect />
@@ -278,6 +320,16 @@ a.traces-page__crumb:hover {
   @apply bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600;
   @apply text-gray-900 dark:text-gray-100;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+}
+
+.traces-page__toggle {
+  @apply h-8 px-2.5 rounded-[3px] text-xs font-medium whitespace-nowrap;
+  @apply bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600;
+  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+}
+.traces-page__toggle--on {
+  @apply border-red-500 text-red-700 bg-red-50 dark:border-red-400 dark:text-red-300 dark:bg-red-950/40;
 }
 
 .traces-page__chips {

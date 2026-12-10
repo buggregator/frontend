@@ -160,6 +160,15 @@ export const useSentryRequests = () => {
   const getQueueJob = (id: string) =>
     fetchJSON<QueueJobDetail>(`${BASE}/queues/jobs/${encodeURIComponent(id)}`)
 
+  // Which of these trace ids have spans on the server (#9251), at most 200.
+  // project: the one the ids were asked for (a switch may come before the answer).
+  const getKnownTraces = (ids: string[], project = '') => {
+    const params: Record<string, string> = { ids: ids.join(',') }
+    if (project) params.project = project
+    const qs = new URLSearchParams(withProject(params)).toString()
+    return fetchJSON<{ known: string[] }>(`${BASE}/traces/known?${qs}`)
+  }
+
   // The badges label the lists, so they take the same scope.
   const getCounts = () => {
     const qs = new URLSearchParams(withScope()).toString()
@@ -171,6 +180,7 @@ export const useSentryRequests = () => {
     getExceptionsGrouped,
     getExceptionDetail,
     getTraces,
+    getKnownTraces,
     getTraceDetail,
     getLogs,
     getTraceLogs,

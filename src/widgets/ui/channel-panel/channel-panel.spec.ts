@@ -11,11 +11,25 @@ import ChannelPanel from './channel-panel.vue'
 
 vi.mock('@/entities/xdebug/lib', () => ({ useXdebugEnabled: () => ref(false) }))
 
+// Traces and Sentry/OTel logs from the server's counts (#9237).
+const stored = ref<{ traces: number; logs: number } | null>(null)
+vi.mock('@/entities/sentry/lib', () => ({ useKindCounts: () => ({ stored }) }))
+
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: ['/mock-server', '/xdebug', '/settings', '/sentry/exceptions', '/:type'].map((path) => ({
+  routes: [
+    '/mock-server',
+    '/xdebug',
+    '/settings',
+    '/sentry/exceptions',
+    '/sentry/traces',
+    '/sentry/logs',
+    '/:type'
+  ].map((path) => ({
     path,
-    name: path === '/:type' ? 'event-list' : path.slice(1),
+    name:
+      { '/:type': 'event-list', '/sentry/traces': 'sentry-traces', '/sentry/logs': 'sentry-logs' }[path] ??
+      path.slice(1),
     component: { template: '<div />' }
   }))
 })
@@ -41,6 +55,28 @@ describe('ChannelPanel', () => {
     useEventsStore().setAvailableProjects([{ key: 'shop', name: 'Shop backend', is_default: false }])
     useEventsStore().setActiveProjectKey('shop')
     document.body.innerHTML = ''
+    stored.value = null
+  })
+
+  it('traces and logs without a feed event: says what arrived, not «Nothing»', async () => {
+    stored.value = { traces: 4, logs: 1 }
+    const wrapper = await render()
+    expect(wrapper.text()).not.toContain('Nothing has arrived')
+    expect(wrapper.get('[data-test="channel-panel-stored"]').text()).toBe(
+      'No events in the feed yet, but 4 traces and 1 log arrived in Shop backend.'
+    )
+    expect(wrapper.get('[data-test="channel-panel-open-traces"]').attributes('href')).toBe('/sentry/traces')
+    expect(wrapper.get('[data-test="channel-panel-open-logs"]').attributes('href')).toBe('/sentry/logs')
+    expect(wrapper.get('[data-test="channel-sentry"] [data-test="channel-count"]').text()).toBe('4 traces, 1 log')
+    wrapper.unmount()
+  })
+
+  it('only traces: no logs link', async () => {
+    stored.value = { traces: 1, logs: 0 }
+    const wrapper = await render()
+    expect(wrapper.get('[data-test="channel-panel-stored"]').text()).toContain('but 1 trace arrived')
+    expect(wrapper.find('[data-test="channel-panel-open-logs"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('names the project and counts the listening channels', async () => {
