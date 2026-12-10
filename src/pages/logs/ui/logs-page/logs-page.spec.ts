@@ -5,49 +5,48 @@ import { computed } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { logLine } from '../../lib/test-utils'
+import { logLine, logsServer, monologEvent, type LogsReply } from '../../lib/test-utils'
 import LogsPage from './logs-page.vue'
 
 vi.mock('@/widgets/ui', () => ({
   LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
   LayoutSidebar: { template: '<nav />' },
-  SetupHelpButton: { template: '<button data-test="setup-help">How to set up</button>' },
-  useSetupValues: () => ({ values: computed(() => ({ host: 'localhost', monolog_port: '9913' })) })
+  SetupHelpButton: {
+    props: ['sectionId'],
+    template: '<button data-test="setup-help" :data-section="sectionId">How to set up</button>'
+  },
+  useSetupValues: () => ({
+    values: computed(() => ({
+      host: 'localhost',
+      monolog_port: '9913',
+      http_port: '8000',
+      project: 'default'
+    }))
+  })
 }))
 
-const json = (body: unknown, status = 200) =>
-  Promise.resolve(
-    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-  )
-
-type Reply = {
-  list?: unknown[]
-  facets?: unknown
-  base?: unknown
-  any?: unknown[]
-  status?: number
-}
+// The Sentry/OTel log notices: the page's handler, called by the test.
+const notices: (() => void)[] = []
+vi.mock('@/entities/sentry/lib', async () => {
+  const { computed } = await import('vue')
+  return {
+    onSentryEvent: (fn: () => void) => notices.push(fn),
+    // Every trace is stored here; the rule itself is the row's test.
+    useKnownTrace: () => computed(() => true)
+  }
+})
 
 describe('LogsPage', () => {
-  let reply: Reply
-  const fetchMock = vi.fn((url: string) => {
-    const u = new URL(url, 'http://x')
-    if (reply.status) return json({}, reply.status)
-    const narrowed =
-      u.searchParams.has('q') || u.searchParams.has('level') || u.searchParams.has('channel')
-    if (u.pathname.endsWith('/facets'))
-      return json({ data: narrowed ? reply.facets : (reply.base ?? reply.facets) })
-    if (u.pathname.endsWith('/histogram')) return json({ bucket: 60, data: [] })
-    if (u.searchParams.get('limit') === '1') return json({ data: reply.any ?? [] })
-    return json({ data: reply.list ?? [] })
-  })
+  let reply: LogsReply
+  const fetchMock = vi.fn(logsServer(() => reply))
 
   beforeEach(() => {
     setActivePinia(createPinia())
-    useSettingsStore().availableEvents = ['monolog']
+    useSettingsStore().availableEvents = ['monolog', 'sentry']
     useEventsStore().setActiveProjectKey('default')
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockClear()
+    notices.length = 0
     reply = {}
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -65,78 +64,150 @@ describe('LogsPage', () => {
     await router.push(path)
     const wrapper = mount(LogsPage, { global: { plugins: [router] }, attachTo: document.body })
     await flushPromises()
-    // The row component loads with the page (an async chunk).
-    await vi.dynamicImportSettled()
-    await flushPromises()
     return { wrapper, router }
   }
 
-  it('lists the lines with the search marked and sums up the matches', async () => {
+  it('lists lines of every source with the search marked and sums up the matches', async () => {
     reply = {
       list: [
-        logLine('a', { message: 'Charging card for order' }),
-        logLine('b', { message: 'Order placed' })
+        logLine('a', { body: 'Charging card for order' }),
+        logLine('b', { source: 'sentry', body: 'Order placed', trace_id: 'tr9' }),
+        logLine('c', { source: 'otel', body: 'order shipped' })
       ],
-      facets: { level: [{ value: 'info', count: 23 }], channel: [{ value: 'app', count: 23 }] },
-      base: {
-        level: [
-          { value: 'info', count: 1600 },
-          { value: 'error', count: 71 }
-        ]
-      }
+      facets: {
+        source: { monolog: 20, sentry: 3, otel: 0 },
+        level: { info: 23, error: 0 },
+        channel: { app: 20 },
+        service: { 'checkout-api': 3 }
+      },
+      base: { level: { info: 1600, error: 71 } }
     }
     const { wrapper } = await render('/logs?q=order')
-    expect(wrapper.findAll('[role="listitem"]')).toHaveLength(2)
+    const rows = wrapper.findAll('[role="listitem"]')
+    expect(rows).toHaveLength(3)
+    expect(rows.map((r) => r.get('[data-test="log-source"]').text())).toEqual([
+      'Monolog',
+      'Sentry',
+      'OTel'
+    ])
+    expect(rows[1].get('[data-test="log-trace-link"]').attributes('href')).toBe(
+      '/sentry/traces/tr9'
+    )
     expect(wrapper.get('[data-test="logs-summary"]').text().replace(/\s+/g, ' ')).toBe(
       '23 matches for order in the last hour · of 1,671 lines'
     )
     expect(wrapper.findAll('mark').map((m) => m.text())).toContain('order')
+    // The source control with its counts; a 0 stays clickable.
+    const otel = wrapper.get('[data-test="logs-source-otel"]')
+    expect(otel.get('.ui-seg__label').text()).toBe('OpenTelemetry')
+    expect(otel.get('.ui-seg__count').text()).toBe('0')
+    expect(wrapper.get('[data-test="logs-source-"] .ui-seg__count').text()).toBe('23')
+    expect(otel.attributes('aria-disabled')).toBeUndefined()
     wrapper.unmount()
   })
 
-  it('a level chip and the channel pick go into the URL', async () => {
+  it('the source control, a level chip and the channel / service pick go into the URL', async () => {
     reply = {
       list: [logLine('a')],
-      facets: { level: [{ value: 'debug', count: 3 }], channel: [{ value: 'app', count: 1 }] }
+      facets: {
+        level: { debug: 3 },
+        channel: { app: 1 },
+        service: { 'checkout-api': 2 }
+      }
     }
     const { wrapper, router } = await render()
+    await wrapper.get('[data-test="logs-source-sentry"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.source).toEqual(['sentry'])
+    expect(wrapper.get('[data-test="logs-source-sentry"]').attributes('aria-pressed')).toBe('true')
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('source=sentry'))).toBe(true)
+
     await wrapper.get('[data-level="debug"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.level).toEqual([
+      'trace',
       'info',
-      'notice',
-      'warning',
+      'warn',
       'error',
-      'critical'
+      'fatal'
     ])
+
+    await wrapper.get('[data-test="facet-picker-button"]').trigger('click')
+    await flushPromises()
+    const boxes = wrapper.findAll('[data-test="facet-picker-panel"] input')
+    // Channels, then services.
+    expect(boxes.map((b) => b.attributes('value'))).toEqual(['app', 'checkout-api'])
+    await boxes[1].trigger('change')
+    await flushPromises()
+    expect(router.currentRoute.value.query.service).toBe('checkout-api')
+    // A new pick replaces the old one, a channel this time.
+    await wrapper.findAll('[data-test="facet-picker-panel"] input')[0].trigger('change')
+    await flushPromises()
+    expect(router.currentRoute.value.query.channel).toBe('app')
+    expect(router.currentRoute.value.query.service).toBeUndefined()
+
+    await wrapper.get('[data-test="logs-source-"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.source).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('an old link with Monolog level names shows the shared levels', async () => {
+    reply = { list: [logLine('a', { level: 'warn' })], facets: {} }
+    const { wrapper } = await render('/logs?level=warning&level=critical')
+    expect(wrapper.get('[data-level="warn"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-level="fatal"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-level="info"]').attributes('aria-pressed')).toBe('false')
+    expect(
+      fetchMock.mock.calls.some(([u]) => decodeURIComponent(String(u)).includes('level=warn,fatal'))
+    ).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('a server without facets and histogram: the lines, no counts, no chart', async () => {
+    reply = { list: [logLine('a'), logLine('b')], total: 2, noStats: true }
+    const { wrapper } = await render()
+    expect(wrapper.findAll('[role="listitem"]')).toHaveLength(2)
+    expect(wrapper.find('.level-chips__count').exists()).toBe(false)
+    expect(wrapper.get('[data-test="logs-summary"]').text().replace(/\s+/g, ' ')).toBe(
+      '2 lines in the last hour'
+    )
     wrapper.unmount()
   })
 
   it('a row unfolds on Enter with the lines of its request', async () => {
-    reply = { list: [logLine('a', { extra: { trace_id: 'tr1' } })], facets: {} }
+    reply = { list: [logLine('a', { trace_id: 'tr1' })], facets: {} }
     const { wrapper } = await render()
     await wrapper.get('[data-test="expandable-row-toggle"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
-    expect(wrapper.find('[data-test="mlog-same-request"]').exists()).toBe(true)
-    expect(wrapper.get('[data-test="mlog-trace-logs"]').attributes('href')).toBe(
+    expect(wrapper.find('[data-test="log-same-request"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="log-trace-logs"]').attributes('href')).toBe(
       '/logs?trace=tr1&window=all'
     )
     wrapper.unmount()
   })
 
-  it('no log at all: «No logs yet» with how to send them', async () => {
+  it('no log at all: «No logs yet» with how to send them from Monolog, OTel and Sentry', async () => {
     reply = { list: [], facets: {}, any: [] }
     const { wrapper } = await render()
     const empty = wrapper.get('[data-test="logs-empty"]')
     expect(empty.text()).toContain('No logs yet')
-    expect(empty.text()).toContain('localhost:9913')
-    expect(empty.find('[data-test="setup-help"]').exists()).toBe(true)
+    expect(empty.get('[data-test="logs-setup-monolog"]').text()).toContain('localhost:9913')
+    expect(empty.get('[data-test="logs-setup-otel"]').text()).toContain(
+      'http://localhost:8000/v1/logs'
+    )
+    expect(empty.get('[data-test="logs-setup-sentry"]').text()).toContain(
+      'http://sentry@localhost:8000/default'
+    )
+    expect(
+      empty.findAll('[data-test="setup-help"]').map((b) => b.attributes('data-section'))
+    ).toEqual(['monolog', 'sentry'])
     wrapper.unmount()
   })
 
   it('nothing matches: says so and clears the filters', async () => {
     reply = { list: [], facets: {}, any: [{}] }
-    const { wrapper, router } = await render('/logs?q=nope&channel=app')
+    const { wrapper, router } = await render('/logs?q=nope&channel=app&source=otel')
     const panel = wrapper.get('[data-test="logs-no-match"]')
     expect(panel.text()).toContain('No lines match')
     await panel.get('button').trigger('click')
@@ -157,17 +228,36 @@ describe('LogsPage', () => {
     wrapper.unmount()
   })
 
-  it('paused: counts the new lines and the matching ones, shows them on request', async () => {
+  it('live: a Monolog line over the WebSocket and Sentry logs on their notice go on top', async () => {
     reply = { list: [logLine('a')], facets: {} }
+    const { wrapper } = await render()
+    useEventsStore().addList([monologEvent('m1', { message: 'from socket' })])
+    reply = {
+      list: [logLine('s1', { source: 'sentry', body: 'from sentry' }), logLine('a')],
+      facets: {}
+    }
+    notices.forEach((fn) => fn())
+    await flushPromises()
+    const ids = wrapper
+      .findAll('[role="listitem"]')
+      .map((r) => r.get('[data-test="log-message"]').text())
+    expect(ids).toEqual(['from sentry', 'from socket', 'line a'])
+    wrapper.unmount()
+  })
+
+  it('paused: counts the new lines and the matching ones, shows them on request', async () => {
+    reply = { list: [logLine('a', { level: 'error' })], facets: {} }
     const { wrapper } = await render('/logs?level=error')
     await wrapper.get('.pause-btn').trigger('click')
-    useEventsStore().addList([logLine('n1'), logLine('n2', { level: 400 })])
+    useEventsStore().addList([monologEvent('n1'), monologEvent('n2', { level: 400 })])
+    reply = { list: [logLine('s1', { source: 'sentry', level: 'error' })], facets: {} }
+    notices.forEach((fn) => fn())
     await flushPromises()
     const bar = wrapper.get('[data-test="logs-paused"]')
-    expect(bar.text()).toContain('2 new lines while paused (1 match)')
+    expect(bar.text()).toContain('3 new lines while paused (2 match)')
     await bar.get('button').trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('[role="listitem"]')).toHaveLength(2)
+    expect(wrapper.findAll('[role="listitem"]')).toHaveLength(3)
     expect(wrapper.get('[data-test="logs-paused"]').text()).toBe('')
     wrapper.unmount()
   })

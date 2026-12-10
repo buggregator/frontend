@@ -76,6 +76,8 @@ describe('TracesPage (#9245)', () => {
 
   it('sends the URL filters with the request', async () => {
     await render('/traces?source=otel&q=/orders&slower=500&service=mailer')
+    // The unified endpoint of every source (#9258).
+    expect(traceCalls().at(-1)!.pathname).toBe('/api/traces')
     const q = traceCalls().at(-1)!.searchParams
 
     expect(q.get('source')).toBe('otel')

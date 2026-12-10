@@ -1,22 +1,14 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
-import { MONOLOG_LEVEL_KEYS, monologLevelLabel } from '@/entities/monolog'
-import { isLevelOn, toggleLevel } from '../../lib'
+import { LOG_LEVELS, isLevelOn, logLevelLabel, toggleLevel, type LogLevel } from '../../lib'
 
-// «✓ Info 1208»: one toggle per level with its count. All on is no pick.
-// The six common levels always; alert and emergency once there are some.
-type Props = { counts: Record<string, number> }
+// «✓ Info 1208»: one toggle per level of the shared vocabulary (trace … fatal)
+// with its count. All on is no pick. No counts (an older server): no numbers.
+type Props = { counts?: Record<string, number> | null }
 
-const props = defineProps<Props>()
-const levels = defineModel<string[]>({ default: () => [] })
+defineProps<Props>()
+const levels = defineModel<LogLevel[]>({ default: () => [] })
 
-const COMMON = ['debug', 'info', 'notice', 'warning', 'error', 'critical']
-const shown = computed(() =>
-  MONOLOG_LEVEL_KEYS.filter(
-    (l) => COMMON.includes(l) || props.counts[l] || levels.value.includes(l)
-  )
-)
-const toggle = (level: string) => (levels.value = toggleLevel(levels.value, level, shown.value))
+const toggle = (level: LogLevel) => (levels.value = toggleLevel(levels.value, level, LOG_LEVELS))
 const fmt = (n = 0) => n.toLocaleString('en-US')
 </script>
 
@@ -27,7 +19,7 @@ const fmt = (n = 0) => n.toLocaleString('en-US')
     aria-label="Levels"
   >
     <button
-      v-for="level in shown"
+      v-for="level in LOG_LEVELS"
       :key="level"
       type="button"
       class="level-chips__chip"
@@ -36,7 +28,7 @@ const fmt = (n = 0) => n.toLocaleString('en-US')
         { 'level-chips__chip--on': isLevelOn(levels, level) }
       ]"
       :aria-pressed="isLevelOn(levels, level)"
-      :aria-label="`${monologLevelLabel(level)}, ${fmt(counts[level])} lines`"
+      :aria-label="counts ? `${logLevelLabel(level)}, ${fmt(counts[level])} lines` : logLevelLabel(level)"
       :data-level="level"
       @click="toggle(level)"
     >
@@ -46,8 +38,11 @@ const fmt = (n = 0) => n.toLocaleString('en-US')
       >{{
         isLevelOn(levels, level) ? '✓' : ''
       }}</span>
-      {{ monologLevelLabel(level) }}
-      <span class="level-chips__count">{{ fmt(counts[level]) }}</span>
+      {{ logLevelLabel(level) }}
+      <span
+        v-if="counts"
+        class="level-chips__count"
+      >{{ fmt(counts[level]) }}</span>
     </button>
   </div>
 </template>
@@ -81,13 +76,12 @@ const fmt = (n = 0) => n.toLocaleString('en-US')
   @apply font-mono tabular-nums text-2xs text-gray-500 dark:text-gray-400;
 }
 
-.level-chips__chip--on.level-chips__chip--warning .level-chips__count {
+.level-chips__chip--on.level-chips__chip--warn .level-chips__count {
   @apply text-amber-700 dark:text-amber-400;
 }
 
 .level-chips__chip--on.level-chips__chip--error .level-chips__count,
-.level-chips__chip--on.level-chips__chip--critical .level-chips__count,
-.level-chips__chip--on.level-chips__chip--emergency .level-chips__count {
+.level-chips__chip--on.level-chips__chip--fatal .level-chips__count {
   @apply text-red-700 dark:text-red-400;
 }
 </style>

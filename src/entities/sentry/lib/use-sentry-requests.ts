@@ -23,6 +23,9 @@ import type {
 } from '../types'
 
 const BASE = `${REST_API_URL}/api/sentry`
+// Traces from every source (Sentry SDK and OpenTelemetry): the server's
+// unified endpoints; /api/sentry/traces* answer the same and stay for older clients.
+const TRACES = `${REST_API_URL}/api/traces`
 
 export const useSentryRequests = () => {
   const { token } = storeToRefs(useProfileStore())
@@ -70,13 +73,13 @@ export const useSentryRequests = () => {
 
   const getTraces = (params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(withScope(params)).toString()
-    return fetchJSON<PaginatedResponse<SentryTrace>>(`${BASE}/traces${qs ? `?${qs}` : ''}`)
+    return fetchJSON<PaginatedResponse<SentryTrace>>(`${TRACES}${qs ? `?${qs}` : ''}`)
   }
 
   // No project: a trace can span several projects, and with ?project the
   // server answers 404 when the trace has no transaction in that project.
   const getTraceDetail = (traceId: string) =>
-    fetchJSON<SentryTraceDetail>(`${BASE}/traces/${traceId}`)
+    fetchJSON<SentryTraceDetail>(`${TRACES}/${traceId}`)
 
   const getLogs = (params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(withScope(params)).toString()
@@ -160,13 +163,13 @@ export const useSentryRequests = () => {
   const getQueueJob = (id: string) =>
     fetchJSON<QueueJobDetail>(`${BASE}/queues/jobs/${encodeURIComponent(id)}`)
 
-  // Which of these trace ids have spans on the server (#9251), at most 200.
+  // Which of these traces the server has stored (a transaction of it) (#9251), at most 200.
   // project: the one the ids were asked for (a switch may come before the answer).
   const getKnownTraces = (ids: string[], project = '') => {
     const params: Record<string, string> = { ids: ids.join(',') }
     if (project) params.project = project
     const qs = new URLSearchParams(withProject(params)).toString()
-    return fetchJSON<{ known: string[] }>(`${BASE}/traces/known?${qs}`)
+    return fetchJSON<{ known: string[] }>(`${TRACES}/known?${qs}`)
   }
 
   // The badges label the lists, so they take the same scope.

@@ -293,8 +293,12 @@ const isMockServerShown = computed(
   () => isMockServerAvailable.value && isShown(MENU_TOOL_IDS.mockServer)
 )
 const isXdebugShown = computed(() => xdebugEnabled.value && isShown(MENU_TOOL_IDS.xdebug))
+// The Logs page reads Monolog, Sentry and OTel logs (#9258).
 const isLogsShown = computed(
-  () => availableEvents.value.includes(EventTypes.Monolog) && isShown(MENU_TOOL_IDS.logs)
+  () =>
+    (availableEvents.value.includes(EventTypes.Monolog) ||
+      availableEvents.value.includes(EventTypes.Sentry)) &&
+    isShown(MENU_TOOL_IDS.logs)
 )
 // Menu variant A (#9245): «Observe» — Errors, Traces, Logs — above the SDK
 // groups; Logs leaves Tools.

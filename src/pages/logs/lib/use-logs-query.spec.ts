@@ -29,11 +29,13 @@ describe('useLogsQuery', () => {
   afterEach(() => vi.useRealTimers())
 
   it('reads the filters from the URL', async () => {
-    const { api } = await setup('/logs?q=order&level=error&channel=app&window=3h')
+    const { api } = await setup('/logs?q=order&source=otel&level=error&channel=app&window=3h')
     expect(api.filters.value).toEqual({
       q: 'order',
+      sources: ['otel'],
       levels: ['error'],
-      channels: ['app'],
+      channel: 'app',
+      service: '',
       window: '3h',
       trace: ''
     })
@@ -41,12 +43,13 @@ describe('useLogsQuery', () => {
   })
 
   it('puts a pick into the URL, keeping the rest', async () => {
-    const { router, api } = await setup('/logs?q=order&foo=1')
-    await api.setFilters({ levels: ['error', 'warning'], window: '1h' })
+    const { router, api } = await setup('/logs?q=order&foo=1&channel=app')
+    await api.setFilters({ levels: ['warn', 'error'], channel: '', service: 'api', window: '1h' })
     expect(router.currentRoute.value.query).toEqual({
       q: 'order',
       foo: '1',
-      level: ['error', 'warning']
+      level: ['warn', 'error'],
+      service: 'api'
     })
   })
 

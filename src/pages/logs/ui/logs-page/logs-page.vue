@@ -3,37 +3,46 @@ import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { LayoutBase, LayoutSidebar, SetupHelpButton, useSetupValues } from '@/widgets/ui'
-import { MonologLogRow, monologTraceId, type Monolog } from '@/entities/monolog'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
-import { RouteName, type ServerEvent } from '@/shared/types'
+import { RouteName } from '@/shared/types'
 import {
   AppHeader,
   PauseButton,
   PeriodSelect,
   SearchBar,
+  SegmentedControl,
   SkeletonLoader,
-  StatusPanel
+  StatusPanel,
+  type SegmentedOption
 } from '@/shared/ui'
 import { BarHistogram } from '@/shared/ui/bar-histogram'
 import { FacetPicker } from '@/shared/ui/facet-picker'
 import {
   LOG_SERIES,
+  LOG_SOURCES,
+  SOURCE_LABELS,
+  barsLabel,
   hasNarrowing,
+  logKey,
   matchesLog,
   searchWords,
   toLogBars,
-  barsLabel,
   useLogsData,
   useLogsQuery,
   useLogsStream,
-  windowSeconds
+  windowSeconds,
+  type LogLevel,
+  type LogLine,
+  type LogSource
 } from '../../lib'
+import { LogLineRow } from '../log-line-row'
 import { LogsLevelChips } from '../logs-level-chips'
 
-// Monolog records as one searchable, filterable stream (#6701, variant A):
-// search and filters in the URL, counts per level and channel, lines per
-// minute, the lines themselves live from the WebSocket with a pause.
+// Every log as one searchable, filterable stream (#6701 variant A; #9258):
+// Monolog records, Sentry logs and OpenTelemetry logs. Search and filters in
+// the URL, counts per source and level, lines per minute, the lines
+// themselves live with a pause.
 
 useTitle('Logs | Buggregator')
 
@@ -50,41 +59,77 @@ const {
   hasMore,
   loadingMore,
   matchCount,
-  totalCount,
-  traceCounts
+  totalCount
 } = data
 
 const stream = useLogsStream({
-  matches: (e) => matchesLog(e, filters.value),
-  onLines: data.addLines
+  matches: (line) => matchesLog(line, filters.value),
+  onLines: data.addLines,
+  fetchFresh: data.fetchFresh
 })
 const { paused, bufferedCount, bufferedMatchCount } = stream
 // A new list is the newest anyway: what waited in the buffer is in it.
 watch(state, (s) => s === 'loading' && stream.clearBuffer())
 
 const words = computed(() => searchWords(filters.value.q))
+const fmt = (n: number) => n.toLocaleString('en-US')
 
 // ---- filters ------------------------------------------------------------------
+type SourcePick = LogSource | ''
+const sourceOptions = computed<SegmentedOption<SourcePick>[]>(() => {
+  const counts = facets.value?.source
+  const count = (s: LogSource) => (counts ? (counts[s] ?? 0) : null)
+  const all = counts ? LOG_SOURCES.reduce((n, s) => n + (counts[s] ?? 0), 0) : null
+  return [
+    { value: '', label: 'All', count: all },
+    ...LOG_SOURCES.map((s) => ({ value: s, label: SOURCE_LABELS[s], count: count(s) }))
+  ]
+})
+// One source, or all of them (a URL may name two: none is pressed then).
+const source = computed<SourcePick>({
+  get: () => (filters.value.sources.length === 1 ? filters.value.sources[0] : ''),
+  set: (value) => setFilters({ sources: value ? [value] : [] })
+})
 const levels = computed({
   get: () => filters.value.levels,
-  set: (value: string[]) => setFilters({ levels: value })
-})
-const channels = computed({
-  get: () => filters.value.channels,
-  set: (value: string[]) => setFilters({ channels: value })
+  set: (value: LogLevel[]) => setFilters({ levels: value })
 })
 const period = computed({
   get: () => filters.value.window,
   set: (value: string) => setFilters({ window: value })
 })
-const levelCounts = computed(() =>
-  Object.fromEntries((facets.value.level ?? []).map((x) => [x.value, x.count]))
-)
-const channelOptions = computed(() => facets.value.channel ?? [])
+const levelCounts = computed(() => facets.value?.level ?? null)
+
+// Channel / service: Monolog's channels and the services of Sentry and OTel
+// in one picker. The server takes one of either, so a new pick replaces the
+// old one.
+const facetOptions = (counts: Record<string, number> | undefined) =>
+  Object.entries(counts ?? {})
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([value, count]) => ({ value, count }))
+const originOptions = computed(() => {
+  const seen = new Set<string>()
+  return [...facetOptions(facets.value?.channel), ...facetOptions(facets.value?.service)].filter(
+    (o) => !seen.has(o.value) && !!seen.add(o.value)
+  )
+})
+const origin = computed({
+  get: () => [filters.value.channel || filters.value.service].filter(Boolean),
+  set: (value: string[]) => {
+    const pick = value.find((v) => !origin.value.includes(v)) ?? ''
+    if (!pick) return setFilters({ channel: '', service: '' })
+    const inChannels = !!facets.value?.channel?.[pick]
+    const inServices = !!facets.value?.service?.[pick]
+    // Not in the counts (a value kept from the URL): the kind picked before.
+    const asChannel = inChannels || (!inServices && !filters.value.service)
+    setFilters(asChannel ? { channel: pick, service: '' } : { channel: '', service: pick })
+  }
+})
 const narrowed = computed(() => hasNarrowing(filters.value))
 const clearFilters = () => {
   search.value = ''
-  setFilters({ q: '', levels: [], channels: [] })
+  setFilters({ q: '', sources: [], levels: [], channel: '', service: '' })
 }
 
 // ---- what the page shows ------------------------------------------------------
@@ -95,7 +140,6 @@ const view = computed(() => {
   return 'list'
 })
 
-const fmt = (n: number) => n.toLocaleString('en-US')
 const windowPhrase = computed(() => {
   if (!windowSeconds(filters.value.window)) return 'over all time'
   const option = PERIOD_OPTIONS.find((o) => o.value === filters.value.window)
@@ -109,9 +153,12 @@ const noMatchText = computed(() =>
 )
 
 const { values: setupValues } = useSetupValues()
-const emptyText = computed(
+const httpBase = computed(() => `http://${setupValues.value.host}:${setupValues.value.http_port}`)
+const monologTarget = computed(() => `${setupValues.value.host}:${setupValues.value.monolog_port}`)
+const otlpEndpoint = computed(() => `${httpBase.value}/v1/logs`)
+const sentryDsn = computed(
   () =>
-    `Point Monolog's SocketHandler with the JSON formatter at ${setupValues.value.host}:${setupValues.value.monolog_port}; new lines show up here at once.`
+    `http://sentry@${setupValues.value.host}:${setupValues.value.http_port}/${setupValues.value.project}`
 )
 
 // ---- the chart ----------------------------------------------------------------
@@ -126,24 +173,18 @@ const pausedNote = computed(() => {
 })
 
 // ---- rows ---------------------------------------------------------------------
-const rowKey = (e: ServerEvent<Monolog>) => `log-${e.uuid}`
+const rowKey = (line: LogLine) => `log-${line.source}-${line.id}`
 const keys = computed(() => rows.value.map(rowKey))
 const { scroller, range, padTop, padBottom } = useVirtualFeed(keys, { estimate: 30, firstPage: 60 })
 const rendered = computed(() => rows.value.slice(range.value.start, range.value.end))
 
 const expanded = ref(new Set<string>())
-const isExpanded = (e: ServerEvent<Monolog>) => expanded.value.has(e.uuid)
-const setExpanded = (e: ServerEvent<Monolog>, open: boolean) => {
+const isExpanded = (line: LogLine) => expanded.value.has(logKey(line))
+const setExpanded = (line: LogLine, open: boolean) => {
   const next = new Set(expanded.value)
-  if (open) next.add(e.uuid)
-  else next.delete(e.uuid)
+  if (open) next.add(logKey(line))
+  else next.delete(logKey(line))
   expanded.value = next
-}
-const traceOf = (e: ServerEvent<Monolog>) =>
-  monologTraceId(e.payload) ?? e.facets?.trace?.[0] ?? null
-const traceCount = (e: ServerEvent<Monolog>) => {
-  const id = traceOf(e)
-  return id ? (traceCounts.value.get(id) ?? null) : null
 }
 </script>
 
@@ -185,8 +226,15 @@ const traceCount = (e: ServerEvent<Monolog>) => {
         <SearchBar
           v-model="search"
           class="logs-page__search"
-          placeholder="Search message, channel, context…"
+          placeholder="Search messages…"
           label="Search logs"
+        />
+        <SegmentedControl
+          v-model="source"
+          :options="sourceOptions"
+          label="Source"
+          size="sm"
+          test-prefix="logs-source-"
         />
         <LogsLevelChips
           v-model="levels"
@@ -195,9 +243,9 @@ const traceCount = (e: ServerEvent<Monolog>) => {
         />
         <div class="logs-page__controls">
           <FacetPicker
-            v-model="channels"
-            label="Channel"
-            :options="channelOptions"
+            v-model="origin"
+            label="Channel / service"
+            :options="originOptions"
           />
           <PeriodSelect v-model="period" />
           <PauseButton
@@ -244,13 +292,36 @@ const traceCount = (e: ServerEvent<Monolog>) => {
       <StatusPanel
         v-else-if="view === 'empty'"
         title="No logs yet"
-        :text="emptyText"
+        text="Send logs from any of these; new lines show up here at once."
         data-test="logs-empty"
       >
-        <SetupHelpButton
-          section-id="monolog"
-          section-title="Logs"
-        />
+        <ul class="logs-page__setup">
+          <li data-test="logs-setup-monolog">
+            <span class="logs-page__setup-name">Monolog</span>
+            SocketHandler with the JSON formatter at
+            <code>{{ monologTarget }}</code>
+          </li>
+          <li data-test="logs-setup-otel">
+            <span class="logs-page__setup-name">OpenTelemetry</span>
+            OTLP/HTTP logs exporter to
+            <code>{{ otlpEndpoint }}</code>
+          </li>
+          <li data-test="logs-setup-sentry">
+            <span class="logs-page__setup-name">Sentry</span>
+            logs enabled in the SDK, DSN
+            <code>{{ sentryDsn }}</code>
+          </li>
+        </ul>
+        <div class="logs-page__setup-help">
+          <SetupHelpButton
+            section-id="monolog"
+            section-title="Logs"
+          />
+          <SetupHelpButton
+            section-id="sentry"
+            section-title="Sentry and OpenTelemetry"
+          />
+        </div>
       </StatusPanel>
 
       <template v-else>
@@ -271,10 +342,13 @@ const traceCount = (e: ServerEvent<Monolog>) => {
                 for <mark class="logs-page__q">{{ filters.q }}</mark>
               </template>
               {{ windowPhrase }}
-              <span class="logs-page__of">· of {{ fmt(totalCount) }} lines</span>
+              <span
+                v-if="totalCount != null"
+                class="logs-page__of"
+              >· of {{ fmt(totalCount) }} lines</span>
             </template>
             <template v-else>
-              <strong>{{ fmt(totalCount) }}</strong> {{ totalCount === 1 ? 'line' : 'lines' }}
+              <strong>{{ fmt(matchCount) }}</strong> {{ matchCount === 1 ? 'line' : 'lines' }}
               {{ windowPhrase }}
             </template>
           </span>
@@ -317,17 +391,16 @@ const traceCount = (e: ServerEvent<Monolog>) => {
           data-test="logs-list"
         >
           <div :style="{ paddingTop: `${padTop}px`, paddingBottom: `${padBottom}px` }">
-            <MonologLogRow
-              v-for="e in rendered"
-              :id="rowKey(e)"
-              :key="e.uuid"
+            <LogLineRow
+              v-for="line in rendered"
+              :id="rowKey(line)"
+              :key="logKey(line)"
               role="listitem"
               data-virtual-item
-              :event="e"
+              :line="line"
               :terms="words"
-              :expanded="isExpanded(e)"
-              :trace-count="traceCount(e)"
-              @update:expanded="setExpanded(e, $event)"
+              :expanded="isExpanded(line)"
+              @update:expanded="setExpanded(line, $event)"
             />
           </div>
           <div
@@ -396,6 +469,22 @@ const traceCount = (e: ServerEvent<Monolog>) => {
   .logs-page__controls {
     @apply w-full;
   }
+}
+
+.logs-page__setup {
+  @apply flex flex-col gap-1.5 my-3 text-xs text-left text-gray-600 dark:text-gray-300;
+
+  code {
+    @apply font-mono px-1 rounded-sm bg-gray-100 dark:bg-gray-700 break-all;
+  }
+}
+
+.logs-page__setup-name {
+  @apply inline-block w-24 font-semibold text-gray-800 dark:text-gray-100;
+}
+
+.logs-page__setup-help {
+  @apply flex flex-wrap justify-center gap-2;
 }
 
 .logs-page__trace {

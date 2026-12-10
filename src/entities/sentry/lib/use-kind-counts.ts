@@ -8,9 +8,9 @@ import { onSentryEvent } from './use-sentry-events-bus'
 
 // How much of each data kind arrived, across sources (#9245, design #9236):
 // the «Observe» menu group and the Home counts row read the same numbers.
-// Errors: Sentry exceptions. Traces: Sentry and OTel. Logs: the Monolog
-// lines in the feed — what the Logs page shows; Sentry and OTel logs join
-// both with the unified stream (#9244).
+// Errors: Sentry exceptions. Traces: Sentry and OTel. Logs: what the Logs
+// page shows (#9258) — the Monolog lines in the feed and the Sentry and OTel
+// logs the server stored.
 export type KindCounts = { errors: number; traces: number; logs: number }
 // Rows the server stores without a feed event (#9237): traces and the Sentry
 // and OTel logs. Home and the Sentry menu entry add them to what arrived.
@@ -68,7 +68,7 @@ export const useKindCounts = (enabled: MaybeRefOrGetter<boolean> = true) => {
     return {
       errors: c.exceptions ?? 0,
       traces: c.traces ?? 0,
-      logs: getItemsCount.value(EventTypes.Monolog)
+      logs: getItemsCount.value(EventTypes.Monolog) + (c.logs ?? 0)
     }
   })
 

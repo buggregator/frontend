@@ -4,7 +4,7 @@ import { useEventsStore } from '@/shared/stores'
 import { onSentryEvent } from './use-sentry-events-bus'
 import { useSentryRequests } from './use-sentry-requests'
 
-// Whether a trace id has spans on the server (#9251). An SDK puts a trace id
+// Whether the server has stored the trace (a transaction of it) (#9251). An SDK puts a trace id
 // on every error, with tracing or without, so the feed card links to the
 // trace only when the server knows it. Cards ask in the same tick share one
 // request (GET /traces/known, at most 200 ids); answers are kept per project.

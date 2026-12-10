@@ -1,13 +1,20 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
-import type { Monolog } from '@/entities/monolog'
-import type { ServerEvent } from '@/shared/types'
 import type { LogsHistogram } from './log-bars'
+import { LOG_SOURCES, logKey, type LogLine } from './log-line'
 import { LOGS_PAGE_SIZE, useLogsApi, type LogsFacets } from './logs-api'
 import { hasNarrowing, sameFilters, type LogsFilters } from './logs-filters'
 import { matchesLog } from './match-log'
 
 export type LogsState = 'loading' | 'ready' | 'error'
+
+// How many of the newest Sentry and OTel lines a live notice fetches.
+export const LIVE_PAGE_SIZE = 100
+
+const sum = (counts: Record<string, number> | undefined, only: string[] = []) =>
+  Object.entries(counts ?? {})
+    .filter(([key]) => !only.length || only.includes(key))
+    .reduce((n, [, count]) => n + (Number(count) || 0), 0)
 
 // The lines, counts and chart of the Logs page for the filters and project
 // given. A new filter or project loads again (an older reply that lands late
@@ -21,9 +28,10 @@ export const useLogsData = (
 
   const state = ref<LogsState>('loading')
   const error = ref('')
-  const rows = shallowRef<ServerEvent<Monolog>[]>([])
-  const facets = shallowRef<LogsFacets>({})
-  // The window without search and picks: «of N lines», lines per request.
+  const rows = shallowRef<LogLine[]>([])
+  // null: the server has no facets (an older one) or they are not in yet.
+  const facets = shallowRef<LogsFacets | null>(null)
+  // The window without search and picks: «of N lines».
   const baseFacets = shallowRef<LogsFacets | null>(null)
   const histogram = shallowRef<LogsHistogram | null>(null)
   // false: the project has no log at all (the first-run state).
@@ -32,24 +40,25 @@ export const useLogsData = (
   const loadingMore = ref(false)
   // When the counts were taken: the chart's window ends here.
   const countedAt = ref(Date.now() / 1000)
+  // The list's own total and the live lines added since.
+  const listTotal = ref(0)
+  const liveAdded = ref(0)
 
   let seq = 0
-  let fromServer = 0
-
-  const sum = (list: { value: string; count: number }[] | undefined, only: string[] = []) =>
-    (list ?? [])
-      .filter((x) => !only.length || only.includes(x.value))
-      .reduce((n, x) => n + x.count, 0)
+  let page = 1
 
   // Lines that match: the level counts ignore the level pick, so they are
-  // summed over the picked levels.
-  const matchCount = computed(() => sum(facets.value.level, filters.value.levels))
-  const totalCount = computed(() =>
-    baseFacets.value ? sum(baseFacets.value.level) : matchCount.value
+  // summed over the picked levels. Without facets: the list's total.
+  const matchCount = computed(() =>
+    facets.value?.level
+      ? sum(facets.value.level, filters.value.levels)
+      : listTotal.value + liveAdded.value
   )
-  const traceCounts = computed(
-    () => new Map((baseFacets.value ?? facets.value).trace?.map((x) => [x.value, x.count]) ?? [])
-  )
+  // All lines of the window; null when the server cannot say.
+  const totalCount = computed<number | null>(() => {
+    if (!hasNarrowing(filters.value)) return matchCount.value
+    return baseFacets.value?.level ? sum(baseFacets.value.level) : null
+  })
 
   const loadCounts = async (f: LogsFilters, mine: () => boolean) => {
     const [fc, base, hist] = await Promise.all([
@@ -73,14 +82,17 @@ export const useLogsData = (
     state.value = 'loading'
     error.value = ''
     try {
-      const [list] = await Promise.all([api.list(f), loadCounts(f, mine)])
+      // Counts and the chart are extras: their failure never hides the lines.
+      const [list] = await Promise.all([api.list(f), loadCounts(f, mine).catch(() => {})])
       if (!mine()) return
-      const any = list.length > 0 || hasNarrowing(f) || !!f.trace || (await api.hasAny())
+      const any = list.rows.length > 0 || hasNarrowing(f) || !!f.trace || (await api.hasAny())
       if (!mine()) return
       hasAnyLogs.value = any
-      rows.value = list
-      fromServer = list.length
-      hasMore.value = list.length >= LOGS_PAGE_SIZE
+      rows.value = list.rows
+      listTotal.value = list.total
+      liveAdded.value = 0
+      page = 1
+      hasMore.value = list.rows.length >= LOGS_PAGE_SIZE
       state.value = 'ready'
     } catch (e) {
       if (!mine()) return
@@ -89,17 +101,19 @@ export const useLogsData = (
     }
   }
 
+  // The next page. Lines that came in since shift the pages: what repeats is
+  // dropped, nothing is skipped.
   const loadMore = async () => {
     if (loadingMore.value || !hasMore.value) return
     const id = seq
     loadingMore.value = true
     try {
-      const more = await api.list(filters.value, fromServer)
+      const more = await api.list(filters.value, page + 1)
       if (id !== seq) return
-      const known = new Set(rows.value.map((e) => e.uuid))
-      rows.value = [...rows.value, ...more.filter((e) => !known.has(e.uuid))]
-      fromServer += more.length
-      hasMore.value = more.length >= LOGS_PAGE_SIZE
+      page += 1
+      const known = new Set(rows.value.map(logKey))
+      rows.value = [...rows.value, ...more.rows.filter((l) => !known.has(logKey(l)))]
+      hasMore.value = more.rows.length >= LOGS_PAGE_SIZE
     } catch (e) {
       error.value = describe(e)
     } finally {
@@ -117,14 +131,41 @@ export const useLogsData = (
     { maxWait: refreshDelay * 4 }
   )
 
-  // New lines, oldest first: those that match go on top.
-  const addLines = (lines: ServerEvent<Monolog>[]) => {
+  // New lines, oldest first: those that match and are not on screen go on top.
+  const addLines = (lines: LogLine[]) => {
     if (state.value !== 'ready' || !lines.length) return
-    const known = new Set(rows.value.map((e) => e.uuid))
-    const fresh = lines.filter((e) => !known.has(e.uuid) && matchesLog(e, filters.value)).reverse()
-    if (fresh.length) rows.value = [...fresh, ...rows.value]
+    const known = new Set(rows.value.map(logKey))
+    const fresh: LogLine[] = []
+    for (const line of lines) {
+      const key = logKey(line)
+      if (known.has(key) || !matchesLog(line, filters.value)) continue
+      known.add(key)
+      fresh.unshift(line)
+    }
+    if (fresh.length) {
+      rows.value = [...fresh, ...rows.value]
+      liveAdded.value += fresh.length
+    }
     hasAnyLogs.value = true
     refreshCounts()
+  }
+
+  // Sentry and OTel logs arrive as a notice without the rows: the newest
+  // page of them under the filters, minus what is on screen, oldest first.
+  // Monolog lines come over the WebSocket and are not asked for here.
+  const fetchFresh = async (): Promise<LogLine[]> => {
+    if (state.value !== 'ready') return []
+    const f = filters.value
+    const sources = (f.sources.length ? f.sources : [...LOG_SOURCES]).filter((s) => s !== 'monolog')
+    if (!sources.length) return []
+    const id = seq
+    const { rows: newest } = await api.list(f, 1, { limit: LIVE_PAGE_SIZE, sources })
+    if (id !== seq) return []
+    const known = new Set(rows.value.map(logKey))
+    // With older pages still on the server, a line below the last one shown
+    // is an old one, not a new one.
+    const floor = hasMore.value ? rows.value.at(-1)?.timestamp : undefined
+    return newest.filter((l) => !known.has(logKey(l)) && (!floor || l.timestamp >= floor)).reverse()
   }
 
   watch(
@@ -148,9 +189,9 @@ export const useLogsData = (
     countedAt,
     matchCount,
     totalCount,
-    traceCounts,
     load,
     loadMore,
-    addLines
+    addLines,
+    fetchFresh
   }
 }

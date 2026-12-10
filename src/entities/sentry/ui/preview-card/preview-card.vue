@@ -41,7 +41,7 @@ const exception: Ref<Exception> = computed(() =>
 
 const showBadge = computed(() => props.occurrenceCount > 1)
 
-// «trace →» only when the server has spans of the error's trace (#9251): an
+// «trace →» only when the server has stored the error's trace (a transaction of it) (#9251): an
 // SDK sets a trace id on every error, with tracing or without. The feed gets
 // the server's preview (top-level trace_id); a full event has contexts.
 const traceId = computed(() => {

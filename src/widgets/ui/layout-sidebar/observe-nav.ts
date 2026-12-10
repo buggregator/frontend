@@ -26,8 +26,9 @@ export const observeItems = (
       { id: 'traces', label: 'Traces', icon: 'trace', to: { name: RouteName.Traces }, count: shown(counts?.traces) }
     )
   }
-  // The Logs page reads Monolog; Sentry and OTel logs join it with the unified stream (#9244).
-  if (enabled.monolog) {
+  // The Logs page is one stream of Monolog, Sentry and OTel logs (#9258): there
+  // with either module on (OTel logs come in through the Sentry module).
+  if (enabled.monolog || enabled.sentry) {
     items.push({ id: 'logs', label: 'Logs', icon: 'monolog', to: { name: RouteName.Logs }, count: shown(counts?.logs) })
   }
   return items
