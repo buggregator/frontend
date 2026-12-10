@@ -45,8 +45,8 @@ let flameData: ProfileFlameChart[] = []
 const allMetrics: SegmentedOption<GraphTypes>[] = [
   { label: 'Wall time', value: GraphTypes.WALL_TIME, title: 'Wall time in ms.' },
   { label: 'CPU', value: GraphTypes.CPU, title: 'CPU time in ms.' },
-  { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage in bytes.' },
-  { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage in bytes.' }
+  { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage, axis in KB.' },
+  { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage, axis in KB.' }
 ]
 // #421: only the measured metrics; one needs no switch.
 const toolbar = computed(() =>
