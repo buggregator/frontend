@@ -317,9 +317,8 @@ const view = computed(() => {
 
       <SetupGuide
         v-else-if="view === 'empty'"
-        section-id="sentry"
-        section-title="Sentry"
-        kicker="Traces"
+        section-id="traces"
+        section-title="Tracing"
         data-test="traces-empty"
       />
 

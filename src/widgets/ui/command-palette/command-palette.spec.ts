@@ -25,6 +25,8 @@ const setup = async () => {
       { path: '/settings', name: RouteName.Settings, component: page },
       { path: '/mock-server', name: RouteName.MockServer, component: page },
       { path: '/favorites', name: RouteName.Favorites, component: page },
+      { path: '/traces', name: RouteName.Traces, component: page },
+      { path: '/logs', name: RouteName.Logs, component: page },
       { path: '/:type', name: RouteName.EventList, component: page },
     ],
   })
@@ -110,23 +112,39 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
-  it.each(['otel', 'opentelemetry'])('finds Sentry/OTel logs by «%s»', async (word) => {
+  it.each(['otel', 'opentelemetry', 'sentry', 'monolog'])('finds the one Logs stream by «%s»', async (word) => {
     const { wrapper, type, options } = await setup()
 
     await type(word)
 
-    expect(options().map((o) => o.dataset.command)).toContain('page-sentry-logs')
+    const ids = options().map((o) => o.dataset.command)
+    expect(ids).toContain('page-logs')
+    expect(ids).not.toContain('page-sentry-logs')
     wrapper.unmount()
   })
 
-  it('opens Sentry traces and logs from the palette', async () => {
+  // Traces and Logs have their own pages now (#9320), not Sentry's tabs.
+  it.each([
+    ['traces', '/traces'],
+    ['logs', '/logs'],
+  ])('opens «%s» on its own page', async (word, path) => {
     const { router, wrapper, type, key } = await setup()
-    router.addRoute({ path: '/sentry/traces', component: { template: '<div/>' } })
 
-    await type('traces')
+    await type(word)
     await key('Enter')
 
-    expect(router.currentRoute.value.path).toBe('/sentry/traces')
+    expect(router.currentRoute.value.path).toBe(path)
+    wrapper.unmount()
+  })
+
+  // Sentry alone (no Monolog) still feeds the Logs stream.
+  it('offers Logs when only Sentry sends events', async () => {
+    const { wrapper, type, options } = await setup()
+    useSettingsStore().availableEvents = [EventTypes.Sentry]
+
+    await type('logs')
+
+    expect(options().map((o) => o.dataset.command)).toContain('page-logs')
     wrapper.unmount()
   })
 

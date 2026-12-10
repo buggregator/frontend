@@ -11,7 +11,7 @@ vi.mock('@/widgets/ui', () => ({
   LayoutSidebar: { template: '<nav />' },
   ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
   OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',
-  SetupGuide: { props: ['kicker'], template: '<div data-test="setup-guide">{{ kicker }}</div>' }
+  SetupGuide: { props: ['sectionId'], template: '<div data-test="setup-guide">{{ sectionId }}</div>' }
 }))
 
 // The live trace events: the page's handler, called by the test.
@@ -97,9 +97,10 @@ describe('TracesPage (#9245)', () => {
     expect(w.get('[data-test="traces-total"]').text()).toBe('2 traces')
   })
 
-  it('nothing at all: the setup guide with the Traces kicker', async () => {
+  // Its own guide: OTLP and Sentry SDKs with tracing on (#9320).
+  it('nothing at all: the traces setup guide', async () => {
     const { w } = await render()
-    expect(w.get('[data-test="traces-empty"]').text()).toBe('Traces')
+    expect(w.get('[data-test="traces-empty"]').text()).toBe('traces')
   })
 
   it('filters that match nothing: says so and clears them', async () => {
