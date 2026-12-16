@@ -10,13 +10,16 @@ type Emitter = {
 
 export type EventsStreamOptions = {
   centrifuge: Emitter
-  // The project the list shows now; read at the moment it matters.
-  getProject: () => string | undefined
+  // Whether the list shows this project now; asked at the moment it matters.
+  isOnScreen: (project: string | null | undefined) => boolean
   setConnected: (connected: boolean) => void
   // Every received event, any project (badge, new project detection).
   onReceived?: (event: ServerEvent<unknown>) => void
   addEvents: (events: ServerEvent<unknown>[]) => void
   dropEvents: (uuids: EventId[]) => void
+  // A delete or a clear in a project that is not on screen.
+  onDeletedElsewhere?: (uuid: EventId) => void
+  onClearedElsewhere?: (project: string) => void
   // Fetch the list from the server again and replace the local one.
   resync: () => Promise<unknown>
   flushInterval?: number
@@ -25,8 +28,8 @@ export type EventsStreamOptions = {
 }
 
 // Live list over the WebSocket, kept honest with the server:
-// - new events are batched (flushInterval) and only the current project's
-//   are added, also when the project changed while they waited;
+// - new events are batched (flushInterval) and only those of the
+//   project on screen are added, also when the project changed while they waited;
 // - a delete or a clear made elsewhere (another tab, the API) reaches this
 //   list: `event.deleted` drops the event, `events.cleared` carries no detail,
 //   so the list is fetched again;
@@ -35,11 +38,13 @@ export type EventsStreamOptions = {
 export const startEventsStream = (options: EventsStreamOptions) => {
   const {
     centrifuge,
-    getProject,
+    isOnScreen,
     setConnected,
     onReceived,
     addEvents,
     dropEvents,
+    onDeletedElsewhere,
+    onClearedElsewhere,
     resync,
     flushInterval = 500,
     resyncDelay = 300,
@@ -81,8 +86,7 @@ export const startEventsStream = (options: EventsStreamOptions) => {
 
   const flush = () => {
     flushTimer = null
-    const project = getProject()
-    const events = buffer.filter((event) => event.project === project)
+    const events = buffer.filter((event) => isOnScreen(event.project))
     buffer = []
 
     if (events.length) {
@@ -119,7 +123,7 @@ export const startEventsStream = (options: EventsStreamOptions) => {
 
       onReceived?.(data)
 
-      if (data.project === getProject()) {
+      if (isOnScreen(data.project)) {
         buffer.push(data)
         if (!flushTimer) {
           flushTimer = setTimeout(flush, flushInterval)
@@ -129,16 +133,24 @@ export const startEventsStream = (options: EventsStreamOptions) => {
     }
 
     if (name === 'event.deleted') {
-      if (data?.uuid && data.project === getProject()) {
+      if (!data?.uuid) return
+
+      if (isOnScreen(data.project)) {
         dropEvents([data.uuid])
+      } else {
+        onDeletedElsewhere?.(data.uuid)
       }
       return
     }
 
     // No payload: the channel says which project was cleared.
     if (name === 'events.cleared') {
-      if (!ctx.channel || ctx.channel === `events.project.${getProject()}`) {
+      const project = ctx.channel?.replace(/^events\.project\./, '')
+
+      if (!project || isOnScreen(project)) {
         scheduleResync()
+      } else {
+        onClearedElsewhere?.(project)
       }
     }
   }

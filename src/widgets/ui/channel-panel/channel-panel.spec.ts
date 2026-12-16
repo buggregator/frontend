@@ -5,7 +5,7 @@ import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { availableStatus, downloadingStatus } from '@/entities/server-update/mocks'
-import { useConnectionStore, useEventsStore, useSettingsStore } from '@/shared/stores'
+import { ALL_PROJECTS, useConnectionStore, useEventsStore, useSettingsStore } from '@/shared/stores'
 import type { ServerEvent } from '@/shared/types'
 import ChannelPanel from './channel-panel.vue'
 
@@ -68,6 +68,14 @@ describe('ChannelPanel', () => {
     expect(wrapper.get('[data-test="channel-panel-open-traces"]').attributes('href')).toBe('/sentry/traces')
     expect(wrapper.get('[data-test="channel-panel-open-logs"]').attributes('href')).toBe('/sentry/logs')
     expect(wrapper.get('[data-test="channel-sentry"] [data-test="channel-count"]').text()).toBe('4 traces, 1 log')
+    wrapper.unmount()
+  })
+
+  it('names all projects when they are what is counted', async () => {
+    useEventsStore().setActiveProjectKey(ALL_PROJECTS)
+    stored.value = { traces: 4, logs: 0 }
+    const wrapper = await render()
+    expect(wrapper.get('[data-test="channel-panel-stored"]').text()).toContain('4 traces arrived in all projects.')
     wrapper.unmount()
   })
 

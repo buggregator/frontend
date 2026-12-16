@@ -19,6 +19,8 @@ type Props = {
   isSticky?: boolean
   // The server updates this event in place (frontend#416).
   replaceKey?: string
+  // Set while every project is on screen.
+  projectName?: string
   isVisibleControls: boolean
 }
 
@@ -36,7 +38,8 @@ const props = withDefaults(defineProps<Props>(), {
   eventUrl: '',
   eventDate: null,
   isSticky: false,
-  replaceKey: ''
+  replaceKey: '',
+  projectName: ''
 })
 
 const emit = defineEmits<Emits>()
@@ -111,6 +114,14 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         />
         <span class="pc-header__type-name">{{ typeConfig?.title || eventType }}</span>
       </div>
+
+      <!-- Which project, while every project is on screen -->
+      <span
+        v-if="projectName"
+        class="pc-header__label"
+        data-test="project-name"
+        :title="`Project: ${projectName}`"
+      >{{ projectName }}</span>
 
       <!-- Updated in place by events with the same replace key -->
       <span

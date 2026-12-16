@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
+import { ALL_PROJECTS, useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import PageHeader from './page-header.vue'
 
@@ -52,6 +53,7 @@ describe('PageHeader: Clear', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     setActivePinia(createPinia())
+    useEventsStore().setActiveProjectKey('shop')
     removeAll.mockClear()
     removeByType.mockClear()
     pinnedIds.value = []
@@ -90,6 +92,17 @@ describe('PageHeader: Clear', () => {
 
     expect(confirm).toHaveBeenCalledWith('Delete all SMTP events in this project? This cannot be undone.')
     expect(removeByType).toHaveBeenCalledWith('smtp')
+  })
+
+  it('says so when Clear reaches every project', async () => {
+    useEventsStore().setActiveProjectKey(ALL_PROJECTS)
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+
+    await clickClear(ALL_EVENT_TYPES)
+
+    expect(confirm).toHaveBeenCalledWith('Delete all events in every project? This cannot be undone.')
+    sessionStorage.clear()
   })
 
   it('says that pinned events stay', async () => {

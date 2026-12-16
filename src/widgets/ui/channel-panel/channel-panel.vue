@@ -26,7 +26,7 @@ const updateStore = useServerUpdateStore()
 const UpdatePill = defineAsyncComponent(() => import('../update-progress').then((m) => m.UpdatePill))
 
 const { availableEvents, hiddenMenuItems, apiVersion } = storeToRefs(useSettingsStore())
-const { activeProject } = storeToRefs(useEventsStore())
+const { setupProject, isAllProjects } = storeToRefs(useEventsStore())
 const { isConnectedWS } = storeToRefs(useConnectionStore())
 const { getItemsCount } = useEvents()
 const xdebugEnabled = useXdebugEnabled()
@@ -104,8 +104,10 @@ watch(
 )
 const isRecent = (c: Channel) => now.value.getTime() - (lastArrival.value[c.id] ?? 0) < RECENT_MS
 
-const projectName = computed(() => activeProject.value?.name ?? 'Default')
-const projectKey = computed(() => activeProject.value?.key ?? 'default')
+const projectName = computed(() => setupProject.value?.name ?? 'Default')
+const projectKey = computed(() => setupProject.value?.key ?? 'default')
+// What arrived is counted over every project then; the samples still name one.
+const arrivedIn = computed(() => (isAllProjects.value ? 'all projects' : projectName.value))
 const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 </script>
 
@@ -164,12 +166,12 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 
     <div class="channel-panel__lead">
       <p v-if="total === 0 && storedTotal === 0">
-        Nothing has arrived in {{ projectName }} yet. Each card shows where to point your app;
+        Nothing has arrived in {{ arrivedIn }} yet. Each card shows where to point your app;
         counts fill in as events come.
       </p>
       <template v-else-if="total === 0">
         <p data-test="channel-panel-stored">
-          No events in the feed yet, but {{ storedText }} arrived in {{ projectName }}.
+          No events in the feed yet, but {{ storedText }} arrived in {{ arrivedIn }}.
         </p>
         <RouterLink
           v-if="stored.traces > 0"

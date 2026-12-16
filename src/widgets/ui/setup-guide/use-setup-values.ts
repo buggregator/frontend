@@ -14,7 +14,7 @@ import { pageHost, useSetupHost } from './use-setup-prefs'
 export const useSetupValues = () => {
   const { defaults } = content as SetupContent
   const { ports } = storeToRefs(useSettingsStore())
-  const { activeProject } = storeToRefs(useEventsStore())
+  const { setupProject } = storeToRefs(useEventsStore())
   const { storedHost } = useSetupHost()
 
   const host = computed(() => storedHost.value || pageHost())
@@ -23,7 +23,7 @@ export const useSetupValues = () => {
   const resolved = computed(() => {
     const r = resolveValues({
       host: host.value,
-      projectKey: activeProject.value?.key ?? '',
+      projectKey: setupProject.value?.key ?? '',
       ports: ports.value,
       defaults
     })

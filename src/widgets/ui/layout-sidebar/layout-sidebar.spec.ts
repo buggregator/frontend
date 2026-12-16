@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { availableStatus, restartingStatus, upToDateStatus } from '@/entities/server-update/mocks'
-import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
+import { ALL_PROJECTS, useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { LocalStorageKeys, RouteName } from '@/shared/types'
 import LayoutSidebar from './layout-sidebar.vue'
 import { useSidebarDrawer } from './use-sidebar-drawer'
@@ -296,11 +296,13 @@ describe('LayoutSidebar: project list rows', () => {
     const wrapper = render()
     await wrapper.get('[data-test="project-switcher"]').trigger('click')
 
-    const [def, shop] = inPage().findAll('[role="menuitemradio"]')
+    const [all, def, shop] = inPage().findAll('[role="menuitemradio"]')
     expect(shop.attributes('aria-current')).toBe('true')
     expect(shop.find('[data-test="project-current"]').exists()).toBe(true)
     expect(def.attributes('aria-current')).toBeUndefined()
     expect(def.find('[data-test="project-current"]').exists()).toBe(false)
+
+    expect(all.find('.layout-sidebar__dropdown-item-text-key').exists()).toBe(false)
 
     // «default» repeats «Default»: no key line. «shop» differs from «shop-api»: shown.
     expect(def.find('.layout-sidebar__dropdown-item-text-key').exists()).toBe(false)
@@ -318,9 +320,61 @@ describe('LayoutSidebar: project list rows', () => {
 
     const rows = inPage().findAll('[role="menuitemradio"]')
     const bugs = rows.map((row) => row.get('[data-test="project-avatar"]').html())
-    expect(bugs[1]).toBe(switcherBug)
-    expect(new Set(bugs).size).toBe(3)
+    expect(bugs[2]).toBe(switcherBug)
+    expect(new Set(bugs).size).toBe(4)
     expect(wrapper.html()).not.toContain('linear-gradient')
+    wrapper.unmount()
+  })
+})
+
+describe('LayoutSidebar: all projects', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    sessionStorage.clear()
+    narrowScreen(false)
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('starts on every project and offers it first in the list', async () => {
+    useEventsStore().setAvailableProjects(projects)
+    const wrapper = render()
+    const button = wrapper.get('[data-test="project-switcher"]')
+    expect(button.attributes('aria-label')).toBe('Project: All projects. Switch project')
+
+    await button.trigger('click')
+    const rows = inPage().findAll('[role="menuitemradio"]')
+    expect(rows).toHaveLength(4)
+    expect(rows[0].text()).toBe('All projects')
+    expect(rows[0].attributes('aria-current')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('counts new events of the other projects until they are opened', async () => {
+    const store = useEventsStore()
+    store.setAvailableProjects(projects)
+    store.setActiveProjectKey('shop')
+    const wrapper = render()
+    expect(wrapper.find('[data-test="project-new-dot"]').exists()).toBe(false)
+
+    store.noteReceived({ uuid: 'a', project: 'billing' })
+    store.noteReceived({ uuid: 'b', project: 'billing' })
+    store.noteReceived({ uuid: 'c', project: 'shop' })
+    await wrapper.vm.$nextTick()
+    const button = wrapper.get('[data-test="project-switcher"]')
+    expect(wrapper.find('[data-test="project-new-dot"]').exists()).toBe(true)
+    expect(button.attributes('aria-label')).toContain('new events in other projects')
+
+    await button.trigger('click')
+    const counts = inPage().findAll('[data-test="project-new"]')
+    expect(counts.map((c) => c.text())).toEqual(['2'])
+
+    store.setActiveProjectKey(ALL_PROJECTS)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="project-new-dot"]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

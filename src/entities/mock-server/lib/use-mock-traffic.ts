@@ -26,7 +26,7 @@ export const useMockTraffic = () => {
   const known = new Set<string>()
 
   const add = (incoming: MockRequestEvent[]) => {
-    const fresh = incoming.filter((e) => e.project === activeProjectKey.value && !known.has(e.uuid))
+    const fresh = incoming.filter((e) => eventsStore.isOnScreen(e.project) && !known.has(e.uuid))
     if (!fresh.length) return
 
     fresh.forEach((e) => known.add(e.uuid))

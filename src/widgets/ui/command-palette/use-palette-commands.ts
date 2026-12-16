@@ -35,7 +35,7 @@ export const usePaletteCommands = () => {
   const { availableEvents, themeMode, isMockServerAvailable, isAuthEnabled } = storeToRefs(settingsStore)
   const { isAdmin } = storeToRefs(useProfileStore())
   const eventsStore = useEventsStore()
-  const { availableProjects, isMultipleProjects, activeProject } = storeToRefs(eventsStore)
+  const { projectChoices, isMultipleProjects, activeProjectKey, activeProject } = storeToRefs(eventsStore)
   const updateStore = useServerUpdateStore()
   const xdebugEnabled = useXdebugEnabled()
   const { events, lockedIds } = useEvents()
@@ -147,7 +147,7 @@ export const usePaletteCommands = () => {
 
   const projects = computed<Command[]>(() =>
     isMultipleProjects.value
-      ? availableProjects.value.map((project) => ({
+      ? projectChoices.value.map((project) => ({
           id: `project-${project.key}`,
           group: 'projects',
           label: project.name,
@@ -178,7 +178,8 @@ export const usePaletteCommands = () => {
   // Clear cannot be undone: it asks first, like the Clear button.
   const clearAll = () => {
     const pinned = lockedIds.items.value.length > 0 ? ' Pinned events stay.' : ''
-    if (window.confirm(`Delete all events in this project? This cannot be undone.${pinned}`)) {
+    const where = activeProjectKey.value ? 'this project' : 'every project'
+    if (window.confirm(`Delete all events in ${where}? This cannot be undone.${pinned}`)) {
       events.removeAll()
     }
   }

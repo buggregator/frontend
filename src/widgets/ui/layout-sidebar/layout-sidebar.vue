@@ -12,7 +12,7 @@ import { isCommandPaletteOpen, paletteKeyCaption } from '@/shared/lib/command-pa
 import { useEvents } from '@/shared/lib/use-events'
 import { useMenuKeys } from '@/shared/lib/use-menu-keys'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
-import { useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stores'
+import { ALL_PROJECTS, useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
@@ -26,7 +26,7 @@ import { useSidebarDrawer } from './use-sidebar-drawer'
 const { isConnectedWS } = storeToRefs(useConnectionStore())
 const { isVisibleEventCounts, isAuthEnabled } = storeToRefs(useSettingsStore())
 const eventsStore = useEventsStore()
-const { availableProjects, isMultipleProjects, activeProject, lockedIds } = storeToRefs(eventsStore)
+const { projectChoices, isMultipleProjects, activeProject, newCountOf, hasNewElsewhere, lockedIds } = storeToRefs(eventsStore)
 
 const profileStore = useProfileStore()
 const { profile, isAdmin } = storeToRefs(profileStore)
@@ -272,10 +272,14 @@ const setProject = (projectKey: string) => {
 
 // The key line under a project's name only when it says something new.
 const keyRepeatsName = (project: { key: string; name: string }) =>
+  project.key === ALL_PROJECTS ||
   project.key.toLowerCase() === project.name.toLowerCase()
 
+const newCountText = (n: number) => (n > 99 ? '99+' : String(n))
+
 const projectSwitcherLabel = computed(
-  () => `Project: ${activeProject.value?.name ?? ''}. Switch project`
+  () =>
+    `Project: ${activeProject.value?.name ?? ''}. Switch project${hasNewElsewhere.value ? ', new events in other projects' : ''}`
 )
 
 // Groups of the event types this server has, minus those turned off in
@@ -478,6 +482,12 @@ const kindNewBadge = (item: KindNavItem) => {
             <ProjectAvatar
               class="layout-sidebar__project"
               :project-key="activeProject.key"
+            />
+            <span
+              v-if="hasNewElsewhere"
+              class="layout-sidebar__project-dot"
+              data-test="project-new-dot"
+              aria-hidden="true"
             />
             <span class="layout-sidebar__project-name">{{ activeProject.name }}</span>
             <svg
@@ -834,7 +844,7 @@ const kindNewBadge = (item: KindNavItem) => {
         @keydown="onProjectMenuKeydown"
       >
         <button
-          v-for="project in availableProjects"
+          v-for="project in projectChoices"
           :key="project.key"
           class="layout-sidebar__dropdown-item"
           role="menuitemradio"
@@ -861,6 +871,13 @@ const kindNewBadge = (item: KindNavItem) => {
             </span>
             {{ project.name }}
           </div>
+
+          <span
+            v-if="newCountOf(project.key)"
+            class="layout-sidebar__project-new"
+            data-test="project-new"
+            :aria-label="`${newCountOf(project.key)} new`"
+          >{{ newCountText(newCountOf(project.key)) }}</span>
 
           <svg
             v-if="activeProject.key === project.key"
@@ -1323,6 +1340,19 @@ const kindNewBadge = (item: KindNavItem) => {
 
 .layout-sidebar__project {
   @apply h-7 w-7;
+}
+
+/* New events in a project that is not on screen: a dot on the switcher, the
+   number in the list. */
+.layout-sidebar__project-dot {
+  @apply absolute top-1 left-8 w-2 h-2 rounded-full;
+  @apply bg-blue-600 dark:bg-blue-400;
+}
+
+.layout-sidebar__project-new {
+  @apply ml-auto px-1.5 rounded-full flex-shrink-0;
+  @apply text-2xs font-medium tabular-nums;
+  @apply bg-blue-600 text-white dark:bg-blue-400 dark:text-gray-900;
 }
 
 /* ---- Dropdown ---- */

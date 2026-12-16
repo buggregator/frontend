@@ -48,7 +48,7 @@ describe('startEventsStream', () => {
     ;[setConnected, addEvents, dropEvents, resync].forEach((fn) => fn.mockClear())
     stop = startEventsStream({
       centrifuge: centrifuge as never,
-      getProject: () => project,
+      isOnScreen: (key) => key === project,
       setConnected,
       addEvents,
       dropEvents,
@@ -94,7 +94,7 @@ describe('startEventsStream', () => {
     stop()
     stop = startEventsStream({
       centrifuge: centrifuge as never,
-      getProject: () => project,
+      isOnScreen: (key) => key === project,
       setConnected,
       onReceived,
       addEvents,
@@ -179,7 +179,7 @@ describe('startEventsStream', () => {
       late.state = 'connecting'
       stopLate = startEventsStream({
         centrifuge: late as never,
-        getProject: () => project,
+        isOnScreen: (key) => key === project,
         setConnected,
         addEvents,
         dropEvents,
@@ -202,5 +202,46 @@ describe('startEventsStream', () => {
 
       expect(resync).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it('adds events of every project while all are on screen', () => {
+    stop()
+    stop = startEventsStream({
+      centrifuge: centrifuge as never,
+      isOnScreen: () => true,
+      setConnected,
+      addEvents,
+      dropEvents,
+      resync,
+    })
+    centrifuge.publish('event.received', event('a', 'p1'), 'events.project.p1')
+    centrifuge.publish('event.received', event('b', 'p2'), 'events.project.p2')
+    centrifuge.publish('events.cleared', null, 'events.project.p2')
+    vi.advanceTimersByTime(500)
+
+    expect(addEvents).toHaveBeenCalledWith([event('a', 'p1'), event('b', 'p2')])
+    expect(resync).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells about a delete and a clear in a project that is not on screen', () => {
+    stop()
+    const onDeletedElsewhere = vi.fn()
+    const onClearedElsewhere = vi.fn()
+    stop = startEventsStream({
+      centrifuge: centrifuge as never,
+      isOnScreen: (key) => key === 'p1',
+      setConnected,
+      addEvents,
+      dropEvents,
+      onDeletedElsewhere,
+      onClearedElsewhere,
+      resync,
+    })
+    centrifuge.publish('event.deleted', { uuid: 'b', project: 'p2' }, 'events.project.p2')
+    centrifuge.publish('events.cleared', null, 'events.project.p2')
+
+    expect(onDeletedElsewhere).toHaveBeenCalledWith('b')
+    expect(onClearedElsewhere).toHaveBeenCalledWith('p2')
+    expect(dropEvents).not.toHaveBeenCalled()
   })
 })

@@ -17,3 +17,14 @@ describe('PreviewCardHeader: live marker (frontend#416)', () => {
     expect(wrapper.find('[data-test="live-marker"]').exists()).toBe(false)
   })
 })
+
+describe('PreviewCardHeader: project name', () => {
+  it('names the project when it is given, and nothing otherwise', () => {
+    const global = { stubs: { RouterLink: true } }
+    const named = mount(PreviewCardHeader, { props: { ...props, projectName: 'Shop API' } as never, global })
+    expect(named.get('[data-test="project-name"]').text()).toBe('Shop API')
+
+    const plain = mount(PreviewCardHeader, { props: props as never, global })
+    expect(plain.find('[data-test="project-name"]').exists()).toBe(false)
+  })
+})

@@ -1,6 +1,6 @@
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch, type Ref } from 'vue'
-import { useEventsStore } from '../../stores'
+import { ALL_PROJECTS, useEventsStore } from '../../stores'
 import { type EventType, LocalStorageKeys } from '../../types'
 
 // project key -> event type -> the newest event timestamp the person has seen.
@@ -32,9 +32,9 @@ const write = (seen: SeenMap) => {
 // was there before. A type with no events yet counts from zero, so its first
 // events are new.
 export const useSeenEvents = (viewing: Ref<EventType[]>) => {
-  const { events, activeProjectKey, listState } = storeToRefs(useEventsStore())
+  const { events, activeProjectKey, isAllProjects, listState } = storeToRefs(useEventsStore())
   const seen = ref<SeenMap>(read())
-  const project = computed(() => activeProjectKey.value ?? '')
+  const project = computed(() => (isAllProjects.value ? ALL_PROJECTS : activeProjectKey.value ?? ''))
 
   const newestByType = computed(() => {
     const newest = new Map<string, number>()

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAGE_TYPES } from '../../constants'
 import { EventTypes, type ServerEvent } from '../../types'
 import { useSettingsStore } from '../settings'
-import { useEventsStore } from './events-store'
+import { ALL_PROJECTS, useEventsStore } from './events-store'
 
 const event = (uuid: string, type: string, extra: Record<string, unknown> = {}) =>
   ({ uuid, type, project: 'default', timestamp: 1, payload: {}, ...extra }) as unknown as ServerEvent<unknown>
@@ -310,6 +310,102 @@ describe('eventsStore', () => {
 
       expect(store.applyListLoad(load, [event('b', 'sentry', max)])).toBe(false)
       expect(store.events).toEqual([])
+    })
+  })
+
+  describe('all projects', () => {
+    const several = [
+      { key: 'default', name: 'Default', is_default: true },
+      { key: 'shop', name: 'Shop API', is_default: false },
+    ]
+
+    it('is the first choice with several projects, and limits no request', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects(several)
+
+      expect(store.isAllProjects).toBe(true)
+      expect(store.activeProject.name).toBe('All projects')
+      expect(store.activeProjectKey).toBeUndefined()
+    })
+
+    it('stays selected after a list load', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects(several)
+      store.applyListLoad(store.startListLoad(), [event('a', 'smtp')])
+
+      expect(store.isAllProjects).toBe(true)
+    })
+
+    it('keeps the only project, and a project chosen before', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects([several[0]])
+      expect(store.activeProjectKey).toBe('default')
+
+      store.setActiveProjectKey('shop')
+      store.setAvailableProjects(several)
+      expect(store.activeProjectKey).toBe('shop')
+    })
+
+    it('takes the list that was asked for before the projects were known', () => {
+      const store = useEventsStore()
+      const load = store.startListLoad()
+      store.setAvailableProjects(several)
+
+      expect(store.applyListLoad(load, [event('a', 'smtp')])).toBe(true)
+    })
+
+    it('moves to all projects when a second one appears and nobody has chosen', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects([several[0]])
+      store.setAvailableProjects(several)
+
+      expect(store.isAllProjects).toBe(true)
+    })
+
+    it('goes back to the only project left', () => {
+      const store = useEventsStore()
+      store.setActiveProjectKey(ALL_PROJECTS)
+      store.setAvailableProjects([several[0]])
+
+      expect(store.activeProjectKey).toBe('default')
+      expect(store.projectChoices).toEqual([several[0]])
+    })
+
+    it('names a real project in the setup samples', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects(several)
+      expect(store.setupProject.key).toBe('default')
+
+      store.setActiveProjectKey('shop')
+      expect(store.setupProject.key).toBe('shop')
+    })
+
+    it('names each event\'s project only while all are on screen', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects(several)
+      store.addList([event('a', 'smtp', { project: 'shop' }), event('b', 'smtp', { project: 'unlisted' })])
+      expect(store.projectNames).toEqual({ a: 'Shop API', b: 'unlisted' })
+
+      store.setActiveProjectKey('shop')
+      expect(store.projectNames).toEqual({})
+    })
+
+    it('counts an event of another project once, until it is opened, deleted or cleared', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects(several)
+      store.setActiveProjectKey('default')
+      store.noteReceived({ uuid: 'a', project: 'shop' })
+      store.noteReceived({ uuid: 'a', project: 'shop' })
+      store.noteReceived({ uuid: 'b', project: 'shop' })
+      store.noteReceived({ uuid: 'c', project: 'default' })
+      expect(store.newCountOf('shop')).toBe(2)
+      expect(store.newCountOf('default')).toBe(0)
+
+      store.forgetNewEvent('a')
+      expect(store.newCountOf('shop')).toBe(1)
+
+      store.setActiveProjectKey('shop')
+      expect(store.hasNewElsewhere).toBe(false)
     })
   })
 })

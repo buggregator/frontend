@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<Props>(), { variant: 'page', kicker: '' }
 const { sections } = content as SetupContent
 const section = computed(() => sections.find((s) => s.id === props.sectionId))
 
-const { activeProject } = storeToRefs(useEventsStore())
+const { setupProject } = storeToRefs(useEventsStore())
 const { isConnectedWS } = storeToRefs(useConnectionStore())
 
 // Host
@@ -96,8 +96,8 @@ const portsOff = computed(() =>
 // The page is on https: the samples say http://, the app should not.
 const httpsNote = computed(() => !!pageHttp.value?.https && portsUsed.value.includes('http_port'))
 
-const projectName = computed(() => activeProject.value?.name ?? 'Default')
-const projectKey = computed(() => activeProject.value?.key ?? 'default')
+const projectName = computed(() => setupProject.value?.name ?? 'Default')
+const projectKey = computed(() => setupProject.value?.key ?? 'default')
 
 const what = computed(() => {
   if (props.sectionId === 'sentry') return 'exception'
