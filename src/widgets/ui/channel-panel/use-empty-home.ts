@@ -67,10 +67,22 @@ export const useEmptyHome = (
   // Another project or page: decide again.
   // The project is also set once on load, after the list came: what is on
   // screen now counts as seen.
-  watch([activeProjectKey, isHome], () => {
+  const decide = () => {
     afterClear = false
     show.value = isHome.value && isEmpty.value
     listSeen = !show.value && listState.value === 'ready' && events.value.length > 0
+  }
+  // On a project switch the old project's list is still there: what holds for
+  // the new one shows when its own list has loaded.
+  let switched = false
+  watch([activeProjectKey, isHome], ([project], [before]) => {
+    if (project !== before) switched = true
+    decide()
+  })
+  watch(listState, (state) => {
+    if (state !== 'ready' || !switched) return
+    switched = false
+    decide()
   })
 
   const openList = () => {

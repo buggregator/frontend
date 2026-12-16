@@ -157,4 +157,21 @@ describe('useEmptyHome', () => {
     await flushPromises()
     expect(show.value).toBe(true)
   })
+
+  it('switching from an empty project to one with events opens its list', async () => {
+    const { show } = useEmptyHome(ref(true), vi.fn())
+    ready()
+    await flushPromises()
+    expect(show.value).toBe(true)
+
+    const store = useEventsStore()
+    store.setActiveProjectKey('billing')
+    await flushPromises() // the layout starts the load only after this watcher ran
+    store.setListState('loading')
+    await flushPromises()
+    store.events = [event('a')]
+    store.setListState('ready')
+    await flushPromises()
+    expect(show.value).toBe(false)
+  })
 })
