@@ -24,6 +24,8 @@ type TUseEvents = () => {
   },
   // Events the server updates in place (frontend#416), by uuid: their key.
   replaceKeys: Ref<Record<EventId, string>>
+  // The project's name by uuid, while every project is on screen.
+  projectNames: Ref<Record<EventId, string>>
   lockedIds: {
     items: Ref<EventId[]>
     add: (id: EventId) => Promise<boolean>
@@ -43,6 +45,7 @@ export const useEvents: TUseEvents = () => {
     cachedIds,
     lockedIds,
     replaceKeys,
+    projectNames,
   } = storeToRefs(eventsStore)
 
   const {
@@ -105,6 +108,7 @@ export const useEvents: TUseEvents = () => {
       runUpdatesByType: eventsStore.removeCachedByType,
     },
     replaceKeys,
+    projectNames,
     lockedIds: {
       items: lockedIds,
       add: addPin,

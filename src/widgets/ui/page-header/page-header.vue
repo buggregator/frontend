@@ -13,7 +13,7 @@ const FeedFilterBar = defineAsyncComponent(() => import('../feed-filter-bar').th
 
 const { events, cachedEvents, lockedIds } = useEvents()
 const eventsStore = useEventsStore()
-const { searchQuery } = storeToRefs(eventsStore)
+const { searchQuery, activeProjectKey } = storeToRefs(eventsStore)
 
 type Props = {
   type: PageEventTypes
@@ -29,7 +29,9 @@ const clearMessage = computed(() => {
   const what = props.type === ALL_EVENT_TYPES ? 'events' : `${props.title} events`
   const pinned = lockedIds.items.value.length > 0 ? ' Pinned events stay.' : ''
 
-  return `Delete all ${what} in this project? This cannot be undone.${pinned}`
+  const where = activeProjectKey.value ? 'this project' : 'every project'
+
+  return `Delete all ${what} in ${where}? This cannot be undone.${pinned}`
 })
 
 const clearEvents = () => {

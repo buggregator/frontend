@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { markRaw } from "vue";
 import { PAGE_TYPES} from "../../constants";
 import { type FeedFilter, filtersKey, matchesFilters } from "../../lib/feed-filters/feed-filters";
 import { logger } from "../../lib/logger";
@@ -36,6 +37,12 @@ type TListLoad = {
   removed: EventId[]
   pins: Record<EventId, boolean>
 }
+
+// The selection that shows every project. Not a project of the server:
+// requests leave `project` out instead (activeProjectKey is undefined then).
+export const ALL_PROJECTS = '*';
+
+const ALL_PROJECTS_ENTRY: TProjects['data'][number] = { key: ALL_PROJECTS, name: 'All projects', is_default: false };
 
 // Selectable periods. The value is passed to the API as-is: "24h", "7d", "all".
 export const PERIOD_OPTIONS = [
@@ -94,6 +101,8 @@ export const useEventsStore = defineStore("eventsStore", {
     projects: {
       available: [] as TProjects['data'],
       activeKey: undefined as string | undefined,
+      // False while the selection is ours: it may still change with the list of projects.
+      chosen: false,
     },
     // Selected period. Sent to the API as ?window=<period> to bound lists by
     // time: without it the server returns everything stored for the project,
@@ -111,6 +120,13 @@ export const useEventsStore = defineStore("eventsStore", {
     // page counts only its own type (hiddenCount).
     filters: [] as FeedFilter[],
     hiddenNew: {} as Record<EventId, string>,
+    // Events that came for a project that is not on screen, until that
+    // project is opened: the switcher counts them. The uuid → project map is
+    // not reactive (it may hold thousands); the counts per project are, so an
+    // event costs the same however many are unseen.
+    newElsewhere: markRaw(new Map<EventId, string>()),
+    newCounts: {} as Record<string, number>,
+    newTotal: 0,
   }),
   getters: {
     // Events the server updates in place (frontend#416), by uuid: their key.
@@ -129,14 +145,41 @@ export const useEventsStore = defineStore("eventsStore", {
     cachedIdsTypesList({ cachedIds }) {
       return Object.entries(cachedIds).filter(([_, value]) => value.length > 0).map(([key]) => key as PageEventTypes)
     },
-    activeProjectKey: ({ projects }) => projects.activeKey,
+    isAllProjects: ({ projects }) => projects.activeKey === ALL_PROJECTS,
+    // The project requests are limited to; undefined: every project.
+    activeProjectKey: ({ projects }) => (projects.activeKey === ALL_PROJECTS ? undefined : projects.activeKey),
     activeProject: ({ projects }) => {
+      if (projects.activeKey === ALL_PROJECTS && projects.available.length) {
+        return ALL_PROJECTS_ENTRY
+      }
+
       const storedProject = projects.available.find((proj) => proj.key === projects.activeKey)
       const defaultProject = projects.available.find((proj) => proj.is_default)
 
       return storedProject || defaultProject || projects.available[0]
     },
     availableProjects: ({ projects }) => projects.available,
+    // What the switcher offers: every project at once first, then each one.
+    projectChoices: ({ projects }) => (
+      projects.available.length > 1 ? [ALL_PROJECTS_ENTRY, ...projects.available] : projects.available
+    ),
+    // The project setup samples name: an app always sends to one project.
+    setupProject: ({ projects }) => (
+      projects.available.find((proj) => proj.key === projects.activeKey) ||
+      projects.available.find((proj) => proj.is_default) ||
+      projects.available[0]
+    ),
+    // Project name per event, only while several projects are on screen.
+    projectNames: ({ events, projects }): Record<EventId, string> => {
+      if (projects.activeKey !== ALL_PROJECTS) {
+        return {}
+      }
+      const names = new Map(projects.available.map(({ key, name }) => [key, name]))
+
+      return Object.fromEntries(events.filter((e) => e.project).map((e) => [e.uuid, names.get(e.project!) ?? e.project!]))
+    },
+    newCountOf: ({ newCounts }) => (project: string): number => newCounts[project] ?? 0,
+    hasNewElsewhere: ({ newTotal }) => newTotal > 0,
     isMultipleProjects: ({ projects }) => (
       projects.available.length > 1 ||
       !projects.available.some((proj) => proj.is_default)
@@ -281,7 +324,7 @@ export const useEventsStore = defineStore("eventsStore", {
       this.listLoadSeq += 1;
       this.listLoad = {
         seq: this.listLoadSeq,
-        project: this.projects.activeKey,
+        project: this.activeProjectKey,
         period: this.period,
         filters: filtersKey(this.filters),
         added: [],
@@ -300,7 +343,7 @@ export const useEventsStore = defineStore("eventsStore", {
       }
       this.listLoad = null;
 
-      if (load.project !== this.projects.activeKey || load.period !== this.period || load.filters !== filtersKey(this.filters)) {
+      if (load.project !== this.activeProjectKey || load.period !== this.period || load.filters !== filtersKey(this.filters)) {
         return false;
       }
 
@@ -398,27 +441,74 @@ export const useEventsStore = defineStore("eventsStore", {
     },
     // projects
     initActiveProjectKey() {
-      this.projects.activeKey = getStoredProject() || this.activeProjectKey;
+      const stored = getStoredProject();
+
+      if (stored) {
+        this.projects.activeKey = stored;
+        this.projects.chosen = true;
+      }
     },
     setAvailableProjects(projects: TProjects['data']) {
       if (projects.length > 0) {
         this.projects.available = projects;
 
-        if (!this.projects.activeKey) {
-          const defaultProject = projects.find((proj) => proj.is_default) || projects[0];
-          this.setActiveProjectKey(defaultProject.key);
+        // Several projects: events may be in any of them, so show them all. Also when the second one
+        // appears later, and back to the only one when the others are gone.
+        if (!this.projects.chosen || (this.isAllProjects && projects.length === 1)) {
+          this.selectProject(projects.length > 1 ? ALL_PROJECTS : projects[0].key);
         }
       } else {
         this.resetActiveProjectKey();
       }
     },
-    setActiveProjectKey(project: string) {
+    selectProject(project: string) {
       this.projects.activeKey = project;
+      this.forgetNew(project === ALL_PROJECTS ? undefined : project);
+    },
+    setActiveProjectKey(project: string) {
+      this.selectProject(project);
+      this.projects.chosen = true;
 
       setStoredProject(project);
     },
+    isOnScreen(project: string | null | undefined): boolean {
+      return this.isAllProjects || project === this.projects.activeKey;
+    },
+    noteReceived({ uuid, project }: Pick<ServerEvent<unknown>, 'uuid' | 'project'>) {
+      if (!project || this.isOnScreen(project) || this.newElsewhere.has(uuid)) {
+        return;
+      }
+      this.newElsewhere.set(uuid, project);
+      this.newCounts[project] = (this.newCounts[project] ?? 0) + 1;
+      this.newTotal += 1;
+    },
+    forgetNewEvent(uuid: EventId) {
+      const project = this.newElsewhere.get(uuid);
+      if (project === undefined) {
+        return;
+      }
+      this.newElsewhere.delete(uuid);
+      this.newCounts[project] -= 1;
+      this.newTotal -= 1;
+    },
+    // One project's new events, or everyone's.
+    forgetNew(project?: string) {
+      if (!project) {
+        this.newElsewhere.clear();
+        this.newCounts = {};
+        this.newTotal = 0;
+        return;
+      }
+      if (!this.newCounts[project]) {
+        return;
+      }
+      this.newElsewhere.forEach((key, uuid) => key === project && this.newElsewhere.delete(uuid));
+      this.newTotal -= this.newCounts[project];
+      delete this.newCounts[project];
+    },
     resetActiveProjectKey() {
       this.projects.activeKey = undefined;
+      this.projects.chosen = false;
 
       removeStoredProject();
     },

@@ -69,7 +69,7 @@ export const useApiTransport = () => {
   if (!stopEventsStream) {
     stopEventsStream = startEventsStream({
       centrifuge,
-      getProject: () => project.value,
+      isOnScreen: (key) => eventsStore.isOnScreen(key),
       setConnected: (connected) => (connected
         ? connectionStore.addWSConnection()
         : connectionStore.removeWSConnection()),
@@ -77,12 +77,15 @@ export const useApiTransport = () => {
         detectProject(event)
         // Errors of every project: the person may be looking at another one.
         desktopNotify.onEventReceived(event, settingsStore.isDesktopNotificationsEnabled)
-        if (event.project === project.value) {
+        eventsStore.noteReceived(event)
+        if (eventsStore.isOnScreen(event.project)) {
           appBadge.onEventsReceived()
         }
       },
       addEvents: (events) => eventsStore.addList(events),
       dropEvents: (uuids) => eventsStore.dropByIds(uuids),
+      onDeletedElsewhere: (uuid) => eventsStore.forgetNewEvent(uuid),
+      onClearedElsewhere: (key) => eventsStore.forgetNew(key),
       // A poll or a resync also tells the page whether the list is current.
       resync: async () => {
         const load = eventsStore.startListLoad()
