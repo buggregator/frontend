@@ -407,5 +407,60 @@ describe('eventsStore', () => {
       store.setActiveProjectKey('shop')
       expect(store.hasNewElsewhere).toBe(false)
     })
+
+    it('keeps the counts right across thousands of events, deletes and clears', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects(several)
+      store.setActiveProjectKey('default')
+      for (let i = 0; i < 3000; i++) {
+        store.noteReceived({ uuid: `s${i}`, project: 'shop' })
+        store.noteReceived({ uuid: `t${i}`, project: 'staging' })
+      }
+      store.noteReceived({ uuid: 's0', project: 'shop' })
+      expect(store.newCountOf('shop')).toBe(3000)
+      expect(store.newCountOf('staging')).toBe(3000)
+
+      for (let i = 0; i < 1000; i++) store.forgetNewEvent(`s${i}`)
+      store.forgetNewEvent('unknown')
+      expect(store.newCountOf('shop')).toBe(2000)
+
+      // Cleared in another tab: only that project's count goes.
+      store.forgetNew('staging')
+      expect(store.newCountOf('staging')).toBe(0)
+      expect(store.newCountOf('shop')).toBe(2000)
+      expect(store.hasNewElsewhere).toBe(true)
+
+      // A forgotten event counts again when it comes back.
+      store.noteReceived({ uuid: 't0', project: 'staging' })
+      expect(store.newCountOf('staging')).toBe(1)
+
+      store.setActiveProjectKey(ALL_PROJECTS)
+      expect(store.newCountOf('shop')).toBe(0)
+      expect(store.hasNewElsewhere).toBe(false)
+    })
+
+    // Review of frontend#455: each event recounted every unseen one (16k unseen → ~5 ms/event).
+    it('costs the same per event with 16k unseen events of other projects', () => {
+      const store = useEventsStore()
+      store.setAvailableProjects(several)
+      store.setActiveProjectKey('default')
+      for (let i = 0; i < 16000; i++) {
+        store.noteReceived({ uuid: `old${i}`, project: i % 2 ? 'shop' : 'staging' })
+      }
+
+      // What the sidebar reads on every render: the dot and a count per row.
+      const started = performance.now()
+      for (let i = 0; i < 1000; i++) {
+        store.noteReceived({ uuid: `new${i}`, project: 'shop' })
+        expect(store.hasNewElsewhere).toBe(true)
+        store.newCountOf('shop')
+        store.newCountOf('staging')
+      }
+      const perEvent = (performance.now() - started) / 1000
+
+      expect(store.newCountOf('shop')).toBe(9000)
+      // Was ~5 ms; O(1) is far below 0.5 ms even on a loaded machine.
+      expect(perEvent).toBeLessThan(0.5)
+    })
   })
 })

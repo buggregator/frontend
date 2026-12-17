@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { markRaw } from "vue";
 import { PAGE_TYPES} from "../../constants";
 import { type FeedFilter, filtersKey, matchesFilters } from "../../lib/feed-filters/feed-filters";
 import { logger } from "../../lib/logger";
@@ -119,9 +120,13 @@ export const useEventsStore = defineStore("eventsStore", {
     // page counts only its own type (hiddenCount).
     filters: [] as FeedFilter[],
     hiddenNew: {} as Record<EventId, string>,
-    // Events that came for a project that is not on screen (uuid → project),
-    // until that project is opened: the switcher counts them.
-    newElsewhere: {} as Record<EventId, string>,
+    // Events that came for a project that is not on screen, until that
+    // project is opened: the switcher counts them. The uuid → project map is
+    // not reactive (it may hold thousands); the counts per project are, so an
+    // event costs the same however many are unseen.
+    newElsewhere: markRaw(new Map<EventId, string>()),
+    newCounts: {} as Record<string, number>,
+    newTotal: 0,
   }),
   getters: {
     // Events the server updates in place (frontend#416), by uuid: their key.
@@ -173,10 +178,8 @@ export const useEventsStore = defineStore("eventsStore", {
 
       return Object.fromEntries(events.filter((e) => e.project).map((e) => [e.uuid, names.get(e.project!) ?? e.project!]))
     },
-    newCountOf: ({ newElsewhere }) => (project: string): number => (
-      Object.values(newElsewhere).filter((key) => key === project).length
-    ),
-    hasNewElsewhere: ({ newElsewhere }) => Object.keys(newElsewhere).length > 0,
+    newCountOf: ({ newCounts }) => (project: string): number => newCounts[project] ?? 0,
+    hasNewElsewhere: ({ newTotal }) => newTotal > 0,
     isMultipleProjects: ({ projects }) => (
       projects.available.length > 1 ||
       !projects.available.some((proj) => proj.is_default)
@@ -472,18 +475,36 @@ export const useEventsStore = defineStore("eventsStore", {
       return this.isAllProjects || project === this.projects.activeKey;
     },
     noteReceived({ uuid, project }: Pick<ServerEvent<unknown>, 'uuid' | 'project'>) {
-      if (project && !this.isOnScreen(project)) {
-        this.newElsewhere[uuid] = project;
+      if (!project || this.isOnScreen(project) || this.newElsewhere.has(uuid)) {
+        return;
       }
+      this.newElsewhere.set(uuid, project);
+      this.newCounts[project] = (this.newCounts[project] ?? 0) + 1;
+      this.newTotal += 1;
     },
     forgetNewEvent(uuid: EventId) {
-      delete this.newElsewhere[uuid];
+      const project = this.newElsewhere.get(uuid);
+      if (project === undefined) {
+        return;
+      }
+      this.newElsewhere.delete(uuid);
+      this.newCounts[project] -= 1;
+      this.newTotal -= 1;
     },
     // One project's new events, or everyone's.
     forgetNew(project?: string) {
-      this.newElsewhere = project
-        ? Object.fromEntries(Object.entries(this.newElsewhere).filter(([, key]) => key !== project))
-        : {};
+      if (!project) {
+        this.newElsewhere.clear();
+        this.newCounts = {};
+        this.newTotal = 0;
+        return;
+      }
+      if (!this.newCounts[project]) {
+        return;
+      }
+      this.newElsewhere.forEach((key, uuid) => key === project && this.newElsewhere.delete(uuid));
+      this.newTotal -= this.newCounts[project];
+      delete this.newCounts[project];
     },
     resetActiveProjectKey() {
       this.projects.activeKey = undefined;
