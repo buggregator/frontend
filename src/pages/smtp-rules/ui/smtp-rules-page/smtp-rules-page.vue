@@ -55,7 +55,9 @@ let editKey = 0
 const mobilePane = ref<'rules' | 'right'>('rules')
 
 const editing = computed(() =>
-  view.value.kind === 'edit' && view.value.ruleId ? rules.value.find((r) => r.id === (view.value as { ruleId: string }).ruleId) : undefined
+  view.value.kind === 'edit' && view.value.ruleId
+    ? rules.value.find((r) => r.id === (view.value as { ruleId: string }).ruleId)
+    : undefined
 )
 const ruleNumber = (id: string | null) => rules.value.findIndex((r) => r.id === id) + 1
 
@@ -107,7 +109,12 @@ const runAction = async (fn: () => Promise<unknown>) => {
 const removeRule = async () => {
   const rule = editing.value
   if (!rule || rule.read_only) return
-  if (!window.confirm(`Delete rule #${ruleNumber(rule.id)} ${rule.name || ''}? This cannot be undone.`)) return
+  if (
+    !window.confirm(
+      `Delete rule #${ruleNumber(rule.id)} ${rule.name || ''}? This cannot be undone.`
+    )
+  )
+    return
   await runAction(async () => {
     await rulesState.remove(rule.id)
     closeEditor()
@@ -193,20 +200,20 @@ onBeforeUnmount(() => {
           <button
             v-if="state === 'ready'"
             type="button"
-            class="smtp-btn smtp-btn--primary smtp-rules__head-btn"
+            class="rule-btn rule-btn--primary rules-page__head-btn"
             data-test="smtp-new-rule"
             @click="newRule()"
           >
-            + <span class="smtp-rules__hide-xs">New rule</span>
+            + <span class="rules-page__hide-xs">New rule</span>
           </button>
         </template>
       </AppHeader>
     </template>
 
-    <div class="smtp-rules">
+    <div class="rules-page">
       <div
         v-if="actionError"
-        class="smtp-callout smtp-rules__banner"
+        class="rule-callout rules-page__banner"
         role="alert"
       >
         {{ actionError }}
@@ -230,7 +237,7 @@ onBeforeUnmount(() => {
       />
 
       <template v-else>
-        <div class="smtp-rules__seg">
+        <div class="rules-page__seg">
           <SegmentedControl
             v-model="mobilePane"
             :options="PANE_OPTIONS"
@@ -240,22 +247,22 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-          class="smtp-rules__panes"
+          class="rules-page__panes"
           :data-show="mobilePane"
         >
           <!-- Rules ------------------------------------------------------ -->
           <section
-            class="smtp-rules__left"
+            class="rules-page__left"
             aria-labelledby="smtp-rules-title"
             :aria-busy="state === 'loading'"
           >
-            <div class="smtp-rules__ph">
+            <div class="rules-page__ph">
               <h2 id="smtp-rules-title">
-                Rules <span class="smtp-rules__count">{{ rules.length }}</span>
+                Rules <span class="rules-page__count">{{ rules.length }}</span>
               </h2>
-              <span class="smtp-rules__muted">first match wins at each stage ↓</span>
+              <span class="rules-page__muted">first match wins at each stage ↓</span>
             </div>
-            <div class="smtp-rules__scroll">
+            <div class="rules-page__scroll">
               <SkeletonLoader v-if="state === 'loading'" />
 
               <!-- No rules: the server accepts every mail; ready templates. -->
@@ -267,12 +274,12 @@ onBeforeUnmount(() => {
                 data-test="smtp-rules-empty"
                 @action="newRule()"
               >
-                <div class="smtp-rules__templates">
+                <div class="rules-page__templates">
                   <button
                     v-for="t in RULE_TEMPLATES"
                     :key="t.id"
                     type="button"
-                    class="smtp-rules__template"
+                    class="rules-page__template"
                     :data-test="`smtp-template-${t.id}`"
                     @click="newRule(t.input())"
                   >
@@ -280,7 +287,7 @@ onBeforeUnmount(() => {
                     <span>{{ t.note }}</span>
                   </button>
                 </div>
-                <p class="smtp-rules__muted">
+                <p class="rules-page__muted">
                   Or create rules from tests: <code>POST /api/smtp/rules</code>, or MCP
                   <code>smtp_rule_create</code>.
                 </p>
@@ -288,8 +295,8 @@ onBeforeUnmount(() => {
 
               <template v-else-if="state === 'ready'">
                 <template v-if="configRules.length">
-                  <div class="smtp-rules__grp">
-                    <span class="smtp-rules__yaml">yaml</span> buggregator.yaml · read-only
+                  <div class="rules-page__grp">
+                    <span class="rules-page__yaml">yaml</span> buggregator.yaml · read-only
                   </div>
                   <SmtpRuleRow
                     v-for="(rule, i) in configRules"
@@ -302,7 +309,7 @@ onBeforeUnmount(() => {
                   />
                   <div
                     v-if="ownRules.length"
-                    class="smtp-rules__grp"
+                    class="rules-page__grp"
                   >
                     Your rules · Alt+↑/↓ to reorder
                   </div>
@@ -320,10 +327,10 @@ onBeforeUnmount(() => {
                   @toggle="(r) => runAction(() => rulesState.toggle(r))"
                   @move="(r, d) => runAction(() => rulesState.move(r.id, d))"
                 />
-                <div class="smtp-rules__pad">
+                <div class="rules-page__pad">
                   <button
                     type="button"
-                    class="smtp-btn"
+                    class="rule-btn"
                     @click="newRule()"
                   >
                     + New rule
@@ -335,7 +342,7 @@ onBeforeUnmount(() => {
 
           <!-- Right pane ------------------------------------------------- -->
           <section
-            class="smtp-rules__right"
+            class="rules-page__right"
             :aria-label="view.kind === 'edit' ? 'Rule editor' : 'Recent replies'"
           >
             <SmtpRuleEditor
@@ -356,15 +363,15 @@ onBeforeUnmount(() => {
             />
 
             <template v-else>
-              <div class="smtp-rules__ph">
+              <div class="rules-page__ph">
                 <h2>
-                  Recent replies <span class="smtp-rules__count">{{ replies.length }}</span>
+                  Recent replies <span class="rules-page__count">{{ replies.length }}</span>
                 </h2>
               </div>
-              <div class="smtp-rules__scroll">
+              <div class="rules-page__scroll">
                 <ul
                   v-if="replies.length"
-                  class="smtp-rules__replies"
+                  class="rules-page__recent"
                   data-test="smtp-recent-replies"
                 >
                   <li
@@ -373,22 +380,21 @@ onBeforeUnmount(() => {
                   >
                     <RouterLink
                       :to="`/smtp/${row.uuid}`"
-                      class="smtp-rules__reply"
+                      class="rules-page__recent-link"
                     >
                       <SmtpRejectLabel
                         v-if="row.info"
                         :kind="row.info.kind"
                         :label="row.info.label"
                       />
-                      <span class="smtp-rules__reply-what">{{ row.what }}</span>
-                      <span class="smtp-rules__muted">rule {{ row.info?.ruleName || 'no name' }} ·
-                        {{ row.time }}</span>
+                      <span class="rules-page__recent-what">{{ row.what }}</span>
+                      <span class="rules-page__muted">rule {{ row.info?.ruleName || 'no name' }} · {{ row.time }}</span>
                     </RouterLink>
                   </li>
                 </ul>
                 <p
                   v-else
-                  class="smtp-rules__muted smtp-rules__pad smtp-rules__center"
+                  class="rules-page__muted rules-page__pad rules-page__center"
                 >
                   No replies yet. Mails a rule answered show up here and in the Inbox, marked.
                 </p>
@@ -402,125 +408,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss" scoped>
-@use '../smtp-rules-kit' as *;
-
-.smtp-rules {
-  @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
-}
-
-.smtp-rules__hide-xs {
-  @apply sr-only sm:not-sr-only;
-}
-
-.smtp-rules__head-btn {
-  // the header bar is 36 px: the button stays inside, the hit area reaches 44
-  @media (max-width: 639px) {
-    @apply h-9;
-
-    &::before {
-      @apply inset-x-0 top-0 -bottom-2;
-    }
-  }
-}
-
-.smtp-rules__banner {
-  @apply m-3;
-}
-
-.smtp-rules__panes {
-  @apply flex flex-1 min-h-0;
-}
-
-.smtp-rules__left {
-  @apply flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
-  @apply w-full lg:w-[400px] xl:w-[440px] lg:shrink-0;
-}
-
-.smtp-rules__right {
-  @apply flex flex-col flex-1 min-h-0 min-w-0 bg-white dark:bg-gray-900;
-}
-
-@media (max-width: 1023px) {
-  .smtp-rules__panes[data-show='rules'] .smtp-rules__right,
-  .smtp-rules__panes[data-show='right'] .smtp-rules__left {
-    @apply hidden;
-  }
-}
-
-.smtp-rules__seg {
-  @apply flex lg:hidden m-3;
-}
-
-.smtp-rules__ph {
-  @apply flex flex-wrap items-center gap-2 px-3 md:px-4 min-h-[44px] py-1.5 border-b border-gray-200 dark:border-gray-700;
-
-  h2 {
-    @apply text-sm font-semibold text-gray-900 dark:text-white;
-  }
-}
-
-.smtp-rules__scroll {
-  @apply flex-1 min-h-0 overflow-auto;
-}
-
-.smtp-rules__count {
-  @apply ml-1 px-1.5 rounded-full text-2xs font-mono bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
-}
-
-.smtp-rules__muted {
-  @apply text-xs text-gray-500 dark:text-gray-400;
-
-  code {
-    @apply font-mono;
-  }
-}
-
-.smtp-rules__pad {
-  @apply px-4 py-3;
-}
-
-.smtp-rules__center {
-  @apply text-center;
-}
-
-.smtp-rules__grp {
-  @apply flex items-center gap-2 px-3 py-1.5 text-2xs font-medium;
-  @apply bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
-}
-
-.smtp-rules__yaml {
-  @apply px-1 rounded bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300;
-}
-
-.smtp-rules__templates {
-  @apply grid grid-cols-2 gap-2 w-full;
-}
-
-.smtp-rules__template {
-  @apply flex flex-col items-start gap-0.5 p-2 rounded text-left border border-gray-300 dark:border-gray-600;
-  @apply hover:bg-gray-100 dark:hover:bg-white/5;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
-
-  code {
-    @apply font-mono text-xs font-semibold text-gray-900 dark:text-gray-100;
-  }
-
-  span {
-    @apply text-2xs text-gray-500 dark:text-gray-400;
-  }
-}
-
-.smtp-rules__replies {
-  @apply flex flex-col;
-}
-
-.smtp-rules__reply {
-  @apply flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200 dark:border-gray-700;
-  @apply hover:bg-gray-100 dark:hover:bg-white/5;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
-}
-
-.smtp-rules__reply-what {
-  @apply flex-1 min-w-0 truncate text-sm text-gray-800 dark:text-gray-100;
-}
+@use 'src/shared/ui/rule-kit/rule-kit' as *;
+@use 'src/shared/ui/rule-kit/rule-page' as *;
 </style>
