@@ -1,6 +1,6 @@
 // Placeholders of the content file and how they get their values (#5941).
 // Only these keys are replaced: the code samples contain other `{…}`.
-const PLACEHOLDER = /\{(host|http_port|smtp_port|monolog_port|vardumper_port|proxy_port|xdebug_port|project|project_js)\}/g
+const PLACEHOLDER = /\{(host|http_port|smtp_port|monolog_port|vardumper_port|proxy_port|xdebug_port|otlp_grpc_port|project|project_js)\}/g
 const PORT_PLACEHOLDER = /\{(\w+_port)\}/g
 
 // /api/settings `ports` key → placeholder.
@@ -10,7 +10,8 @@ const PORT_KEYS: Record<string, string> = {
   monolog: 'monolog_port',
   var_dumper: 'vardumper_port',
   proxy: 'proxy_port',
-  xdebug: 'xdebug_port'
+  xdebug: 'xdebug_port',
+  otlp_grpc: 'otlp_grpc_port'
 }
 
 export type Segment = { text: string; fill: boolean }

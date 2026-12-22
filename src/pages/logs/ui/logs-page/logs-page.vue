@@ -163,7 +163,7 @@ const noMatchText = computed(() =>
     : `No lines ${windowPhrase.value}. Pick a wider time to see older ones.`
 )
 
-const { values: setupValues } = useSetupValues()
+const { values: setupValues, otlp } = useSetupValues()
 const httpBase = computed(() => `http://${setupValues.value.host}:${setupValues.value.http_port}`)
 const monologTarget = computed(() => `${setupValues.value.host}:${setupValues.value.monolog_port}`)
 const otlpEndpoint = computed(() => `${httpBase.value}/v1/logs`)
@@ -326,6 +326,10 @@ const setExpanded = (line: LogLine, open: boolean) => {
             <span class="logs-page__setup-name">OpenTelemetry</span>
             OTLP/HTTP logs exporter to
             <code>{{ otlpEndpoint }}</code>
+            <template v-if="otlp.grpc">
+              or OTLP/gRPC to
+              <code>{{ otlp.grpc }}</code>
+            </template>
           </li>
           <li data-test="logs-setup-sentry">
             <span class="logs-page__setup-name">Sentry</span>

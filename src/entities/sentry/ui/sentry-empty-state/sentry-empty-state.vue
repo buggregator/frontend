@@ -1,8 +1,11 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { metricsContent, type OtlpEndpoints } from './metrics-content'
 
 type Props = {
   type: 'exceptions' | 'traces' | 'logs' | 'metrics' | 'feedback'
+  // For «metrics»: how to send them from OpenTelemetry to this server.
+  otlp?: OtlpEndpoints
 }
 
 const props = defineProps<Props>()
@@ -31,12 +34,7 @@ const content = computed(() => {
         docsUrl: 'https://develop.sentry.dev/sdk/telemetry/logs/'
       }
     case 'metrics':
-      return {
-        title: 'No Sentry metrics yet',
-        description: 'Counters, gauges and distributions recorded with the Sentry metrics API appear here.',
-        snippet: `# PHP SDK\n\\Sentry\\traceMetrics()->count('orders.created', 1);\n\n# JavaScript SDK\nSentry.metrics.count('orders.created', 1)`,
-        docsUrl: ''
-      }
+      return metricsContent(props.otlp)
     case 'feedback':
       return {
         title: 'No user feedback yet',
@@ -155,7 +153,7 @@ const content = computed(() => {
 }
 
 .sentry-empty__code {
-  @apply text-xs font-mono p-4 text-left whitespace-pre-wrap leading-relaxed;
+  @apply text-xs font-mono p-4 text-left whitespace-pre-wrap break-words leading-relaxed;
   @apply bg-white dark:bg-gray-800;
   @apply text-gray-700 dark:text-gray-300;
 }

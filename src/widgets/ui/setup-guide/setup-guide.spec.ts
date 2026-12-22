@@ -126,6 +126,26 @@ describe('SetupGuide', () => {
     )
   })
 
+  it.each([
+    ['sentry', 'otel-sdk'],
+    ['sentry', 'otel-collector'],
+    ['traces', 'otel-sdk'],
+    ['traces', 'otel-collector']
+  ])('%s › %s: the gRPC step only when the server has the port on', async (sectionId, stack) => {
+    useSetupStack().setStack(stack)
+    useSettingsStore().ports = { http: 8000, otlp_grpc: 14317 }
+    const wrapper = render(sectionId)
+    await flushPromises()
+    expect(wrapper.get('.setup-guide__steps').text()).toContain('localhost:14317')
+
+    for (const ports of [{ http: 8000 }, null]) {
+      useSettingsStore().ports = ports
+      await flushPromises()
+      expect(wrapper.get('.setup-guide__steps').text()).not.toMatch(/gRPC|4317/)
+      expect(wrapper.find('[data-test="setup-port-off"]').exists()).toBe(false)
+    }
+  })
+
   it('Traces › Laravel: the Sentry DSN with tracing on, the Sentry steps', async () => {
     useSetupStack().setStack('laravel')
     const wrapper = render('traces')

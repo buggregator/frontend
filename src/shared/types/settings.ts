@@ -27,7 +27,7 @@ export type TSettings = {
   // older servers. latest, url and checked_at come with the first good check.
   update?: TUpdateCheck | null,
   // Listen ports of the server's ingest points (http, smtp, monolog, var_dumper,
-  // proxy, xdebug, mcp); only those that are on. Absent on older servers.
+  // proxy, otlp_grpc, otlp_http, xdebug, mcp); only those that are on. Absent on older servers.
   ports?: Record<string, number>,
 }
 

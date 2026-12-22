@@ -8,6 +8,9 @@ import { RouteName } from '@/shared/types'
 import { logLine, logsServer, monologEvent, type LogsReply } from '../../lib/test-utils'
 import LogsPage from './logs-page.vue'
 
+// '' = the server has no OTLP/gRPC port (off, or an older server).
+const otlpGrpc = vi.hoisted(() => ({ url: '' }))
+
 vi.mock('@/widgets/ui', async () => ({
   // The real row: the page's specs read its lines.
   LogLineRow: (await import('@/widgets/ui/log-line-row/log-line-row.vue')).default,
@@ -20,6 +23,7 @@ vi.mock('@/widgets/ui', async () => ({
     template: '<button data-test="setup-help" :data-section="sectionId">How to set up</button>'
   },
   useSetupValues: () => ({
+    otlp: computed(() => ({ grpc: otlpGrpc.url, http: '', project: '' })),
     values: computed(() => ({
       host: 'localhost',
       monolog_port: '9913',
@@ -207,6 +211,17 @@ describe('LogsPage', () => {
     expect(
       empty.findAll('[data-test="setup-help"]').map((b) => b.attributes('data-section'))
     ).toEqual(['monolog', 'sentry'])
+    wrapper.unmount()
+  })
+
+  it.each(['http://localhost:4317', ''])('no log at all: the OTLP/gRPC endpoint «%s» only when the port is on', async (url) => {
+    otlpGrpc.url = url
+    reply = { list: [], facets: {}, any: [] }
+    const { wrapper } = await render()
+    const otel = wrapper.get('[data-test="logs-setup-otel"]')
+    expect(otel.text().includes('gRPC')).toBe(!!url)
+    expect(otel.findAll('code').map((c) => c.text())).toEqual(['http://localhost:8000/v1/logs', url].filter(Boolean))
+    otlpGrpc.url = ''
     wrapper.unmount()
   })
 
