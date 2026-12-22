@@ -151,8 +151,8 @@ const ownAttributes = computed(() =>
 
 .metric-row__main {
   @apply flex items-center gap-x-2 gap-y-1 min-w-0;
-  // Phone: what does not fit goes to a second line instead of being cut off.
-  @apply flex-wrap sm:flex-nowrap;
+  // Phone and tablet: what does not fit goes to a second line instead of being cut off.
+  @apply flex-wrap lg:flex-nowrap;
 }
 
 .metric-row__type {
@@ -198,7 +198,7 @@ const ownAttributes = computed(() =>
 
 .metric-row__attrs-inline {
   @apply flex-1 flex gap-1 min-w-0 overflow-hidden;
-  @apply basis-24 sm:basis-0;
+  @apply basis-24 lg:basis-0;
 }
 
 .metric-row__attr-chip {
