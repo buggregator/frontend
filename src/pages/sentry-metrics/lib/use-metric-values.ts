@@ -34,7 +34,9 @@ const olderThan = (rows: SentryMetric[], page: SentryMetric[]) => {
 
 type Answer = { data: SentryMetric[]; meta: { total: number } }
 
-// Reads on from a page until one brings rows for the end of the list. `get`
+// Finds the page that goes on where the list ends. New values push that end to
+// a later page; values that came late with older times do not, so the jump by
+// the growth of the total may go too far, and the search looks back. `get`
 // gives null when the list started anew: there is nothing to add to then.
 const findOlder = async (
   first: number,
@@ -42,13 +44,24 @@ const findOlder = async (
   get: (page: number) => Promise<Answer | null>
 ) => {
   let page = first
+  // The end of the list is past `before`, and not past `after`.
+  let before = first - 1
+  let after: { older: SentryMetric[]; total: number; page: number } | null = null
   let res = await get(page)
   while (res) {
     const { rows, total } = list()
-    const older = olderThan(rows, res.data)
-    if (older.length || res.data.length < PAGE) return { older, total: res.meta.total, page }
-    // Only newer values: go on where the list ends now.
-    page = Math.max(page + 1, first + Math.floor((res.meta.total - total) / PAGE))
+    const found = { older: olderThan(rows, res.data), total: res.meta.total, page }
+    if (found.older.length === res.data.length) after = found
+    else if (found.older.length || res.data.length < PAGE) return found
+    else {
+      before = page
+      // More came since that page was read: its rows have moved.
+      if (after?.total !== found.total) after = null
+    }
+    if (after && after.page <= before + 1) return after
+    page = after
+      ? Math.floor((before + after.page) / 2)
+      : Math.max(before + 1, first + Math.floor((found.total - total) / PAGE))
     res = await get(page)
   }
   return null
@@ -175,22 +188,26 @@ export const useMetricValues = () => {
   const loadMore = async (item: MetricItem, range: MetricRange) => {
     const asked = question
     const before = pages
+    let asking = before
+    // The list started anew meanwhile: this page would leave a hole in it.
+    const stands = () => asked === question && pages === asking
     const get = async (page: number) => {
-      pages = page
+      pages = asking = page
       const res = await getMetrics(pageParams(item, range, page)).catch((e) => {
-        if (asked === question && pages === page) pages = before
+        if (stands()) pages = before
         throw e
       })
-      // The list started anew meanwhile: this page would leave a hole in it.
-      return asked === question && pages === page ? res : null
+      return stands() ? res : null
     }
     await read(asked, async () => {
       const list = () => ({ rows: values.value, total: total.value })
       const found = await findOlder(before + 1, list, get)
-      if (!found) return false
+      // Asked again: a refresh may have answered in the same moment.
+      if (!found || !stands()) return false
       values.value = [...values.value, ...found.older]
       total.value = found.total
-      pagesRead.value = found.page
+      // Not always the page asked for last: the search may end a step before it.
+      pages = pagesRead.value = found.page
       return true
     })
   }
