@@ -1,4 +1,5 @@
 <script lang="ts" setup generic="T extends string | number | boolean">
+import { formatCount } from '../fields/types'
 import { IconSvg } from '../icon-svg'
 import type { SegmentedOption } from './types'
 
@@ -60,21 +61,11 @@ const pick = (option: SegmentedOption<T>) => {
       :data-test="testPrefix ? `${testPrefix}${option.value}` : undefined"
       @click="pick(option)"
     >
-      <slot
-        name="icon"
-        :option="option"
-      >
-        <IconSvg
-          v-if="option.icon"
-          :name="option.icon"
-          class="ui-seg__icon"
-        />
+      <slot name="icon" :option="option">
+        <IconSvg v-if="option.icon" :name="option.icon" class="ui-seg__icon" />
       </slot>
       <span class="ui-seg__label">{{ option.label }}</span>
-      <span
-        v-if="option.count != null"
-        class="ui-seg__count"
-      >{{ option.count }}</span>
+      <span v-if="option.count != null" class="ui-seg__count">{{ formatCount(option.count) }}</span>
     </button>
   </div>
 </template>
@@ -97,8 +88,19 @@ const pick = (option: SegmentedOption<T>) => {
   }
 }
 
-.ui-seg--sm .ui-seg__opt {
-  @include seg.item-sm;
+// sm is 28 px outside, as every field of a bar (#11754).
+.ui-seg--sm {
+  border-radius: 6px;
+
+  .ui-seg__opt {
+    @include seg.item-sm;
+
+    border-radius: 4px;
+
+    @media (min-width: 640px) {
+      height: 22px;
+    }
+  }
 }
 
 // Outline: no track; options side by side in one bordered box.

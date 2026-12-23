@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
@@ -10,6 +10,9 @@ import LogsPage from './logs-page.vue'
 
 // '' = the server has no OTLP/gRPC port (off, or an older server).
 const otlpGrpc = vi.hoisted(() => ({ url: '' }))
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 
 vi.mock('@/widgets/ui', async () => ({
   // The real row: the page's specs read its lines.
@@ -131,26 +134,24 @@ describe('LogsPage', () => {
     expect(wrapper.get('[data-test="logs-source-sentry"]').attributes('aria-pressed')).toBe('true')
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes('source=sentry'))).toBe(true)
 
-    await wrapper.get('[data-level="debug"]').trigger('click')
+    // The first level leaves only it, the next one adds.
+    await wrapper.get('[data-test="logs-level-error"]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query.level).toEqual([
-      'trace',
-      'info',
-      'warn',
-      'error',
-      'fatal'
-    ])
+    expect([router.currentRoute.value.query.level].flat()).toEqual(['error'])
+    await wrapper.get('[data-test="logs-level-fatal"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.level).toEqual(['error', 'fatal'])
 
-    await wrapper.get('[data-test="facet-picker-button"]').trigger('click')
+    await wrapper.get('[data-test="filter-origin"] button').trigger('click')
     await flushPromises()
-    const boxes = wrapper.findAll('[data-test="facet-picker-panel"] input')
+    const values = () => wrapper.findAll('[data-test="field-list"] [role="option"]')
     // Channels, then services.
-    expect(boxes.map((b) => b.attributes('value'))).toEqual(['app', 'checkout-api'])
-    await boxes[1].trigger('change')
+    expect(values().map((o) => o.attributes('data-value'))).toEqual(['app', 'checkout-api'])
+    await values()[1].trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.service).toBe('checkout-api')
     // A new pick replaces the old one, a channel this time.
-    await wrapper.findAll('[data-test="facet-picker-panel"] input')[0].trigger('change')
+    await values()[0].trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.channel).toBe('app')
     expect(router.currentRoute.value.query.service).toBeUndefined()
@@ -161,12 +162,32 @@ describe('LogsPage', () => {
     wrapper.unmount()
   })
 
+  it('Reset takes search, source and level off in one step, and they can come back', async () => {
+    reply = { list: [logLine('a')], facets: {} }
+    const { wrapper, router } = await render('/logs?q=order&source=sentry&level=error&window=24h')
+    const before = router.currentRoute.value.query
+    const reset = wrapper.get('[data-test="filter-reset"]')
+    expect(reset.text()).toContain('Reset 3 filters')
+    await reset.trigger('click')
+    await flushPromises()
+    // The period is no filter: it stays.
+    expect(router.currentRoute.value.query).toEqual({ window: '24h' })
+
+    await wrapper.get('[data-test="filter-restore"]').trigger('click')
+    await flushPromises()
+    const after = router.currentRoute.value.query
+    expect(after.q).toBe(before.q)
+    expect([after.source].flat()).toEqual(['sentry'])
+    expect([after.level].flat()).toEqual(['error'])
+    wrapper.unmount()
+  })
+
   it('an old link with Monolog level names shows the shared levels', async () => {
     reply = { list: [logLine('a', { level: 'warn' })], facets: {} }
     const { wrapper } = await render('/logs?level=warning&level=critical')
-    expect(wrapper.get('[data-level="warn"]').attributes('aria-pressed')).toBe('true')
-    expect(wrapper.get('[data-level="fatal"]').attributes('aria-pressed')).toBe('true')
-    expect(wrapper.get('[data-level="info"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper.get('[data-test="logs-level-warn"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-test="logs-level-fatal"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-test="logs-level-info"]').attributes('aria-pressed')).toBe('false')
     expect(
       fetchMock.mock.calls.some(([u]) => decodeURIComponent(String(u)).includes('level=warn,fatal'))
     ).toBe(true)
@@ -177,7 +198,7 @@ describe('LogsPage', () => {
     reply = { list: [logLine('a'), logLine('b')], total: 2, noStats: true }
     const { wrapper } = await render()
     expect(wrapper.findAll('[role="listitem"]')).toHaveLength(2)
-    expect(wrapper.find('.level-chips__count').exists()).toBe(false)
+    expect(wrapper.find('.choice-chips__count, .ui-seg__count').exists()).toBe(false)
     expect(wrapper.get('[data-test="logs-summary"]').text().replace(/\s+/g, ' ')).toBe(
       '2 lines in the last hour'
     )

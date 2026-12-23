@@ -14,15 +14,13 @@ import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import {
   AppHeader,
-  FilterChip,
   PauseButton,
   PeriodSelect,
-  SearchBar,
-  SegmentedControl,
+  SelectField,
   SkeletonLoader,
-  StatusPanel,
-  type SegmentedOption
+  StatusPanel
 } from '@/shared/ui'
+import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import {
   SLOWER_OPTIONS,
   slowerLabel,
@@ -96,24 +94,69 @@ const togglePause = () => {
 onMounted(fetchList)
 
 // ---- filters ------------------------------------------------------------------
-const sourceOptions: SegmentedOption<TracesSource>[] = [
-  { value: '', label: 'All' },
-  { value: 'sentry', label: 'Sentry' },
-  { value: 'otel', label: 'OTel' }
-]
-const source = computed({
-  get: () => filters.value.source,
-  set: (value: TracesSource) => setFilters({ source: value })
-})
-const slower = computed({
-  get: () => String(filters.value.slower),
-  set: (value: string) => setFilters({ slower: Number(value) })
-})
 const sort = computed({
   get: () => filters.value.sort,
-  set: (value: TracesSort) => setFilters({ sort: value })
+  set: (value: string) => setFilters({ sort: value as TracesSort })
 })
-const toggleErrors = () => setFilters({ errors: !filters.value.errors })
+const SORT_OPTIONS = [
+  { value: 'recent', label: 'Newest first' },
+  { value: 'duration', label: 'Slowest first' }
+]
+// The API does not list the services: the ones on screen, or a typed name.
+const services = computed(() => [...new Set(traces.value.flatMap((t) => t.services ?? []))].sort())
+const slowerOptions = computed(() => {
+  const own = filters.value.slower
+  const all = [...new Set([...SLOWER_OPTIONS, ...(own ? [own] : [])])].sort((a, b) => a - b)
+  return all.map((ms) => ({ value: String(ms), label: slowerLabel(ms) }))
+})
+const barFilters = computed<BarFilter[]>(() => [
+  {
+    id: 'source',
+    label: 'Source',
+    kind: 'source',
+    value: filters.value.source ? [filters.value.source] : [],
+    options: [
+      { value: 'sentry', label: 'Sentry' },
+      { value: 'otel', label: 'OTel' }
+    ],
+    testPrefix: 'traces-source-'
+  },
+  {
+    id: 'errors',
+    label: 'Status',
+    kind: 'choice',
+    value: filters.value.errors ? ['errors'] : [],
+    options: [{ value: 'errors', label: 'With errors' }],
+    testPrefix: 'traces-'
+  },
+  {
+    id: 'slower',
+    label: 'Slower than',
+    kind: 'select',
+    value: filters.value.slower ? [String(filters.value.slower)] : [],
+    options: slowerOptions.value
+  },
+  {
+    id: 'service',
+    label: 'Service',
+    kind: 'multi',
+    single: true,
+    canType: true,
+    value: filters.value.service ? [filters.value.service] : [],
+    options: services.value.map((value) => ({ value }))
+  }
+])
+const applyPatch = (patch: BarPatch) => {
+  const { source, errors, slower, service } = patch.filters
+  if (patch.search !== undefined) search.value = patch.search
+  setFilters({
+    ...(patch.search !== undefined && { q: patch.search.trim() }),
+    ...(source && { source: (source.value[0] ?? '') as TracesSource }),
+    ...(errors && { errors: errors.value.length > 0 }),
+    ...(slower && { slower: Number(slower.value[0] ?? 0) }),
+    ...(service && { service: service.value[0] ?? '' })
+  })
+}
 const narrowed = computed(
   () =>
     !!(
@@ -202,63 +245,15 @@ const view = computed(() => {
         v-if="isObservability && isPhone"
         block
       />
-      <div
-        class="traces-page__toolbar"
-        role="search"
-        aria-label="Filter traces"
+      <FilterBar
+        v-model:search="search"
+        label="traces"
+        placeholder="Search route or transaction"
+        :filters="barFilters"
+        copy-link
+        @apply="applyPatch"
       >
-        <SegmentedControl
-          v-model="source"
-          :options="sourceOptions"
-          label="Source"
-          size="sm"
-          test-prefix="traces-source-"
-        />
-        <SearchBar
-          v-model="search"
-          class="traces-page__search"
-          placeholder="Search route or transaction…"
-          label="Search traces"
-        />
-        <div class="traces-page__controls">
-          <label class="traces-page__slower">
-            <span class="traces-page__slower-label">Slower than</span>
-            <select
-              v-model="slower"
-              class="traces-page__select"
-              data-test="traces-slower"
-            >
-              <option value="0">Any</option>
-              <option
-                v-for="ms in SLOWER_OPTIONS"
-                :key="ms"
-                :value="String(ms)"
-              >
-                {{ slowerLabel(ms) }}
-              </option>
-            </select>
-          </label>
-          <button
-            type="button"
-            class="traces-page__toggle"
-            :class="{ 'traces-page__toggle--on': filters.errors }"
-            :aria-pressed="filters.errors"
-            data-test="traces-errors"
-            @click="toggleErrors"
-          >
-            With errors
-          </button>
-          <label class="traces-page__slower">
-            <span class="traces-page__slower-label">Sort</span>
-            <select
-              v-model="sort"
-              class="traces-page__select"
-              data-test="traces-sort"
-            >
-              <option value="recent">Newest first</option>
-              <option value="duration">Slowest first</option>
-            </select>
-          </label>
+        <template #end>
           <PeriodSelect />
           <PauseButton
             :disabled-pause="false"
@@ -266,28 +261,23 @@ const view = computed(() => {
             :total-new-events-count="newCount"
             @toggle-update="togglePause"
           />
-        </div>
-      </div>
+        </template>
+      </FilterBar>
 
-      <div
-        v-if="filters.slower || filters.service"
-        class="traces-page__chips"
-      >
-        <FilterChip
-          v-if="filters.slower"
-          name="Duration"
-          op="gt"
-          :value="slowerLabel(filters.slower)"
-          data-test="traces-slower-chip"
-          @remove="setFilters({ slower: 0 })"
-        />
-        <FilterChip
-          v-if="filters.service"
-          name="Service"
-          :value="filters.service"
-          :remove-label="`Show traces of all services, not only ${filters.service}`"
-          data-test="traces-service-chip"
-          @remove="setFilters({ service: '' })"
+      <div class="traces-page__count">
+        <span
+          v-if="view === 'list'"
+          data-test="traces-total"
+        >
+          <b>{{ total }}</b> trace{{ total !== 1 ? 's' : ''
+          }}{{ narrowed ? (total !== 1 ? ' match' : ' matches') : '' }}
+        </span>
+        <SelectField
+          v-model="sort"
+          class="traces-page__sort"
+          label="Sort"
+          :options="SORT_OPTIONS"
+          data-test="traces-sort"
         />
       </div>
 
@@ -336,12 +326,6 @@ const view = computed(() => {
             :compact="!!selected"
             @select="selectedId = $event.trace_id"
           />
-          <p
-            class="traces-page__footer"
-            data-test="traces-total"
-          >
-            {{ total }} trace{{ total !== 1 ? 's' : '' }}
-          </p>
         </div>
         <TracePreviewPane
           v-if="selected"
@@ -373,41 +357,15 @@ a.traces-page__crumb:hover {
   @apply font-semibold text-gray-900 dark:text-gray-100;
 }
 
-.traces-page__toolbar {
-  @apply flex flex-wrap items-center gap-2;
-}
-.traces-page__search {
-  @apply flex-1 min-w-[12rem];
-}
-.traces-page__controls {
-  @apply flex flex-wrap items-center gap-2;
-}
+.traces-page__count {
+  @apply flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300;
 
-.traces-page__slower {
-  @apply inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300;
+  b {
+    @apply font-semibold text-gray-900 dark:text-gray-100;
+  }
 }
-.traces-page__slower-label {
-  @apply whitespace-nowrap;
-}
-.traces-page__select {
-  @apply h-8 px-2 rounded-[3px] text-xs;
-  @apply bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600;
-  @apply text-gray-900 dark:text-gray-100;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-}
-
-.traces-page__toggle {
-  @apply h-8 px-2.5 rounded-[3px] text-xs font-medium whitespace-nowrap;
-  @apply bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600;
-  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-}
-.traces-page__toggle--on {
-  @apply border-red-500 text-red-700 bg-red-50 dark:border-red-400 dark:text-red-300 dark:bg-red-950/40;
-}
-
-.traces-page__chips {
-  @apply flex flex-wrap gap-2;
+.traces-page__sort {
+  @apply ml-auto;
 }
 
 .traces-page__body--pane {
@@ -419,9 +377,5 @@ a.traces-page__crumb:hover {
 }
 .traces-page__pane {
   @apply sticky top-0 max-h-[calc(100vh-7rem)];
-}
-
-.traces-page__footer {
-  @apply text-center py-2 text-xs text-gray-500 dark:text-gray-400;
 }
 </style>

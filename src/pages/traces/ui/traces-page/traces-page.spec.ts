@@ -1,10 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import TracesPage from './traces-page.vue'
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 
 vi.mock('@/widgets/ui', () => ({
   LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
@@ -77,6 +80,12 @@ describe('TracesPage (#9245)', () => {
     return { w, router }
   }
 
+  const pick = async (w: Awaited<ReturnType<typeof render>>['w'], field: string, value: string) => {
+    await w.get(`[data-test="${field}"] button`).trigger('click')
+    await flushPromises()
+    await w.get(`[data-test="${field}"] [data-value="${value}"]`).trigger('click')
+  }
+
   it('sends the URL filters with the request', async () => {
     await render('/traces?source=otel&q=/orders&slower=500&service=mailer')
     // The unified endpoint of every source (#9258).
@@ -106,7 +115,8 @@ describe('TracesPage (#9245)', () => {
   it('filters that match nothing: says so and clears them', async () => {
     const { w, router } = await render('/traces?slower=2000&service=api')
     expect(w.find('[data-test="traces-empty"]').exists()).toBe(false)
-    expect(w.get('[data-test="traces-slower-chip"]').text()).toContain('2 s')
+    expect(w.get('[data-test="filter-slower"]').text()).toContain('2 s')
+    expect(w.get('[data-test="filter-service"]').text()).toContain('api')
 
     await w.get('[data-test="traces-no-match"] button').trigger('click')
     await flushPromises()
@@ -121,7 +131,7 @@ describe('TracesPage (#9245)', () => {
 
     await errors.trigger('click')
     await flushPromises()
-    await w.get('[data-test="traces-sort"]').setValue('duration')
+    await pick(w, 'traces-sort', 'duration')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toMatchObject({ errors: '1', sort: 'duration' })
@@ -141,7 +151,7 @@ describe('TracesPage (#9245)', () => {
 
   it('«Slower than» goes to the URL', async () => {
     const { w, router } = await render()
-    await w.get('[data-test="traces-slower"]').setValue('1000')
+    await pick(w, 'filter-slower', '1000')
     await flushPromises()
     expect(router.currentRoute.value.query.slower).toBe('1000')
   })

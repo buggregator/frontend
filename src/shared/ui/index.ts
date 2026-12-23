@@ -28,3 +28,4 @@ export * from "./editor-link";
 export * from './tabs';
 export * from './segmented-control';
 export * from './filter-chip';
+export * from './fields';

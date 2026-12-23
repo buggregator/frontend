@@ -1,0 +1,167 @@
+// The box shared by every field of the kit (#11754): a filled box for what
+// you type in or open. Its colours (--f-*, --pop*) are in index.css, once.
+@mixin mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-ligatures: none;
+}
+
+@mixin count {
+  @include mono;
+
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+@mixin focus($offset: 1px) {
+  outline: 2px solid var(--f-focus);
+  outline-offset: $offset;
+}
+
+// sm: 28 px in bars and panels.
+@mixin box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--f-bg);
+  color: var(--f-text);
+  font-size: 12px;
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--f-hover);
+  }
+
+  @media (max-width: 639px) {
+    height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
+// md: 36 px in forms, with an edge: an empty field shows on a white page.
+@mixin box-md {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-color: var(--f-line);
+  font-size: 14px;
+
+  @media (max-width: 639px) {
+    height: 44px;
+  }
+}
+
+@mixin box-on {
+  border-color: var(--f-on-line);
+  background: var(--f-on-bg);
+  color: var(--f-on-text);
+}
+
+@mixin box-error {
+  border-color: var(--f-err);
+  box-shadow: inset 0 0 0 1px var(--f-err);
+}
+
+@mixin box-disabled {
+  border: 1px dashed var(--f-line);
+  background: transparent;
+  color: var(--f-dis-text);
+  cursor: not-allowed;
+}
+
+// The text control inside a box. 16 px on a phone: iOS zooms in on less.
+@mixin input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+
+  &::placeholder {
+    color: var(--f-label);
+    opacity: 1;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+
+    &::placeholder {
+      color: var(--f-dis-text);
+    }
+  }
+
+  @media (max-width: 639px) {
+    font-size: 16px;
+  }
+}
+
+// × of a field that is on.
+@mixin clear {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  color: inherit;
+
+  &:hover {
+    background: rgb(128 128 128 / 0.22);
+  }
+
+  &:focus-visible {
+    @include focus(0);
+  }
+
+  @media (max-width: 639px) {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+// A quiet text button: «Any», «Try again», «Reset 2 filters».
+@mixin link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--f-on-text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--f-hover);
+  }
+
+  &:focus-visible {
+    @include focus;
+  }
+
+  &:disabled {
+    background: none;
+    color: var(--f-dis-text);
+    cursor: default;
+  }
+
+  @media (max-width: 639px) {
+    height: 44px;
+    font-size: 14px;
+  }
+}

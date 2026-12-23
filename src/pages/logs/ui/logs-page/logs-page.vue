@@ -14,25 +14,18 @@ import {
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import {
-  AppHeader,
-  PauseButton,
-  PeriodSelect,
-  SearchBar,
-  SegmentedControl,
-  SkeletonLoader,
-  StatusPanel,
-  type SegmentedOption
-} from '@/shared/ui'
+import { AppHeader, PauseButton, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { BarHistogram } from '@/shared/ui/bar-histogram'
-import { FacetPicker } from '@/shared/ui/facet-picker'
+import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import {
+  LOG_LEVELS,
   LOG_SERIES,
   LOG_SOURCES,
   SOURCE_LABELS,
   barsLabel,
   hasNarrowing,
   logKey,
+  logLevelLabel,
   matchesLog,
   searchWords,
   toLogBars,
@@ -42,9 +35,9 @@ import {
   windowSeconds,
   type LogLevel,
   type LogLine,
-  type LogSource
+  type LogSource,
+  type LogsFilters
 } from '../../lib'
-import { LogsLevelChips } from '../logs-level-chips'
 
 // Every log as one searchable, filterable stream (#6701 variant A; #9258):
 // Monolog records, Sentry logs and OpenTelemetry logs. Search and filters in
@@ -86,30 +79,10 @@ const words = computed(() => searchWords(filters.value.q))
 const fmt = (n: number) => n.toLocaleString('en-US')
 
 // ---- filters ------------------------------------------------------------------
-type SourcePick = LogSource | ''
-const sourceOptions = computed<SegmentedOption<SourcePick>[]>(() => {
-  const counts = facets.value?.source
-  const count = (s: LogSource) => (counts ? (counts[s] ?? 0) : null)
-  const all = counts ? LOG_SOURCES.reduce((n, s) => n + (counts[s] ?? 0), 0) : null
-  return [
-    { value: '', label: 'All', count: all },
-    ...LOG_SOURCES.map((s) => ({ value: s, label: SOURCE_LABELS[s], count: count(s) }))
-  ]
-})
-// One source, or all of them (a URL may name two: none is pressed then).
-const source = computed<SourcePick>({
-  get: () => (filters.value.sources.length === 1 ? filters.value.sources[0] : ''),
-  set: (value) => setFilters({ sources: value ? [value] : [] })
-})
-const levels = computed({
-  get: () => filters.value.levels,
-  set: (value: LogLevel[]) => setFilters({ levels: value })
-})
 const period = computed({
   get: () => filters.value.window,
   set: (value: string) => setFilters({ window: value })
 })
-const levelCounts = computed(() => facets.value?.level ?? null)
 
 // Channel / service: Monolog's channels and the services of Sentry and OTel
 // in one picker. The server takes one of either, so a new pick replaces the
@@ -125,18 +98,68 @@ const originOptions = computed(() => {
     (o) => !seen.has(o.value) && !!seen.add(o.value)
   )
 })
-const origin = computed({
-  get: () => [filters.value.channel || filters.value.service].filter(Boolean),
-  set: (value: string[]) => {
-    const pick = value.find((v) => !origin.value.includes(v)) ?? ''
-    if (!pick) return setFilters({ channel: '', service: '' })
-    const inChannels = !!facets.value?.channel?.[pick]
-    const inServices = !!facets.value?.service?.[pick]
-    // Not in the counts (a value kept from the URL): the kind picked before.
-    const asChannel = inChannels || (!inServices && !filters.value.service)
-    setFilters(asChannel ? { channel: pick, service: '' } : { channel: '', service: pick })
-  }
+const origin = computed(() => [filters.value.channel || filters.value.service].filter(Boolean))
+const originPatch = (pick = ''): Partial<LogsFilters> => {
+  if (!pick) return { channel: '', service: '' }
+  const inChannels = !!facets.value?.channel?.[pick]
+  const inServices = !!facets.value?.service?.[pick]
+  // Not in the counts (a value kept from the URL): the kind picked before.
+  const asChannel = inChannels || (!inServices && !filters.value.service)
+  return asChannel ? { channel: pick, service: '' } : { channel: '', service: pick }
+}
+
+// No counts from an older server: no numbers.
+const countOf = (counts: Record<string, number> | undefined, value: string) =>
+  counts ? (counts[value] ?? 0) : null
+const sourceTotal = computed(() => {
+  const counts = facets.value?.source
+  return counts ? LOG_SOURCES.reduce((n, s) => n + (counts[s] ?? 0), 0) : null
 })
+const barFilters = computed<BarFilter[]>(() => [
+  {
+    id: 'source',
+    label: 'Source',
+    kind: 'source',
+    value: filters.value.sources,
+    allCount: sourceTotal.value,
+    options: LOG_SOURCES.map((s) => ({
+      value: s,
+      label: SOURCE_LABELS[s],
+      count: countOf(facets.value?.source, s)
+    })),
+    testPrefix: 'logs-source-'
+  },
+  {
+    id: 'level',
+    label: 'Level',
+    kind: 'choice',
+    value: filters.value.levels,
+    options: LOG_LEVELS.map((l) => ({
+      value: l,
+      label: logLevelLabel(l),
+      count: countOf(facets.value?.level, l)
+    })),
+    testPrefix: 'logs-level-'
+  },
+  {
+    id: 'origin',
+    label: 'Channel / service',
+    kind: 'multi',
+    single: true,
+    value: origin.value,
+    options: originOptions.value
+  }
+])
+const applyFilters = (patch: BarPatch) => {
+  const { source, level, origin: from } = patch.filters
+  if (patch.search !== undefined) search.value = patch.search
+  setFilters({
+    ...(patch.search !== undefined && { q: patch.search.trim() }),
+    ...(source && { sources: source.value as LogSource[] }),
+    ...(level && { levels: level.value as LogLevel[] }),
+    ...(from && originPatch(from.value[0]))
+  })
+}
 const narrowed = computed(() => hasNarrowing(filters.value))
 const clearFilters = () => {
   search.value = ''
@@ -239,45 +262,24 @@ const setExpanded = (line: LogLine, open: boolean) => {
         v-if="isObservability && isPhone"
         block
       />
-      <div
-        class="logs-page__toolbar"
-        role="search"
-        aria-label="Filter logs"
+      <FilterBar
+        v-model:search="search"
+        label="logs"
+        placeholder="Search messages"
+        :filters="barFilters"
+        copy-link
+        @apply="applyFilters"
       >
-        <SearchBar
-          v-model="search"
-          class="logs-page__search"
-          placeholder="Search messages…"
-          label="Search logs"
-        />
-        <SegmentedControl
-          v-model="source"
-          :options="sourceOptions"
-          label="Source"
-          size="sm"
-          test-prefix="logs-source-"
-        />
-        <LogsLevelChips
-          v-model="levels"
-          class="logs-page__levels"
-          :counts="levelCounts"
-        />
-        <div class="logs-page__controls">
-          <FacetPicker
-            v-model="origin"
-            label="Channel / service"
-            :options="originOptions"
-          />
+        <template #end>
           <PeriodSelect v-model="period" />
           <PauseButton
-            class="logs-page__pause"
             :disabled-pause="false"
             :is-paused="paused"
             :total-new-events-count="bufferedCount"
             @toggle-update="togglePause"
           />
-        </div>
-      </div>
+        </template>
+      </FilterBar>
 
       <p
         v-if="filters.trace"
@@ -463,37 +465,6 @@ const setExpanded = (line: LogLine, open: boolean) => {
 
 .logs-page {
   @apply flex flex-col h-full min-h-0 gap-2 px-3 pt-3 md:px-4;
-}
-
-.logs-page__toolbar {
-  @apply flex flex-wrap items-center gap-2 min-w-0;
-}
-
-.logs-page__search {
-  flex: 1 1 14rem;
-  @apply max-w-md;
-}
-
-.logs-page__levels {
-  @apply max-w-full;
-}
-
-.logs-page__controls {
-  @apply flex flex-wrap items-center gap-2;
-}
-
-.logs-page__pause {
-  @apply ml-auto;
-}
-
-@media (max-width: 639px) {
-  .logs-page__search {
-    @apply max-w-none basis-full;
-  }
-
-  .logs-page__controls {
-    @apply w-full;
-  }
 }
 
 .logs-page__setup {
