@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { foldAt, lastStep } from './use-bar-fold'
 import { FilterBar, type BarFilter, type BarPatch } from './index'
 
@@ -138,6 +138,40 @@ describe('FilterBar in a line of a given width', () => {
     expect(groups).toEqual(['On now', 'Add a filter'])
     await wrapper.get('[aria-label="Reset env: b"]').trigger('click')
     expect(wrapper.patches).toEqual([{ filters: { env: { value: [], not: [] } } }])
+  })
+
+  // The new counts came while the list was open: the line folds anew on close.
+  it.each([
+    ['Esc: the focus stays on the filter, which is other buttons now', true],
+    ['a click elsewhere: the focus stays there', false]
+  ])('a list closed by %s', async (_, byKey) => {
+    const elsewhere = document.body.appendChild(document.createElement('button'))
+    const filters = ref(FILTERS)
+    need = 1400
+    wrapper = mount(() => h(FilterBar, { label: 'logs', filters: filters.value, search: '' }), {
+      attachTo: document.body
+    }) as unknown as typeof wrapper
+    await settled()
+    expect(step()).toBe('4')
+    await wrapper.get('[data-filter="level"] button').trigger('click')
+    await settled()
+    filters.value = FILTERS.map((f) => ({ ...f, allCount: 9 }))
+    need = 900
+    await settled()
+    expect(step()).toBe('4')
+
+    if (byKey) {
+      await wrapper.get('.field-list input, .field-list [role="listbox"]').trigger('keydown', { key: 'Escape' })
+    } else {
+      elsewhere.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      elsewhere.focus()
+    }
+    await settled()
+    expect(step()).toBe('0')
+    const focused = document.activeElement
+    if (byKey) expect(focused?.closest('[data-filter]')?.getAttribute('data-filter')).toBe('level')
+    else expect(focused).toBe(elsewhere)
+    elsewhere.remove()
   })
 
   it('a folded filter picked from «+ Filter» comes back with its values open', async () => {

@@ -166,16 +166,12 @@ Story `Shared/IconSvg` → `AllIcons` показывает весь набор. 
 Каждый экспорт из файла — отдельный вариант компонента:
 
 ```typescript
-export const Default: StoryObj<typeof PauseButton> = {
-  args: { isPaused: false, totalNewEventsCount: 10 }
+export const Default: StoryObj<typeof StatusPanel> = {
+  args: { title: 'No traces match' }
 }
 
-export const Paused: StoryObj<typeof PauseButton> = {
-  args: { isPaused: true, totalNewEventsCount: 10 }
-}
-
-export const Disabled: StoryObj<typeof PauseButton> = {
-  args: { disabledPause: true, totalNewEventsCount: 0 }
+export const Failed: StoryObj<typeof StatusPanel> = {
+  args: { tone: 'error', title: 'Could not load traces', actionLabel: 'Try again' }
 }
 ```
 

@@ -115,7 +115,14 @@ export const useBarFold = ({ bar, filters, content, isOff }: Settings) => {
   // The page's fonts change every width.
   if (document.fonts) useEventListener(document.fonts, 'loadingdone', settle)
   watch(() => [isOff(), content()], settle, { flush: 'post' })
-  useMutationObserver(bar, () => isWaiting && settle(), {
+  // The list has closed; its field takes the focus back a tick later. Folding
+  // before that would take the field away, and the focus with it.
+  const settleAfterList = async () => {
+    if (!isWaiting) return
+    await nextTick()
+    await settle()
+  }
+  useMutationObserver(bar, settleAfterList, {
     attributes: true,
     subtree: true,
     attributeFilter: ['aria-expanded']

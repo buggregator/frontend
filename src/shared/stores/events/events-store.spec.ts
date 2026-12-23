@@ -51,7 +51,7 @@ describe('eventsStore', () => {
   describe('pause', () => {
     const paused = (...events: ReturnType<typeof event>[]) => {
       const store = useEventsStore()
-      store.addList(events)
+      store.applyListLoad(store.startListLoad(), events)
       store.pause()
       return store
     }
@@ -94,6 +94,23 @@ describe('eventsStore', () => {
       store.pause()
       store.removeByType(EventTypes.Smtp)
       expect(store.isPaused).toBe(false)
+    })
+
+    it('begun before the list is in: keeps the list that comes, hides nothing', () => {
+      const store = useEventsStore()
+      const first = store.startListLoad()
+      store.pause()
+      store.applyListLoad(first, [event('a', 'smtp'), event('b', 'smtp')])
+      expect(store.keptIds).toEqual(['a', 'b'])
+      expect(store.newWhilePaused).toBe(0)
+
+      store.resume()
+      store.setActiveProjectKey('other')
+      const second = store.startListLoad()
+      store.pause()
+      store.applyListLoad(second, [event('c', 'smtp')])
+      expect(store.keptIds).toEqual(['c'])
+      expect(store.newWhilePaused).toBe(0)
     })
 
     it('a deleted event does not end it', () => {

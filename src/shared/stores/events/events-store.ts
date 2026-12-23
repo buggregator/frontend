@@ -77,6 +77,8 @@ export const useEventsStore = defineStore("eventsStore", {
     // What the kept list was asked with: another project, period or filter
     // loads the list again, and that list is kept instead.
     keptFor: '',
+    // What the list on screen was asked with; '' until the first one is in.
+    listFor: '',
     // Traces, logs and model calls stored while paused: they make no feed event.
     storedWhilePaused: 0,
     lockedIds: getStoredLockedIds() || [],
@@ -341,7 +343,8 @@ export const useEventsStore = defineStore("eventsStore", {
       Object.entries(load.pins).forEach(([uuid, pinned]) => (pinned ? locked.add(uuid) : locked.delete(uuid)));
 
       this.syncFromServer(merged, [...locked]);
-      if (this.isPaused && this.keptFor !== this.listQuestion()) this.keepList();
+      this.listFor = this.listQuestion();
+      if (this.isPaused && this.keptFor !== this.listFor) this.keepList();
 
       return true;
     },
@@ -367,7 +370,7 @@ export const useEventsStore = defineStore("eventsStore", {
     // is in that list, and the number starts from 0.
     keepList() {
       this.keptIds = this.events.map(({ uuid }) => uuid);
-      this.keptFor = this.listQuestion();
+      this.keptFor = this.listFor;
       this.storedWhilePaused = 0;
     },
     pause() {

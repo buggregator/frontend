@@ -1084,10 +1084,6 @@ onBeforeUnmount(() => {
   @apply px-1 rounded normal-case bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400;
 }
 
-.mock-page__waiting {
-  @apply m-0 text-xs text-gray-600 dark:text-gray-300;
-}
-
 .mock-page__chips {
   @apply hidden sm:inline-flex gap-1;
 }
