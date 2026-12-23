@@ -79,7 +79,7 @@ const TOOLS: {
   to: RouteLocationRaw | null
   module?: string
 }[] = [
-  { id: 'http-proxy', title: 'HTTP proxy', icon: 'host', to: null },
+  { id: 'http-proxy', title: 'HTTP proxy', icon: 'proxy', to: null },
   {
     id: MENU_TOOL_IDS.mockServer,
     title: 'Mock server',

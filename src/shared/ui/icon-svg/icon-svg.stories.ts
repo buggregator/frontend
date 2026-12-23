@@ -3,11 +3,10 @@ import type { ComponentProps } from "vue-component-type-helpers";
 import IconSvg from "./icon-svg.vue";
 import { ICONS } from "./icons";
 
-// The interface set, then the logos and event types drawn in icon-svg.vue.
+// The interface set, then the logos and vendor marks drawn in icon-svg.vue.
 const iconNames = [
   ...Object.keys(ICONS),
-  'broadcast', 'bug', 'discord', 'docs', 'events', 'github', 'host', 'http-dump', 'inspector', 'logo', 'logo-short',
-  'mock-server', 'monolog', 'profiler', 'ray', 'screen', 'sentry', 'shield', 'sms', 'smtp', 'trace', 'var-dump'
+  'discord', 'docs', 'github', 'host', 'logo', 'logo-short', 'ray', 'sentry'
 ];
 
 export default {

@@ -402,7 +402,7 @@ $typeColors: (
 }
 
 .pc-header__type-icon {
-  @apply w-3 h-3 flex-shrink-0;
+  @apply w-3.5 h-3.5 flex-shrink-0;
 }
 
 .pc-header__type-name {

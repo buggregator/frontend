@@ -2,7 +2,7 @@
 // one stroke, in currentColor. One meaning, one name: look here before adding.
 // Paths from Tabler Icons 3.61 (MIT, © Paweł Kuna, https://tabler.io/icons);
 // the Sentry views (`view-…`), `sticky` and `up` are our own.
-// Logos and the event types of the menu are drawn in icon-svg.vue.
+// Logos, the vendor marks of Sentry and Ray, and `host` are drawn in icon-svg.vue.
 const CIRCLE = 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'
 
 export const ICONS = {
@@ -114,7 +114,131 @@ export const ICONS = {
     'M9.6 5.3a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0', 'M3.6 18.7a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0',
     'M15.6 18.7a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0', 'M10.8 7.5l-3.6 9', 'M13.2 7.5l3.6 9'
   ],
-  'view-sequence': ['M6 4v16', 'M18 4v16', 'M6 9h11', 'M14.5 6.5l2.5 2.5l-2.5 2.5', 'M18 15h-11', 'M9.5 12.5l-2.5 2.5l2.5 2.5']
+  'view-sequence': ['M6 4v16', 'M18 4v16', 'M6 9h11', 'M14.5 6.5l2.5 2.5l-2.5 2.5', 'M18 15h-11', 'M9.5 12.5l-2.5 2.5l2.5 2.5'],
+
+  // Entries of the menu: no letters, no common frame, every one its own shape
+  // All events: the feed, a card and its lines (Tabler `list-details`)
+  events: [
+    'M13 5h8',
+    'M13 9h5',
+    'M13 15h8',
+    'M13 19h5',
+    'M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4',
+    'M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4'
+  ],
+  // Traces: the way of a request through services (Tabler `route`)
+  trace: [
+    'M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0',
+    'M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4',
+    'M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5'
+  ],
+  // Logs: the stream of all sources (Tabler `logs`)
+  logs: ['M4 12h.01', 'M4 6h.01', 'M4 18h.01', 'M8 18h2', 'M8 12h2', 'M8 6h2', 'M14 6h6', 'M14 12h6', 'M14 18h6'],
+  // LLM calls (Tabler `sparkles`)
+  llm: [
+    'M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6'
+  ],
+  // Profiler: where the time burns (Tabler `flame`)
+  profiler: [
+    'M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235'
+  ],
+  // Inspector: timings (Tabler `chart-bar`)
+  inspector: [
+    'M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6',
+    'M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10',
+    'M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14',
+    'M4 20h14'
+  ],
+  // CSP reports: blocked by the policy (Tabler `shield-x`)
+  shield: [
+    'M13.252 20.601c-.408 .155 -.826 .288 -1.252 .399a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.19 7.357',
+    'M22 22l-5 -5',
+    'M17 22l5 -5'
+  ],
+  // HTTP dumps: request and response (Tabler `arrows-left-right`)
+  'http-dump': ['M21 17l-18 0', 'M6 10l-3 -3l3 -3', 'M3 7l18 0', 'M18 20l3 -3l-3 -3'],
+  // Var dumps (Tabler `braces`)
+  'var-dump': [
+    'M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2',
+    'M17 4a2 2 0 0 1 2 2v3a2 3 0 0 0 2 3a2 3 0 0 0 -2 3v3a2 2 0 0 1 -2 2'
+  ],
+  // Xdebug function traces: who called whom (Tabler `binary-tree`)
+  'call-tree': [
+    'M6 20a2 2 0 1 0 -4 0a2 2 0 0 0 4 0',
+    'M16 4a2 2 0 1 0 -4 0a2 2 0 0 0 4 0',
+    'M16 20a2 2 0 1 0 -4 0a2 2 0 0 0 4 0',
+    'M11 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0',
+    'M21 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0',
+    'M5.058 18.306l2.88 -4.606',
+    'M10.061 10.303l2.877 -4.604',
+    'M10.065 13.705l2.876 4.6',
+    'M15.063 5.7l2.881 4.61'
+  ],
+  // HTML pages (Tabler `world`)
+  'html-page': [
+    'M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0',
+    'M3.6 9h16.8',
+    'M3.6 15h16.8',
+    'M11.5 3a17 17 0 0 0 0 18',
+    'M12.5 3a17 17 0 0 1 0 18'
+  ],
+  // SMTP (Tabler `mail`)
+  smtp: ['M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10', 'M3 7l9 6l9 -6'],
+  // SMS (Tabler `message-dots`)
+  sms: [
+    'M12 11v.01',
+    'M8 11v.01',
+    'M16 11v.01',
+    'M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3l12 0'
+  ],
+  // Broadcast (Tabler `access-point`)
+  broadcast: [
+    'M12 12l0 .01',
+    'M14.828 9.172a4 4 0 0 1 0 5.656',
+    'M17.657 6.343a8 8 0 0 1 0 11.314',
+    'M9.168 14.828a4 4 0 0 1 0 -5.656',
+    'M6.337 17.657a8 8 0 0 1 0 -11.314'
+  ],
+  // Monolog: the log file (Tabler `file-text`)
+  monolog: [
+    'M14 3v4a1 1 0 0 0 1 1h4',
+    'M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2',
+    'M9 9l1 0',
+    'M9 13l6 0',
+    'M9 17l6 0'
+  ],
+  // Mock server (Tabler `server-2`)
+  'mock-server': [
+    'M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-2',
+    'M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2',
+    'M7 8l0 .01',
+    'M7 16l0 .01',
+    'M11 8h6',
+    'M11 16h6'
+  ],
+  // Xdebug (Tabler `bug`)
+  bug: [
+    'M9 9v-1a3 3 0 0 1 6 0v1',
+    'M8 9h8a6 6 0 0 1 1 3v3a5 5 0 0 1 -10 0v-3a6 6 0 0 1 1 -3',
+    'M3 13l4 0',
+    'M17 13l4 0',
+    'M12 20l0 -6',
+    'M4 19l3.35 -2',
+    'M20 19l-3.35 -2',
+    'M4 7l3.75 2.4',
+    'M20 7l-3.75 2.4'
+  ],
+  // HTTP proxy (list of channels) (Tabler `router`)
+  proxy: [
+    'M3 15a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -4',
+    'M17 17l0 .01',
+    'M13 17l0 .01',
+    'M15 13l0 -2',
+    'M11.75 8.75a4 4 0 0 1 6.5 0',
+    'M8.5 6.5a8 8 0 0 1 13 0'
+  ],
+  // Observability, the one entry for traces, errors and logs (Tabler `activity`)
+  observe: ['M3 12h4l3 8l4 -16l3 8h4']
 } as const satisfies Record<string, readonly string[]>
 
 export type IconName = keyof typeof ICONS

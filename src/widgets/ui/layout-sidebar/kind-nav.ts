@@ -47,8 +47,8 @@ const APP_FEED_KINDS: FeedKind[] = [
   { id: 'profiles', label: 'Profiles', icon: 'profiler', types: [EventTypes.Profiler], routes: [RouteName.ProfilerCompare] },
   { id: 'dumps', label: 'Dumps', icon: 'var-dump', types: [EventTypes.RayDump, EventTypes.VarDump] },
   { id: 'http', label: 'HTTP requests', icon: 'http-dump', types: [EventTypes.HttpDump] },
-  { id: 'function-traces', label: 'Function traces', icon: 'trace', types: [EventTypes.XdebugTrace] },
-  { id: 'html', label: 'HTML pages', icon: 'screen', types: [EventTypes.Html] },
+  { id: 'function-traces', label: 'Function traces', icon: 'call-tree', types: [EventTypes.XdebugTrace] },
+  { id: 'html', label: 'HTML pages', icon: 'html-page', types: [EventTypes.Html] },
   { id: 'security', label: 'Security reports', icon: 'shield', types: [EventTypes.Csp] },
   { id: 'inspector', label: 'Inspector', icon: 'inspector', types: [EventTypes.Inspector] }
 ]
@@ -99,7 +99,7 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
       {
         id: 'errors',
         label: 'Errors',
-        icon: 'sentry',
+        icon: 'alert',
         to: { name: RouteName.SentryExceptions },
         types: [EventTypes.Sentry],
         routes: [RouteName.SentryExceptions, RouteName.SentryExceptionDetail],
@@ -121,7 +121,7 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
     app.push({
       id: 'logs',
       label: 'Logs',
-      icon: 'monolog',
+      icon: 'logs',
       to: { name: RouteName.Logs },
       types: [],
       routes: [RouteName.Logs, RouteName.SentryLogs],

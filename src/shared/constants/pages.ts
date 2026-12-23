@@ -72,7 +72,7 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
   [PAGE_TYPES.Html]: {
     title: 'HTML pages',
     sidebarTitle: 'HTML pages',
-    iconName: 'screen',
+    iconName: 'html-page',
     eventType: EventTypes.Html,
   },
   [PAGE_TYPES.Sms]: {
@@ -103,7 +103,7 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     title: 'Xdebug Trace',
     // Function traces of PHP, not distributed traces (Sentry/OTel, #9237).
     sidebarTitle: 'Xdebug function traces',
-    iconName: 'trace',
+    iconName: 'call-tree',
     eventType: EventTypes.XdebugTrace,
   }
 }
