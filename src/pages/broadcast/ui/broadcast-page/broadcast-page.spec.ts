@@ -5,6 +5,7 @@ import { reactive, ref } from 'vue'
 import type { BroadcastEvent } from '@/entities/broadcast'
 import { broadcastMocks, broadcastOrderStatusMock } from '@/entities/broadcast/mocks'
 import { useEventsStore } from '@/shared/stores'
+import { SelectField } from '@/shared/ui'
 import BroadcastPage from './broadcast-page.vue'
 
 const items = ref<BroadcastEvent[]>([])
@@ -130,8 +131,14 @@ describe('BroadcastPage (channel console)', () => {
   it('phone: the select picks a channel too', async () => {
     items.value = broadcastMocks
     const wrapper = await render()
-    await wrapper.find('#bc-channel-select').setValue('private-cart.9f2c1a')
+    const field = wrapper.findComponent(SelectField)
+    expect(wrapper.find('#bc-channel-select').attributes('aria-label')).toBe('Channel: Choose a channel')
+    const labels = () => field.props('options').map((o) => o.label)
+    expect(labels().slice(0, 2)).toEqual(['Choose a channel', `All channels (${broadcastMocks.length})`])
+    field.vm.$emit('update:modelValue', 'private-cart.9f2c1a')
     await settle()
+    expect(wrapper.find('#bc-channel-select').attributes('aria-label')).toBe('Channel: private-cart.9f2c1a (1)')
+    expect(labels()).not.toContain('Choose a channel')
     expect(wrapper.find('.bc-page__stream-title').text()).toBe('private-cart.9f2c1a')
     expect(wrapper.findAll('.bc-row')).toHaveLength(1)
   })

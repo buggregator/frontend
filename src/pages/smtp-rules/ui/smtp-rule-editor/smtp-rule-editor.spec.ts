@@ -36,7 +36,7 @@ describe('SmtpRuleEditor', () => {
     const { w, save } = mountEditor({ ...emptyRule(), stage: 'rcpt', conditions: [{ field: 'subject', op: 'contains', value: 'Invoice' }] })
     const error = w.get('[role="alert"].rule-field__error')
     expect(error.text()).toContain('Subject is known only at DATA')
-    expect(w.get('select[aria-label="Condition 1: field"]').attributes('aria-invalid')).toBe('true')
+    expect(w.get('button[aria-label^="Condition 1: field"]').attributes('aria-invalid')).toBe('true')
     expect(w.get('[data-test="smtp-rule-save"]').attributes('disabled')).toBeDefined()
 
     await w.get('[data-test="smtp-fix-stage"]').trigger('click')

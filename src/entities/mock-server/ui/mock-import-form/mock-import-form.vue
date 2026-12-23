@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { CheckField, FileField, SelectField, TextArea, TextField } from '@/shared/ui'
 import { buildImport, emptyImportDraft } from '../../lib/mock-openapi'
 import type { MockOpenAPIErrors, MockOpenAPIImport, MockOpenAPIResult } from '../../types'
 
@@ -28,7 +29,7 @@ const MAX_SPEC_BYTES = 5 * 1024 * 1024
 
 const draft = ref(emptyImportDraft())
 const fileError = ref('')
-const fileInput = ref<HTMLInputElement | null>(null)
+const file = ref<File | null>(null)
 
 // Set when Import is pressed with nothing to import; cleared by typing.
 const missing = ref(false)
@@ -39,7 +40,6 @@ watch(
 
 const specError = computed(
   () =>
-    fileError.value ||
     props.errors.spec ||
     (missing.value && draft.value.source === 'paste' ? 'Paste a spec or load a file.' : '')
 )
@@ -50,26 +50,28 @@ const urlError = computed(
     (missing.value && draft.value.source === 'url' ? 'Enter the spec URL.' : '')
 )
 const form = ref<HTMLFormElement | null>(null)
+const projectOptions = computed(() => [
+  { value: '', label: 'Every project' },
+  ...props.projects.map((value) => ({ value }))
+])
 const groupNames = computed(() => [...props.groups.keys()])
 const replaces = computed(() => props.groups.get(draft.value.group.trim()) || 0)
 const canSubmit = computed(() =>
   draft.value.source === 'url' ? !!draft.value.url.trim() : !!draft.value.spec.trim()
 )
 
-const pickFile = () => fileInput.value?.click()
-
-const readFile = async (e: Event) => {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  if (file.size > MAX_SPEC_BYTES) {
-    fileError.value = `${file.name} is larger than 5 MB.`
+const readFile = async (picked: File | null) => {
+  if (!picked) return
+  file.value = picked
+  if (picked.size > MAX_SPEC_BYTES) {
+    fileError.value = `${picked.name} is larger than 5 MB.`
     return
   }
   fileError.value = ''
-  draft.value.spec = await file.text()
+  draft.value.spec = await picked.text()
 }
+// The browser forgets the file, so the same one can be loaded again.
+const forgetFile = (e: Event) => ((e.target as HTMLInputElement).value = '')
 
 const submit = async () => {
   if (props.busy) return
@@ -156,79 +158,39 @@ const submit = async () => {
         </button>
       </div>
 
-      <div
-        v-if="draft.source === 'paste'"
-        class="mock-import__field"
-      >
-        <div class="mock-import__between">
-          <label
-            class="mock-import__label"
-            for="mock-i-spec"
-          >Spec text</label>
-          <button
-            type="button"
-            class="mock-import__link"
-            @click="pickFile"
-          >
-            Load a file…
-          </button>
-          <input
-            ref="fileInput"
-            type="file"
-            class="sr-only"
-            tabindex="-1"
-            aria-hidden="true"
-            accept=".yaml,.yml,.json,application/json,application/yaml,text/yaml"
-            @change="readFile"
-          >
-        </div>
-        <textarea
+      <template v-if="draft.source === 'paste'">
+        <TextArea
           id="mock-i-spec"
           v-model="draft.spec"
-          class="mock-import__input mock-import__mono mock-import__spec"
-          :class="{ 'mock-import__input--error': specError }"
+          label="Spec text"
+          mono
           rows="12"
           spellcheck="false"
           placeholder="openapi: 3.0.3&#10;info:&#10;  title: Shop API&#10;paths:&#10;  /users/{id}: …"
-          :aria-invalid="!!specError"
-          :aria-describedby="specError ? 'mock-i-spec-err' : undefined"
+          :error="specError"
         />
-        <p
-          v-if="specError"
-          id="mock-i-spec-err"
-          class="mock-import__error"
-        >
-          {{ specError }}
-        </p>
-      </div>
+        <FileField
+          label="Or load a file"
+          accept=".yaml,.yml,.json,application/json,application/yaml,text/yaml"
+          :model-value="file"
+          :error="fileError"
+          @update:model-value="readFile"
+          @change="forgetFile"
+        />
+      </template>
 
-      <div
+      <TextField
         v-else
-        class="mock-import__field"
-      >
-        <label
-          class="mock-import__label"
-          for="mock-i-url"
-        >Spec URL <span class="mock-import__hint">http or https, up to 5 MB</span></label>
-        <input
-          id="mock-i-url"
-          v-model="draft.url"
-          type="url"
-          inputmode="url"
-          class="mock-import__input mock-import__mono"
-          :class="{ 'mock-import__input--error': urlError }"
-          placeholder="https://petstore3.swagger.io/api/v3/openapi.json"
-          :aria-invalid="!!urlError"
-          :aria-describedby="urlError ? 'mock-i-url-err' : undefined"
-        >
-        <p
-          v-if="urlError"
-          id="mock-i-url-err"
-          class="mock-import__error"
-        >
-          {{ urlError }}
-        </p>
-      </div>
+        id="mock-i-url"
+        v-model="draft.url"
+        label="Spec URL"
+        label-note="http or https, up to 5 MB"
+        type="url"
+        inputmode="url"
+        mono
+        placeholder="https://petstore3.swagger.io/api/v3/openapi.json"
+        :error="urlError"
+      />
     </fieldset>
 
     <fieldset class="mock-import__section">
@@ -236,50 +198,26 @@ const submit = async () => {
         Rules
       </legend>
       <div class="mock-import__row">
-        <div class="mock-import__field">
-          <label
-            class="mock-import__label"
-            for="mock-i-project"
-          >Project</label>
-          <select
+        <div class="mock-import__project">
+          <SelectField
             id="mock-i-project"
             v-model="draft.project"
-            class="mock-import__input"
-            :class="{ 'mock-import__input--error': errors.project }"
-            :aria-invalid="!!errors.project"
-            :aria-describedby="errors.project ? 'mock-i-project-err' : undefined"
-          >
-            <option value="">
-              Every project
-            </option>
-            <option
-              v-for="p in projects"
-              :key="p"
-              :value="p"
-            >
-              {{ p }}
-            </option>
-          </select>
+            label="Project"
+            size="md"
+            :options="projectOptions"
+            :error="errors.project"
+          />
         </div>
-        <div class="mock-import__field mock-import__grow">
-          <label
-            class="mock-import__label"
-            for="mock-i-group"
-          >Group</label>
-          <input
+        <div class="mock-import__group">
+          <TextField
             id="mock-i-group"
             v-model="draft.group"
-            type="text"
+            label="Group"
+            mono
             list="mock-i-groups"
-            class="mock-import__input mock-import__mono"
-            :class="{ 'mock-import__input--error': errors.group }"
-            :aria-invalid="!!errors.group"
-            :aria-describedby="
-              ['mock-i-group-hint', errors.group && 'mock-i-group-err', replaces && 'mock-i-group-warn']
-                .filter(Boolean)
-                .join(' ') || undefined
-            "
-          >
+            :error="errors.group"
+            :aria-describedby="replaces ? 'mock-i-group-hint mock-i-group-warn' : 'mock-i-group-hint'"
+          />
           <span
             id="mock-i-group-hint"
             class="mock-import__hint"
@@ -293,20 +231,6 @@ const submit = async () => {
           </datalist>
         </div>
       </div>
-      <p
-        v-if="errors.project"
-        id="mock-i-project-err"
-        class="mock-import__error"
-      >
-        {{ errors.project }}
-      </p>
-      <p
-        v-if="errors.group"
-        id="mock-i-group-err"
-        class="mock-import__error"
-      >
-        {{ errors.group }}
-      </p>
       <p
         v-if="replaces"
         id="mock-i-group-warn"
@@ -323,42 +247,21 @@ const submit = async () => {
         Importing into a group that exists replaces its rules.
       </p>
 
-      <div class="mock-import__field">
-        <label class="mock-import__check">
-          <input
-            v-model="draft.fromServers"
-            type="checkbox"
-          >
-          <span>Put the path of the spec's <code>servers[0].url</code> in front of every
-            path</span>
-        </label>
-      </div>
-      <div
+      <CheckField
+        v-model="draft.fromServers"
+        class="mock-import__check"
+        label="Put the path of the spec's servers[0].url in front of every path"
+      />
+      <TextField
         v-if="!draft.fromServers"
-        class="mock-import__field"
-      >
-        <label
-          class="mock-import__label"
-          for="mock-i-base"
-        >Base path <span class="mock-import__hint">empty = paths as in the spec</span></label>
-        <input
-          id="mock-i-base"
-          v-model="draft.basePath"
-          type="text"
-          class="mock-import__input mock-import__mono"
-          :class="{ 'mock-import__input--error': errors.base_path }"
-          placeholder="/api/v1"
-          :aria-invalid="!!errors.base_path"
-          :aria-describedby="errors.base_path ? 'mock-i-base-err' : undefined"
-        >
-        <p
-          v-if="errors.base_path"
-          id="mock-i-base-err"
-          class="mock-import__error"
-        >
-          {{ errors.base_path }}
-        </p>
-      </div>
+        id="mock-i-base"
+        v-model="draft.basePath"
+        label="Base path"
+        label-note="empty = paths as in the spec"
+        mono
+        placeholder="/api/v1"
+        :error="errors.base_path"
+      />
     </fieldset>
   </form>
 </template>
@@ -398,20 +301,16 @@ const submit = async () => {
   @apply flex flex-col sm:flex-row sm:flex-wrap gap-3;
 }
 
-.mock-import__grow {
-  @apply sm:flex-1 sm:min-w-[12rem];
+.mock-import__project {
+  @apply sm:w-48;
 }
 
-.mock-import__field {
-  @apply flex flex-col gap-1 min-w-0;
+.mock-import__group {
+  @apply flex flex-col gap-1 min-w-0 sm:flex-1 sm:min-w-[12rem];
 }
 
-.mock-import__between {
-  @apply flex items-center justify-between gap-2;
-}
-
-.mock-import__label {
-  @apply flex flex-wrap items-center gap-x-2 text-xs font-medium text-gray-600 dark:text-gray-300;
+.mock-import__check {
+  @apply self-start;
 }
 
 .mock-import__hint {
@@ -422,74 +321,12 @@ const submit = async () => {
   }
 }
 
-.mock-import__check {
-  @apply flex items-start gap-2 text-xs text-gray-700 dark:text-gray-200;
-
-  input {
-    @apply mt-0.5 shrink-0;
-    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-  }
-
-  @media (max-width: 639px) {
-    @apply min-h-11 items-center;
-
-    input {
-      @apply mt-0 w-5 h-5;
-    }
-  }
-
-  code {
-    @apply font-mono;
-  }
-}
-
-.mock-import__input {
-  @apply w-full h-8 px-2 rounded text-sm min-w-0;
-  @apply bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100;
-  @apply border border-gray-500;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply h-10 text-base;
-  }
-}
-
-.mock-import__input--error {
-  @apply border-red-700 dark:border-red-400 ring-1 ring-red-700 dark:ring-red-400;
-}
-
-.mock-import__mono {
-  @apply font-mono text-xs;
-
-  @media (max-width: 639px) {
-    @apply text-base;
-  }
-}
-
-.mock-import__spec {
-  @apply h-auto py-2 resize-y;
-}
-
-.mock-import__error {
-  @apply text-xs text-red-700 dark:text-red-400;
-}
-
 .mock-import__warn {
   @apply text-xs text-amber-800 dark:text-amber-300;
 
   code {
     @apply font-mono;
   }
-}
-
-.mock-import__link {
-  @apply text-xs text-blue-700 dark:text-blue-400 underline underline-offset-2;
-
-  @media (max-width: 639px) {
-    @apply inline-flex items-center min-h-11 px-2 -mr-2;
-  }
-
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
 }
 
 .mock-import__done {

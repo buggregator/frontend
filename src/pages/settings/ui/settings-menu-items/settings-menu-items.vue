@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { useId } from 'vue'
 import { SETTINGS_ITEMS } from '@/shared/constants'
+import { SwitchField } from '@/shared/ui'
 import { useMenuItems } from '../../lib/use-menu-items'
 import { SettingsRow } from '../settings-row'
-import { SettingsSwitch } from '../settings-switch'
 
 // Settings › Menu: one switch per left-menu entry, and «Show all» (#5949).
 const { groups, hiddenCount, toggle, showAll } = useMenuItems()
@@ -51,16 +51,16 @@ const lockedNoteId = `${uid}-locked`
               :data-menu-item="item.id"
             >
               <span
-                :id="itemId(item.id)"
                 class="s-menu__label"
                 :class="{ 's-menu__label--off': !item.shown }"
               >{{ item.label }}</span>
-              <SettingsSwitch
-                :checked="item.shown"
-                :disabled="item.locked"
-                :aria-labelledby="itemId(item.id)"
-                :aria-describedby="item.locked ? lockedNoteId : undefined"
-                @toggle="toggle(item)"
+              <SwitchField
+                :locked="item.locked"
+                :model-value="item.shown"
+                :label="item.label"
+                hide-label
+                :described-by="item.locked ? lockedNoteId : undefined"
+                @update:model-value="toggle(item)"
               />
             </div>
             <!-- Right under the locked switch, in its column, so the eye links them. -->

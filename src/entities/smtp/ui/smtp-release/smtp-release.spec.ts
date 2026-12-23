@@ -125,7 +125,7 @@ describe('SmtpRelease', () => {
     expect(input.attributes('aria-invalid')).toBe('true')
 
     await input.setValue('Me@ex.com')
-    await wrapper.get('[data-test="smtp-release-rewrite"]').setValue(true)
+    await wrapper.get('[data-test="smtp-release-rewrite"] input').setValue(true)
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 

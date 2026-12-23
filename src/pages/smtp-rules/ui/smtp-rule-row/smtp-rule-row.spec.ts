@@ -55,7 +55,7 @@ describe('SmtpRuleRow', () => {
   it('click edits, the switch toggles', async () => {
     const row = mount(SmtpRuleRow, { props: { rule: rule(), order: 1 } })
     await row.get('.rule-row__main').trigger('click')
-    await row.get('[role="switch"]').trigger('click')
+    await row.get('[role="switch"]').setValue(!row.props('rule').enabled)
     expect(row.emitted('edit')).toHaveLength(1)
     expect(row.emitted('toggle')).toHaveLength(1)
   })

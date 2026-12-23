@@ -14,10 +14,7 @@ const onChange = (e: Event) => (model.value = (e.target as HTMLInputElement).fil
 
 <template>
   <FieldFrame v-slot="{ describedBy }" :label="label" :control-id="id" :error="error" :hint="hint">
-    <span
-      class="file-field"
-      :class="{ 'file-field--error': error, 'file-field--disabled': disabled }"
-    >
+    <span class="file-field" :class="{ 'file-field--error': error }">
       <IconSvg name="file" size="sm" />
       <span class="file-field__name">{{ name }}</span>
       <input
@@ -52,8 +49,7 @@ const onChange = (e: Event) => (model.value = (e.target as HTMLInputElement).fil
   @include f.box-error;
 }
 
-.file-field--disabled,
-.file-field--disabled:hover {
+.file-field:has(:disabled) {
   @include f.box-disabled;
 }
 

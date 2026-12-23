@@ -30,7 +30,7 @@ import {
   XdebugVarTree,
   XdebugWatches
 } from '@/entities/xdebug'
-import { AppHeader, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
+import { AppHeader, SelectField, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
 import { XdebugSettingsButton } from '../xdebug-settings-button'
 
 useTitle('Xdebug | Buggregator')
@@ -51,6 +51,12 @@ const selectedId = computed(() => {
 })
 const selected = computed(() => sessions.value.find((s) => s.id === selectedId.value) ?? null)
 const select = (id: string) => router.replace({ query: { ...route.query, session: id } })
+const sessionOptions = computed(() =>
+  sessions.value.map((s) => ({
+    value: s.id,
+    label: `#${s.id} ${sessionTitle(s)} (${s.state === 'break' ? 'paused' : isLive(s) ? 'running' : 'ended'})`
+  }))
+)
 
 const allowEval = computed(() => !!config.value?.allow_eval)
 const dbg = useXdebugDebugger(api, selected, allowEval)
@@ -450,24 +456,16 @@ watch(selectedId, (id) => {
           aria-label="Source"
         >
           <div class="xdebug-page__msel">
-            <label
-              for="xdebug-session-select"
-              class="sr-only"
-            >Session</label>
-            <select
+            <SelectField
               id="xdebug-session-select"
-              class="xdebug-page__select"
-              :value="selectedId ?? ''"
-              @change="select(($event.target as HTMLSelectElement).value)"
-            >
-              <option
-                v-for="s in sessions"
-                :key="s.id"
-                :value="s.id"
-              >
-                #{{ s.id }} {{ sessionTitle(s) }} ({{ s.state === 'break' ? 'paused' : isLive(s) ? 'running' : 'ended' }})
-              </option>
-            </select>
+              label="Session"
+              hide-label
+              size="md"
+              mono
+              :options="sessionOptions"
+              :model-value="selectedId ?? ''"
+              @update:model-value="select"
+            />
           </div>
 
           <div
@@ -768,11 +766,6 @@ watch(selectedId, (id) => {
   @media (max-width: 767px) {
     @apply flex px-3 py-2 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800;
   }
-}
-
-.xdebug-page__select {
-  @apply w-full h-11 px-2 rounded border font-mono text-xs border-gray-300 bg-white text-gray-900;
-  @apply dark:border-gray-600 dark:bg-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500;
 }
 
 .xdebug-page__edhd {

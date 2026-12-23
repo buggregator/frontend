@@ -1,6 +1,13 @@
 <script lang="ts" setup>
 // One line of a radio group: the lines share `name` and v-model.
-defineProps<{ label: string; value: string; name: string; disabled?: boolean }>()
+type Props = {
+  label: string
+  value: string
+  name: string
+  disabled?: boolean
+  describedBy?: string
+}
+defineProps<Props>()
 const model = defineModel<string>({ default: '' })
 </script>
 
@@ -12,7 +19,8 @@ const model = defineModel<string>({ default: '' })
       :name="name"
       :value="value"
       :disabled="disabled"
-    >
+      :aria-describedby="describedBy"
+    />
     <span
       class="radio-field__box"
       :class="{ 'radio-field__box--on': model === value }"

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { IconSvg, SearchField } from '@/shared/ui'
 
 type Props = {
   modules: Record<string, string>
@@ -23,10 +23,6 @@ const moduleList = computed(() => {
 })
 
 const totalCount = computed(() => Object.keys(props.modules).length)
-
-const clearSearch = () => {
-  search.value = ''
-}
 
 // Extract vendor/org prefix for grouping visual hint
 const getVendor = (name: string) => {
@@ -54,29 +50,13 @@ const getPackageUrl = (name: string) => {
   <section class="mod">
     <!-- Search bar -->
     <div class="mod__search-bar">
-      <div class="mod__search-wrap">
-        <IconSvg
-          class="mod__search-icon"
-          name="search"
-        />
-        <input
-          v-model="search"
-          type="text"
-          class="mod__search-input"
-          :placeholder="`Search ${totalCount} modules...`"
-        >
-        <button
-          v-if="search"
-          class="mod__search-clear"
-          aria-label="Clear search"
-          @click="clearSearch"
-        >
-          <IconSvg
-            class="mod__search-clear-icon"
-            name="times"
-          />
-        </button>
-      </div>
+      <SearchField
+        v-model="search"
+        class="mod__search"
+        :shortcut="false"
+        :placeholder="`Search ${totalCount} modules...`"
+        label="Search modules"
+      />
 
       <span class="mod__result-count">
         {{ moduleList.length === totalCount ? totalCount : `${moduleList.length} / ${totalCount}` }}
@@ -134,37 +114,8 @@ const getPackageUrl = (name: string) => {
   @apply flex items-center justify-between gap-3 mb-4;
 }
 
-.mod__search-wrap {
-  @apply relative flex-1 max-w-sm;
-}
-
-.mod__search-icon {
-  @apply absolute left-2.5 top-1/2 -translate-y-1/2;
-  @apply w-3.5 h-3.5 text-gray-500 dark:text-gray-400;
-  @apply fill-current;
-  pointer-events: none;
-}
-
-.mod__search-input {
-  @apply w-full text-xs pl-8 pr-8 py-2 rounded-lg;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-900;
-  @apply text-gray-700 dark:text-gray-200;
-  @apply placeholder-gray-400 dark:placeholder-gray-500;
-  @apply focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400/50;
-  @apply transition-shadow duration-150;
-}
-
-.mod__search-clear {
-  @apply absolute right-2 top-1/2 -translate-y-1/2;
-  @apply w-5 h-5 flex items-center justify-center rounded-full;
-  @apply text-gray-500 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-300;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-800;
-  @apply cursor-pointer transition-colors;
-}
-
-.mod__search-clear-icon {
-  @apply w-3 h-3 fill-current;
+.mod__search-bar .mod__search {
+  @apply max-w-sm;
 }
 
 .mod__result-count {

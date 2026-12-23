@@ -29,4 +29,26 @@ describe('MockRuleRow', () => {
   it('has no tag without conditions', () => {
     expect(mount(MockRuleRow, { props: { order: 1, rule: rule() } }).find('.mock-rule-row__tag--conditions').exists()).toBe(false)
   })
+
+  it('the switch asks to toggle and waits for the page; it does not open the rule', async () => {
+    const w = mount(MockRuleRow, { props: { order: 1, rule: rule() } })
+    const box = w.get<HTMLInputElement>('[role="switch"]')
+    expect(w.get('.mock-rule-row__switch').text()).toBe('Enabled: Pay')
+    expect(w.get('.mock-rule-row__switch').attributes('title')).toBe('Turn off')
+
+    await box.setValue(false)
+    expect(w.emitted('toggle')).toEqual([[rule()]])
+    expect(w.emitted('select')).toBeUndefined()
+    await w.vm.$nextTick()
+    expect(box.element.checked).toBe(true)
+
+    await w.setProps({ rule: rule({ enabled: false }) })
+    expect(box.element.checked).toBe(false)
+  })
+
+  it('a yaml rule has its switch disabled', () => {
+    const w = mount(MockRuleRow, { props: { order: 1, rule: rule({ read_only: true }) } })
+    expect(w.get('[role="switch"]').attributes('disabled')).toBeDefined()
+    expect(w.get('.mock-rule-row__switch').attributes('title')).toBe('Defined in buggregator.yaml')
+  })
 })

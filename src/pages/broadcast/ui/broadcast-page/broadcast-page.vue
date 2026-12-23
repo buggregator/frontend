@@ -23,7 +23,13 @@ import { PAGES_SETTINGS } from '@/shared/constants'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
-import { SegmentedControl, SkeletonLoader, StatusPanel, type SegmentedOption } from '@/shared/ui'
+import {
+  SegmentedControl,
+  SelectField,
+  SkeletonLoader,
+  StatusPanel,
+  type SegmentedOption
+} from '@/shared/ui'
 
 // The broadcast type's page: the channel console (#6614, design #6598 B).
 // Channels on the left, the events of the picked one on the right; an event
@@ -130,7 +136,12 @@ const pick = (id: string | null) => {
   select(id)
 }
 
-const onPhoneSelect = (e: Event) => pick((e.target as HTMLSelectElement).value || null)
+// «Choose a channel» is there only until a channel is picked.
+const phoneOptions = computed(() => [
+  ...(selectedRowId.value ? [] : [{ value: '', label: 'Choose a channel' }]),
+  { value: ALL_CHANNELS, label: `All channels (${shown.value.length})` },
+  ...channels.value.map((c) => ({ value: c.id, label: `${c.id} (${c.count})` }))
+])
 
 // ---- the stream ---------------------------------------------------------------
 const streamTitle = computed(() => (isAll.value ? 'All channels' : (selected.value?.id ?? '')))
@@ -238,33 +249,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
         <!-- Phones: the channels are a select above the stream. -->
         <div class="bc-page__phone-pick">
-          <label
-            for="bc-channel-select"
-            class="sr-only"
-          >Channel</label>
-          <select
+          <SelectField
             id="bc-channel-select"
-            class="bc-page__select"
-            :value="selectedRowId ?? ''"
-            @change="onPhoneSelect"
-          >
-            <option
-              value=""
-              disabled
-            >
-              Choose a channel
-            </option>
-            <option :value="ALL_CHANNELS">
-              All channels ({{ shown.length }})
-            </option>
-            <option
-              v-for="c in channels"
-              :key="c.id"
-              :value="c.id"
-            >
-              {{ c.id }} ({{ c.count }})
-            </option>
-          </select>
+            label="Channel"
+            hide-label
+            size="md"
+            mono
+            :options="phoneOptions"
+            :model-value="selectedRowId ?? ''"
+            @update:model-value="pick($event || null)"
+          />
         </div>
 
         <div class="bc-page__console">
@@ -379,11 +373,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   @media (max-width: 639px) {
     display: block;
   }
-}
-
-.bc-page__select {
-  @apply w-full h-11 px-2 rounded border font-mono text-sm;
-  @apply bg-gray-50 dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100;
 }
 
 .bc-page__missing {

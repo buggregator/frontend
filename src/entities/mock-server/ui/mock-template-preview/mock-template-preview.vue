@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import { useMediaQuery } from '@vueuse/core'
 import { computed, toRef } from 'vue'
 import { bodyCode } from '@/shared/lib/highlight'
-import { CodeSnippet, IconSvg } from '@/shared/ui'
+import { CodeSnippet, IconSvg, SelectField, TextArea, TextField } from '@/shared/ui'
 import { matchPath } from '../../lib/mock-rule'
 import { useMockPreview } from '../../lib/use-mock-template'
 import { MOCK_METHODS, type MockRuleInput } from '../../types'
@@ -21,7 +22,9 @@ const routeFits = computed(
     matchPath(props.rule.path, sample.value.path)
 )
 
-const methods = MOCK_METHODS.filter((m) => m !== 'ANY')
+const methods = MOCK_METHODS.filter((m) => m !== 'ANY').map((value) => ({ value }))
+// Phones: the width goes to the path, not to its prefix.
+const isPhone = useMediaQuery('(max-width: 639px)')
 const headerList = computed(() => Object.entries(result.value?.headers || {}))
 const body = computed(() => {
   const type = headerList.value.find(([name]) => name.toLowerCase() === 'content-type')?.[1]
@@ -46,35 +49,29 @@ const body = computed(() => {
 
     <div class="mock-preview__request">
       <div class="mock-preview__line">
-        <select
-          v-model="sample.method"
-          class="mock-preview__input mock-preview__method"
-          aria-label="Sample request method"
-        >
-          <option
-            v-for="m in methods"
-            :key="m"
-            :value="m"
-          >
-            {{ m }}
-          </option>
-        </select>
-        <div class="mock-preview__addon">
-          <span
-            v-if="prefix"
-            class="mock-preview__addon-text"
-          >{{ prefix }}</span>
-          <input
+        <div class="mock-preview__method">
+          <SelectField
+            v-model="sample.method"
+            label="Sample request method"
+            hide-label
+            size="md"
+            mono
+            :options="methods"
+          />
+        </div>
+        <div class="mock-preview__path">
+          <TextField
             v-model="sample.path"
-            class="mock-preview__input"
-            :class="{ 'mock-preview__input--error': problemField === 'path' }"
-            :aria-invalid="problemField === 'path'"
+            label="Sample request path with query"
+            hide-label
+            mono
+            :prefix="isPhone ? '' : prefix"
+            :invalid="problemField === 'path'"
             :aria-describedby="problemField === 'path' ? 'mock-preview-problem' : undefined"
-            aria-label="Sample request path with query"
             placeholder="/users/42?page=2"
             spellcheck="false"
             autocomplete="off"
-          >
+          />
         </div>
         <button
           type="button"
@@ -88,26 +85,21 @@ const body = computed(() => {
       <details class="mock-preview__more">
         <summary>Request headers and body</summary>
         <div class="mock-preview__more-body">
-          <label
-            class="mock-preview__label"
-            for="mock-preview-headers"
-          >Headers <span class="mock-preview__hint">one per line, Name: value</span></label>
-          <textarea
+          <TextArea
             id="mock-preview-headers"
             v-model="sample.headers"
-            class="mock-preview__input mock-preview__area"
+            label="Headers"
+            label-note="one per line, Name: value"
+            mono
             rows="2"
             spellcheck="false"
             placeholder="X-Request-Id: abc"
           />
-          <label
-            class="mock-preview__label"
-            for="mock-preview-body"
-          >Body</label>
-          <textarea
+          <TextArea
             id="mock-preview-body"
             v-model="sample.body"
-            class="mock-preview__input mock-preview__area"
+            label="Body"
+            mono
             rows="3"
             spellcheck="false"
             placeholder="{&quot;user&quot;: {&quot;email&quot;: &quot;jane@example.com&quot;}}"
@@ -202,56 +194,24 @@ const body = computed(() => {
   @apply text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300;
 }
 
-.mock-preview__hint,
-.mock-preview__label {
+.mock-preview__hint {
   @apply text-2xs text-gray-500 dark:text-gray-400;
-}
-
-.mock-preview__label {
-  @apply text-xs font-medium text-gray-600 dark:text-gray-300;
 }
 
 .mock-preview__line {
   @apply flex flex-wrap gap-2;
 }
 
-.mock-preview__input {
-  @apply w-full h-8 px-2 rounded font-mono text-xs min-w-0;
-  @apply bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 border border-gray-500;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply h-10 text-base;
-  }
-}
-
-.mock-preview__input--error {
-  @apply border-red-700 dark:border-red-400 ring-1 ring-red-700 dark:ring-red-400;
-}
-
 .mock-preview__method {
-  @apply w-auto;
+  @apply flex w-[7.5rem];
 }
 
-.mock-preview__area {
-  @apply h-auto py-1 resize-y;
-}
-
-.mock-preview__addon {
-  @apply flex flex-1 min-w-0 sm:min-w-[12rem] items-stretch;
-
-  .mock-preview__input {
-    @apply sm:rounded-l-none;
-  }
-}
-
-.mock-preview__addon-text {
-  @apply hidden sm:flex items-center px-2 font-mono text-xs border border-r-0 border-gray-500 rounded-l;
-  @apply bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
+.mock-preview__path {
+  @apply flex flex-1 min-w-0 sm:min-w-[12rem];
 }
 
 .mock-preview__run {
-  @apply h-8 px-3 rounded text-xs font-medium bg-blue-600 text-white hover:bg-blue-700;
+  @apply h-9 px-3 rounded text-xs font-medium bg-blue-600 text-white hover:bg-blue-700;
   @apply disabled:opacity-60 disabled:cursor-wait;
   @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
 
@@ -266,7 +226,7 @@ const body = computed(() => {
 }
 
 .mock-preview__more-body {
-  @apply flex flex-col gap-1 mt-2;
+  @apply flex flex-col gap-2 mt-2;
 }
 
 .mock-preview__out {

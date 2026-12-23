@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { IconSvg, TextField } from '@/shared/ui'
 import type { WatchRow } from '../../lib/use-xdebug-debugger'
 import { varSummary } from '../../lib/xdebug-format'
 
@@ -36,15 +36,18 @@ const submit = () => {
       class="xdebug-watch__in"
       @submit.prevent="submit"
     >
-      <input
-        v-model="draft"
-        class="xdebug-watch__input"
-        :placeholder="allowEval ? 'Expression, e.g. count($items)' : 'Evaluate is off'"
-        :disabled="!allowEval"
-        aria-label="Watch expression"
-        spellcheck="false"
-        autocomplete="off"
-      >
+      <div class="xdebug-watch__field">
+        <TextField
+          v-model="draft"
+          label="Watch expression"
+          size="sm"
+          mono
+          :placeholder="allowEval ? 'Expression, e.g. count($items)' : 'Evaluate is off'"
+          :disabled="!allowEval"
+          spellcheck="false"
+          autocomplete="off"
+        />
+      </div>
       <button
         type="submit"
         class="xdebug-watch__btn"
@@ -125,17 +128,15 @@ const submit = () => {
 }
 
 .xdebug-watch__in {
-  @apply flex gap-1.5 p-2;
+  @apply flex items-center gap-1.5 p-2;
 }
 
-.xdebug-watch__input {
-  @apply flex-1 min-w-0 h-8 px-2 rounded border font-mono text-xs;
-  @apply border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white;
-  @apply disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500;
+.xdebug-watch__field {
+  @apply grid flex-1 min-w-0;
 }
 
 .xdebug-watch__btn {
-  @apply inline-flex items-center gap-1 h-8 px-2.5 rounded border text-xs font-medium whitespace-nowrap;
+  @apply inline-flex items-center gap-1 h-7 max-sm:h-11 px-2.5 rounded border text-xs font-medium whitespace-nowrap;
   @apply border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200;
   @apply hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;

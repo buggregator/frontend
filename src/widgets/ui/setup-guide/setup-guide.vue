@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
-import { CodeSnippet, Tabs, tabIdOf, IconSvg } from '@/shared/ui'
+import { CodeSnippet, Tabs, tabIdOf, IconSvg, TextField } from '@/shared/ui'
 import { fillCode, fillSegments, fillText, usedPorts } from './fill'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
@@ -34,7 +34,6 @@ const { setHost, resetHost } = useSetupHost()
 const { host, pageHttp, resolved, values } = useSetupValues()
 const isEditingHost = ref(false)
 const hostDraft = ref('')
-const hostInput = ref<HTMLInputElement | null>(null)
 const changeBtn = ref<HTMLButtonElement | null>(null)
 const uid = useId()
 
@@ -42,7 +41,9 @@ const editHost = async () => {
   hostDraft.value = host.value
   isEditingHost.value = true
   await nextTick()
-  hostInput.value?.select()
+  const input = document.getElementById(`${uid}-host`) as HTMLInputElement | null
+  input?.focus()
+  input?.select()
 }
 const closeEditor = async () => {
   isEditingHost.value = false
@@ -224,17 +225,18 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
             @submit.prevent="useHost"
             @keydown.esc.stop.prevent="closeEditor"
           >
-            <input
-              :id="`${uid}-host`"
-              ref="hostInput"
-              v-model="hostDraft"
-              class="setup-guide__host-input"
-              type="text"
-              spellcheck="false"
-              autocomplete="off"
-              aria-label="Host"
-              :aria-describedby="`${uid}-host-hint`"
-            >
+            <div class="setup-guide__host-field">
+              <TextField
+                :id="`${uid}-host`"
+                v-model="hostDraft"
+                label="Host"
+                size="sm"
+                mono
+                spellcheck="false"
+                autocomplete="off"
+                :aria-describedby="`${uid}-host-hint`"
+              />
+            </div>
             <button
               type="submit"
               class="setup-guide__use"
@@ -537,12 +539,11 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
   }
 }
 
-.setup-guide__host-input {
-  @apply h-8 min-w-0 flex-1 rounded px-2 font-mono text-[13px];
-  @apply bg-transparent text-gray-900 dark:text-gray-100 border border-gray-500 dark:border-gray-400;
+.setup-guide__host-field {
+  @apply grid min-w-0 flex-1;
 
   @media (max-width: 639px) {
-    @apply h-11 basis-full;
+    @apply basis-full;
   }
 }
 
@@ -608,8 +609,7 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
 }
 
 a,
-button,
-input {
+button {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
   @apply focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-800;
 }

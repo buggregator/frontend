@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, ref } from 'vue'
+import { TextField } from '../fields'
 import { IconSvg } from '../icon-svg'
 
 // HTTP headers as rows of name and value: a proxy rule's answer, a replayed
@@ -10,6 +11,8 @@ type Props = {
   modelValue: HeaderRow[]
   error?: string
   readOnly?: boolean
+  // The page refuses a name with a space at an end, others trim it.
+  exact?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), { error: '' })
@@ -25,7 +28,7 @@ const update = (i: number, part: Partial<HeaderRow>) =>
 
 const focusName = async (i: number) => {
   await nextTick()
-  const names = root.value?.querySelectorAll<HTMLInputElement>('.header-rows__name')
+  const names = root.value?.querySelectorAll<HTMLInputElement>('[data-header-name]')
   const target = names?.[Math.min(i, names.length - 1)]
   ;(target ?? root.value?.querySelector<HTMLElement>('.rule-link'))?.focus()
 }
@@ -45,8 +48,8 @@ const remove = (i: number) => {
 }
 
 const isBad = (row: HeaderRow) =>
-  !!props.error && (row.name.trim() ? /[\s:]/.test(row.name.trim()) : !!row.value)
-const valueOf = (e: Event) => (e.target as HTMLInputElement).value
+  !!props.error &&
+  (row.name.trim() ? /[\s:]/.test(props.exact ? row.name : row.name.trim()) : !!row.value)
 </script>
 
 <template>
@@ -62,28 +65,32 @@ const valueOf = (e: Event) => (e.target as HTMLInputElement).value
       :key="i"
       class="header-rows__row"
     >
-      <input
-        class="rule-input rule-input--mono header-rows__name"
-        :class="{ 'rule-input--error': isBad(row) }"
-        :value="row.name"
+      <TextField
+        hide-label
+        mono
+        :label="`Header ${i + 1} name`"
+        :model-value="row.name"
+        :invalid="isBad(row)"
+        :readonly="readOnly"
         placeholder="Header"
-        :aria-label="`Header ${i + 1} name`"
-        :aria-invalid="isBad(row) ? 'true' : undefined"
-        :disabled="readOnly"
+        data-header-name
         spellcheck="false"
         autocomplete="off"
-        @input="update(i, { name: valueOf($event) })"
-      >
-      <input
-        class="rule-input rule-input--mono"
-        :value="row.value"
-        placeholder="Value"
-        :aria-label="`Header ${i + 1} value`"
-        :disabled="readOnly"
-        spellcheck="false"
-        autocomplete="off"
-        @input="update(i, { value: valueOf($event) })"
-      >
+        @update:model-value="update(i, { name: $event })"
+      />
+      <div class="header-rows__value">
+        <TextField
+          hide-label
+          mono
+          :label="`Header ${i + 1} value`"
+          :model-value="row.value"
+          :readonly="readOnly"
+          placeholder="Value"
+          spellcheck="false"
+          autocomplete="off"
+          @update:model-value="update(i, { value: $event })"
+        />
+      </div>
       <button
         v-if="!readOnly"
         type="button"
@@ -136,9 +143,13 @@ const valueOf = (e: Event) => (e.target as HTMLInputElement).value
   @media (max-width: 639px) {
     grid-template-columns: minmax(0, 1fr) auto;
 
-    > :nth-child(2) {
+    .header-rows__value {
       @apply col-span-2 row-start-2;
     }
   }
+}
+
+.header-rows__value {
+  @apply min-w-0;
 }
 </style>

@@ -59,7 +59,7 @@ describe('MockTemplatePreview', () => {
     const w = await run(answer({ message: 'validation failed', errors: { 'request.path': 'must start with /' } }, 422))
     const path = w.find('[aria-label="Sample request path with query"]')
     expect(path.attributes('aria-invalid')).toBe('true')
-    expect(path.classes()).toContain('mock-preview__input--error')
+    expect(path.attributes('aria-describedby')).toBe('mock-preview-problem')
     expect(w.find('#mock-preview-problem').text()).toContain('Sample path must start with /')
   })
 })

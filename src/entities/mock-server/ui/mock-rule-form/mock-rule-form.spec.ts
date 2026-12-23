@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { SelectField, SwitchField } from '@/shared/ui'
 import { emptyDraft } from '../../lib/mock-rule'
 import type { MockRuleInput } from '../../types'
 import MockRuleForm from './mock-rule-form.vue'
@@ -24,13 +25,18 @@ const mountForm = (props: Partial<InstanceType<typeof MockRuleForm>['$props']> =
 const lastValue = (w: ReturnType<typeof mountForm>) =>
   (w.emitted('update:modelValue') as MockRuleInput[][]).at(-1)?.[0] as MockRuleInput
 
+const switchOf = (w: ReturnType<typeof mountForm>, label: string) =>
+  w.findAllComponents(SwitchField).find((s) => s.props('label') === label)!.get<HTMLInputElement>('[role="switch"]')
+// The text an element points at with aria-describedby.
+const noteOf = (w: ReturnType<typeof mountForm>, id: string) =>
+  w.get(`[id="${w.get(id).attributes('aria-describedby')}"]`).text()
+
 describe('MockRuleForm', () => {
   it('turns header rows into the rule headers', async () => {
     const w = mountForm()
-    await w.find('button.mock-rule-form__link').trigger('click') // + Add header
-    const inputs = w.findAll('.mock-rule-form__header-row input')
-    await inputs[2].setValue('X-Shop')
-    await inputs[3].setValue('1')
+    await w.findAll('button').find((b) => b.text() === 'Add header')!.trigger('click')
+    await w.get('[aria-label="Header 2 name"]').setValue('X-Shop')
+    await w.get('[aria-label="Header 2 value"]').setValue('1')
 
     expect(lastValue(w).headers).toEqual({ 'Content-Type': 'application/json', 'X-Shop': '1' })
   })
@@ -40,8 +46,41 @@ describe('MockRuleForm', () => {
     const path = w.find('#mock-f-path')
 
     expect(path.attributes('aria-invalid')).toBe('true')
-    expect(path.attributes('aria-describedby')).toBe('mock-err-path')
-    expect(w.find('#mock-err-path').text()).toContain('closing')
+    expect(noteOf(w, '#mock-f-path')).toContain('closing')
+  })
+
+  it('sets the method and the project from their lists', () => {
+    const w = mountForm({ projects: ['shop'] })
+    const [method, project] = w.findAllComponents(SelectField)
+
+    method.vm.$emit('update:modelValue', 'POST')
+    expect(lastValue(w).method).toBe('POST')
+    expect(project.props('options')).toEqual([{ value: '', label: 'All projects' }, { value: 'shop' }])
+    project.vm.$emit('update:modelValue', 'shop')
+    expect(lastValue(w).project).toBe('shop')
+  })
+
+  it('turns the rule off', async () => {
+    const w = mountForm()
+    expect(switchOf(w, 'Enabled').element.checked).toBe(true)
+    await switchOf(w, 'Enabled').setValue(false)
+    expect(lastValue(w).enabled).toBe(false)
+  })
+
+  // An emptied number is an error, not a zero.
+  it('keeps an emptied number as NaN', async () => {
+    const w = mountForm()
+    await w.find('#mock-f-status').setValue('')
+    expect(lastValue(w).status).toBeNaN()
+    await w.find('#mock-f-delay').setValue('250')
+    expect(lastValue(w).delay_ms).toBe(250)
+  })
+
+  it('formats a JSON body and keeps its size beside an error', async () => {
+    const w = mountForm({ modelValue: { ...emptyDraft(), path: '/a', body: '{"a":1}' }, errors: { body: 'Too big' } })
+    expect(w.find('#mock-hint-body').text()).toContain('7 B / 1 MB')
+    await w.findAll('button').find((b) => b.text() === 'Format JSON')!.trigger('click')
+    expect(lastValue(w).body).toBe('{\n  "a": 1\n}')
   })
 
   it('sets the status from a chip', async () => {
@@ -54,14 +93,14 @@ describe('MockRuleForm', () => {
     const w = mountForm({ readOnly: true })
     expect(w.find('#mock-f-path').attributes('readonly')).toBeDefined()
     expect(w.find('.mock-rule-form__chips').exists()).toBe(false)
-    expect(w.find('[role="switch"]').attributes('disabled')).toBeDefined()
+    expect(switchOf(w, 'Enabled').attributes('disabled')).toBeDefined()
+    expect(w.find('#mock-f-method').attributes('disabled')).toBeDefined()
   })
 
   it('has the template switch off for a new rule and no template tools', () => {
     const w = mountForm()
-    const sw = w.find('[aria-labelledby="mock-f-template-label"]')
 
-    expect(sw.attributes('aria-checked')).toBe('false')
+    expect(switchOf(w, 'Template').element.checked).toBe(false)
     expect(w.find('#mock-f-seed').exists()).toBe(false)
     expect(w.find('.helpers-stub').exists()).toBe(false)
     expect(w.find('.preview-stub').exists()).toBe(false)
@@ -69,7 +108,7 @@ describe('MockRuleForm', () => {
 
   it('turns the template on', async () => {
     const w = mountForm()
-    await w.find('[aria-labelledby="mock-f-template-label"]').trigger('click')
+    await switchOf(w, 'Template').setValue(true)
     expect(lastValue(w).template).toBe(true)
   })
 
@@ -99,13 +138,13 @@ describe('MockRuleForm', () => {
       errors: { body: 'template: body:1: unexpected "}" in operand' },
     })
     expect(w.find('#mock-f-body').attributes('aria-invalid')).toBe('true')
-    expect(w.find('#mock-err-body').text()).toContain('unexpected')
+    expect(noteOf(w, '#mock-f-body')).toContain('unexpected')
   })
 
   it('a yaml template rule shows the preview but no helpers', () => {
     const w = mountForm({ readOnly: true, modelValue: { ...emptyDraft(), path: '/a', template: true } })
     expect(w.find('.helpers-stub').exists()).toBe(false)
     expect(w.find('.preview-stub').exists()).toBe(true)
-    expect(w.find('[aria-labelledby="mock-f-template-label"]').attributes('disabled')).toBeDefined()
+    expect(switchOf(w, 'Template').attributes('disabled')).toBeDefined()
   })
 })

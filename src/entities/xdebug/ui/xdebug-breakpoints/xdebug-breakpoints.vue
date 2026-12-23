@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { CheckField, IconSvg, TextField } from '@/shared/ui'
 import { type BreakpointRow, exceptionName, filePath } from '../../lib/xdebug-breakpoints'
 import { splitPath } from '../../lib/xdebug-format'
 import type { XdebugSavedBreakpoint } from '../../types'
@@ -40,8 +40,8 @@ const editing = ref<number | null>(null)
 const draft = ref('')
 const saving = ref(false)
 // Inside v-for a plain template ref would be an array: one editor, one element.
-let input: HTMLInputElement | null = null
-const inputRef = (el: unknown) => { input = el as HTMLInputElement | null }
+let input: InstanceType<typeof TextField> | null = null
+const inputRef = (el: unknown) => { input = el as InstanceType<typeof TextField> | null }
 const condButtons = new Map<number, HTMLButtonElement>()
 const condRef = (id: number) => (el: unknown) => {
   if (el) condButtons.set(id, el as HTMLButtonElement)
@@ -108,16 +108,15 @@ const submitCondition = async (id: number, value = draft.value) => {
         class="xdebug-bp__row"
         :class="{ 'is-off': !row.bp.enabled }"
       >
-        <label class="xdebug-bp__cbcell">
-          <input
-            type="checkbox"
-            class="xdebug-bp__cb"
-            :checked="row.bp.enabled"
-            :disabled="readOnly || busy.has(row.bp.id)"
-            :aria-label="`Enabled: ${where(row.bp)}`"
-            @change="emit('enable', row.bp.id, ($event.target as HTMLInputElement).checked)"
-          >
-        </label>
+        <!-- The saved state decides: after a failed change the next click asks again. -->
+        <CheckField
+          class="xdebug-bp__cb"
+          :model-value="row.bp.enabled"
+          :disabled="readOnly || busy.has(row.bp.id)"
+          :label="`Enabled: ${where(row.bp)}`"
+          hide-label
+          @update:model-value="emit('enable', row.bp.id, !row.bp.enabled)"
+        />
         <span class="xdebug-bp__loc">
           <template v-if="row.bp.type === 'exception'">
             <span
@@ -259,15 +258,18 @@ const submitCondition = async (id: number, value = draft.value) => {
           @submit.prevent="submitCondition(row.bp.id)"
           @keydown.esc.prevent="closeCondition()"
         >
-          <input
-            :ref="inputRef"
-            v-model="draft"
-            class="xdebug-bp__input"
-            aria-label="Condition (PHP expression)"
-            placeholder="$total > 100"
-            spellcheck="false"
-            autocomplete="off"
-          >
+          <div class="xdebug-bp__field">
+            <TextField
+              :ref="inputRef"
+              v-model="draft"
+              label="Condition (PHP expression)"
+              size="sm"
+              mono
+              placeholder="$total > 100"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
           <button
             type="submit"
             class="xdebug-bp__btn xdebug-bp__btn--primary"
@@ -325,19 +327,13 @@ const submitCondition = async (id: number, value = draft.value) => {
   }
 }
 
-.xdebug-bp__cbcell {
-  @apply grid place-items-center;
+.xdebug-bp__row .xdebug-bp__cb {
+  @apply justify-center gap-0 -my-0.5;
 
   // A 44 px tap target on phones; the row grows with it.
   @media (max-width: 639px) {
-    @apply min-w-11 min-h-11 -my-2;
+    @apply min-w-11 -my-2;
   }
-}
-
-.xdebug-bp__cb {
-  @apply m-0 w-3.5 h-3.5 disabled:opacity-60;
-
-  accent-color: theme('colors.rose.500');
 }
 
 .xdebug-bp__loc {
@@ -479,19 +475,13 @@ const submitCondition = async (id: number, value = draft.value) => {
 }
 
 .xdebug-bp__cond {
-  @apply flex gap-1.5 pt-1.5;
+  @apply flex items-center gap-1.5 pt-1.5;
 
   grid-column: 2 / span 2;
 }
 
-.xdebug-bp__input {
-  @apply flex-1 min-w-0 h-7 px-2 rounded border font-mono text-xs;
-  @apply border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white;
-  @apply focus:outline-none focus:ring-2 focus:ring-blue-500;
-
-  @media (max-width: 767px) {
-    @apply h-11;
-  }
+.xdebug-bp__field {
+  @apply grid flex-1 min-w-0;
 }
 
 .xdebug-bp__btn {
@@ -500,7 +490,8 @@ const submitCondition = async (id: number, value = draft.value) => {
   @apply hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 
-  @media (max-width: 767px) {
+  // As high as the field beside it.
+  @media (max-width: 639px) {
     @apply h-11;
   }
 }

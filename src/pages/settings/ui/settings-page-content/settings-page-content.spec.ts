@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useServerUpdateStore } from '@/entities/server-update'
 import { availableStatus, checkOffStatus } from '@/entities/server-update/mocks'
 import { useSettingsStore } from '@/shared/stores'
+import { SelectField } from '@/shared/ui'
 import SettingsPageContent from './settings-page-content.vue'
 
 const memoryStorage = () => {
@@ -35,40 +36,45 @@ describe('SettingsPageContent: single-key shortcuts', () => {
 
   it('turns single-key shortcuts off and remembers it', async () => {
     const wrapper = mount(SettingsPageContent)
-    const toggle = wrapper.get('[data-setting="single-key-shortcuts"] [role="switch"]')
-    // Named by its row label.
-    expect(wrapper.get(`#${toggle.attributes('aria-labelledby')}`).text()).toBe('Single-key shortcuts')
+    const toggle = wrapper.get<HTMLInputElement>('[data-setting="single-key-shortcuts"] [role="switch"]')
+    // Named as its row, described by the row's hint.
+    expect(toggle.element.labels![0].textContent).toBe('Single-key shortcuts')
+    expect(wrapper.find(`#${toggle.attributes('aria-describedby')}`).exists()).toBe(true)
 
-    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(toggle.element.checked).toBe(true)
 
-    await toggle.trigger('click')
+    await toggle.setValue(false)
 
-    expect(toggle.attributes('aria-checked')).toBe('false')
+    expect(toggle.element.checked).toBe(false)
     expect(useSettingsStore().isSingleKeyShortcutsEnabled).toBe(false)
     expect(localStorage.getItem('single_key_shortcuts')).toBe('false')
   })
 
   it('turns key hints on and remembers it', async () => {
     const wrapper = mount(SettingsPageContent)
-    const toggle = wrapper.get('[data-setting="key-hints"] [role="switch"]')
+    const toggle = wrapper.get<HTMLInputElement>('[data-setting="key-hints"] [role="switch"]')
 
-    expect(toggle.attributes('aria-checked')).toBe('false')
+    expect(toggle.element.checked).toBe(false)
 
-    await toggle.trigger('click')
+    await toggle.setValue(true)
 
-    expect(toggle.attributes('aria-checked')).toBe('true')
+    expect(toggle.element.checked).toBe(true)
     expect(localStorage.getItem('key_hints')).toBe('true')
   })
 
   // frontend#415
   it('sets how many events can be kept on top, 3 by default', async () => {
     const wrapper = mount(SettingsPageContent)
-    const select = wrapper.get<HTMLSelectElement>('[data-test="sticky-limit"]')
-    expect(wrapper.get(`#${select.attributes('aria-labelledby')}`).text()).toBe('Events kept on top')
-    expect(select.element.value).toBe('3')
+    const button = wrapper.get('[data-test="sticky-limit"] button')
+    expect(button.attributes('aria-label')).toBe('Events kept on top: 3')
 
-    await select.setValue('5')
+    wrapper
+      .findAllComponents(SelectField)
+      .find((s) => s.props('label') === 'Events kept on top')!
+      .vm.$emit('update:modelValue', '5')
+    await wrapper.vm.$nextTick()
 
+    expect(button.attributes('aria-label')).toBe('Events kept on top: 5')
     expect(useSettingsStore().stickyLimit).toBe(5)
     expect(localStorage.getItem('sticky_limit')).toBe('5')
   })

@@ -4,7 +4,7 @@ import debounce from 'lodash.debounce'
 import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
-import { SegmentedControl, type SegmentedOption, IconSvg } from '@/shared/ui'
+import { SearchField, SegmentedControl, type SegmentedOption, IconSvg } from '@/shared/ui'
 import {
   flameChartUnits,
   openingMetric,
@@ -130,8 +130,22 @@ function onSearchSubmit() {
   }
 }
 
+// Enter on the field's × clears it, it does not search.
+function onSearchEnter(e: KeyboardEvent) {
+  if (e.target instanceof HTMLInputElement) onSearchSubmit()
+}
+
+// The focus may go to the field's × and back: the last timer must not close it.
+let blurTimer: ReturnType<typeof setTimeout> | undefined
+
+function onSearchFocus() {
+  clearTimeout(blurTimer)
+  searchFocused.value = true
+}
+
 function onSearchBlur() {
-  setTimeout(() => {
+  clearTimeout(blurTimer)
+  blurTimer = setTimeout(() => {
     searchFocused.value = false
     searchResults.value = []
   }, 200)
@@ -377,16 +391,16 @@ onBeforeUnmount(() => {
 
       <!-- Inline search -->
       <div class="flame-toolbar__search-wrap">
-        <input
+        <SearchField
           v-model="searchQuery"
-          class="flame-toolbar__search"
-          type="text"
+          :shortcut="false"
           placeholder="Search function..."
-          @input="onSearchInput"
-          @keydown.enter="onSearchSubmit"
-          @focus="searchFocused = true"
-          @blur="onSearchBlur"
-        >
+          label="Search function"
+          @update:model-value="onSearchInput"
+          @keydown.enter="onSearchEnter"
+          @focusin="onSearchFocus"
+          @focusout="onSearchBlur"
+        />
         <div
           v-if="searchFocused && searchResults.length"
           class="flame-toolbar__search-dropdown"
@@ -554,12 +568,7 @@ onBeforeUnmount(() => {
 }
 
 .flame-toolbar__search-wrap {
-  @apply relative min-w-[180px] max-w-[280px];
-}
-
-.flame-toolbar__search {
-  @apply w-full px-3 py-1 text-xs bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-500 rounded outline-none;
-  @apply focus:ring-1 focus:ring-blue-400 focus:border-blue-400;
+  @apply relative grid min-w-[180px] max-w-[280px];
 }
 
 .flame-toolbar__search-dropdown {

@@ -1,17 +1,43 @@
 <script lang="ts" setup>
-// On or off at once, without a Save. hideLabel: the row names it already.
-defineProps<{ label: string; hideLabel?: boolean; disabled?: boolean }>()
+import { nextTick, ref } from 'vue'
+
+// On or off at once, without a Save.
+type Props = {
+  label: string
+  // The row names it already.
+  hideLabel?: boolean
+  disabled?: boolean
+  // Cannot be turned now, and describedBy says why: unlike a disabled one it
+  // keeps its place in the Tab order.
+  locked?: boolean
+  describedBy?: string
+}
+const props = defineProps<Props>()
 const model = defineModel<boolean>({ default: false })
+
+const input = ref<HTMLInputElement | null>(null)
+// A page that could not save keeps the old value: the box follows it back.
+const set = async (value: boolean) => {
+  if (!props.locked) model.value = value
+  await nextTick()
+  if (input.value) input.value.checked = model.value
+}
 </script>
 
 <template>
-  <label class="switch-field">
+  <label class="switch-field" :class="{ 'switch-field--locked': locked }">
+    <!-- Enter turns it too, as on a button, and does not send the form. -->
     <input
-      v-model="model"
+      ref="input"
       type="checkbox"
       role="switch"
+      :checked="model"
       :disabled="disabled"
-    >
+      :aria-disabled="locked || undefined"
+      :aria-describedby="describedBy"
+      @change="set(!model)"
+      @keydown.enter.prevent="set(!model)"
+    />
     <span
       class="switch-field__track"
       :class="{ 'switch-field__track--on': model }"
@@ -26,6 +52,11 @@ const model = defineModel<boolean>({ default: false })
 
 .switch-field {
   @include t.line;
+}
+
+.switch-field--locked {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .switch-field__track {

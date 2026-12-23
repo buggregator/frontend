@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { IconSvg, SwitchField } from '@/shared/ui'
 import { conditionsCountText, conditionText } from '../../lib/mock-conditions'
 import { delayText } from '../../lib/mock-format'
 import type { MockRule } from '../../types'
@@ -41,20 +41,17 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
       'mock-rule-row--disabled': !rule.enabled
     }"
   >
-    <button
-      type="button"
-      role="switch"
+    <SwitchField
       class="mock-rule-row__switch"
-      :aria-checked="rule.enabled"
-      :aria-label="`Enabled: ${label}`"
+      :label="`Enabled: ${label}`"
+      hide-label
+      :model-value="rule.enabled"
       :disabled="rule.read_only"
       :title="
         rule.read_only ? 'Defined in buggregator.yaml' : rule.enabled ? 'Turn off' : 'Turn on'
       "
-      @click="emit('toggle', rule)"
-    >
-      <span class="mock-rule-row__knob" />
-    </button>
+      @update:model-value="emit('toggle', rule)"
+    />
 
     <button
       type="button"
@@ -195,20 +192,10 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
 
 .mock-rule-row__switch {
   grid-area: switch;
-  @apply relative w-7 h-4 rounded-full shrink-0;
-  @apply border border-gray-500 bg-gray-200 dark:bg-gray-700;
-  @apply disabled:opacity-50 disabled:cursor-not-allowed;
 
-  &[aria-checked='true'] {
-    @apply bg-blue-600 border-blue-600;
-  }
-}
-
-.mock-rule-row__knob {
-  @apply absolute top-px left-px w-3 h-3 rounded-full bg-white shadow transition-transform;
-
-  [aria-checked='true'] > & {
-    @apply translate-x-3;
+  // phone: 44 px to tap, in the place of the 32 px switch
+  @media (max-width: 639px) {
+    @apply justify-center w-11 -mx-1.5;
   }
 }
 
@@ -277,14 +264,6 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
 
   @media (max-width: 639px) {
     @apply w-10 h-10;
-  }
-}
-
-// phone: a 44 px hit area around the small switch
-@media (max-width: 639px) {
-  .mock-rule-row__switch::before {
-    content: '';
-    @apply absolute -inset-3.5;
   }
 }
 </style>

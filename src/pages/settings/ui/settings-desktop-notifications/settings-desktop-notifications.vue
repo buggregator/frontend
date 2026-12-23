@@ -2,9 +2,9 @@
 import { useEventListener } from '@vueuse/core'
 import { SETTINGS_ITEMS } from '@/shared/constants'
 import { useDesktopNotify } from '@/shared/lib/desktop-notify'
+import { SwitchField } from '@/shared/ui'
 import { useDesktopNotificationsSetting } from '../../lib/use-desktop-notifications-setting'
 import { SettingsRow } from '../settings-row'
-import { SettingsSwitch } from '../settings-switch'
 
 const { state, isAsking, toggle, refresh, showTest } = useDesktopNotificationsSetting(useDesktopNotify())
 
@@ -16,14 +16,15 @@ useEventListener(window, 'focus', refresh)
   <SettingsRow
     :item="SETTINGS_ITEMS.desktopNotifications"
   >
-    <template #default="{ labelId, hintId }">
-      <SettingsSwitch
-        :checked="state === 'on'"
-        :disabled="state === 'unsupported' || state === 'refused' || isAsking"
-        :aria-labelledby="labelId"
-        :aria-describedby="`${hintId} desktop-notify-status`"
+    <template #default="{ hintId }">
+      <SwitchField
+        :locked="state === 'unsupported' || state === 'refused' || isAsking"
+        :model-value="state === 'on'"
+        :label="SETTINGS_ITEMS.desktopNotifications.label"
+        hide-label
+        :described-by="`${hintId} desktop-notify-status`"
         data-test="desktop-notify-switch"
-        @toggle="toggle"
+        @update:model-value="toggle"
       />
     </template>
 

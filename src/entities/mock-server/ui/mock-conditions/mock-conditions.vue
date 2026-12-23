@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { nextTick, ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { useElementSize } from '@vueuse/core'
+import { computed, nextTick, ref } from 'vue'
+import { IconSvg, SelectField, TextField } from '@/shared/ui'
 import {
   CONDITION_OPS,
   CONDITION_PLACES,
@@ -24,6 +25,13 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{ 'update:modelValue': [value: MockCondition[]] }>()
 
 const root = ref<HTMLElement | null>(null)
+// By the pane, not the window. Not a container query: floating-ui takes a
+// query container for the origin of the fixed lists inside, browsers do not.
+const { width } = useElementSize(root)
+const room = computed(() => {
+  if (!width.value || width.value >= 768) return ''
+  return width.value >= 416 ? 'mock-conditions--two' : 'mock-conditions--stacked'
+})
 
 const update = (i: number, part: Partial<MockCondition>) =>
   emit(
@@ -33,7 +41,7 @@ const update = (i: number, part: Partial<MockCondition>) =>
 
 const focusName = async (i: number) => {
   await nextTick()
-  const names = root.value?.querySelectorAll<HTMLInputElement>('.mock-conditions__name')
+  const names = root.value?.querySelectorAll<HTMLInputElement>('.mock-conditions__name input')
   const target = names?.[Math.min(i, names.length - 1)]
   if (target) target.focus()
   else root.value?.querySelector<HTMLButtonElement>('.mock-conditions__add')?.focus()
@@ -68,6 +76,7 @@ const nameLabel = (c: MockCondition, i: number) =>
     v-if="!readOnly || modelValue.length"
     ref="root"
     class="mock-conditions"
+    :class="room"
     role="group"
     aria-labelledby="mock-conditions-label"
     aria-describedby="mock-conditions-hint"
@@ -88,67 +97,61 @@ const nameLabel = (c: MockCondition, i: number) =>
       class="mock-conditions__row"
     >
       <div class="mock-conditions__fields">
-        <select
-          class="mock-conditions__input mock-conditions__in"
-          :value="c.in"
-          :disabled="readOnly"
-          :aria-label="`Condition ${i + 1} looks at`"
-          @change="
-            update(i, { in: ($event.target as HTMLSelectElement).value as MockCondition['in'] })
-          "
-        >
-          <option
-            v-for="p in CONDITION_PLACES"
-            :key="p.value"
-            :value="p.value"
-          >
-            {{ p.label }}
-          </option>
-        </select>
-        <input
-          class="mock-conditions__input mock-conditions__mono mock-conditions__name"
-          :class="{ 'mock-conditions__input--error': errorOf(i) && !valueError(i) }"
-          :value="c.name"
-          :placeholder="namePlaceholder(c)"
-          :readonly="readOnly"
-          :aria-label="nameLabel(c, i)"
-          :aria-invalid="errorOf(i) && !valueError(i) ? 'true' : undefined"
-          :aria-describedby="errorOf(i) ? errorId(i) : undefined"
-          spellcheck="false"
-          autocomplete="off"
-          @input="update(i, { name: ($event.target as HTMLInputElement).value })"
-        >
-        <select
-          class="mock-conditions__input mock-conditions__op"
-          :value="c.op"
-          :disabled="readOnly"
-          :aria-label="`Condition ${i + 1} comparison`"
-          @change="
-            update(i, { op: ($event.target as HTMLSelectElement).value as MockCondition['op'] })
-          "
-        >
-          <option
-            v-for="o in CONDITION_OPS"
-            :key="o.value"
-            :value="o.value"
-          >
-            {{ o.label }}
-          </option>
-        </select>
-        <input
+        <div class="mock-conditions__in">
+          <SelectField
+            :label="`Condition ${i + 1} looks at`"
+            hide-label
+            size="md"
+            :options="CONDITION_PLACES"
+            :model-value="c.in"
+            :disabled="readOnly"
+            @update:model-value="update(i, { in: $event as MockCondition['in'] })"
+          />
+        </div>
+        <div class="mock-conditions__name">
+          <TextField
+            :label="nameLabel(c, i)"
+            hide-label
+            mono
+            :model-value="c.name"
+            :placeholder="namePlaceholder(c)"
+            :readonly="readOnly"
+            :invalid="!!errorOf(i) && !valueError(i)"
+            :aria-describedby="errorOf(i) ? errorId(i) : undefined"
+            spellcheck="false"
+            autocomplete="off"
+            @update:model-value="update(i, { name: $event })"
+          />
+        </div>
+        <div class="mock-conditions__op">
+          <SelectField
+            :label="`Condition ${i + 1} comparison`"
+            hide-label
+            size="md"
+            :options="CONDITION_OPS"
+            :model-value="c.op"
+            :disabled="readOnly"
+            @update:model-value="update(i, { op: $event as MockCondition['op'] })"
+          />
+        </div>
+        <div
           v-if="needsValue(c.op)"
-          class="mock-conditions__input mock-conditions__mono mock-conditions__value"
-          :class="{ 'mock-conditions__input--error': valueError(i) }"
-          :value="c.value ?? ''"
-          placeholder="Value"
-          :readonly="readOnly"
-          :aria-label="`Condition ${i + 1} value`"
-          :aria-invalid="valueError(i) ? 'true' : undefined"
-          :aria-describedby="valueError(i) ? errorId(i) : undefined"
-          spellcheck="false"
-          autocomplete="off"
-          @input="update(i, { value: ($event.target as HTMLInputElement).value })"
+          class="mock-conditions__value"
         >
+          <TextField
+            :label="`Condition ${i + 1} value`"
+            hide-label
+            mono
+            :model-value="c.value ?? ''"
+            placeholder="Value"
+            :readonly="readOnly"
+            :invalid="valueError(i)"
+            :aria-describedby="valueError(i) ? errorId(i) : undefined"
+            spellcheck="false"
+            autocomplete="off"
+            @update:model-value="update(i, { value: $event })"
+          />
+        </div>
         <span
           v-else
           class="mock-conditions__value mock-conditions__novalue"
@@ -228,7 +231,6 @@ const nameLabel = (c: MockCondition, i: number) =>
 <style lang="scss" scoped>
 .mock-conditions {
   @apply flex flex-col gap-2 min-w-0;
-  container-type: inline-size;
 }
 
 .mock-conditions__label {
@@ -252,10 +254,8 @@ const nameLabel = (c: MockCondition, i: number) =>
   grid-template-columns: minmax(0, 1fr) auto;
 
   // stacked rows: a line between conditions keeps them apart
-  @container (max-width: 25.99rem) {
-    & + & {
-      @apply pt-2 border-t border-gray-200 dark:border-gray-700;
-    }
+  .mock-conditions--stacked & + & {
+    @apply pt-2 border-t border-gray-200 dark:border-gray-700;
   }
 }
 
@@ -263,10 +263,14 @@ const nameLabel = (c: MockCondition, i: number) =>
 // a narrower one (where + comparison beside name + value), stacked when narrow.
 .mock-conditions__fields {
   @apply grid gap-2 min-w-0;
-  grid-template-columns: 7.5rem minmax(0, 2fr) 8.5rem minmax(0, 3fr);
+  grid-template-columns: 7.5rem minmax(0, 2fr) 9.5rem minmax(0, 3fr);
 
-  @container (max-width: 47.99rem) {
-    grid-template-columns: 7.5rem minmax(0, 1fr);
+  > * {
+    @apply flex min-w-0;
+  }
+
+  .mock-conditions--two & {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
 
     .mock-conditions__in {
       grid-column: 1;
@@ -289,7 +293,7 @@ const nameLabel = (c: MockCondition, i: number) =>
     }
   }
 
-  @container (max-width: 25.99rem) {
+  .mock-conditions--stacked & {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 
     .mock-conditions__in {
@@ -314,48 +318,20 @@ const nameLabel = (c: MockCondition, i: number) =>
   }
 }
 
-.mock-conditions__input {
-  @apply w-full h-8 px-2 rounded text-sm min-w-0;
-  @apply bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100;
-  @apply border border-gray-500;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  &:read-only:not(select),
-  &:disabled {
-    @apply bg-gray-100 dark:bg-gray-900 border-dashed text-gray-600 dark:text-gray-300;
-  }
-
-  @media (max-width: 639px) {
-    @apply h-10 text-base;
-  }
-}
-
-.mock-conditions__input--error {
-  @apply border-red-700 dark:border-red-400 ring-1 ring-red-700 dark:ring-red-400;
-}
-
-.mock-conditions__mono {
-  @apply font-mono text-xs;
-
-  @media (max-width: 639px) {
-    @apply text-base;
-  }
-}
-
 .mock-conditions__novalue {
-  @apply flex items-center h-8 px-2 text-2xs italic text-gray-500 dark:text-gray-400;
+  @apply flex items-center h-9 px-2 text-2xs italic text-gray-500 dark:text-gray-400;
 
-  @container (max-width: 25.99rem) {
+  .mock-conditions--stacked & {
     @apply hidden;
   }
 }
 
 .mock-conditions__icon {
-  @apply w-8 h-8 rounded text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700;
+  @apply w-9 h-9 rounded text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700;
   @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
 
   @media (max-width: 639px) {
-    @apply w-10 h-10;
+    @apply w-11 h-11;
   }
 }
 
@@ -366,5 +342,9 @@ const nameLabel = (c: MockCondition, i: number) =>
 .mock-conditions__add {
   @apply self-start text-xs text-blue-700 dark:text-blue-400 hover:underline;
   @apply disabled:text-gray-500 disabled:no-underline disabled:cursor-not-allowed;
+
+  @media (max-width: 639px) {
+    @apply min-h-11;
+  }
 }
 </style>

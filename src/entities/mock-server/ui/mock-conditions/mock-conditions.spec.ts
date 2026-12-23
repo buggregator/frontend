@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
+import { SelectField } from '@/shared/ui'
 import type { MockCondition } from '../../types'
 import MockConditions from './mock-conditions.vue'
 
@@ -19,6 +20,11 @@ const mountList = (modelValue: MockCondition[], props: Record<string, unknown> =
   return w
 }
 
+const pick = async (w: ReturnType<typeof mountList>, where: string, value: string) => {
+  w.get(where).getComponent(SelectField).vm.$emit('update:modelValue', value)
+  await w.vm.$nextTick()
+}
+
 const last = (w: ReturnType<typeof mountList>) =>
   (w.emitted('update:modelValue') as MockCondition[][][]).at(-1)?.[0] as MockCondition[]
 
@@ -33,22 +39,22 @@ describe('MockConditions', () => {
     await w.vm.$nextTick()
 
     expect(last(w)).toEqual([{ in: 'header', name: '', op: 'equals', value: '' }])
-    expect(document.activeElement).toBe(w.find('.mock-conditions__name').element)
+    expect(document.activeElement).toBe(w.find('.mock-conditions__name input').element)
   })
 
   it('edits where, name, comparison and value', async () => {
     const w = mountList([auth])
-    await w.find('.mock-conditions__in').setValue('body')
-    await w.find('.mock-conditions__name').setValue('card.token')
-    await w.find('.mock-conditions__op').setValue('not_equals')
-    await w.find('input.mock-conditions__value').setValue('tok_ok')
+    await pick(w, '.mock-conditions__in', 'body')
+    await w.find('.mock-conditions__name input').setValue('card.token')
+    await pick(w, '.mock-conditions__op', 'not_equals')
+    await w.find('.mock-conditions__value input').setValue('tok_ok')
 
     expect(last(w)).toEqual([{ in: 'body', name: 'card.token', op: 'not_equals', value: 'tok_ok' }])
   })
 
   it('hides the value for presence checks', () => {
     const w = mountList([token])
-    expect(w.find('input.mock-conditions__value').exists()).toBe(false)
+    expect(w.find('.mock-conditions__value input').exists()).toBe(false)
     expect(w.text()).toContain('no value needed')
   })
 
@@ -58,7 +64,7 @@ describe('MockConditions', () => {
     await w.vm.$nextTick()
 
     expect(last(w)).toEqual([token])
-    expect(document.activeElement).toBe(w.find('.mock-conditions__name').element)
+    expect(document.activeElement).toBe(w.find('.mock-conditions__name input').element)
 
     await w.find('.mock-conditions__icon').trigger('click')
     await w.vm.$nextTick()
@@ -74,8 +80,8 @@ describe('MockConditions', () => {
     const w = mountList([auth, auth], {
       errors: { 'conditions.0': 'invalid header name "X Y"', 'conditions.1': 'value must be at most 4096 bytes' },
     })
-    const names = w.findAll('.mock-conditions__name')
-    const values = w.findAll('input.mock-conditions__value')
+    const names = w.findAll('.mock-conditions__name input')
+    const values = w.findAll('.mock-conditions__value input')
 
     expect(names[0].attributes('aria-invalid')).toBe('true')
     expect(names[0].attributes('aria-describedby')).toBe('mock-err-conditions-0')
@@ -94,8 +100,8 @@ describe('MockConditions', () => {
     expect(mountList([], { readOnly: true }).find('.mock-conditions').exists()).toBe(false)
 
     const w = mountList([auth], { readOnly: true })
-    expect(w.find('.mock-conditions__name').attributes('readonly')).toBeDefined()
-    expect(w.find('.mock-conditions__in').attributes('disabled')).toBeDefined()
+    expect(w.find('.mock-conditions__name input').attributes('readonly')).toBeDefined()
+    expect(w.find('.mock-conditions__in button').attributes('disabled')).toBeDefined()
     expect(w.find('.mock-conditions__add').exists()).toBe(false)
     expect(w.find('.mock-conditions__icon').exists()).toBe(false)
   })

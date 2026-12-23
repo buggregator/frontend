@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import FieldFrame from './field-frame.vue'
 import type { FieldSize } from './types'
 
@@ -7,48 +7,78 @@ import type { FieldSize } from './types'
 // the field's name for a screen reader. Other attributes go to the input.
 type Props = {
   label: string
+  // md without the label above: a row of a table of fields.
+  hideLabel?: boolean
+  labelNote?: string
+  id?: string
   size?: FieldSize
   mono?: boolean
+  // For a few characters: a status code, a delay.
+  short?: boolean
   error?: string
+  // The error is told elsewhere (one text for a row of fields).
+  invalid?: boolean
   hint?: string
-  // «ms», «MB»: after the value.
+  // «/mock»: before the value; «ms», «MB»: after it.
+  prefix?: string
   suffix?: string
   disabled?: boolean
+  readonly?: boolean
 }
-withDefaults(defineProps<Props>(), { size: 'md', error: '', hint: '', suffix: '' })
+const props = withDefaults(defineProps<Props>(), {
+  labelNote: '',
+  id: '',
+  size: 'md',
+  error: '',
+  hint: '',
+  prefix: '',
+  suffix: ''
+})
 defineOptions({ inheritAttrs: false })
 const model = defineModel<string>({ default: '' })
-const id = useId()
+const uid = useId()
+const controlId = computed(() => props.id || uid)
+const hasLabel = computed(() => props.size === 'md' && !props.hideLabel)
+const isBad = computed(() => props.invalid || !!props.error)
+
+const input = ref<HTMLInputElement | null>(null)
+defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
   <FieldFrame
-    v-slot="{ describedBy }"
-    :label="size === 'md' ? label : ''"
-    :control-id="id"
+    :label="hasLabel ? label : ''"
+    :label-note="labelNote"
+    :control-id="controlId"
     :error="error"
     :hint="hint"
   >
-    <span
-      class="text-field"
-      :class="[
-        `text-field--${size}`,
-        { 'text-field--mono': mono, 'text-field--error': error, 'text-field--disabled': disabled }
-      ]"
-    >
-      <input
-        :id="id"
-        v-model="model"
-        type="text"
-        v-bind="$attrs"
-        class="text-field__input"
-        :aria-label="size === 'sm' ? label : undefined"
-        :aria-invalid="error ? 'true' : undefined"
-        :aria-describedby="describedBy"
-        :disabled="disabled"
-      />
-      <span v-if="suffix" class="text-field__suffix">{{ suffix }}</span>
-    </span>
+    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+    <template #default="{ describedBy }">
+      <span
+        class="text-field"
+        :class="[
+          `text-field--${size}`,
+          { 'text-field--mono': mono, 'text-field--short': short, 'text-field--error': isBad }
+        ]"
+      >
+        <span v-if="prefix" class="text-field__affix">{{ prefix }}</span>
+        <input
+          :id="controlId"
+          ref="input"
+          v-model="model"
+          type="text"
+          v-bind="$attrs"
+          class="text-field__input"
+          :aria-label="hasLabel ? undefined : label"
+          :aria-invalid="isBad ? 'true' : undefined"
+          :aria-describedby="describedBy ?? ($attrs['aria-describedby'] as string)"
+          :disabled="disabled"
+          :readonly="readonly"
+        />
+        <span v-if="suffix" class="text-field__affix">{{ suffix }}</span>
+      </span>
+    </template>
   </FieldFrame>
 </template>
 
@@ -75,20 +105,29 @@ const id = useId()
   @include f.box-error;
 }
 
-.text-field--disabled,
-.text-field--disabled:hover {
+.text-field--short {
+  width: 112px;
+}
+
+// The input's own state, not the prop: a disabled fieldset counts too. Named,
+// for any element that takes no text is :read-only, the suffix as well.
+.text-field:has(input:disabled, input:read-only) {
   @include f.box-disabled;
+}
+
+.text-field:has(input:read-only:not(:disabled)) {
+  cursor: text;
 }
 
 .text-field__input {
   @include f.input;
 }
 
-.text-field__suffix {
+.text-field__affix {
   flex: none;
   color: var(--f-label);
 
-  .text-field--disabled & {
+  .text-field:has(:disabled) & {
     color: inherit;
   }
 }

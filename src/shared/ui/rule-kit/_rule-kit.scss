@@ -1,6 +1,6 @@
 // Controls of the rule pages (SMTP rules #531, HTTP proxy rules): the HTTP
-// mock look with 32 px buttons and a 40 px hit area (44 on phones), 36 px
-// fields and a 2 px focus ring that is never removed.
+// mock look with 32 px buttons and a 40 px hit area (44 on phones) and a 2 px
+// focus ring that is never removed. The fields are the kit's (shared/ui/fields).
 // Use: @use 'src/shared/ui/rule-kit/rule-kit' as *; in a scoped style.
 
 .rule-btn {
@@ -86,58 +86,6 @@
 
 .rule-field__error {
   @apply flex flex-wrap items-center gap-2 text-xs text-rose-700 dark:text-rose-300;
-}
-
-.rule-input {
-  @apply w-full h-9 px-2 rounded text-sm min-w-0;
-  @apply bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 border border-gray-500;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
-
-  &:disabled {
-    @apply border-dashed bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 cursor-not-allowed;
-  }
-
-  @media (max-width: 639px) {
-    @apply h-11 text-base;
-  }
-}
-
-.rule-input--select {
-  @apply pr-6;
-
-  @media (min-width: 640px) {
-    @apply w-auto;
-  }
-}
-
-.rule-input--mono {
-  @apply font-mono text-xs;
-  font-variant-ligatures: none;
-
-  @media (max-width: 639px) {
-    @apply text-base;
-  }
-}
-
-.rule-input--short {
-  @apply w-24;
-}
-
-.rule-input--error {
-  @apply border-rose-600 dark:border-rose-400 ring-1 ring-rose-600 dark:ring-rose-400;
-}
-
-.rule-addon {
-  @apply flex items-stretch;
-
-  .rule-input {
-    @apply rounded-r-none;
-  }
-}
-
-.rule-addon__text {
-  @apply flex items-center px-2 font-mono text-xs border border-l-0 border-gray-500 rounded-r;
-  @apply bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
 }
 
 .rule-chip {

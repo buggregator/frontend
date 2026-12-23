@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { computed, onMounted, ref, watch } from 'vue'
+import { IconSvg, SearchField, SelectField } from '@/shared/ui'
 import { fakeCategories, fakeSnippet, filterFakes } from '../../lib/mock-template'
 import { useMockHelpers } from '../../lib/use-mock-template'
 import type { MockHelperGroup } from '../../types'
@@ -28,18 +28,17 @@ const shown = ref(FAKES_PAGE)
 const groups = computed(() =>
   GROUPS.map((g) => ({ ...g, items: helpers.value.filter((h) => h.group === g.key) })).filter((g) => g.items.length)
 )
-const categories = computed(() => fakeCategories(fakes.value))
+const categories = computed(() => fakeCategories(fakes.value).map((value) => ({ value })))
 const found = computed(() => filterFakes(fakes.value, query.value, category.value))
 const visible = computed(() => found.value.slice(0, shown.value))
 
-const resetPage = () => (shown.value = FAKES_PAGE)
+watch([query, category], () => (shown.value = FAKES_PAGE))
 
-const searchInput = ref<HTMLInputElement | null>(null)
+const filters = ref<HTMLElement | null>(null)
 const clearSearch = () => {
   query.value = ''
   category.value = ''
-  resetPage()
-  searchInput.value?.focus()
+  filters.value?.querySelector('input')?.focus()
 }
 </script>
 
@@ -71,6 +70,29 @@ const clearSearch = () => {
       >
         Fake data <span class="mock-helpers__count">{{ fakes.length }}</span>
       </button>
+    </div>
+
+    <!-- Above the panel: its scroll would cut the open list. -->
+    <div
+      v-if="tab === 'fake' && state === 'ready'"
+      ref="filters"
+      class="mock-helpers__filters"
+    >
+      <div class="mock-helpers__search">
+        <SearchField
+          v-model="query"
+          label="Search fake data generators"
+          placeholder="Search: email, uuid, price…"
+          :shortcut="false"
+        />
+      </div>
+      <SelectField
+        v-model="category"
+        label="Category"
+        any-label="All"
+        filter
+        :options="categories"
+      />
     </div>
 
     <div class="mock-helpers__panel">
@@ -142,34 +164,6 @@ const clearSearch = () => {
       </template>
 
       <template v-else>
-        <div class="mock-helpers__filters">
-          <input
-            ref="searchInput"
-            v-model="query"
-            type="search"
-            class="mock-helpers__input"
-            placeholder="Search: email, uuid, price…"
-            aria-label="Search fake data generators"
-            @input="resetPage"
-          >
-          <select
-            v-model="category"
-            class="mock-helpers__input mock-helpers__select"
-            aria-label="Category"
-            @change="resetPage"
-          >
-            <option value="">
-              All categories
-            </option>
-            <option
-              v-for="c in categories"
-              :key="c"
-              :value="c"
-            >
-              {{ c }}
-            </option>
-          </select>
-        </div>
         <p
           class="mock-helpers__note"
           aria-live="polite"
@@ -336,21 +330,11 @@ const clearSearch = () => {
 }
 
 .mock-helpers__filters {
-  @apply flex flex-wrap gap-2;
+  @apply flex flex-wrap gap-2 px-3 pt-3;
 }
 
-.mock-helpers__input {
-  @apply flex-1 min-w-[10rem] h-8 px-2 rounded text-sm;
-  @apply bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 border border-gray-500;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply h-10 text-base;
-  }
-}
-
-.mock-helpers__select {
-  @apply flex-none w-auto;
+.mock-helpers__search {
+  @apply flex flex-1 min-w-[10rem];
 }
 
 .mock-helpers__link {
