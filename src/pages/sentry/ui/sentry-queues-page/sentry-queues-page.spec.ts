@@ -78,7 +78,7 @@ describe('SentryQueuesPage', () => {
     const loading = w.get('[data-test="queues-loading"]')
     expect(loading.attributes('role')).toBe('status')
     expect(loading.attributes('aria-label')).toBe('Loading queue jobs')
-    expect(loading.findAll('.skeleton').length).toBeGreaterThan(0)
+    expect(loading.classes()).toContain('skeleton--card')
   })
 
   it('no job at all: the setup guide of the Queues section', async () => {

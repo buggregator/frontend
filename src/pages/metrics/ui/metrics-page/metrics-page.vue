@@ -2,11 +2,11 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onMounted, onUnmounted } from 'vue'
-import { LayoutBase, LayoutSidebar } from '@/widgets/ui'
+import { LayoutBase, LayoutSidebar, SetupGuide } from '@/widgets/ui'
 import { REST_API_URL } from '@/shared/lib/io/constants'
 import { useProfileStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { AppHeader, StatusPanel } from '@/shared/ui'
+import { AppHeader, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { useMetrics } from '../../lib'
 
 useTitle('Metrics | Buggregator')
@@ -74,26 +74,22 @@ function formatEventType(type: string): string {
       </AppHeader>
     </template>
 
-    <div class="metrics-page__content">
+    <SetupGuide
+      v-if="state === 'off'"
+      section-id="metrics-off"
+      section-title="Metrics"
+    />
+    <div
+      v-else
+      class="metrics-page__content"
+    >
       <!-- Loading -->
-      <div
+      <SkeletonLoader
         v-if="state === 'loading'"
-        class="metrics-page__status"
-        role="status"
-      >
-        <div class="metrics-page__spinner" />
-        <span>Loading metrics...</span>
-      </div>
-
-      <StatusPanel
-        v-else-if="state === 'off'"
-        title="Metrics are off"
-      >
-        <p class="metrics-page__hint">
-          Set <code>metrics.enabled: true</code> in <code>buggregator.yaml</code>
-          or <code>METRICS_ENABLED=true</code>, and restart the server.
-        </p>
-      </StatusPanel>
+        variant="card"
+        :rows="6"
+        aria-label="Loading metrics"
+      />
 
       <StatusPanel
         v-else-if="state === 'error' || !metrics"
@@ -293,35 +289,8 @@ function formatEventType(type: string): string {
   @apply p-6 max-w-5xl mx-auto;
 }
 
-/* ── Status / Loading ─────────────────────────────────────── */
-.metrics-page__hint {
-  @apply text-sm text-gray-600 dark:text-gray-300;
-
-  code {
-    @apply px-1 rounded bg-gray-100 dark:bg-gray-800 font-mono text-xs;
-  }
-}
-
 .metrics-page__stale {
   @apply mb-4 text-sm text-amber-800 dark:text-amber-300;
-}
-
-.metrics-page__status {
-  @apply flex items-center justify-center gap-3 py-20;
-  @apply text-sm text-gray-500 dark:text-gray-400;
-}
-
-.metrics-page__spinner {
-  @apply w-5 h-5 border-2 rounded-full;
-  @apply border-gray-300 dark:border-gray-600;
-  border-top-color: #3b82f6;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* ── Stat cards grid ──────────────────────────────────────── */

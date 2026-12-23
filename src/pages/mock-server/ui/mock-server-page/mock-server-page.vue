@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { LayoutBase, LayoutSidebar, SetupHelpButton } from '@/widgets/ui'
+import { LayoutBase, LayoutSidebar, SetupGuide, SetupHelpButton } from '@/widgets/ui'
 import {
   emptyDraft,
   groupHeaderAt,
@@ -25,11 +25,18 @@ import {
   type MockRuleErrors,
   type MockRuleInput
 } from '@/entities/mock-server'
-import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useConnectionStore, useEventsStore } from '@/shared/stores'
-import { AppHeader, FilterChip, SegmentedControl, SkeletonLoader, IconSvg } from '@/shared/ui'
+import {
+  AppHeader,
+  FilterChip,
+  IconSvg,
+  SegmentedControl,
+  SkeletonLoader,
+  StatusPanel,
+  useCopyCode
+} from '@/shared/ui'
 
 useTitle('Mock server | Buggregator')
 
@@ -306,12 +313,8 @@ const clearRequests = async () => {
 }
 
 // ---- header ------------------------------------------------------------------
-const urlCopied = ref(false)
-const copyBaseUrl = async () => {
-  await copyTextToClipboard(baseUrl)
-  urlCopied.value = true
-  setTimeout(() => (urlCopied.value = false), 1500)
-}
+const COPY_LABELS = { idle: 'Copy base URL', copied: 'Copied', failed: 'Copy failed' }
+const { state: urlCopy, copy: copyBaseUrl } = useCopyCode(ref(baseUrl))
 
 const liveText = computed(() =>
   !isConnectedWS.value ? 'Offline' : paused.value ? 'Paused' : 'Live'
@@ -340,6 +343,13 @@ watch(
 
 const loading = computed(
   () => rulesState.state.value === 'loading' || traffic.state.value === 'loading'
+)
+// Requests alone failed (they load again on a project switch): an open rule
+// form stays, with what was typed in it.
+const loadFailed = computed(
+  () =>
+    rulesState.state.value === 'error' ||
+    (traffic.state.value === 'error' && view.value.kind !== 'edit' && view.value.kind !== 'import')
 )
 const isEmpty = computed(
   () =>
@@ -382,7 +392,9 @@ onBeforeUnmount(() => {
         <h1 class="mock-page__title">
           Mock server
         </h1>
+        <!-- Empty: the guide below shows the address with Copy. -->
         <span
+          v-if="!isEmpty"
           class="mock-page__url"
           title="Base URL for your client"
         >
@@ -390,16 +402,19 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="mock-page__icon"
-            :aria-label="urlCopied ? 'Copied' : 'Copy base URL'"
+            :aria-label="COPY_LABELS[urlCopy]"
             @click="copyBaseUrl"
           >
             <IconSvg
-              :name="urlCopied ? 'check' : 'copy'"
+              :name="urlCopy === 'copied' ? 'check' : 'copy'"
               size="sm"
             />
           </button>
         </span>
-        <template #controls>
+        <template
+          v-if="!isEmpty"
+          #controls
+        >
           <button
             type="button"
             class="mock-page__btn mock-page__btn--head"
@@ -434,20 +449,6 @@ onBeforeUnmount(() => {
       </p>
 
       <div
-        v-if="rulesState.state.value === 'error' || traffic.state.value === 'error'"
-        class="mock-page__callout"
-        role="alert"
-      >
-        <span>Could not load the mock server data. Is the server up to date?</span>
-        <button
-          type="button"
-          class="mock-page__btn"
-          @click="loadAll"
-        >
-          Retry
-        </button>
-      </div>
-      <div
         v-if="actionError"
         class="mock-page__callout"
         role="alert"
@@ -455,42 +456,44 @@ onBeforeUnmount(() => {
         {{ actionError }}
       </div>
 
+      <!-- A failed load is not an empty server: no «No rules yet» under it. -->
+      <StatusPanel
+        v-if="loadFailed"
+        tone="error"
+        title="Could not load the mock server"
+        text="Is the server reachable? Your rules are safe on the server."
+        action-label="Try again"
+        @action="loadAll"
+      />
+
       <div
-        v-if="isEmpty"
-        class="mock-page__empty"
+        v-else-if="isEmpty"
+        class="mock-page__scroll"
       >
-        <h2 class="mock-page__empty-title">
-          Fake any API in a minute
-        </h2>
-        <p>
-          1. Point your app's base URL to <b>/mock</b>. 2. Send a request — it shows up here. 3.
-          Click it and turn it into a rule.
-        </p>
-        <code class="mock-page__empty-url">{{ baseUrl }}</code>
-        <button
-          type="button"
-          class="mock-page__btn mock-page__btn--primary"
-          @click="newRule"
+        <SetupGuide
+          section-id="mock-server"
+          section-title="Mock server"
         >
-          <IconSvg
-            name="plus"
-            size="sm"
-          /> Create first rule
-        </button>
-        <button
-          type="button"
-          class="mock-page__btn"
-          @click="openImport"
-        >
-          Import an OpenAPI spec
-        </button>
-        <p class="mock-page__live">
-          <span
-            class="mock-page__dot"
-            :class="{ 'mock-page__dot--off': !isConnectedWS }"
-          />
-          Listening for requests to /mock/…
-        </p>
+          <template #actions>
+            <button
+              type="button"
+              class="mock-page__btn mock-page__btn--primary"
+              @click="newRule"
+            >
+              <IconSvg
+                name="plus"
+                size="sm"
+              /> Create first rule
+            </button>
+            <button
+              type="button"
+              class="mock-page__btn"
+              @click="openImport"
+            >
+              Import an OpenAPI spec
+            </button>
+          </template>
+        </SetupGuide>
       </div>
 
       <template v-else>
@@ -523,7 +526,12 @@ onBeforeUnmount(() => {
               /></span>
             </div>
             <div class="mock-page__scroll">
-              <SkeletonLoader v-if="rulesState.state.value === 'loading'" />
+              <SkeletonLoader
+                v-if="rulesState.state.value === 'loading'"
+                variant="card"
+                :rows="6"
+                aria-label="Loading rules"
+              />
               <template v-else>
                 <template v-if="configRules.length">
                   <div class="mock-page__grp">
@@ -695,7 +703,12 @@ onBeforeUnmount(() => {
                 {{ pending.length }} new — show
               </button>
               <div class="mock-page__scroll">
-                <SkeletonLoader v-if="traffic.state.value === 'loading'" />
+                <SkeletonLoader
+                  v-if="traffic.state.value === 'loading'"
+                  variant="card"
+                  :rows="6"
+                  aria-label="Loading requests"
+                />
                 <template v-else>
                   <MockRequestRow
                     v-for="e in visibleRequests"

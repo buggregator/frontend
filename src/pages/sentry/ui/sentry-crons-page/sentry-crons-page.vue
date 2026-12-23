@@ -72,16 +72,13 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
       data-test="crons-unsupported"
     />
 
-    <div
+    <SkeletonLoader
       v-else-if="isInitialLoading"
-      class="crons-page__loading"
-      role="status"
+      variant="card"
+      :rows="6"
       aria-label="Loading cron jobs"
       data-test="crons-loading"
-    >
-      <SkeletonLoader variant="text" />
-      <SkeletonLoader variant="text" />
-    </div>
+    />
 
     <!-- No job yet: how to send the first check-in, same guide as the other
          sections (ping URL, Sentry SDKs) with this server's values. -->
@@ -163,8 +160,7 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
   font-size: 13px;
 }
 
-.crons-page__body,
-.crons-page__loading {
+.crons-page__body {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -200,8 +196,7 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
 }
 
 @media (max-width: 639px) {
-  .crons-page__body,
-  .crons-page__loading {
+  .crons-page__body {
     padding: 12px;
   }
 }

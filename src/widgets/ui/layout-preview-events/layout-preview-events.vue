@@ -353,6 +353,7 @@ const clearSearch = () => {
       <SkeletonLoader
         v-if="emptyView === 'loading'"
         variant="card"
+        :rows="6"
         aria-label="Loading events"
       />
 
@@ -360,6 +361,8 @@ const clearSearch = () => {
         v-else-if="emptyView === 'no-favorites'"
         title="No favorites yet"
         text="The star on an event keeps it here. Favorites also survive Clear."
+        action-label="Open all events"
+        @action="router.push({ name: RouteName.Home })"
       />
 
       <StatusPanel
@@ -496,8 +499,7 @@ const clearSearch = () => {
 }
 
 .layout-preview-events__welcome {
-  @apply flex-1 flex flex-col justify-center items-center;
-  @apply bg-gray-50 dark:bg-gray-800;
+  @apply flex-1 flex flex-col items-center;
 }
 
 .layout-preview-events__btn-stop-events {

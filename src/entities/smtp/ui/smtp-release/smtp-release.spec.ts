@@ -94,10 +94,11 @@ describe('SmtpRelease', () => {
     expect(wrapper.text()).toContain('Relay not set up')
     await wrapper.get('[data-test="smtp-release-open"]').trigger('click')
     const setup = wrapper.get('[data-test="smtp-relay-setup"]')
-    expect(setup.text()).toContain('SMTP_RELAY_HOST')
-    // The YAML and env blocks are the shared code snippet, each with Copy.
-    expect(setup.findAll('.code-snippet')).toHaveLength(2)
-    expect(setup.findAll('[aria-label="Copy code"]')).toHaveLength(2)
+    // One block at a time: the config file, or the environment, named and with Copy.
+    expect(setup.get('.code-snippet__title').text()).toBe('buggregator.yaml')
+    expect(setup.findAll('.code-snippet__copy').map((b) => b.text())).toEqual(['Copy'])
+    await setup.findAll('[role="tab"]')[1].trigger('click')
+    expect(setup.get('.code-snippet').text()).toContain('SMTP_RELAY_HOST')
     expect(wrapper.find('[data-test="smtp-release-send"]').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -108,7 +109,7 @@ describe('SmtpRelease', () => {
     await wrapper.get('[data-test="smtp-release-open"]').trigger('click')
 
     expect(wrapper.get('[data-test="smtp-release-reason"]').text()).toBe(needsList.reason)
-    expect(wrapper.get('[data-test="smtp-relay-setup"]').text()).toContain('SMTP_RELAY_ALLOWED_RECIPIENTS')
+    expect(wrapper.get('[data-test="smtp-relay-setup"]').text()).toContain('allowed_recipients')
     wrapper.unmount()
   })
 

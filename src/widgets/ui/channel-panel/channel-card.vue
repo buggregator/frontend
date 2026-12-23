@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { IconSvg, useCopyCode } from '@/shared/ui'
 import { SetupHelpPanel } from '../setup-guide'
 import type { Channel } from './channels'
 
@@ -20,6 +20,17 @@ type Props = {
 const props = withDefaults(defineProps<Props>(), { recent: false, parts: null })
 
 const isHelpOpen = ref(false)
+
+// A long host pushes the port and path out of the card: the address is cut in
+// the middle, its end always shows.
+const TAIL = /:\d+(?:\/.*)?$/
+const tail = computed(() => props.channel.address.match(TAIL)?.[0] ?? '')
+const start = computed(() => props.channel.address.slice(0, -tail.value.length || undefined))
+
+const { state: copyState, copy: copyAddress } = useCopyCode(computed(() => props.channel.address))
+const copyTitle = computed(
+  () => ({ idle: 'Copy', copied: 'Copied', failed: 'Copy failed' })[copyState.value]
+)
 
 const hasEvents = computed(() => (props.count ?? 0) > 0)
 const statusText = computed(
@@ -65,7 +76,6 @@ const countText = computed(() => {
         type="button"
         class="channel-card__help"
         :aria-label="`How to set up ${channel.title}`"
-        title="How to set up"
         aria-haspopup="dialog"
         :aria-expanded="isHelpOpen"
         data-test="channel-help"
@@ -76,15 +86,36 @@ const countText = computed(() => {
           class="channel-card__help-icon"
           name="book"
         />
+        Set up
       </button>
     </div>
 
     <p
-      class="channel-card__address"
-      :title="channel.offHint ?? channel.address"
+      v-if="channel.offHint"
+      class="channel-card__hint"
     >
-      {{ channel.offHint ?? channel.address }}
+      {{ channel.offHint }}
     </p>
+    <div
+      v-else
+      class="channel-card__address"
+      :title="channel.address"
+    >
+      <span class="channel-card__address-start">{{ start }}</span>
+      <span class="channel-card__address-tail">{{ tail }}</span>
+      <button
+        type="button"
+        class="channel-card__copy"
+        :aria-label="copyState === 'idle' ? `Copy the ${channel.title} address` : copyTitle"
+        :title="copyTitle"
+        @click="copyAddress"
+      >
+        <IconSvg
+          :name="copyState === 'copied' ? 'check' : 'copy'"
+          size="sm"
+        />
+      </button>
+    </div>
 
     <p class="channel-card__foot">
       <span
@@ -108,7 +139,7 @@ const countText = computed(() => {
 
     <SetupHelpPanel
       v-if="isHelpOpen"
-      :section-id="channel.id"
+      :section-id="channel.id === 'xdebug' && channel.state === 'off' ? 'xdebug-off' : channel.id"
       :section-title="channel.title"
       @close="isHelpOpen = false"
     />
@@ -163,13 +194,13 @@ const countText = computed(() => {
 }
 
 .channel-card__help {
-  @apply relative z-10 inline-flex items-center justify-center w-7 h-7 rounded flex-shrink-0;
+  @apply relative z-10 inline-flex items-center justify-center gap-1.5 h-7 px-2 rounded flex-shrink-0 text-xs font-medium;
   @apply text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700;
   @apply hover:text-gray-900 dark:hover:text-gray-100 transition-colors;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
 
   @media (max-width: 639px) {
-    @apply w-11 h-11 -my-2;
+    @apply h-11 -my-2;
   }
 }
 
@@ -178,9 +209,33 @@ const countText = computed(() => {
 }
 
 .channel-card__address {
-  @apply truncate text-xs text-gray-600 dark:text-gray-400;
+  @apply flex items-center min-w-0 text-xs text-gray-700 dark:text-gray-300;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-variant-ligatures: none;
+}
+
+.channel-card__address-start {
+  @apply truncate min-w-0;
+}
+
+.channel-card__address-tail {
+  @apply truncate flex-shrink-0;
+  max-width: 70%;
+}
+
+.channel-card__copy {
+  @apply relative z-10 ml-auto inline-flex items-center justify-center w-7 h-7 -my-1 rounded flex-shrink-0;
+  @apply text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700;
+  @apply hover:text-gray-900 dark:hover:text-gray-100 transition-colors;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
+
+  @media (max-width: 639px) {
+    @apply w-11 h-11 -my-3;
+  }
+}
+
+.channel-card__hint {
+  @apply text-xs text-gray-600 dark:text-gray-400;
 }
 
 .channel-card__foot {

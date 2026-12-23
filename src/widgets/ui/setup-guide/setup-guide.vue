@@ -102,6 +102,14 @@ const portsOff = computed(() =>
 // The page is on https: the samples say http://, the app should not.
 const httpsNote = computed(() => !!pageHttp.value?.https && portsUsed.value.includes('http_port'))
 
+// `NAME=value` in a step or hint is code, the rest is prose.
+const proseParts = (text: string) =>
+  text.split('`').flatMap((part, i) =>
+    i % 2
+      ? [{ text: fillText(part, values.value), kind: 'code' }]
+      : fillSegments(part, values.value).map((s) => ({ text: s.text, kind: s.fill ? 'fill' : '' }))
+  )
+
 const projectName = computed(() => setupProject.value?.name ?? 'Default')
 const projectKey = computed(() => setupProject.value?.key ?? 'default')
 
@@ -110,6 +118,11 @@ const what = computed(() => {
   if (props.sectionId === 'smtp') return 'message'
   if (props.sectionId === 'traces') return 'trace'
   if (props.sectionId === 'llm-calls') return 'call'
+  if (props.sectionId === 'logs' || props.sectionId === 'sentry-logs') return 'line'
+  if (props.sectionId === 'sentry-metrics') return 'metric'
+  if (props.sectionId === 'sentry-feedback') return 'feedback'
+  if (props.sectionId === 'mock-server') return 'request'
+  if (props.sectionId === 'xdebug' || props.sectionId === 'xdebug-standalone') return 'session'
   return 'event'
 })
 
@@ -155,8 +168,9 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
         (opens in a new tab)</span></a>
     </header>
 
+    <!-- Off: the title says so, there is nothing to wait for yet. -->
     <p
-      v-if="variant === 'page'"
+      v-if="variant === 'page' && !section.off"
       class="setup-guide__status"
       :class="isConnectedWS ? 'setup-guide__status--on' : 'setup-guide__status--off'"
       role="status"
@@ -173,7 +187,18 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
       </template>
     </p>
 
-    <dl class="setup-guide__target">
+    <!-- What a page offers besides sending the first event («Create first rule»). -->
+    <div
+      v-if="$slots.actions"
+      class="setup-guide__actions"
+    >
+      <slot name="actions" />
+    </div>
+
+    <dl
+      v-if="!section.off"
+      class="setup-guide__target"
+    >
       <div class="setup-guide__target-row">
         <dt>App reaches this server at</dt>
         <dd>
@@ -189,8 +214,8 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
               Change
             </button>
             <p class="setup-guide__hint">
-              Ports are the ones this server listens on: with Docker port mapping, use the published
-              ones.
+              In Docker Compose use the service name, e.g. buggregator. Ports are the ones this
+              server listens on: with port mapping, use the published ones.
             </p>
           </template>
           <form
@@ -276,10 +301,17 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
         :key="i"
       >
         <template
-          v-for="(seg, j) in fillSegments(step, values)"
+          v-for="(part, j) in proseParts(step)"
           :key="j"
         >
-          <span :class="{ 'setup-guide__mono setup-guide__strong': seg.fill }">{{ seg.text }}</span>
+          <code
+            v-if="part.kind === 'code'"
+            class="setup-guide__code"
+          >{{ part.text }}</code>
+          <span
+            v-else
+            :class="{ 'setup-guide__mono setup-guide__strong': part.kind === 'fill' }"
+          >{{ part.text }}</span>
         </template>
       </li>
     </ol>
@@ -315,10 +347,15 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
       >
         {{ fillText(current.hint, values) }}
       </p>
-      <p class="setup-guide__legend">
+      <p
+        v-if="code.marks.length"
+        class="setup-guide__legend"
+      >
         Underlined values come from this server and project. Copy takes the text as shown.
       </p>
     </div>
+
+    <slot name="after" />
 
     <!-- Crons and Queues have no docs page yet: no link to nowhere. -->
     <footer
@@ -423,6 +460,16 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
 
 .setup-guide__status--off {
   @apply text-amber-700 dark:text-amber-400;
+}
+
+.setup-guide__actions {
+  @apply mt-5 flex flex-wrap gap-2;
+}
+
+.setup-guide__code {
+  @apply font-mono text-[13px] px-1 rounded-sm bg-gray-200/70 dark:bg-gray-700 text-gray-900 dark:text-gray-100;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
 }
 
 .setup-guide__target {

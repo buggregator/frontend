@@ -1,15 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { logLine, logsServer, monologEvent, type LogsReply } from '../../lib/test-utils'
 import LogsPage from './logs-page.vue'
-
-// '' = the server has no OTLP/gRPC port (off, or an older server).
-const otlpGrpc = vi.hoisted(() => ({ url: '' }))
 
 // The list of a field is a chunk of its own, fetched before the click.
 beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
@@ -19,21 +15,13 @@ vi.mock('@/widgets/ui', async () => ({
   LogLineRow: (await import('@/widgets/ui/log-line-row/log-line-row.vue')).default,
   LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
   LayoutSidebar: { template: '<nav />' },
+  SetupGuide: { props: ['sectionId'], template: '<div :data-section="sectionId" />' },
   ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
   OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',
   SetupHelpButton: {
     props: ['sectionId'],
     template: '<button data-test="setup-help" :data-section="sectionId">How to set up</button>'
-  },
-  useSetupValues: () => ({
-    otlp: computed(() => ({ grpc: otlpGrpc.url, http: '', project: '' })),
-    values: computed(() => ({
-      host: 'localhost',
-      monolog_port: '9913',
-      http_port: '8000',
-      project: 'default'
-    }))
-  })
+  }
 }))
 
 // The Sentry/OTel log notices: the page's handler, called by the test.
@@ -217,32 +205,11 @@ describe('LogsPage', () => {
     wrapper.unmount()
   })
 
-  it('no log at all: «No logs yet» with how to send them from Monolog, OTel and Sentry', async () => {
+  it('no log at all: the setup guide of Logs, and no second way to it in the header', async () => {
     reply = { list: [], facets: {}, any: [] }
     const { wrapper } = await render()
-    const empty = wrapper.get('[data-test="logs-empty"]')
-    expect(empty.text()).toContain('No logs yet')
-    expect(empty.get('[data-test="logs-setup-monolog"]').text()).toContain('localhost:9913')
-    expect(empty.get('[data-test="logs-setup-otel"]').text()).toContain(
-      'http://localhost:8000/v1/logs'
-    )
-    expect(empty.get('[data-test="logs-setup-sentry"]').text()).toContain(
-      'http://sentry@localhost:8000/default'
-    )
-    expect(
-      empty.findAll('[data-test="setup-help"]').map((b) => b.attributes('data-section'))
-    ).toEqual(['monolog', 'sentry'])
-    wrapper.unmount()
-  })
-
-  it.each(['http://localhost:4317', ''])('no log at all: the OTLP/gRPC endpoint «%s» only when the port is on', async (url) => {
-    otlpGrpc.url = url
-    reply = { list: [], facets: {}, any: [] }
-    const { wrapper } = await render()
-    const otel = wrapper.get('[data-test="logs-setup-otel"]')
-    expect(otel.text().includes('gRPC')).toBe(!!url)
-    expect(otel.findAll('code').map((c) => c.text())).toEqual(['http://localhost:8000/v1/logs', url].filter(Boolean))
-    otlpGrpc.url = ''
+    expect(wrapper.get('[data-test="logs-empty"]').attributes('data-section')).toBe('logs')
+    expect(wrapper.find('[data-test="setup-help"]').exists()).toBe(false)
     wrapper.unmount()
   })
 

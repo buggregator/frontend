@@ -29,6 +29,18 @@ describe('SentrySubNav: counts', () => {
     await flushPromises()
   }
 
+  // Vitest fails the run on an unhandled rejection.
+  it('a failed count keeps the last numbers', async () => {
+    const wrapper = mount(SentrySubNav, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Exceptions 3')
+    fetchMock.mockImplementation(() => Promise.resolve(new Response('{}', { status: 500 })))
+    useEventsStore().setActiveProjectKey('shop')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Exceptions 3')
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(counts))))
+  })
+
   it('refetches counts when the period changes', async () => {
     await mountNav()
     expect(countsCalls()).toHaveLength(1)

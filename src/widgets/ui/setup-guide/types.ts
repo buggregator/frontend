@@ -13,6 +13,8 @@ export type SetupStack = {
 
 export type SetupSection = {
   id: string
+  // The feature is switched off on this server: the guide says how to turn it on.
+  off?: boolean
   title: string
   lead: string
   docs: string

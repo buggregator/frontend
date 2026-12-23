@@ -19,8 +19,15 @@ export const SETUP_SECTION_IDS = [
   'html',
   'mock-server',
   'xdebug',
+  'xdebug-standalone',
   'http-proxy',
-  'llm-calls'
+  'llm-calls',
+  'logs',
+  'sentry-metrics',
+  'sentry-feedback',
+  'metrics-off',
+  'xdebug-off',
+  'sentry-logs'
 ] as const
 
 export const hasSetupHelp = (id: string) => (SETUP_SECTION_IDS as readonly string[]).includes(id)

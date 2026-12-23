@@ -166,6 +166,7 @@ const clearCalls = async () => {
         <SkeletonLoader
           v-if="state === 'loading'"
           variant="card"
+          :rows="6"
           aria-label="Loading LLM calls"
         />
         <StatusPanel

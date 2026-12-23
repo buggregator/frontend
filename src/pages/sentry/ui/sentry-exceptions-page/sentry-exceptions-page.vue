@@ -13,7 +13,7 @@ import {
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
-import { StatusPanel } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 useTitle('Sentry Exceptions | Buggregator')
 
@@ -97,12 +97,12 @@ onSentryEvent(() => {
       <!-- The placeholder is for the first load only: on a WebSocket-driven
            refresh the list stays in place, otherwise the UI flickers on every
            incoming event. -->
-      <div
+      <SkeletonLoader
         v-if="isInitialLoading"
-        class="sentry-exceptions-page__loading"
-      >
-        Loading...
-      </div>
+        variant="card"
+        :rows="6"
+        aria-label="Loading exceptions"
+      />
 
       <StatusPanel
         v-else-if="error"
@@ -125,13 +125,13 @@ onSentryEvent(() => {
            matches nothing says so, with a way back (the level sits behind the
            filter button). -->
       <!-- Wait for the counts: the setup guide would flash before them. -->
-      <div
+      <SkeletonLoader
         v-else-if="!sentryFilters.exceptionsLevel && !countsLoaded"
-        class="sentry-exceptions-page__loading"
+        variant="card"
+        :rows="6"
+        aria-label="Loading exceptions"
         data-test="sentry-counts-wait"
-      >
-        Loading...
-      </div>
+      />
 
       <SentryNoExceptions
         v-else-if="!sentryFilters.exceptionsLevel && otherTelemetry"
@@ -179,13 +179,13 @@ onSentryEvent(() => {
         v-if="otherTelemetry || !countsLoaded"
         #empty
       >
-        <div
+        <SkeletonLoader
           v-if="!countsLoaded"
-          class="sentry-exceptions-page__loading"
+          variant="card"
+          :rows="6"
+          aria-label="Loading exceptions"
           data-test="sentry-counts-wait"
-        >
-          Loading...
-        </div>
+        />
         <SentryNoExceptions
           v-else
           :traces="counts.traces"
@@ -204,11 +204,6 @@ onSentryEvent(() => {
 .sentry-exceptions-page__list {
   @apply flex-1 overflow-auto;
   @apply divide-y divide-gray-200 dark:divide-gray-700;
-}
-
-.sentry-exceptions-page__loading {
-  @apply flex items-center justify-center py-12;
-  @apply text-sm text-gray-500 dark:text-gray-400;
 }
 
 .sentry-exceptions-page__empty {

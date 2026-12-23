@@ -66,7 +66,7 @@ describe('SentryCronsPage', () => {
     const loading = w.get('[data-test="crons-loading"]')
     expect(loading.attributes('role')).toBe('status')
     expect(loading.attributes('aria-label')).toBe('Loading cron jobs')
-    expect(loading.findAll('.skeleton').length).toBeGreaterThan(0)
+    expect(loading.classes()).toContain('skeleton--card')
   })
 
   it('empty: the shared setup guide of the Crons section', async () => {

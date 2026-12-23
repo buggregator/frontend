@@ -1,8 +1,7 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import { computed, nextTick } from 'vue'
-import { useSetupValues } from '@/widgets/ui'
-import { SentryEmptyState } from '@/entities/sentry'
+import { SetupGuide } from '@/widgets/ui'
 import { SegmentedControl, StatusPanel } from '@/shared/ui'
 import { provideChartHover } from '@/shared/ui/time-chart'
 import { useMetricsPage, type MetricsView } from '../../lib'
@@ -17,7 +16,6 @@ import { MetricsValues } from '../metrics-values'
 useTitle('Sentry Metrics | Buggregator')
 
 provideChartHover()
-const { otlp } = useSetupValues()
 const {
   catalog, choices, query, search, setState, clearFilters,
   range, version, question, picked, paused, togglePause, read,
@@ -91,10 +89,12 @@ const back = () => {
         action-label="Try again"
         @action="read(true)"
       />
-      <SentryEmptyState
+      <SetupGuide
         v-else-if="state === 'empty'"
-        type="metrics"
-        :otlp="otlp"
+        class="metrics-page__guide"
+        section-id="sentry-metrics"
+        section-title="Metrics"
+        kicker="Sentry · Metrics"
       />
       <StatusPanel
         v-else-if="state === 'quiet'"
@@ -234,5 +234,13 @@ const back = () => {
   @apply fixed inset-0;
   z-index: var(--z-overlay);
   background: rgb(3 7 18 / 50%);
+}
+
+/* On a phone the guide has its own side padding: the page's comes off. */
+@media (max-width: 639px) {
+  .metrics-page__main .metrics-page__guide {
+    width: calc(100% + 2 * 0.75rem);
+    margin-inline: -0.75rem;
+  }
 }
 </style>

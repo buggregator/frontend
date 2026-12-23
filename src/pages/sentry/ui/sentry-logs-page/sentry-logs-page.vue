@@ -2,15 +2,15 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onMounted, watch } from 'vue'
+import { SetupGuide } from '@/widgets/ui'
 import {
   useSentryLogs,
   onSentryEvent,
-  SentryEmptyState,
   SentryLogsList,
   useSentryFilters
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
-import { StatusPanel } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 useTitle('Sentry Logs | Buggregator')
 
@@ -48,6 +48,11 @@ watch(
   }
 )
 
+const clearFilters = () => {
+  sentryFilters.logsLevel = ''
+  sentryFilters.source = ''
+}
+
 // Refetch on a project or period change: both are mixed into the request in
 // use-sentry-requests (`withProject`), but neither triggers reactivity on its
 // own. The server keeps traces, logs and metrics per project (frontend#383).
@@ -79,21 +84,37 @@ onSentryEvent(() => {
       @action="fetchList"
     />
 
-    <!-- The list and its filters stay under an error: a retry may need
-         another filter. -->
-    <SentryEmptyState
-      v-if="!error && !isInitialLoading && logs.length === 0 && !sentryFilters.logsLevel && !sentryFilters.source"
-      type="logs"
+    <!-- A failed load says only that: the list would claim nothing matches. -->
+    <SkeletonLoader
+      v-else-if="isInitialLoading"
+      variant="card"
+      :rows="6"
+      aria-label="Loading logs"
     />
 
     <SentryLogsList
-      v-else
+      v-else-if="logs.length"
       :logs="logs"
-      :loading="isInitialLoading"
+    />
+
+    <StatusPanel
+      v-else-if="sentryFilters.logsLevel || sentryFilters.source"
+      title="No logs match"
+      text="No line in this period fits the level and the source."
+      action-label="Clear filters"
+      data-test="sentry-logs-no-match"
+      @action="clearFilters"
+    />
+
+    <SetupGuide
+      v-else
+      section-id="sentry-logs"
+      section-title="Logs"
+      kicker="Sentry · Logs"
     />
 
     <div
-      v-if="!isInitialLoading && total > 0"
+      v-if="!error && !isInitialLoading && total > 0"
       class="sentry-logs-page__footer"
     >
       {{ total }} log{{ total !== 1 ? 's' : '' }}

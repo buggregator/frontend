@@ -7,7 +7,7 @@ import type { ProxyRule } from '@/entities/http-dump'
 import { emptyProxyRule } from '../../lib'
 import ProxyRulesPage from './proxy-rules-page.vue'
 
-const dumps = [
+const captured = [
   {
     uuid: 'd1', type: 'http-dump', project: null, timestamp: 1765300000,
     payload: { host: 'api.test', request: { method: 'POST', uri: '/pay' }, response: { status_code: 429 }, proxy_rule: { rule_id: 'a', rule_name: 'Limit', action: 'respond', delay_ms: 0 } }
@@ -15,8 +15,11 @@ const dumps = [
   { uuid: 'd2', type: 'http-dump', project: null, timestamp: 1765300000, payload: { host: 'x', request: { method: 'GET', uri: '/' } } }
 ]
 
+let dumps: unknown[] = captured
 vi.mock('@/shared/lib/use-events', () => ({ useEvents: () => ({ events: { items: computed(() => dumps) } }) }))
-vi.mock('@/widgets/ui', () => ({
+vi.mock('@/widgets/ui', async () => ({
+  SetupGuide: (await import('@/widgets/ui/setup-guide')).SetupGuide,
+  SetupHelpButton: (await import('@/widgets/ui/setup-guide')).SetupHelpButton,
   LayoutBase: { name: 'LayoutBase', setup: (_: unknown, { slots }: { slots: Slots }) => () => h('div', [slots.header?.(), slots.default?.()]) },
   LayoutSidebar: { name: 'LayoutSidebar', render: () => h('nav') },
   useSetupValues: () => ({ values: ref({ host: 'shop.local', proxy_port: '8080' }), resolved: ref({ off: new Set() }) })
@@ -63,21 +66,43 @@ const rowNames = (w: Awaited<ReturnType<typeof mountAt>>) => w.findAll('.rule-ro
 
 describe('ProxyRulesPage', () => {
   beforeEach(() => {
+    dumps = captured
     setActivePinia(createPinia())
+    vi.stubGlobal('localStorage', { getItem: () => 'shop.local', setItem: vi.fn(), removeItem: vi.fn() })
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   })
   afterEach(() => vi.unstubAllGlobals())
 
   it('no rules: how to send calls through the proxy, the certificate, and templates', async () => {
     serve([])
+    dumps = []
     const w = await mountAt()
     const empty = w.get('[data-test="proxy-rules-empty"]')
-    expect(empty.text()).toContain('HTTP_PROXY=http://shop.local:8080')
-    expect(empty.text()).toContain('HTTPS_PROXY=http://shop.local:8080')
-    expect(empty.text()).toContain('buggregator proxy trust')
-    expect(empty.get('[data-test="proxy-ca"]').attributes('href')).toMatch(/\/api\/proxy\/ca\.crt$/)
+    expect(empty.text()).toContain('No proxy rules yet')
+    expect(w.findAll('.ui-seg__label').map((l) => l.text())).toEqual(['Rules', 'Setup'])
+    // The guide takes the wide pane, the certificate under its code.
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    const guide = w.get('.rules-page__right [data-test="setup-guide"]')
+    expect(guide.get('[data-test="setup-code"]').text()).toContain('http://localhost:8080')
+    expect(guide.text()).toContain('buggregator proxy trust')
+    expect(guide.get('[data-test="proxy-ca"]').attributes('href')).toMatch(/\/api\/proxy\/ca\.crt$/)
     await w.get('[data-test="proxy-template-limit"]').trigger('click')
     expect((w.get('#proxy-f-status').element as HTMLInputElement).value).toBe('429')
+  })
+
+  it.each([
+    ['a captured request', captured, []],
+    ['a rule', [], [rule('a')]]
+  ])('%s: the certificate stays on the page, the guide behind the help button', async (_, items, stored) => {
+    serve(stored)
+    dumps = items
+    const w = await mountAt()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(w.find('[data-test="setup-guide"]').exists()).toBe(false)
+    expect(w.find('[data-test="proxy-ca"]').exists()).toBe(true)
+    expect(w.find('[data-test="setup-help-button"]').exists()).toBe(true)
   })
 
   it('an older server says so instead of failing; a broken one offers Retry', async () => {

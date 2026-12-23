@@ -103,16 +103,13 @@ const showAllTime = () => eventsStore.setPeriod('all')
     />
 
     <!-- A filter keeps the toolbar: its own loading is in the body. -->
-    <div
+    <SkeletonLoader
       v-else-if="isFirstLoading"
-      class="queues-page__loading"
-      role="status"
+      variant="card"
+      :rows="6"
       aria-label="Loading queue jobs"
       data-test="queues-loading"
-    >
-      <SkeletonLoader variant="text" />
-      <SkeletonLoader variant="text" />
-    </div>
+    />
 
     <!-- No job in all time: how to turn queue tracing on. -->
     <SetupGuide
@@ -166,14 +163,12 @@ const showAllTime = () => eventsStore.setPeriod('all')
         @action="retry"
       />
 
-      <div
+      <SkeletonLoader
         v-if="isInitialLoading"
-        class="queues-page__loading"
-        role="status"
+        variant="card"
+        :rows="6"
         aria-label="Loading queue jobs"
-      >
-        <SkeletonLoader variant="text" />
-      </div>
+      />
       <SentryQueueTable v-else-if="jobs.length" :jobs="jobs" :now="now" />
       <StatusPanel
         v-else
@@ -219,17 +214,12 @@ const showAllTime = () => eventsStore.setPeriod('all')
   font-size: 13px;
 }
 
-.queues-page__body,
-.queues-page__loading {
+.queues-page__body {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
   min-width: 0;
-}
-
-.queues-page__body .queues-page__loading {
-  padding: 0;
 }
 
 .queues-page__kpis {
@@ -270,8 +260,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
 }
 
 @media (max-width: 639px) {
-  .queues-page__body,
-  .queues-page__loading {
+  .queues-page__body {
     padding: 12px;
   }
 }

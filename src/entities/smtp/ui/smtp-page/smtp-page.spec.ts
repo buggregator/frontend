@@ -106,7 +106,8 @@ describe('SmtpPage: other parts and the invite', () => {
     vi.unstubAllGlobals()
   })
 
-  const tabNames = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[role="tab"]').map((t) => t.text())
+  const tabNames = (wrapper: ReturnType<typeof mount>) => 
+    wrapper.findAll('[role="tab"]').filter((t) => !t.element.closest('[data-test="smtp-relay-setup"]')).map((t) => t.text())
   // The invite card and the part view are async components: wait for their chunks, then for the render.
   const settle = async () => {
     await vi.dynamicImportSettled()

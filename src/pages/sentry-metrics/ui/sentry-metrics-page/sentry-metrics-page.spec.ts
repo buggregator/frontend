@@ -22,7 +22,7 @@ vi.mock('@/entities/sentry', async (importOriginal) => ({
   useSentryRequests: () => api,
   onSentryEvent: (callback: () => void) => (live.notify = callback)
 }))
-vi.mock('@/widgets/ui', () => ({ useSetupValues: () => ({ otlp: 'http://localhost:8000' }) }))
+vi.mock('@/widgets/ui', () => ({ SetupGuide: { props: ['sectionId'], template: '<div :data-section="sectionId" />' } }))
 
 const Stub = { template: '<i />' }
 const open = async (query = {}) => {
@@ -95,7 +95,7 @@ describe('Metrics page', () => {
   it('tells an empty project from a period without values', async () => {
     stored([])
     const { page } = await open()
-    expect(page.findComponent({ name: 'SentryEmptyState' }).exists()).toBe(true)
+    expect(page.find('[data-section="sentry-metrics"]').exists()).toBe(true)
     page.unmount()
   })
 
