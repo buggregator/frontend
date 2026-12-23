@@ -21,7 +21,7 @@ const pickTraces = (failed: SentryTrace[], slowest: SentryTrace[]) => {
 const mergeNewest = (newest: SentryMetric[], rows: SentryMetric[]) => {
   const ids = new Set(newest.map((v) => v.id))
   const older = rows.filter((v) => !ids.has(v.id))
-  return older.length < rows.length ? [...newest, ...older] : newest
+  return older.length < rows.length ? [...newest, ...older] : null
 }
 
 // What stands behind a metric's chart in a range of time: the single values,
@@ -40,6 +40,8 @@ export const useMetricValues = () => {
   // The question asked: a metric and a range. Answers to older ones are dropped.
   let question = 0
   let refresh = 0
+  // Pages asked for, the first one included: the list grows no longer than that.
+  let pages = 1
   let running = 0
   let runningFor = 0
   let failed: SentryTrace[] = []
@@ -108,6 +110,7 @@ export const useMetricValues = () => {
     const asked = keep ? question : ++question
     const turn = ++refresh
     if (!keep) {
+      pages = 1
       values.value = []
       total.value = 0
       failed = []
@@ -120,9 +123,13 @@ export const useMetricValues = () => {
     // A refresh leaves a running search for traces alone, or it never ends.
     if (withTraces && !tracesLoading.value) loadTraces(item, range)
     await read(asked, async () => {
-      const res = await getMetrics(params(item, range, 1))
-      if (asked !== question || turn !== refresh) return
-      values.value = mergeNewest(res.data, values.value)
+      const res = await getMetrics(params(item, range, 1)).catch((e) => {
+        if (turn === refresh) throw e
+      })
+      if (!res || asked !== question || turn !== refresh) return
+      const merged = mergeNewest(res.data, values.value)
+      if (!merged) pages = 1
+      values.value = merged?.slice(0, pages * PAGE) ?? res.data
       total.value = res.meta.total
     })
   }
@@ -130,10 +137,13 @@ export const useMetricValues = () => {
   const loadMore = async (item: MetricItem, range: MetricRange) => {
     const asked = question
     await read(asked, async () => {
-      // By the rows on screen: new values have moved the pages since.
-      const page = Math.floor(values.value.length / PAGE) + 1
-      const res = await getMetrics(params(item, range, page))
-      if (asked !== question) return
+      const page = ++pages
+      const res = await getMetrics(params(item, range, page)).catch((e) => {
+        if (asked === question && pages === page) pages--
+        throw e
+      })
+      // The list started anew meanwhile: this page would leave a hole in it.
+      if (asked !== question || pages !== page) return
       const seen = new Set(values.value.map((v) => v.id))
       values.value = [...values.value, ...res.data.filter((v) => !seen.has(v.id))]
       total.value = res.meta.total
