@@ -1,0 +1,35 @@
+// Shared looks of the Metrics page's parts.
+@mixin focus {
+  &:focus-visible {
+    @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
+  }
+}
+
+@mixin link {
+  @include focus;
+  @apply rounded-sm text-xs font-medium text-blue-700 dark:text-blue-300;
+  @apply hover:underline underline-offset-2;
+
+  // A finger needs more than a line of text.
+  @media (max-width: 639px) {
+    min-height: 44px;
+  }
+}
+
+@mixin name {
+  @apply font-mono font-medium truncate text-gray-900 dark:text-gray-100;
+  font-variant-ligatures: none;
+}
+
+@mixin table {
+  @apply w-full text-xs border-collapse tabular-nums;
+
+  th {
+    @apply px-2 py-1 font-medium text-left whitespace-nowrap;
+    @apply text-gray-600 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700;
+  }
+
+  td {
+    @apply h-7 px-2 border-b border-gray-200 dark:border-gray-700;
+  }
+}

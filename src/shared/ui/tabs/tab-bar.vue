@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useEdgeFades } from '../../lib/use-edge-fades'
 import { useRovingTabs, type RovingActivation } from '../../lib/use-roving-tabs'
 import { IconSvg } from '../icon-svg'
 import { tabIdOf, type TabItem } from './types'
@@ -61,16 +61,7 @@ const { tabindexOf, onKeydown, focusCurrent } = useRovingTabs(list, {
   }
 })
 
-// Sideways scroll: an edge fades where more tabs hide.
-const fadeStart = ref(false)
-const fadeEnd = ref(false)
-const updateFades = () => {
-  const el = list.value
-  if (!el) return
-  fadeStart.value = el.scrollLeft > 1
-  fadeEnd.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
-}
-useResizeObserver(list, updateFades)
+const { fadeStyle } = useEdgeFades(list, () => props.tabs)
 
 // The selected tab is scrolled into view only when (part of) it is hidden,
 // past the edge fade: a click on a visible tab does not make the row jump.
@@ -103,9 +94,8 @@ defineExpose({ focusSelected: focusCurrent })
       v-if="as === 'link'"
       ref="list"
       class="ui-tabs__track"
-      :class="{ 'ui-tabs__track--fade-start': fadeStart, 'ui-tabs__track--fade-end': fadeEnd }"
+      :style="fadeStyle"
       :aria-label="label"
-      @scroll.passive="updateFades"
     >
       <RouterLink
         v-for="tab in tabs"
@@ -138,10 +128,9 @@ defineExpose({ focusSelected: focusCurrent })
       v-else
       ref="list"
       class="ui-tabs__track"
-      :class="{ 'ui-tabs__track--fade-start': fadeStart, 'ui-tabs__track--fade-end': fadeEnd }"
+      :style="fadeStyle"
       role="tablist"
       :aria-label="label"
-      @scroll.passive="updateFades"
       @keydown="onKeydown"
     >
       <button
@@ -208,18 +197,6 @@ defineExpose({ focusSelected: focusCurrent })
   &::-webkit-scrollbar {
     display: none;
   }
-}
-
-.ui-tabs__track--fade-end {
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-}
-
-.ui-tabs__track--fade-start {
-  mask-image: linear-gradient(to right, transparent, #000 24px);
-}
-
-.ui-tabs__track--fade-start.ui-tabs__track--fade-end {
-  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
 }
 
 .ui-tabs__tab {

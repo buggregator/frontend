@@ -66,10 +66,10 @@ const isObservability = computed(
   () => navVariant.value === 'c' && observabilityTabOf(route.name, route.query) !== null
 )
 const isPhone = useMediaQuery(OBSERVABILITY_PHONE_QUERY)
-// The filters belong to a list: none on the trace page; Feedback, Crons and
-// Queues have none in the header.
+// The filters belong to a list: none on the trace page; Feedback, Crons,
+// Queues and Metrics have none in the header.
 const filterTab = computed(() =>
-  route.name === RouteName.SentryTraceDetail || ['feedback', 'crons', 'queues'].includes(tab.value)
+  route.name === RouteName.SentryTraceDetail || ['feedback', 'crons', 'queues', 'metrics'].includes(tab.value)
     ? ''
     : tab.value
 )
@@ -153,7 +153,11 @@ provideHeaderToolbar()
           />
         </template>
 
-        <template #toolbar>
+        <!-- Metrics keep their filters on the page itself, as Logs do. -->
+        <template
+          v-if="tab !== 'metrics'"
+          #toolbar
+        >
           <template v-if="!isTrace">
             <SentryListViews
               v-if="viewTab"

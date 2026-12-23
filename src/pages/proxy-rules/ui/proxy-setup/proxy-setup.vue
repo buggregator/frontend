@@ -35,9 +35,9 @@ const certificate = `${REST_API_URL}/api/proxy/ca.crt`
       as their proxy option.
     </p>
     <CodeSnippet
+      title="Terminal"
       language="bash"
       :code="env"
-      wrap
     />
     <h3 class="proxy-setup__title">
       For HTTPS, trust the proxy's certificate
@@ -47,9 +47,9 @@ const certificate = `${REST_API_URL}/api/proxy/ca.crt`
       saves the certificate and shows how to trust it in curl, PHP, Node.js, Python and Go:
     </p>
     <CodeSnippet
+      title="Terminal"
       language="bash"
       :code="trust"
-      wrap
     />
     <a
       class="rule-link"

@@ -1,0 +1,186 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import type { SentryMetricName } from '@/entities/sentry/types'
+import { useEventsStore } from '@/shared/stores'
+import { RouteName } from '@/shared/types'
+import { metricChart, metricName } from '../../mocks'
+import SentryMetricsPage from './sentry-metrics-page.vue'
+
+const { api, live } = vi.hoisted(() => ({
+  api: {
+    getMetricNames: vi.fn(),
+    getMetricCharts: vi.fn(),
+    getMetrics: vi.fn(),
+    getTraces: vi.fn()
+  },
+  live: { notify: () => {} }
+}))
+vi.mock('@/entities/sentry', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSentryRequests: () => api,
+  onSentryEvent: (callback: () => void) => (live.notify = callback)
+}))
+vi.mock('@/widgets/ui', () => ({ useSetupValues: () => ({ otlp: 'http://localhost:8000' }) }))
+
+const Stub = { template: '<i />' }
+const open = async (query = {}) => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: Stub },
+      { path: '/trace/:traceId', name: RouteName.SentryTraceDetail, component: Stub }
+    ]
+  })
+  await router.push({ path: '/', query })
+  const page = mount(SentryMetricsPage, { global: { plugins: [router] }, attachTo: document.body })
+  await settle()
+  return { page, router }
+}
+const settle = async () => {
+  await flushPromises()
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  await flushPromises()
+}
+
+// names: of the period; stored: of all time.
+const stored = (names: SentryMetricName[], all = names) =>
+  api.getMetricNames.mockImplementation(async (params: Record<string, string>) => ({
+    data: params.window === 'all' ? all : names
+  }))
+const memoryStorage = () => {
+  const items = new Map<string, string>()
+  return {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, String(value)),
+    removeItem: (key: string) => void items.delete(key),
+    clear: () => items.clear()
+  }
+}
+
+describe('Metrics page', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    }))
+    setActivePinia(createPinia())
+    for (const request of Object.values(api)) request.mockReset()
+    stored([metricName(), metricName({ name: 'orders.open', type: 'gauge', services: ['payments'] })])
+    api.getMetricCharts.mockImplementation(async (names: string[]) => ({
+      metrics: names.map((name) =>
+        name === 'orders.open'
+          ? metricChart({ name, type: 'gauge', series: [{ label: '', other: false, avg: [2, null, 4, 4, 4] }] })
+          : metricChart({ name })
+      )
+    }))
+    api.getMetrics.mockResolvedValue({ data: [], meta: { total: 0 } })
+    api.getTraces.mockResolvedValue({ data: [], meta: { total: 0 } })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it('draws every metric by service', async () => {
+    const { page } = await open()
+    expect(page.findAll('[data-test="metric-group"]')).toHaveLength(2)
+    expect(page.findAll('[data-test="metric-card"] .time-chart')).toHaveLength(2)
+    page.unmount()
+  })
+
+  it('tells an empty project from a period without values', async () => {
+    stored([])
+    const { page } = await open()
+    expect(page.findComponent({ name: 'SentryEmptyState' }).exists()).toBe(true)
+    page.unmount()
+  })
+
+  it('says why the list could not be loaded and tries again', async () => {
+    api.getMetricNames.mockRejectedValueOnce(new Error('offline'))
+    const { page } = await open()
+    expect(page.text()).toContain('Could not load metrics')
+    await page.findAll('button').find((b) => b.text() === 'Try again')?.trigger('click')
+    await settle()
+    expect(page.findAll('[data-test="metric-card"]')).toHaveLength(2)
+    page.unmount()
+  })
+
+  it('opens a metric in the panel, keeps it in the URL and gives the focus back', async () => {
+    const { page, router } = await open()
+    await page.find('.metric-card__name').trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query.metric).toBe('checkout/checkout.requests')
+    const panel = page.find('[data-test="metric-panel"]')
+    expect(document.activeElement?.textContent?.trim()).toBe('checkout.requests')
+
+    await panel.trigger('keydown', { key: 'Escape' })
+    await settle()
+    expect(page.find('[data-test="metric-panel"]').exists()).toBe(false)
+    expect(document.activeElement?.className).toContain('metric-card__name')
+    page.unmount()
+  })
+
+  it('closes the panel with Escape on a card too', async () => {
+    const { page } = await open({ metric: 'checkout/checkout.requests' })
+    await page.find('.metric-card__name').trigger('keydown', { key: 'Escape' })
+    await settle()
+    expect(page.find('[data-test="metric-panel"]').exists()).toBe(false)
+    page.unmount()
+  })
+
+  it('keeps the panel through a change of the project and reads its values again', async () => {
+    const { page } = await open({ metric: 'checkout/checkout.requests' })
+    const panel = page.find('[data-test="metric-panel"]').element
+    api.getMetrics.mockClear()
+    useEventsStore().setActiveProjectKey('billing')
+    await settle()
+    expect(page.find('[data-test="metric-panel"]').element).toBe(panel)
+    expect(api.getMetrics).toHaveBeenCalledTimes(1)
+    page.unmount()
+  })
+
+  it('reads the values and traces of a picked step', async () => {
+    const { page } = await open()
+    const chart = page.find('.time-chart')
+    await chart.trigger('keydown', { key: 'Home' })
+    await chart.trigger('keydown', { key: 'Enter' })
+    await settle()
+    const range = { from: '1800000000', to: '1800000060', service: 'checkout' }
+    expect(api.getMetrics.mock.calls[0][0]).toMatchObject({ ...range, name: 'checkout.requests' })
+    expect(api.getTraces.mock.calls[0][0]).toMatchObject(range)
+    page.unmount()
+  })
+
+  it('asks again for new values, and after a pause only then', async () => {
+    const { page } = await open()
+    const calls = () => api.getMetricNames.mock.calls.length
+    const first = calls()
+    live.notify()
+    await settle()
+    expect(calls()).toBe(first + 1)
+
+    const pause = page.findComponent({ name: 'PauseButton' })
+    pause.vm.$emit('toggleUpdate')
+    live.notify()
+    await settle()
+    expect(calls()).toBe(first + 1)
+    pause.vm.$emit('toggleUpdate')
+    await settle()
+    expect(calls()).toBe(first + 2)
+    page.unmount()
+  })
+
+  it('narrows the wall by the URL and clears the filters', async () => {
+    const { page, router } = await open({ type: 'gauge' })
+    expect(page.findAll('[data-test="metric-card"]')).toHaveLength(1)
+    await page.findAll('button').find((b) => b.text() === 'Clear filters')?.trigger('click')
+    await settle()
+    expect(router.currentRoute.value.query.type).toBeUndefined()
+    expect(page.findAll('[data-test="metric-card"]')).toHaveLength(2)
+    page.unmount()
+  })
+})

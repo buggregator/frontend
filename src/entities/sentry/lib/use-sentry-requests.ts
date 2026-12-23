@@ -11,6 +11,8 @@ import type {
   SentryTraceRelated,
   SentryLog,
   SentryMetric,
+  SentryMetricChart,
+  SentryMetricName,
   SentryServiceMap,
   SentryServiceMapEdgeTraces,
   SentryCounts,
@@ -148,6 +150,19 @@ export const useSentryRequests = () => {
     return fetchJSON<PaginatedResponse<SentryMetric>>(`${BASE}/metrics${qs ? `?${qs}` : ''}`)
   }
 
+  // Every metric of the project and period with its attributes (server#566).
+  const getMetricNames = (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(withScope(params)).toString()
+    return fetchJSON<{ data: SentryMetricName[] }>(`${BASE}/metrics/names?${qs}`)
+  }
+
+  // Chart lines of up to 100 metrics; a name with no points is left out.
+  const getMetricCharts = (names: string[], params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(withScope(params))
+    for (const name of names) qs.append('name', name)
+    return fetchJSON<{ metrics: SentryMetricChart[] }>(`${BASE}/metrics/series?${qs}`)
+  }
+
   // A trace's calls in time order; no project, as for the trace detail.
   const getTraceSequence = (traceId: string) =>
     fetchJSON<SentrySequence>(`${BASE}/traces/${traceId}/sequence`)
@@ -239,6 +254,8 @@ export const useSentryRequests = () => {
     getLogs,
     getTraceLogs,
     getMetrics,
+    getMetricNames,
+    getMetricCharts,
     getServiceMap,
     getServiceMapEdge,
     getTraceSequence,

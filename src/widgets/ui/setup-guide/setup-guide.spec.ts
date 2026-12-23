@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { ConnectionStatus } from '@/shared/stores/connections/types'
+import { CodeSnippet } from '@/shared/ui'
 import { SETUP_SECTION_IDS } from './sections'
 import SetupGuide from './setup-guide.vue'
 import SetupHelpButton from './setup-help-button.vue'
@@ -41,6 +42,10 @@ describe('SetupGuide', () => {
 
   it('knows every section of the content file', () => {
     expect(content.sections.map((s) => s.id)).toEqual([...SETUP_SECTION_IDS])
+  })
+
+  it('keeps the lines of the code: long ones scroll', () => {
+    expect(render('crons').getComponent(CodeSnippet).props('wrap')).toBe(false)
   })
 
   it('a section without a docs page has no docs link', () => {
