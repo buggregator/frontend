@@ -88,8 +88,13 @@ const SR_STATE: Record<StepState, string> = {
 .update-steps__step--failed {
   @apply font-medium text-red-700 dark:text-red-400;
 
+  // The error icon has a ring of its own.
   .update-steps__mark {
-    @apply border-red-700 text-red-700 dark:border-red-400 dark:text-red-400;
+    @apply border-0 text-red-700 dark:text-red-400;
+  }
+
+  .update-steps__mark-icon {
+    @apply w-full h-full;
   }
 }
 
