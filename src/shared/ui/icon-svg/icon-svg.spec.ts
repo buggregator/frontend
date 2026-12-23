@@ -22,6 +22,12 @@ describe('IconSvg', () => {
     expect(svg.findAll('path').map((path) => path.attributes('d'))).toEqual(ICONS.settings)
   })
 
+  it('filled paints an icon that is on; without it the icon is an outline', () => {
+    const fillOf = (filled?: boolean) => mount(IconSvg, { props: { name: 'star', filled } }).get('svg').attributes('fill')
+    expect(fillOf(true)).toBe('currentColor')
+    expect(fillOf()).toBe('none')
+  })
+
   it('a size for an icon in a line; without it the class sets the box', () => {
     expect(mount(IconSvg, { props: { name: 'plus', size: 'sm' } }).classes()).toContain('icon-svg--sm')
     expect(mount(IconSvg, { props: { name: 'plus' } }).classes()).toEqual(['icon-svg'])

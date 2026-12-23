@@ -55,9 +55,9 @@ export const SETTINGS_ITEMS = {
     hint: 'How many events can stay above the list at once.',
     more:
       'Keep an event on top of the list with its arrow button or the t key: it stays in a block ' +
-      'above the feed while new events arrive, and is pinned so Clear keeps it. The block takes ' +
-      'at most half of the list and scrolls on its own.',
-    keywords: ['sticky', 'on top', 'pin', 'limit', 'keep']
+      'above the feed while new events arrive, and is added to favorites so Clear keeps it. The ' +
+      'block takes at most half of the list and scrolls on its own.',
+    keywords: ['sticky', 'on top', 'pin', 'favorites', 'limit', 'keep']
   },
   keyHints: {
     id: 'key-hints',

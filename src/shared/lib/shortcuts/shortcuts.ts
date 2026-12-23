@@ -57,7 +57,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'list-prev', group: 'event-list', keys: ['k', 'ArrowUp'], caps: ['k', '↑'], label: 'Previous event', singleKey: true },
   { id: 'list-open', group: 'event-list', keys: ['Enter'], label: 'Open event', singleKey: true },
   { id: 'list-delete', group: 'event-list', keys: ['x'], label: 'Delete event', singleKey: true },
-  { id: 'list-pin', group: 'event-list', keys: ['l'], label: 'Pin / unpin event', singleKey: true },
+  { id: 'list-pin', group: 'event-list', keys: ['l'], label: 'Add to / remove from favorites', singleKey: true },
   { id: 'list-sticky', group: 'event-list', keys: ['t'], label: 'Keep event on top of the list / release it', singleKey: true },
   { id: 'list-copy', group: 'event-list', keys: ['y'], label: 'Copy payload to clipboard', singleKey: true },
   { id: 'list-screenshot', group: 'event-list', keys: ['s'], label: 'Screenshot to clipboard', singleKey: true },
@@ -108,7 +108,7 @@ export const HINT_BARS: Record<HintBarId, HintSpec[]> = {
   'event-list': [
     { ids: ['list-next', 'list-prev'], label: 'events' },
     { ids: ['list-open'], label: 'open' },
-    { ids: ['list-pin'], label: 'pin' },
+    { ids: ['list-pin'], label: 'favorite' },
     { ids: ['list-sticky'], label: 'on top' },
     { ids: ['list-delete'], label: 'delete' },
     { ids: ['search-focus'], label: 'find', needsSearchBox: true },
