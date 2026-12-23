@@ -7,7 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
-import { MENU_EVENT_GROUPS, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
+import { GENAI_MODULE, MENU_EVENT_GROUPS, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { isCommandPaletteOpen, paletteKeyCaption } from '@/shared/lib/command-palette'
 import { useEvents } from '@/shared/lib/use-events'
 import { useMenuKeys } from '@/shared/lib/use-menu-keys'
@@ -309,6 +309,9 @@ const isLogsShown = computed(
       availableEvents.value.includes(EventTypes.Sentry)) &&
     isShown(MENU_TOOL_IDS.logs)
 )
+const isLlmShown = computed(
+  () => availableEvents.value.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)
+)
 // Menu variant A (#9245): «Observe» — Errors, Traces, Logs — above the SDK
 // groups; Logs leaves Tools.
 const { navVariant } = storeToRefs(useSettingsStore())
@@ -343,7 +346,8 @@ const observe = computed(() =>
   isObserveShown.value
     ? observeItems(kindCounts.value, {
         sentry: availableEvents.value.includes(EventTypes.Sentry),
-        monolog: availableEvents.value.includes(EventTypes.Monolog)
+        monolog: availableEvents.value.includes(EventTypes.Monolog),
+        genai: isLlmShown.value
       }).filter((item) => item.id !== 'logs' || isShown(MENU_TOOL_IDS.logs))
     : []
 )
@@ -352,6 +356,8 @@ const isObserveActive = (item: ObserveItem) =>
 const isToolsLogsShown = computed(
   () => isLogsShown.value && !isObserveShown.value && !isObservabilityNav.value
 )
+
+const isToolsLlmShown = computed(() => isLlmShown.value && !isObserveShown.value)
 
 const { groups: kindGroups } = useKindNav(isKindNav)
 const navTypesCount = computed(() => navGroups.value.reduce((n, g) => n + g.types.length, 0))
@@ -705,7 +711,7 @@ const kindNewBadge = (item: KindNavItem) => {
         </div>
 
         <div
-          v-if="!isKindNav && (isToolsLogsShown || isMockServerShown || isXdebugShown)"
+          v-if="!isKindNav && (isToolsLogsShown || isToolsLlmShown || isMockServerShown || isXdebugShown)"
           role="group"
           aria-labelledby="nav-group-tools"
           class="layout-sidebar__group"
@@ -733,6 +739,24 @@ const kindNewBadge = (item: KindNavItem) => {
               />
             </span>
             <span class="layout-sidebar__link-label">Logs</span>
+            <span class="layout-sidebar__new">new</span>
+          </RouterLink>
+
+          <RouterLink
+            v-if="isToolsLlmShown"
+            :to="{ name: RouteName.LlmCalls }"
+            title="LLM calls"
+            aria-label="LLM calls"
+            class="layout-sidebar__link"
+            :class="{ 'layout-sidebar__link--active': isRouteActive(RouteName.LlmCalls) }"
+          >
+            <span class="layout-sidebar__link-icon-wrap">
+              <IconSvg
+                class="layout-sidebar__link-icon"
+                name="llm"
+              />
+            </span>
+            <span class="layout-sidebar__link-label">LLM calls</span>
             <span class="layout-sidebar__new">new</span>
           </RouterLink>
 

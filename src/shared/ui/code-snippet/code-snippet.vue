@@ -138,68 +138,45 @@ const COPY = {
 
 /* highlight.js ships one theme (github-dark); on a light background its token
    colors fall to 1.9-3:1. These are GitHub Light's token colors (4.6:1 and up
-   on gray-50), for every element with the class `code-theme`. */
-:global(
-  html:not(.dark)
-    .code-theme
-    :is(
-      .hljs-keyword,
-      .hljs-doctag,
-      .hljs-template-tag,
-      .hljs-template-variable,
-      .hljs-type,
-      .hljs-meta .hljs-keyword,
-      .hljs-variable.language_
-    )
-) {
+   on gray-50), for every element with the class `code-theme`. One line per selector:
+   code-theme.spec.ts reads them so. */
+/* prettier-ignore */
+:global(html:not(.dark) .code-theme :is(.hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-meta .hljs-keyword, .hljs-variable.language_)) {
   color: #cf222e;
 }
 
+/* prettier-ignore */
 :global(html:not(.dark) .code-theme :is(.hljs-title, .hljs-title.class_, .hljs-title.function_)) {
   color: #8250df;
 }
 
-:global(
-  html:not(.dark)
-    .code-theme
-    :is(
-      .hljs-attr,
-      .hljs-attribute,
-      .hljs-literal,
-      .hljs-meta,
-      .hljs-number,
-      .hljs-operator,
-      .hljs-variable,
-      .hljs-selector-attr,
-      .hljs-selector-class,
-      .hljs-selector-id,
-      .hljs-section
-    )
-) {
+/* prettier-ignore */
+:global(html:not(.dark) .code-theme :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id, .hljs-section)) {
   color: #0550ae;
 }
 
+/* prettier-ignore */
 :global(html:not(.dark) .code-theme :is(.hljs-regexp, .hljs-string, .hljs-meta .hljs-string)) {
   color: #0a3069;
 }
 
+/* prettier-ignore */
 :global(html:not(.dark) .code-theme :is(.hljs-built_in, .hljs-symbol, .hljs-bullet)) {
   color: #953800;
 }
 
+/* prettier-ignore */
 :global(html:not(.dark) .code-theme :is(.hljs-comment, .hljs-code, .hljs-formula)) {
   color: #57606a;
 }
 
-:global(
-  html:not(.dark)
-    .code-theme
-    :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo)
-) {
+/* prettier-ignore */
+:global(html:not(.dark) .code-theme :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo)) {
   color: #116329;
 }
 
 /* Plain text inside a token, e.g. the {…} of a template string. */
+/* prettier-ignore */
 :global(html:not(.dark) .code-theme :is(.hljs-subst, .hljs-emphasis, .hljs-strong)) {
   @apply text-gray-700;
 }

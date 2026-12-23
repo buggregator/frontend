@@ -8,7 +8,7 @@ import { useEventsRequests } from '@/shared/lib/io'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { FilterChip, IconSvg } from '@/shared/ui'
-import type { BarChip } from './types'
+import type { BarChip, OwnFields } from './types'
 
 // The filters of a list in row 2 of the page header (frontend#225, design
 // #6679 A, header #6737 A): chips in one line, at most `max` and only as many
@@ -18,17 +18,23 @@ import type { BarChip } from './types'
 // - `facets`: the feed filters of the events store apply to this list (they
 //   do to the feeds, not to Sentry traces, logs or metrics);
 // - `extra`: the page's own filters as chips (✕ emits `remove-extra`);
+// - `own`: the page's own fields for «+ Add filter» (a pick emits `add-extra`),
+//   with `facets` off;
 // - #add: the page's own way to add them, after «+ Add filter» (on a phone
 //   inside the «Filters N» sheet).
 const FeedFilterPopover = defineAsyncComponent(() => import('./feed-filter-popover.vue').then((m) => m.default))
 const FeedFilterChips = defineAsyncComponent(() => import('./feed-filter-chips.vue').then((m) => m.default))
 
-const props = withDefaults(defineProps<{ facets?: boolean; extra?: BarChip[]; max?: number }>(), {
+const props = withDefaults(defineProps<{ facets?: boolean; extra?: BarChip[]; own?: OwnFields; max?: number }>(), {
   facets: true,
   extra: () => [],
+  own: undefined,
   max: 3
 })
-const emit = defineEmits<{ 'remove-extra': [id: string] }>()
+const emit = defineEmits<{
+  'remove-extra': [id: string]
+  'add-extra': [filter: { key: string; value: string }]
+}>()
 
 const store = useEventsStore()
 const { filters } = storeToRefs(store)
@@ -40,6 +46,9 @@ const facetChip = (f: FeedFilter): BarChip => ({
   value: f.value,
   not: f.not
 })
+
+const canAdd = computed(() => props.facets || !!props.own)
+const loadValues = () => (props.own ? props.own.load() : getFacets())
 
 const root = ref<HTMLElement | null>(null)
 const addButton = ref<HTMLButtonElement | null>(null)
@@ -140,7 +149,8 @@ const close = async () => {
 }
 
 const add = (filter: FeedFilter) => {
-  store.setFilters(withFilter(filters.value, filter))
+  if (props.own) emit('add-extra', { key: filter.key, value: filter.value })
+  else store.setFilters(withFilter(filters.value, filter))
   close()
 }
 
@@ -240,7 +250,7 @@ const copyLink = () => {
     </div>
 
     <div
-      v-if="facets"
+      v-if="canAdd"
       class="ffb__wrap ffb__wide"
     >
       <button
@@ -258,7 +268,8 @@ const copyLink = () => {
       </button>
       <FeedFilterPopover
         v-if="open === 'add' && opener === addButton"
-        :load="getFacets"
+        :load="loadValues"
+        :own-fields="own?.fields"
         :anchor="addButton"
         @pick="add"
         @close="close"
@@ -268,7 +279,7 @@ const copyLink = () => {
     <!-- Phone: one button for all the filters. -->
     <div class="ffb__wrap ffb__phone">
       <button
-        v-if="facets || chips.length || $slots.add"
+        v-if="canAdd || chips.length || $slots.add"
         ref="phoneButton"
         type="button"
         class="ffb__phone-btn"
@@ -290,7 +301,7 @@ const copyLink = () => {
         :chips="chips"
         title="Filters"
         :anchor="phoneButton"
-        :can-add="facets"
+        :can-add="canAdd"
         :can-copy="canCopy"
         modal
         @remove="removeChip"
@@ -309,7 +320,8 @@ const copyLink = () => {
       <!-- The value picker from the sheet: a sheet too. -->
       <FeedFilterPopover
         v-if="open === 'add' && opener === phoneButton"
-        :load="getFacets"
+        :load="loadValues"
+        :own-fields="own?.fields"
         :anchor="phoneButton"
         @pick="add"
         @close="close"

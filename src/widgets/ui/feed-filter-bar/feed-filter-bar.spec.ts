@@ -458,3 +458,60 @@ describe('FeedFilterHiddenNote', () => {
     expect(note(EventTypes.Sentry).get('.ffb-hidden').text()).toContain('1 new event')
   })
 })
+
+// #11708: a page with fields of its own (LLM calls).
+describe('FeedFilterBar with the page’s own fields', () => {
+  const own = {
+    fields: [{ key: 'provider', label: 'Provider', sentBy: 'openai…' }, { key: 'trace', label: 'Trace', sentBy: 'an id' }, { key: 'errors', label: 'Errors', sentBy: 'failed', closed: true }],
+    load: async () => ({ provider: [{ value: 'openai', count: 7 }, { value: 'azure' }], errors: [{ value: 'yes' }, { value: 'no' }] })
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+    getFacets.mockReset()
+  })
+
+  const openField = async (i: number) => {
+    const bar = mountBar({ facets: false, own })
+    await bar.get('.ffb__add').trigger('click')
+    await flushPromises()
+    const fields = bar.findAll('.ffp__field')
+    expect(fields.map((f) => f.get('.ffp__field-label').text())).toEqual(['Provider', 'Trace', 'Errors'])
+    await fields[i]!.trigger('click')
+    await flushPromises()
+    return bar
+  }
+
+  it('offers them, include only, and hands the pick to the page', async () => {
+    const bar = await openField(0)
+    expect(bar.findAll('.ffp__value').map((v) => v.text())).toEqual(['openai7', 'azure'])
+    expect(bar.find('.ffp__not').exists()).toBe(false)
+    await bar.get('[role="combobox"]').trigger('keydown', { key: 'Enter', shiftKey: true })
+    await flushPromises()
+    expect(bar.emitted('add-extra')).toEqual([[{ key: 'provider', value: 'openai' }]])
+    expect(useEventsStore().filters).toEqual([])
+    expect(getFacets).not.toHaveBeenCalled()
+    bar.unmount()
+  })
+
+  it('a typed value works for a field without values', async () => {
+    const bar = await openField(1)
+    await bar.get('[role="combobox"]').setValue('4bf9')
+    await bar.get('[role="combobox"]').trigger('keydown', { key: 'Enter' })
+    expect(bar.emitted('add-extra')).toEqual([[{ key: 'trace', value: '4bf9' }]])
+    bar.unmount()
+  })
+
+  it('a closed set of values takes no typed one', async () => {
+    const bar = await openField(2)
+    const input = bar.get('[role="combobox"]')
+    await input.setValue('maybe')
+    expect(bar.findAll('.ffp__value')).toHaveLength(0)
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(bar.emitted('add-extra')).toBeUndefined()
+    await input.setValue('ye')
+    expect(bar.findAll('.ffp__value').map((v) => v.text())).toEqual(['yes'])
+    bar.unmount()
+  })
+})

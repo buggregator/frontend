@@ -109,6 +109,7 @@ const what = computed(() => {
   if (props.sectionId === 'sentry') return 'exception'
   if (props.sectionId === 'smtp') return 'message'
   if (props.sectionId === 'traces') return 'trace'
+  if (props.sectionId === 'llm-calls') return 'call'
   return 'event'
 })
 

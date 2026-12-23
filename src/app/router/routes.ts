@@ -22,6 +22,8 @@ const SettingsPage = () => import('@/pages/settings').then((m) => m.SettingsPage
 const XdebugPage = () => import('@/pages/xdebug').then((m) => m.XdebugPage)
 const LogsPage = () => import('@/pages/logs').then((m) => m.LogsPage)
 const TracesPage = () => import('@/pages/traces').then((m) => m.TracesPage)
+// Calls to language models (server module genai): its own chunk.
+const LlmCallsPage = () => import('@/pages/llm-calls').then((m) => m.LlmCallsPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
 const sentryPages = () => import('@/pages/sentry')
@@ -126,6 +128,14 @@ export const routes = [
     path: '/traces',
     name: RouteName.Traces,
     component: TracesPage,
+    meta: {
+      middleware: [auth]
+    }
+  },
+  {
+    path: '/llm-calls',
+    name: RouteName.LlmCalls,
+    component: LlmCallsPage,
     meta: {
       middleware: [auth]
     }

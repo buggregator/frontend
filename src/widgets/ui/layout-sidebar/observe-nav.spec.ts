@@ -14,6 +14,13 @@ describe('observeItems', () => {
     ])
   })
 
+  it('LLM calls last, while the server collects them', () => {
+    const items = observeItems(counts, { sentry: true, monolog: true, genai: true })
+    expect(items.map((i) => i.id)).toEqual(['errors', 'traces', 'logs', 'llm-calls'])
+    expect(items[3]).toMatchObject({ label: 'LLM calls', to: { name: RouteName.LlmCalls }, count: null })
+    expect(observeItems(counts, { sentry: false, monolog: false, genai: true }).map((i) => i.id)).toEqual(['llm-calls'])
+  })
+
   it('no counts yet: no numbers', () => {
     expect(observeItems(null, { sentry: true, monolog: true }).map((i) => i.count)).toEqual([null, null, null])
   })
