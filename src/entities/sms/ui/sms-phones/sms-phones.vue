@@ -9,6 +9,7 @@ import {
   NOTIFICATION_OPTIONS,
   PHONES,
   PHONE_OPTIONS,
+  recipients,
   type NotificationState,
   type PhoneMessage,
   type PhoneOs,
@@ -77,6 +78,12 @@ const group = computed(() =>
 // The switch does not fit beside its title over a small phone.
 const isTight = computed(() => !props.isStrip && phoneWidth.value < 265)
 
+const title = computed(() => {
+  const [phone, ...others] = recipients(props.to)
+  if (!phone) return 'On the phone'
+  return `On the phone of ${phone}${others.length ? `, the first of ${others.length + 1} recipients` : ''}`
+})
+
 const clock = computed(() => (props.message.date ? moment(props.message.date).format('HH:mm') : ''))
 const frame = computed(() => ({
   os: os.value,
@@ -113,7 +120,7 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
         id="sms-phones-title"
         class="sms-phones__title"
       >
-        On the phone{{ to ? ` of ${to}` : '' }}
+        {{ title }}
       </h2>
       <SegmentedControl
         v-model="os"

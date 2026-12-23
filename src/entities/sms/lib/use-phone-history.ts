@@ -5,7 +5,7 @@ import { logger } from '@/shared/lib/logger'
 import { EventTypes, type NormalizedEvent, type ServerEvent } from '@/shared/types'
 import type { SmsMeta, SmsPayload } from '../types'
 import { normalizeSmsEvent } from './normalize-sms-event'
-import { phoneMessage, type PhoneMessage } from './phone'
+import { phoneMessage, recipients, type PhoneMessage } from './phone'
 
 // The server has no search over SMS: the newest ones are read and those to the
 // same number are kept here.
@@ -30,7 +30,8 @@ export const usePhoneHistory = (event: Ref<NormalizedEvent<SmsPayload, SmsMeta>>
   const history = ref<PhoneHistory>({ state: 'loading', earlier: [], isCut: false })
 
   const load = async ({ id, date, payload: { to }, meta }: NormalizedEvent<SmsPayload, SmsMeta>): Promise<PhoneHistory> => {
-    if (!to || !date) return { state: 'ready', earlier: [], isCut: false }
+    const [phone] = recipients(to)
+    if (!phone || !date) return { state: 'ready', earlier: [], isCut: false }
 
     const params = new URLSearchParams({
       type: EventTypes.Sms,
@@ -47,7 +48,7 @@ export const usePhoneHistory = (event: Ref<NormalizedEvent<SmsPayload, SmsMeta>>
 
     const earlier = data
       .map(normalizeSmsEvent)
-      .filter((e) => e.id !== id && e.payload?.to === to && !!e.payload.message && !!e.date && e.date <= date)
+      .filter((e) => e.id !== id && recipients(e.payload?.to).includes(phone) && !!e.payload.message && !!e.date && e.date <= date)
       .map(phoneMessage)
 
     return { state: 'ready', earlier, isCut: data.length >= Math.min(list?.limit || LIMIT, LIMIT) }

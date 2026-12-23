@@ -1,3 +1,4 @@
+/// <reference lib="es2022.intl" />
 // How many SMS a text is sent as (GSM 03.38). One part holds 160 basic
 // characters, or 70 when a single character is outside the basic alphabet;
 // a longer text is cut into parts of 153 or 67.

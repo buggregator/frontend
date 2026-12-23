@@ -99,6 +99,20 @@ describe('SmsPage', () => {
     expect(url.searchParams.get('project')).toBe('shop')
   })
 
+  it('draws the phone of the first of several recipients, with every SMS to that number', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      answer([
+        event('alone', { to: '+111', message: 'Alone' }, 60),
+        event('group', { to: '+333, +111', message: 'Group' }, 90),
+        event('second', { to: '+222', message: 'Second only' }, 30)
+      ])
+    )
+    wrapper = open(event('now', { to: '+111, +222' }))
+    await flushPromises()
+    expect(wrapper.text()).toContain('On the phone of +111, the first of 2 recipients')
+    expect(wrapper.findAll('[data-test="phone-bubble"]').map((b) => b.text())).toEqual(['Group', 'Alone', 'Enter the code 730518.'])
+  })
+
   it('keeps the SMS when the list fails, and says so', async () => {
     vi.mocked(fetch).mockResolvedValue(answer(null, false))
     wrapper = open()

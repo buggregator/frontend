@@ -67,6 +67,9 @@ export const phoneMessage = (event: { id: string; date: Date | null; payload: Sm
 export const senderName = (from: string) =>
   senderKind(from) === 'service' ? 'Sender picked by Twilio' : from.trim() || 'No sender'
 
+/** One SMS to several people comes as «+111, +222». The phone drawn is the first one's. */
+export const recipients = (to: string | undefined): string[] => (to ?? '').split(', ').filter(Boolean)
+
 /** Notifications and lists show the text in one run, without its line breaks. */
 export const inOneRun = (text: string) => text.replace(/\n/g, ' ')
 

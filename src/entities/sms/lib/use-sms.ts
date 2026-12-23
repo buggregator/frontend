@@ -1,9 +1,9 @@
 import type { ServerEvent, NormalizedEvent } from '@/shared/types';
-import type { SmsPayload } from "../types";
+import type { SmsMeta, SmsPayload } from "../types";
 import { normalizeSmsEvent } from "./normalize-sms-event";
 
 type TUseSms = () => {
-  normalizeSmsEvent: (event: ServerEvent<SmsPayload>) => NormalizedEvent<SmsPayload>
+  normalizeSmsEvent: (event: ServerEvent<SmsPayload>) => NormalizedEvent<SmsPayload, SmsMeta>
 }
 
 export const useSms: TUseSms = () => ({
