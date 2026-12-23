@@ -28,6 +28,13 @@ describe('kindNav', () => {
     ])
   })
 
+  it('LLM calls after Logs, only while the server collects them and the menu shows them', () => {
+    const app = (over: Partial<KindNavInput>) => kindNav(input(over))[0].items.map((i) => i.id).slice(0, 4)
+    expect(app({ available: [...ALL, 'genai'] })).toEqual(['errors', 'traces', 'logs', 'llm-calls'])
+    expect(app({ available: ALL })).not.toContain('llm-calls')
+    expect(app({ available: [...ALL, 'genai'], isShown: (id) => id !== 'llm-calls' })).not.toContain('llm-calls')
+  })
+
   it('Errors, Traces, Logs count across sources; the rest count their feed events', () => {
     const feed: Record<string, number> = { ray: 2, 'var-dump': 3, smtp: 1500 }
     const items = kindNav(input({ feedCount: (t) => feed[t] ?? 0 })).flatMap((g) => g.items)

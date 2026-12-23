@@ -14,6 +14,7 @@ export enum RouteName {
   Broadcast = 'broadcast',
   Logs = 'logs',
   Traces = 'traces',
+  LlmCalls = 'llm-calls',
   Audit = 'audit',
   NotFound = 'not-found',
   SentryExceptions = 'sentry-exceptions',

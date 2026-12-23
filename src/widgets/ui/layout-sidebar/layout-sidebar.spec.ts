@@ -45,6 +45,7 @@ const router = createRouter({
     { path: '/mock-server', name: RouteName.MockServer, component: page },
     { path: '/xdebug', name: RouteName.Xdebug, component: page },
     { path: '/logs', name: RouteName.Logs, component: page },
+    { path: '/llm-calls', name: RouteName.LlmCalls, component: page },
     { path: '/traces', name: RouteName.Traces, component: page },
     { path: '/sentry/exceptions', name: RouteName.SentryExceptions, component: page },
     { path: '/sentry/metrics', name: RouteName.SentryMetrics, component: page },
@@ -687,5 +688,32 @@ describe('LayoutSidebar: menus over the page header', () => {
     expect(menu?.getAttribute('aria-label')).toBe('Project list')
     expect(wrapper.element.contains(menu)).toBe(false)
     wrapper.unmount()
+  })
+})
+
+// #11708: the page of the server's genai module, in every menu variant.
+describe('LayoutSidebar: LLM calls', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+    setActivePinia(createPinia())
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const links = () => render().findAll('a[href="/llm-calls"]').length
+
+  it.each(['', 'a', 'b', 'c'])('variant «%s»: one link while the server has the module', (variant) => {
+    const settings = useSettingsStore()
+    settings.navVariant = variant as typeof settings.navVariant
+    settings.availableEvents = ['genai'] as typeof settings.availableEvents
+    expect(links()).toBe(1)
+  })
+
+  it('an older server, or turned off in Settings › Menu: no link', () => {
+    const settings = useSettingsStore()
+    expect(links()).toBe(0)
+    settings.availableEvents = ['genai'] as typeof settings.availableEvents
+    settings.hiddenMenuItems = ['llm-calls']
+    expect(links()).toBe(0)
   })
 })
