@@ -1007,7 +1007,7 @@
           "id": "otel-sdk",
           "label": "OpenTelemetry spans",
           "file": ".env (any OTel SDK)",
-          "lang": "bash",
+          "lang": "dotenv",
           "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only",
           "hint": "Without the last line only tokens and timing arrive, not the prompts and answers. Some older instrumentations take true instead of span_only.",
           "checked": true,
