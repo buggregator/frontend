@@ -810,7 +810,7 @@ const kindNewBadge = (item: KindNavItem) => {
           <span class="layout-sidebar__link-icon-wrap">
             <IconSvg
               class="layout-sidebar__link-icon"
-              name="pin"
+              name="star"
             />
           </span>
           <span class="layout-sidebar__link-label">Favorites</span>

@@ -77,7 +77,7 @@ export const useEvents: TUseEvents = () => {
   const addPin = async (id: EventId) => {
     eventsStore.addLockedIds(id)
 
-    const ok = await sendPin(() => pinEvent(id), 'Could not pin the event')
+    const ok = await sendPin(() => pinEvent(id), 'Could not add the event to favorites')
 
     if (!ok) {
       eventsStore.removeLockedIds(id)
@@ -89,7 +89,7 @@ export const useEvents: TUseEvents = () => {
   const removePin = async (id: EventId) => {
     eventsStore.removeLockedIds(id)
 
-    const ok = await sendPin(() => unpinEvent(id), 'Could not unpin the event')
+    const ok = await sendPin(() => unpinEvent(id), 'Could not remove the event from favorites')
 
     if (!ok) {
       eventsStore.addLockedIds(id)

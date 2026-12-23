@@ -39,7 +39,8 @@ export const ICONS = {
   logout: ['M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2', 'M9 12h12', 'M18 15l3 -3l-3 -3'],
   // The raw JSON of an event
   'file-download': ['M7 8l-4 4l4 4', 'M17 8l4 4l-4 4', 'M14 4l-4 16'],
-  pin: ['M12 17v5', 'M9 11v-7a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v7', 'M5 15h14l-1.5 -4h-11z'],
+  // Favorites: outline = not in favorites, `filled` = in favorites (Tabler `star`)
+  star: ['M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'],
   // Keep on top of the list (sticky events, frontend#415): an arrow up to a bar.
   sticky: ['M4 4h16', 'M12 8v12', 'M8 12l4 -4l4 4'],
 

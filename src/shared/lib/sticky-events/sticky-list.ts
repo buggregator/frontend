@@ -14,8 +14,9 @@ export const STICKY_STORED_MAX = 100
 export const clampStickyLimit = (n: number): number =>
   Number.isFinite(n) ? Math.min(STICKY_LIMIT_MAX, Math.max(STICKY_LIMIT_MIN, Math.round(n))) : STICKY_LIMIT_DEFAULT
 
-// Notice when a sticky event loses its pin: it stays on top, but Clear removes it.
-export const UNPINNED_STICKY = 'Unpinned: still on top, but Clear will remove it'
+// Two meanings: «on top» is this list, «favorites» is the pin of the API
+// (is_pinned). Notice when a sticky event leaves favorites: it stays on top, but Clear removes it.
+export const UNFAVORITED_STICKY = 'Removed from favorites: still on top, but Clear will remove it'
 
 export type StickResult = { ids: EventId[]; released: EventId[] } | 'full'
 

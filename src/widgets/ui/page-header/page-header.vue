@@ -32,11 +32,11 @@ const props = withDefaults(defineProps<Props>(), { favoritesOnly: false })
 // more events than the browser has loaded, and pinned ones are kept.
 const clearMessage = computed(() => {
   const what = props.type === ALL_EVENT_TYPES ? 'events' : `${props.title} events`
-  const pinned = lockedIds.items.value.length > 0 ? ' Pinned events stay.' : ''
+  const favorites = lockedIds.items.value.length > 0 ? ' Events in favorites stay.' : ''
 
   const where = activeProjectKey.value ? 'this project' : 'every project'
 
-  return `Delete all ${what} in ${where}? This cannot be undone.${pinned}`
+  return `Delete all ${what} in ${where}? This cannot be undone.${favorites}`
 })
 
 const clearEvents = () => {

@@ -283,13 +283,13 @@ const runAction = async (fn: () => Promise<unknown>) => {
   }
 }
 
-// Like the main Clear: pinned events stay.
+// Like the main Clear: events in favorites stay.
 const clearRequests = async () => {
-  const pinned = new Set(lockedIds.value)
-  const uuids = requests.value.map((e) => e.uuid).filter((id) => !pinned.has(id))
+  const favorites = new Set(lockedIds.value)
+  const uuids = requests.value.map((e) => e.uuid).filter((id) => !favorites.has(id))
   if (!uuids.length) return
   const kept = requests.value.length - uuids.length
-  const note = kept ? ` ${kept} pinned ${kept === 1 ? 'request stays' : 'requests stay'}.` : ''
+  const note = kept ? ` ${kept} ${kept === 1 ? 'request in favorites stays' : 'requests in favorites stay'}.` : ''
   if (
     !window.confirm(
       `Delete ${uuids.length} captured mock requests? They are HTTP dumps and leave the Events list too.${note}`

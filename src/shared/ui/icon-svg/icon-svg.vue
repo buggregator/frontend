@@ -6,10 +6,12 @@ import { ICONS, type IconName } from './icons'
 // one stroke) or, drawn below, a logo or the mark of a vendor (Sentry, Ray).
 // `size`: for an icon in a line of text or a button: xs 12, sm 14, md 16 px.
 // Without it the icon fills the box its class gives it.
+// `filled`: an interface icon that is on (the star of an event in favorites).
 // Always decorative: the control around an icon carries the name.
 type Props = {
   name: string
   size?: 'xs' | 'sm' | 'md'
+  filled?: boolean
 }
 
 const props = defineProps<Props>()
@@ -29,7 +31,7 @@ const paths = computed<readonly string[] | undefined>(() =>
     <svg
       v-if="paths"
       viewBox="0 0 24 24"
-      fill="none"
+      :fill="filled ? 'currentColor' : 'none'"
       stroke="currentColor"
       stroke-width="2"
       stroke-linecap="round"

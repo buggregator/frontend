@@ -224,7 +224,9 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         class="pc-header__action pc-header__action--secondary"
         :class="{ 'pc-header__action--active': isSticky }"
         :title="
-          isSticky ? 'Release from the top of the list' : 'Keep on top of the list (also pins it)'
+          isSticky
+            ? 'Release from the top of the list'
+            : 'Keep on top of the list (also adds it to favorites)'
         "
         :aria-label="
           isSticky ? 'Release event from the top of the list' : 'Keep event on top of the list'
@@ -239,18 +241,19 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         />
       </button>
 
-      <!-- Lock -->
+      <!-- Favorites -->
       <button
         v-if="isVisibleControls"
         class="pc-header__action pc-header__action--secondary"
         :class="{ 'pc-header__action--active': isLocked }"
-        :title="isLocked ? 'Unpin event' : 'Pin event'"
-        :aria-label="isLocked ? 'Unpin event' : 'Pin event'"
+        :title="isLocked ? 'Remove from favorites' : 'Add to favorites'"
+        :aria-label="isLocked ? 'Remove event from favorites' : 'Add event to favorites'"
         :aria-pressed="isLocked"
         @click="lockEvent"
       >
         <IconSvg
-          name="pin"
+          name="star"
+          :filled="isLocked"
           class="pc-header__action-icon"
           :class="{ 'pc-header__action-icon--off': !isLocked }"
         />
