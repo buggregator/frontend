@@ -42,7 +42,7 @@ describe('traceMarkers', () => {
       [],
       []
     )
-    expect(mail).toMatchObject({ lane: 'mail', label: 'OpsAlert → ops@example.com', details: ['From: Shop <shop@example.com>', 'To: ops@example.com'] })
+    expect(mail).toMatchObject({ lane: 'mail', label: 'OpsAlert to ops@example.com', details: ['From: Shop <shop@example.com>', 'To: ops@example.com'] })
     expect(mail.atMs).toBeCloseTo(366, 0)
     expect(dump).toMatchObject({ lane: 'dumps', label: 'POST /hook' })
   })

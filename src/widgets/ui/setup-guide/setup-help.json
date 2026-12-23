@@ -60,7 +60,7 @@
           "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  tracesSampleRate: 1.0,\n  enableLogs: true,\n});",
           "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. It also refuses «-» in the key, so the key is written with «_»: iris_app finds the project iris-app. A key with no such project lands in default.",
           "checked": true,
-          "note": "Checked with @sentry/node on master before #449; the «_» → «-» lookup is from code and tests of server #449 (d26b6b4), not run live."
+          "note": "Checked with @sentry/node on master before #449; the lookup of «_» as «-» is from code and tests of server #449 (d26b6b4), not run live."
         },
         {
           "id": "python",
@@ -192,7 +192,7 @@
           "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  tracesSampleRate: 1.0,\n  enableLogs: true,\n});",
           "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. It also refuses «-» in the key, so the key is written with «_»: iris_app finds the project iris-app. A key with no such project lands in default.",
           "checked": true,
-          "note": "Checked with @sentry/node on master before #449; the «_» → «-» lookup is from code and tests of server #449 (d26b6b4), not run live.",
+          "note": "Checked with @sentry/node on master before #449; the lookup of «_» as «-» is from code and tests of server #449 (d26b6b4), not run live.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
             "Set the DSN below.",

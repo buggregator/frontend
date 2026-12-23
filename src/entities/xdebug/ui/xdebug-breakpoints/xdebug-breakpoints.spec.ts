@@ -33,7 +33,7 @@ describe('XdebugBreakpoints', () => {
     })
     expect(w.text()).toContain('agent')
     expect(w.text()).toContain('2×')
-    expect(w.text()).toContain('Xdebug moved it: no code on line 22 → 24')
+    expect(w.text().replace(/\s+/g, ' ')).toContain('Xdebug moved it: no code on line 22 to 24')
     expect(w.text()).toContain('skipped · eval off')
   })
 

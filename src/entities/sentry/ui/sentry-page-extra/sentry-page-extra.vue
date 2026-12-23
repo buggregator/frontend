@@ -40,7 +40,7 @@ const ddStates = ref(
           <IconSvg
             class="extra-group__chevron"
             :class="{ 'extra-group__chevron--open': ddStates[key] }"
-            name="collapsed"
+            name="chevron-down"
           />
         </button>
 

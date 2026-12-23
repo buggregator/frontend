@@ -47,7 +47,7 @@ const selected = computed({
     <!-- Phone: the select draws no arrow of its own there. -->
     <IconSvg
       class="period-select__chevron"
-      name="collapsed"
+      name="chevron-down"
     />
   </label>
 </template>

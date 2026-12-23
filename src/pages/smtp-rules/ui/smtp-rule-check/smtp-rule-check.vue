@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { checkRuleAgainstMails, MATCH_SAMPLE, type SmtpRuleInput } from '@/entities/smtp'
 import type { ServerEvent } from '@/shared/types'
+import { IconSvg } from '@/shared/ui'
 
 // «Would match N of the last 20 mails» (#531, design A): the draft checked
 // in the browser against the stored mails, live while it is edited.
@@ -48,7 +49,10 @@ const time = (e: ServerEvent<unknown>) =>
     data-test="smtp-rule-check"
   >
     <p class="smtp-check__title">
-      <span aria-hidden="true">{{ check.matched.length ? '✓' : '○' }}</span>
+      <IconSvg
+        :name="check.matched.length ? 'check' : 'circle'"
+        size="sm"
+      />
       {{ title }}
     </p>
     <p
@@ -92,7 +96,7 @@ const time = (e: ServerEvent<unknown>) =>
   @apply flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100;
 }
 
-.smtp-check--hit .smtp-check__title span {
+.smtp-check--hit .smtp-check__title .icon-svg {
   @apply text-green-700 dark:text-green-300;
 }
 

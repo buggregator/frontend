@@ -3,10 +3,9 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
-import { Tabs, tabIdOf } from '@/shared/ui'
+import { Tabs, tabIdOf, IconSvg } from '@/shared/ui'
 import { fillSegments, fillText, usedPorts } from './fill'
 import SetupCodeBlock from './setup-code-block.vue'
-import SetupExternalIcon from './setup-external-icon.vue'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
 import { pageHost, useSetupHost, useSetupStack } from './use-setup-prefs'
@@ -147,7 +146,10 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
         :href="section.docs"
         target="_blank"
         rel="noopener noreferrer"
-      >{{ sectionTitle }} docs<SetupExternalIcon /><span class="sr-only">
+      >{{ sectionTitle }} docs <IconSvg
+        name="external"
+        size="xs"
+      /><span class="sr-only">
         (opens in a new tab)</span></a>
     </header>
 
@@ -324,7 +326,10 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
         :href="section.docs"
         target="_blank"
         rel="noopener noreferrer"
-      >{{ sectionTitle }} setup in the docs<SetupExternalIcon /><span class="sr-only">
+      >{{ sectionTitle }} setup in the docs <IconSvg
+        name="external"
+        size="xs"
+      /><span class="sr-only">
         (opens in a new tab)</span></a>
     </footer>
   </div>

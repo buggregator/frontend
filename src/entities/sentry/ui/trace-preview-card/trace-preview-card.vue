@@ -3,10 +3,11 @@ import moment from 'moment'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { RouteName } from '@/shared/types'
-import { SOURCE_LABEL, servicesChain } from '../../lib/otel'
+import { SOURCE_LABEL } from '../../lib/otel'
 import { spansLabel, traceStatusTone } from '../../lib/trace-label'
 import type { SentryTrace } from '../../types'
 import { MiniWaterfall } from '../mini-waterfall'
+import { ServiceChain } from '../service-chain'
 
 type Props = {
   trace: SentryTrace
@@ -15,8 +16,7 @@ type Props = {
 const props = defineProps<Props>()
 const router = useRouter()
 
-// Which services the trace went through and what sent it (#6523).
-const services = computed(() => servicesChain(props.trace.services))
+// What sent the trace (#6523).
 const sources = computed(() => (props.trace.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s))
 
 // A failed trace reads red, not amber (#9237); unset is neutral.
@@ -62,12 +62,12 @@ const navigateToDetail = () => {
         {{ trace.status }}
       </span>
 
-      <span
-        v-if="services"
+      <ServiceChain
+        v-if="trace.services?.length"
         class="trace-card__services"
-        :title="trace.services?.join(' → ')"
+        :services="trace.services"
         data-test="trace-services"
-      >{{ services }}</span>
+      />
       <span
         v-for="source in sources"
         :key="source"

@@ -149,7 +149,10 @@ watch(
           aria-label="Dismiss"
           @click="isDismissed = true"
         >
-          <span aria-hidden="true">&times;</span>
+          <IconSvg
+            name="times"
+            size="md"
+          />
         </button>
       </div>
     </transition>

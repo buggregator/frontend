@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import {
   activeSentryFilters,
   resetSentryFilters,
@@ -81,15 +82,10 @@ const reset = () => {
           aria-label="Close"
           @click="emit('close')"
         >
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            aria-hidden="true"
-          >
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg>
+          <IconSvg
+            name="times"
+            size="md"
+          />
         </button>
       </div>
 
@@ -123,16 +119,10 @@ const reset = () => {
             @click="select(group, opt.value)"
             @keydown="onRadioKey($event, group)"
           >
-            <svg
+            <IconSvg
               class="sentry-filter__check"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="m3 8.5 3 3 7-7" />
-            </svg>
+              name="check"
+            />
             <span
               v-if="opt.level"
               class="sentry-filter__level"
@@ -151,20 +141,10 @@ const reset = () => {
           v-else
           class="sentry-filter__search"
         >
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            aria-hidden="true"
-          >
-            <circle
-              cx="7"
-              cy="7"
-              r="4.5"
-            />
-            <path d="m10.5 10.5 3 3" />
-          </svg>
+          <IconSvg
+            name="search"
+            size="sm"
+          />
           <input
             v-model="state[group.key]"
             type="search"
@@ -218,10 +198,6 @@ const reset = () => {
 
 .sentry-filter__close {
   @apply flex items-center justify-center w-11 h-11 rounded text-gray-600 dark:text-gray-400;
-
-  svg {
-    @apply w-4 h-4;
-  }
 
   &:focus-visible {
     @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
@@ -277,10 +253,6 @@ const reset = () => {
 
   &:focus-within {
     @apply ring-2 ring-blue-600 dark:ring-blue-400;
-  }
-
-  svg {
-    @apply w-3.5 h-3.5 flex-none;
   }
 
   input {

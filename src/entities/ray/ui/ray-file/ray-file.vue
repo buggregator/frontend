@@ -54,7 +54,7 @@ const hasSnippets = computed(() => (props.file.snippet ? props.file.snippet.leng
       <IconSvg
         v-if="hasSnippets"
         class="ray-file__chevron"
-        name="collapsed"
+        name="chevron-down"
         :class="{ 'ray-file__chevron--open': !collapsed }"
       />
     </div>

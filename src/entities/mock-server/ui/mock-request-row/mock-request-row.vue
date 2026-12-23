@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { delayText } from '../../lib/mock-format'
 import { requestPath, withQuery } from '../../lib/mock-rule'
 import type { MockRequestEvent } from '../../types'
@@ -44,7 +45,10 @@ const time = computed(() =>
     />
     <MockBadge :status="mock.status" />
     <span class="mock-request-row__rule">
-      <template v-if="mock.matched">→ {{ ruleLabel || mock.rule_name || 'rule' }}</template>
+      <template v-if="mock.matched"><IconSvg
+        name="arrow-right"
+        size="xs"
+      /> {{ ruleLabel || mock.rule_name || 'rule' }}</template>
       <MockNoMatch v-else />
     </span>
     <span class="mock-request-row__delay">{{ mock.delay_ms ? delayText(mock.delay_ms) : '' }}</span>

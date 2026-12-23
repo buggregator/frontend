@@ -199,6 +199,10 @@ describe('UpdatePanel', () => {
     expect(failure.get('code').text()).toBe('connection reset after 15.9 of 37.9 MB')
     expect(failure.text()).toContain('Nothing was changed; 2.9.0 keeps running.')
     expect(wrapper.get('[data-step="download"]').text()).toContain('Download: failed')
+    // One meaning, one icon: the badge, the step and the message.
+    expect(wrapper.findAll('[data-icon="error"]')).toHaveLength(3)
+    // Without a size an icon fills the whole message.
+    expect(failure.get('[data-icon="error"]').classes()).toContain('icon-svg--md')
 
     await wrapper.get('button[data-test="update-retry"]').trigger('click')
     expect(wrapper.emitted('start')).toEqual([['2.10.0']])

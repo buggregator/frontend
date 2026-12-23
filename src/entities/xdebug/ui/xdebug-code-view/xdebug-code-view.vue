@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import type { GutterMark } from '../../lib/xdebug-breakpoints'
 import { highlightPhp, shortFile } from '../../lib/xdebug-format'
 import type { XdebugSource } from '../../types'
-import { XdebugIcon } from '../xdebug-icon'
 
 type Props = {
   source: XdebugSource | null
@@ -102,7 +102,10 @@ useResizeObserver(root, () => scrollToLine())
       class="xdebug-code__message"
       role="status"
     >
-      <XdebugIcon name="warn" />
+      <IconSvg
+        name="alert"
+        size="xs"
+      />
       {{ error }}
     </p>
 
@@ -130,7 +133,10 @@ useResizeObserver(root, () => scrollToLine())
             v-if="row.current"
             class="xdebug-code__arrow"
           >
-            <XdebugIcon name="right" />
+            <IconSvg
+              name="chevron-right"
+              size="xs"
+            />
           </span>
           <span class="xdebug-code__no">{{ row.line }}</span>
         </button>
@@ -148,7 +154,10 @@ useResizeObserver(root, () => scrollToLine())
             class="xdebug-code__arrow"
             :title="isTopFrame ? 'Paused here' : 'This frame is here'"
           >
-            <XdebugIcon name="right" />
+            <IconSvg
+              name="chevron-right"
+              size="xs"
+            />
           </span>
           <span class="xdebug-code__no">{{ row.line }}</span>
         </span>
@@ -307,7 +316,7 @@ button.xdebug-code__gut {
 
   color: var(--cur);
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3.5 h-3.5;
   }
 }

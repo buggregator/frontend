@@ -74,7 +74,7 @@ const getValuesField = (values: RayUser[]) => {
         <span>HTML</span>
         <IconSvg
           class="ray-mail__icon"
-          name="collapsed"
+          name="chevron-down"
           :class="{ 'ray-mail__icon--collapsed': collapsed }"
         />
       </h3>

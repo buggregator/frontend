@@ -6,7 +6,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { TraceRelatedLogs } from '@/widgets/ui'
 import {
   SOURCE_LABEL,
-  SentryViewIcon,
   serviceColors,
   spansWithRoot,
   traceDurationText,
@@ -54,11 +53,11 @@ const showInWaterfall = (spanId: string) => {
 }
 // The views of a trace; the switch takes any list of them.
 const viewList = computed(() => [
-  { id: 'request', label: 'Request', icon: 'timeline' },
-  { id: 'waterfall', label: 'Waterfall', icon: 'waterfall' },
-  { id: 'flame', label: 'Flame graph', icon: 'flame' },
-  { id: 'graph', label: 'Call graph', icon: 'graph' },
-  { id: 'sequence', label: 'Sequence', icon: 'sequence' },
+  { id: 'request', label: 'Request', icon: 'view-timeline' },
+  { id: 'waterfall', label: 'Waterfall', icon: 'view-waterfall' },
+  { id: 'flame', label: 'Flame graph', icon: 'view-flame' },
+  { id: 'graph', label: 'Call graph', icon: 'view-graph' },
+  { id: 'sequence', label: 'Sequence', icon: 'view-sequence' },
   ...(detail.value?.related_errors.length
     ? [{ id: 'errors', label: 'Related errors', count: detail.value.related_errors.length }]
     : []),
@@ -198,14 +197,7 @@ onMounted(async () => {
           class="trace-detail__views"
           test-prefix="view-tab-"
           @update:model-value="selectView"
-        >
-          <template #icon="{ option }">
-            <SentryViewIcon
-              v-if="option.icon"
-              :name="option.icon"
-            />
-          </template>
-        </SegmentedControl>
+        />
       </HeaderToolbarPortal>
 
       <div

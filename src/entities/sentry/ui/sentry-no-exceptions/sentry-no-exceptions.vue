@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RouteName } from '@/shared/types'
-import { StatusPanel } from '@/shared/ui'
+import { StatusPanel, IconSvg } from '@/shared/ui'
 
 // The Exceptions tab when no exception came but traces or logs did (#9237):
 // say what arrived and where it is, not «Send your first exception».
@@ -32,7 +32,10 @@ const arrived = computed(() =>
         class="sentry-no-exc__link"
         data-test="sentry-no-exceptions-traces"
       >
-        Open traces <span aria-hidden="true">&rarr;</span>
+        Open traces <IconSvg
+          name="arrow-right"
+          size="sm"
+        />
       </RouterLink>
       <RouterLink
         v-if="logs > 0"
@@ -40,7 +43,10 @@ const arrived = computed(() =>
         class="sentry-no-exc__link"
         data-test="sentry-no-exceptions-logs"
       >
-        Open logs <span aria-hidden="true">&rarr;</span>
+        Open logs <IconSvg
+          name="arrow-right"
+          size="sm"
+        />
       </RouterLink>
     </div>
   </StatusPanel>

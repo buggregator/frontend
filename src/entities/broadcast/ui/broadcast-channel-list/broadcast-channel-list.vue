@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { SearchBar } from '@/shared/ui'
+import { SearchBar, IconSvg } from '@/shared/ui'
 import type { BroadcastChannel } from '../../lib/channels'
 import { formatClock } from '../../lib/format'
 import { broadcastProblems, channelKindLabel, PROBLEM_ICON } from '../../lib/payload'
@@ -49,7 +49,7 @@ const lastLine = (c: BroadcastChannel) => {
   const problem = broadcastProblems(p).find((x) => x.tone !== 'info')
   const time = formatClock(c.last.timestamp).slice(0, 8)
   const name = p.name.split('\\').pop()
-  if (problem) return { tone: problem.tone, text: `${PROBLEM_ICON[problem.tone]} ${time} ${problem.text}` }
+  if (problem) return { tone: problem.tone, icon: PROBLEM_ICON[problem.tone], text: `${time} ${problem.text}` }
   if (c.channels.length > 1) return { tone: null, text: `${c.channels.length} channels · ${time} ${name}` }
   return { tone: null, text: `${time} ${name}` }
 }
@@ -108,7 +108,11 @@ const lastLine = (c: BroadcastChannel) => {
                 'bc-channels__last--error': lastLine(row.channel).tone === 'error',
                 'bc-channels__last--warning': lastLine(row.channel).tone === 'warning'
               }"
-            >{{ lastLine(row.channel).text }}</span>
+            ><IconSvg
+              v-if="lastLine(row.channel).icon"
+              :name="lastLine(row.channel).icon!"
+              size="xs"
+            /> {{ lastLine(row.channel).text }}</span>
           </template>
           <template v-else>
             <span class="bc-channels__kind">all</span>

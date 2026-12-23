@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import type { NormalizedEvent } from '@/shared/types'
-import { PreviewCard } from '@/shared/ui'
+import { PreviewCard, IconSvg } from '@/shared/ui'
 import { broadcastProblems, PROBLEM_ICON } from '../../lib/payload'
 import type { BroadcastPayload } from '../../types'
 import { BroadcastChannelTag } from '../broadcast-channel-tag'
@@ -43,7 +43,10 @@ const forwarded = computed(() => {
           class="bc-card__name"
           :title="p.name"
         >{{ shortName }}</b>
-        <span class="bc-card__arrow"><span aria-hidden="true">→</span><span class="sr-only">to</span></span>
+        <span class="bc-card__arrow"><IconSvg
+          name="arrow-right"
+          size="sm"
+        /><span class="sr-only">to</span></span>
         <BroadcastChannelTag
           v-for="c in channels"
           :key="c"
@@ -64,7 +67,10 @@ const forwarded = computed(() => {
           :key="x.text"
           class="bc-card__problem"
           :class="`bc-card__problem--${x.tone}`"
-        ><span aria-hidden="true">{{ PROBLEM_ICON[x.tone] }}</span> {{ x.text }}</span>
+        ><IconSvg
+          :name="PROBLEM_ICON[x.tone]"
+          size="xs"
+        /> {{ x.text }}</span>
       </span>
 
       <span

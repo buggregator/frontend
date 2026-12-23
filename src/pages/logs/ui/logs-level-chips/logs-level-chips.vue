@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { IconSvg } from '@/shared/ui'
 import { LOG_LEVELS, isLevelOn, logLevelLabel, toggleLevel, type LogLevel } from '../../lib'
 
 // «✓ Info 1208»: one toggle per level of the shared vocabulary (trace … fatal)
@@ -35,9 +36,11 @@ const fmt = (n = 0) => n.toLocaleString('en-US')
       <span
         class="level-chips__check"
         aria-hidden="true"
-      >{{
-        isLevelOn(levels, level) ? '✓' : ''
-      }}</span>
+      ><IconSvg
+        v-if="isLevelOn(levels, level)"
+        name="check"
+        size="xs"
+      /></span>
       {{ logLevelLabel(level) }}
       <span
         v-if="counts"
@@ -69,7 +72,7 @@ const fmt = (n = 0) => n.toLocaleString('en-US')
 }
 
 .level-chips__check {
-  @apply w-2.5 text-center;
+  @apply inline-flex w-3;
 }
 
 .level-chips__count {

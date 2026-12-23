@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { metricsContent, type OtlpEndpoints } from './metrics-content'
 
 type Props = {
@@ -108,7 +109,10 @@ const content = computed(() => {
       rel="noopener noreferrer"
       class="sentry-empty__link"
     >
-      Read the docs &rarr;
+      Read the docs <IconSvg
+        name="external"
+        size="xs"
+      />
     </a>
   </div>
 </template>

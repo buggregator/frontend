@@ -159,11 +159,7 @@ export const Default: StoryObj<typeof RayPage> = {
 
 ### Иконки
 
-В `main.ts` автоматически сканируется директория `src/shared/ui/icon-svg/icon-svg-originals` и все имена иконок передаются через env-переменную `STORYBOOK_ICON_SVG_NAMES`. В stories иконок используется:
-
-```typescript
-const iconNames = ((import.meta.env.STORYBOOK_ICON_SVG_NAMES as string) || '').split(',')
-```
+Story `Shared/IconSvg` → `AllIcons` показывает весь набор. Имена интерфейсных иконок берутся из `src/shared/ui/icon-svg/icons.ts`.
 
 ### Множественные варианты
 
@@ -200,6 +196,7 @@ export const Disabled: StoryObj<typeof PauseButton> = {
 - JSON и код — через `CodeSnippet` или `JsonTreeView`, никогда голый `<pre>`.
 - Пустой экран раздела (первый запуск) — `<SetupGuide section-id="…">` из слоя страницы, как в Sentry Exceptions. Текст справки — в `setup-help.json`.
 - «Ничего не найдено» и ошибки — `StatusPanel`; загрузка — `SkeletonLoader`.
+- Иконка — только `IconSvg` (`src/shared/ui/icon-svg`), никогда символ («→», «✕», «+ New», эмодзи). Новая — путь 24 × 24 в `icons.ts`, одно значение — одно имя. Размер — `size`: `xs`, `sm`, `md`. Следит ESLint-правило `buggregator/no-text-icons` (`eslint-rules/`); если это правда текст, отключи его для строки и напиши причину.
 - Списки «название — значение» — `TableBase` / `TableBaseRow`; блоки с заголовком — `EventDetailSection`; поле фильтра — `SearchBar`; шапка страницы события — `EventDetailLayout`.
 - Размеры и длительности — `formatFileSize`, `formatDuration`; фокус в диалоге — `useDialogFocus`.
 - Общему компоненту не хватает возможности — добавь ему проп (с тестом) и напиши об этом в PR. Копию в папку нового раздела не делай.

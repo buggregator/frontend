@@ -2,7 +2,6 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
 import { IconSvg } from '@/shared/ui'
-import SetupExternalIcon from './setup-external-icon.vue'
 import SetupGuide from './setup-guide.vue'
 import content from './setup-help.json'
 
@@ -56,7 +55,10 @@ onMounted(() => nextTick(() => guide.value?.focusTabs()))
           :href="docs"
           target="_blank"
           rel="noopener noreferrer"
-        >{{ sectionTitle }} docs<SetupExternalIcon /><span class="sr-only">
+        >{{ sectionTitle }} docs <IconSvg
+          name="external"
+          size="xs"
+        /><span class="sr-only">
           (opens in a new tab)</span></a>
         <button
           type="button"

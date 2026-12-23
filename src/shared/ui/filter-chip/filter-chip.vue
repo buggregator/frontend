@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg } from '../icon-svg'
 
 // An active filter, «key = value ✕» or «key ≠ value ✕» (#6628, design #6737).
 // A screen reader hears «is» / «is not» for the sign; ✕ removes the filter.
@@ -41,7 +42,10 @@ const removeName = computed(
       :aria-label="removeName"
       @click="emit('remove')"
     >
-      <span aria-hidden="true">✕</span>
+      <IconSvg
+        name="times"
+        size="xs"
+      />
     </button>
   </span>
 </template>

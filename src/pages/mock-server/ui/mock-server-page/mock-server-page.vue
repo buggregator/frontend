@@ -29,7 +29,7 @@ import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useConnectionStore, useEventsStore } from '@/shared/stores'
-import { AppHeader, FilterChip, SegmentedControl, SkeletonLoader } from '@/shared/ui'
+import { AppHeader, FilterChip, SegmentedControl, SkeletonLoader, IconSvg } from '@/shared/ui'
 
 useTitle('Mock server | Buggregator')
 
@@ -393,7 +393,10 @@ onBeforeUnmount(() => {
             :aria-label="urlCopied ? 'Copied' : 'Copy base URL'"
             @click="copyBaseUrl"
           >
-            {{ urlCopied ? '✓' : '⧉' }}
+            <IconSvg
+              :name="urlCopied ? 'check' : 'copy'"
+              size="sm"
+            />
           </button>
         </span>
         <template #controls>
@@ -409,7 +412,10 @@ onBeforeUnmount(() => {
             class="mock-page__btn mock-page__btn--primary mock-page__btn--head"
             @click="newRule"
           >
-            + <span class="mock-page__hide-xs">New rule</span>
+            <IconSvg
+              name="plus"
+              size="sm"
+            /> <span class="mock-page__hide-xs">New rule</span>
           </button>
           <SetupHelpButton
             section-id="mock-server"
@@ -466,7 +472,10 @@ onBeforeUnmount(() => {
           class="mock-page__btn mock-page__btn--primary"
           @click="newRule"
         >
-          + Create first rule
+          <IconSvg
+            name="plus"
+            size="sm"
+          /> Create first rule
         </button>
         <button
           type="button"
@@ -508,7 +517,10 @@ onBeforeUnmount(() => {
               <h2 id="mock-rules-title">
                 Rules <span class="mock-page__count">{{ rules.length }}</span>
               </h2>
-              <span class="mock-page__muted">first match wins ↓</span>
+              <span class="mock-page__muted">first match wins <IconSvg
+                name="arrow-down"
+                size="xs"
+              /></span>
             </div>
             <div class="mock-page__scroll">
               <SkeletonLoader v-if="rulesState.state.value === 'loading'" />
@@ -563,7 +575,10 @@ onBeforeUnmount(() => {
                       title="Delete group"
                       @click="removeGroup(rule.group || '')"
                     >
-                      🗑
+                      <IconSvg
+                        name="trash-bin"
+                        size="sm"
+                      />
                     </button>
                   </div>
                   <MockRuleRow
@@ -593,7 +608,10 @@ onBeforeUnmount(() => {
                     class="mock-page__btn"
                     @click="newRule"
                   >
-                    + New rule
+                    <IconSvg
+                      name="plus"
+                      size="sm"
+                    /> New rule
                   </button>
                   <button
                     type="button"
@@ -649,7 +667,10 @@ onBeforeUnmount(() => {
                   :title="paused ? 'Resume' : 'Pause'"
                   @click="traffic.setPaused(!paused)"
                 >
-                  {{ paused ? '▶' : '❚❚' }}
+                  <IconSvg
+                    :name="paused ? 'play' : 'pause'"
+                    size="sm"
+                  />
                 </button>
                 <button
                   type="button"
@@ -659,7 +680,10 @@ onBeforeUnmount(() => {
                   :disabled="!requests.length"
                   @click="clearRequests"
                 >
-                  🗑
+                  <IconSvg
+                    name="trash-bin"
+                    size="sm"
+                  />
                 </button>
               </div>
               <button
@@ -705,7 +729,10 @@ onBeforeUnmount(() => {
                   class="mock-page__btn mock-page__btn--ghost"
                   @click="showTraffic"
                 >
-                  ← All requests
+                  <IconSvg
+                    name="arrow-left"
+                    size="sm"
+                  /> All requests
                 </button>
                 <h2
                   class="sr-only"
@@ -721,7 +748,10 @@ onBeforeUnmount(() => {
                   :disabled="currentIndex <= 0"
                   @click="step(-1)"
                 >
-                  ↑
+                  <IconSvg
+                    name="arrow-up"
+                    size="sm"
+                  />
                 </button>
                 <button
                   type="button"
@@ -730,7 +760,10 @@ onBeforeUnmount(() => {
                   :disabled="currentIndex < 0 || currentIndex >= visibleRequests.length - 1"
                   @click="step(1)"
                 >
-                  ↓
+                  <IconSvg
+                    name="arrow-down"
+                    size="sm"
+                  />
                 </button>
               </div>
               <div class="mock-page__scroll">
@@ -759,7 +792,10 @@ onBeforeUnmount(() => {
                   class="mock-page__btn mock-page__btn--ghost"
                   @click="showTraffic"
                 >
-                  ← Requests
+                  <IconSvg
+                    name="arrow-left"
+                    size="sm"
+                  /> Requests
                 </button>
                 <span class="mock-page__spacer" />
                 <h2
@@ -836,7 +872,10 @@ onBeforeUnmount(() => {
                   class="mock-page__btn mock-page__btn--ghost"
                   @click="closeEditor"
                 >
-                  ← {{ view.back?.kind === 'detail' ? 'Back to request' : 'Requests' }}
+                  <IconSvg
+                    name="arrow-left"
+                    size="sm"
+                  /> {{ view.back?.kind === 'detail' ? 'Back to request' : 'Requests' }}
                 </button>
                 <span class="mock-page__spacer" />
                 <h2
@@ -964,7 +1003,7 @@ onBeforeUnmount(() => {
   }
 }
 
-// Hidden on phones but still read out: «+ New rule», «Import OpenAPI».
+// Hidden on phones but still read out: «New rule», «Import OpenAPI».
 .mock-page__hide-xs {
   @apply sr-only sm:not-sr-only;
 }

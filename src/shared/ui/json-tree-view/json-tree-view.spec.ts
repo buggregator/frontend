@@ -21,4 +21,13 @@ describe('JsonTreeView: how deep it opens', () => {
     expect(collapsed(wrapper)).toEqual(['{2 keys}'])
     expect(wrapper.text()).toContain('user')
   })
+
+  it('the fold button says what it folds and whether it is open', async () => {
+    const wrapper = mount(JsonTreeView, { props: { value, openDepth: -1 } })
+    const button = wrapper.get('button[aria-label="Toggle order"]')
+    expect(button.attributes('aria-expanded')).toBe('false')
+
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+  })
 })

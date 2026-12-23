@@ -2,6 +2,7 @@
 import moment from 'moment'
 import { computed, ref } from 'vue'
 import { RouteName } from '@/shared/types'
+import { IconSvg } from '@/shared/ui'
 import type { SentryMetric } from '../../types'
 
 type Props = {
@@ -108,7 +109,10 @@ const ownAttributes = computed(() =>
         class="metric-row__trace-link"
         @click.stop
       >
-        trace &rarr;
+        trace <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </RouterLink>
     </div>
 

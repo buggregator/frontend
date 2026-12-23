@@ -490,20 +490,10 @@ const kindNewBadge = (item: KindNavItem) => {
               aria-hidden="true"
             />
             <span class="layout-sidebar__project-name">{{ activeProject.name }}</span>
-            <svg
+            <IconSvg
               class="layout-sidebar__project-chevron"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 6l4 4 4-4"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
+              name="chevron-down"
+            />
           </button>
         </div>
 
@@ -879,22 +869,12 @@ const kindNewBadge = (item: KindNavItem) => {
             :aria-label="`${newCountOf(project.key)} new`"
           >{{ newCountText(newCountOf(project.key)) }}</span>
 
-          <svg
+          <IconSvg
             v-if="activeProject.key === project.key"
             class="layout-sidebar__dropdown-item-check"
             data-test="project-current"
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-          >
-            <path
-              d="M3.5 8.5l3 3 6-7"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+            name="check"
+          />
         </button>
         <p
           class="layout-sidebar__dropdown-hint"

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, useId } from 'vue'
 import { SMTP_STAGES, stageInfo, type SmtpStage } from '@/entities/smtp'
+import { IconSvg } from '@/shared/ui'
 
 // The steps of an SMTP session as a strip (#531, design A): the step picks
 // where the rule answers, and each step says what the server knows by then.
@@ -27,7 +28,13 @@ const hint = computed(() => stageInfo(props.modelValue).hint)
       Stage of the SMTP talk
     </legend>
     <p class="smtp-steps__pre">
-      <code>CONNECT</code> → <code>EHLO</code> → then a rule can answer at:
+      <code>CONNECT</code> <IconSvg
+        name="arrow-right"
+        size="xs"
+      /> <code>EHLO</code> <IconSvg
+        name="arrow-right"
+        size="xs"
+      /> then a rule can answer at:
     </p>
     <div class="smtp-steps__strip">
       <label
@@ -46,10 +53,11 @@ const hint = computed(() => stageInfo(props.modelValue).hint)
           @change="emit('update:modelValue', stage.id)"
         >
         <span class="smtp-steps__label">
-          <span
+          <IconSvg
             v-if="stage.id === modelValue"
-            aria-hidden="true"
-          >✓ </span>{{ stage.label }}
+            name="check"
+            size="xs"
+          /> {{ stage.label }}
         </span>
         <span class="smtp-steps__knows">{{ stage.knows }}</span>
       </label>

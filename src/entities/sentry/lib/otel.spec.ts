@@ -62,10 +62,10 @@ describe('otelException', () => {
 })
 
 describe('servicesChain', () => {
-  it('joins with arrows and keeps both ends of a long chain', () => {
-    expect(servicesChain(['a', 'b'])).toBe('a → b')
-    expect(servicesChain(['a', 'b', 'c', 'd', 'e'])).toBe('a → b → … → e')
-    expect(servicesChain(undefined)).toBe('')
+  it('keeps both ends of a long chain', () => {
+    expect(servicesChain(['a', 'b'])).toEqual(['a', 'b'])
+    expect(servicesChain(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'b', '…', 'e'])
+    expect(servicesChain(undefined)).toEqual([])
   })
 })
 

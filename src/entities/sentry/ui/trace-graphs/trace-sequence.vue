@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, useId, watch } from 'vue'
 import { usePanZoom } from '@/shared/lib/use-pan-zoom'
+import { IconSvg } from '@/shared/ui'
 import { useSentryRequests } from '../../lib'
 import { layoutSequence } from '../../lib/trace-graph/sequence-layout'
 import { paletteColors } from '../../lib/trace-graph/trace-graph'
@@ -118,7 +119,10 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
           data-test="seq-zoom-out"
           @click="zoomOut"
         >
-          −
+          <IconSvg
+            name="minus"
+            size="sm"
+          />
         </button>
         <span
           class="trace-seq__zoom-value"
@@ -132,7 +136,10 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
           data-test="seq-zoom-in"
           @click="zoomIn"
         >
-          +
+          <IconSvg
+            name="plus"
+            size="sm"
+          />
         </button>
         <button
           type="button"

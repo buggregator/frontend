@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import type { WatchRow } from '../../lib/use-xdebug-debugger'
 import { varSummary } from '../../lib/xdebug-format'
-import { XdebugIcon } from '../xdebug-icon'
 
 defineProps<{ rows: WatchRow[]; allowEval: boolean; paused: boolean }>()
 const emit = defineEmits<{ add: [expression: string]; remove: [expression: string] }>()
@@ -21,7 +21,10 @@ const submit = () => {
       v-if="!allowEval"
       class="xdebug-watch__off"
     >
-      <XdebugIcon name="lock" />
+      <IconSvg
+        name="lock"
+        size="xs"
+      />
       <p>
         <b>Evaluate is off.</b> It runs PHP inside your app and can change data.
         Turn it on with <code>xdebug.allow_eval: true</code>
@@ -47,7 +50,10 @@ const submit = () => {
         class="xdebug-watch__btn"
         :disabled="!allowEval || !draft.trim()"
       >
-        <XdebugIcon name="plus" />
+        <IconSvg
+          name="plus"
+          size="xs"
+        />
         Add watch
       </button>
     </form>
@@ -76,7 +82,10 @@ const submit = () => {
           v-else-if="row.state === 'error'"
           class="xdebug-watch__err"
         >
-          <XdebugIcon name="warn" />{{ row.error }}
+          <IconSvg
+            name="alert"
+            size="xs"
+          />{{ row.error }}
         </span>
         <template v-else-if="row.result">
           <span
@@ -91,7 +100,10 @@ const submit = () => {
           :aria-label="`Remove watch ${row.expression}`"
           @click="emit('remove', row.expression)"
         >
-          <XdebugIcon name="x" />
+          <IconSvg
+            name="times"
+            size="xs"
+          />
         </button>
       </li>
     </ul>
@@ -103,7 +115,7 @@ const submit = () => {
   @apply flex gap-2 m-2 p-2.5 rounded border text-xs;
   @apply border-blue-200 bg-blue-50 text-gray-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-gray-200;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply mt-0.5 text-blue-700 dark:text-blue-300;
   }
 

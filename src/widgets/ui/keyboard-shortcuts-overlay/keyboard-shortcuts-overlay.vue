@@ -4,6 +4,7 @@ import { ref, useId } from 'vue'
 import { SHORTCUT_GROUPS, capsOf, shortcutsIn } from '@/shared/lib/shortcuts'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
 import { useSettingsStore } from '@/shared/stores'
+import { IconSvg } from '@/shared/ui'
 
 const emit = defineEmits<{
   close: []
@@ -50,7 +51,10 @@ const sections = SHORTCUT_GROUPS
               aria-label="Close"
               @click="$emit('close')"
             >
-              <span aria-hidden="true">&times;</span>
+              <IconSvg
+                name="times"
+                size="md"
+              />
             </button>
           </div>
 

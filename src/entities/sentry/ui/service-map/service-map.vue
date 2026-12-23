@@ -3,7 +3,7 @@ import { useElementSize, useMediaQuery, useThrottleFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { useEventsStore } from '@/shared/stores'
-import { StatusPanel } from '@/shared/ui'
+import { StatusPanel, IconSvg } from '@/shared/ui'
 import {
   boundsOf,
   buildServiceMap,
@@ -123,7 +123,7 @@ const hotText = (kind: HotSpotKind, e: MapEdge) => {
     const from = model.value?.nodes.find((n) => n.id === e.source)
     return `${e.count} of ${from?.outCount ?? e.count} calls from ${e.source} (${formatPercent(e.share)}) · ${rpm}/min`
   }
-  if (kind === 'errors') return `✕ ${formatPercent(e.errorRate)} · ${e.errors} of ${e.count} calls failed`
+  if (kind === 'errors') return `${formatPercent(e.errorRate)} · ${e.errors} of ${e.count} calls failed`
   return `p95 ${formatMs(e.p95)} · particles move slower`
 }
 
@@ -185,7 +185,7 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
         <h2 class="svc-map__title">
           Service map
         </h2>
-        <span class="svc-map__hint">requests go left → right · particles = requests, red = failed, slower = higher p95 · click a service</span>
+        <span class="svc-map__hint">requests go left to right · particles = requests, red = failed, slower = higher p95 · click a service</span>
         <button
           v-if="model && model.nodes.length"
           type="button"
@@ -196,22 +196,10 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
           data-test="svc-map-pause"
           @click="togglePause"
         >
-          <svg
-            viewBox="0 0 16 16"
-            width="12"
-            height="12"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              v-if="paused || reducedMotion"
-              d="M4 3l9 5-9 5z"
-            />
-            <path
-              v-else
-              d="M4 3h3v10H4zM9 3h3v10H9z"
-            />
-          </svg>
+          <IconSvg
+            :name="paused || reducedMotion ? 'play' : 'pause'"
+            size="xs"
+          />
           {{ paused || reducedMotion ? 'Play traffic' : 'Pause traffic' }}
         </button>
       </header>
@@ -366,7 +354,10 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
                 <span
                   v-if="e.errors"
                   class="svc-map__label-err"
-                >✕ {{ formatPercent(e.errorRate) }} err</span>
+                ><IconSvg
+                  name="error"
+                  size="xs"
+                /> {{ formatPercent(e.errorRate) }} err</span>
                 <span>p95 {{ formatMs(e.p95) }}</span>
               </button>
 
@@ -401,7 +392,10 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
                   <span
                     v-if="n.errorCount"
                     class="svc-map__node-err"
-                  >✕ {{ formatPercent(n.errorRate) }} errors</span>
+                  ><IconSvg
+                    name="error"
+                    size="xs"
+                  /> {{ formatPercent(n.errorRate) }} errors</span>
                   <span v-else>no errors</span>
                   <span
                     v-if="n.external"
@@ -510,7 +504,10 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
               class="svc-map__tag"
               :class="`svc-map__tag--${h.kind}`"
             >{{ HOT_LABEL[h.kind] }}</span>
-            <span class="svc-map__hot-edge">{{ edgeById.get(h.edgeId)?.source }} → {{ edgeById.get(h.edgeId)?.target }}</span>
+            <span class="svc-map__hot-edge">{{ edgeById.get(h.edgeId)?.source }} <IconSvg
+              name="arrow-right"
+              size="xs"
+            /> <span class="sr-only">to</span> {{ edgeById.get(h.edgeId)?.target }}</span>
             <span class="svc-map__hot-text">{{ edgeById.get(h.edgeId) ? hotText(h.kind, edgeById.get(h.edgeId)!) : '' }}</span>
           </button>
         </li>

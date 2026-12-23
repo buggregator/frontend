@@ -27,11 +27,12 @@ describe('HttpRequestPanel: a request Trap cut', () => {
       files_truncated: true,
       files: [{ uuid: 'f1', name: 'a.txt', mime: 'text/plain', size: 1 }],
     })
+    expect(w.findAll('[role="note"] [data-icon="cut"]')).toHaveLength(3)
     const notes = w.findAll('[role="note"]').map((n) => n.text())
     expect(notes).toEqual([
-      '✂ Body cut at 6 B of 5.0 MB: only its start is shown.',
-      '✂ Form fields cut: long values are shortened or some fields left out',
-      '✂ File list cut: some files are left out or their names shortened',
+      'Body cut at 6 B of 5.0 MB: only its start is shown.',
+      'Form fields cut: long values are shortened or some fields left out',
+      'File list cut: some files are left out or their names shortened',
     ])
   })
 

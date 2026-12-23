@@ -24,7 +24,7 @@ describe('TracePreviewCard (#6523)', () => {
     const w = mount(TracePreviewCard, {
       props: { trace: trace({ sources: ['sentry', 'otel'], services: ['shop-web', 'checkout-api', 'payments-worker'] }) }
     })
-    expect(w.get('[data-test="trace-services"]').text()).toBe('shop-web → checkout-api → payments-worker')
+    expect(w.get('[data-test="trace-services"]').text()).toBe('shop-web to checkout-api to payments-worker')
     expect(w.findAll('[data-test="trace-source"]').map((s) => s.text())).toEqual(['Sentry SDK', 'OTel'])
   })
 

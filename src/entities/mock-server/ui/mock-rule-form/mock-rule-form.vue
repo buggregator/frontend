@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { formatJson } from '../../lib/mock-format'
 import { bodyBytes, MAX_BODY_BYTES } from '../../lib/mock-rule'
 import { insertAt } from '../../lib/mock-template'
@@ -198,7 +199,10 @@ const bodyKind = computed(() => {
             id="mock-err-path"
             class="mock-rule-form__error"
           >
-            ⚠ {{ errors.path }}
+            <IconSvg
+              name="alert"
+              size="sm"
+            /> {{ errors.path }}
           </p>
           <p
             v-else
@@ -276,7 +280,10 @@ const bodyKind = computed(() => {
             id="mock-err-status"
             class="mock-rule-form__error"
           >
-            ⚠ {{ errors.status }}
+            <IconSvg
+              name="alert"
+              size="sm"
+            /> {{ errors.status }}
           </p>
         </div>
         <div class="mock-rule-form__field">
@@ -303,7 +310,10 @@ const bodyKind = computed(() => {
             id="mock-err-delay_ms"
             class="mock-rule-form__error"
           >
-            ⚠ {{ errors.delay_ms }}
+            <IconSvg
+              name="alert"
+              size="sm"
+            /> {{ errors.delay_ms }}
           </p>
         </div>
       </div>
@@ -359,7 +369,10 @@ const bodyKind = computed(() => {
             :aria-label="`Remove header ${row.name || i + 1}`"
             @click="removeHeader(i)"
           >
-            ×
+            <IconSvg
+              name="times"
+              size="sm"
+            />
           </button>
         </div>
         <p
@@ -367,7 +380,10 @@ const bodyKind = computed(() => {
           id="mock-err-headers"
           class="mock-rule-form__error"
         >
-          ⚠ {{ errors.headers }}
+          <IconSvg
+            name="alert"
+            size="sm"
+          /> {{ errors.headers }}
         </p>
         <button
           v-if="!readOnly"
@@ -375,7 +391,10 @@ const bodyKind = computed(() => {
           class="mock-rule-form__link"
           @click="addHeader"
         >
-          + Add header
+          <IconSvg
+            name="plus"
+            size="sm"
+          /> Add header
         </button>
         <p class="mock-rule-form__hint">
           Always added: <code>Content-Security-Policy: sandbox</code>,
@@ -440,7 +459,10 @@ const bodyKind = computed(() => {
           id="mock-err-seed"
           class="mock-rule-form__error mock-rule-form__template-hint"
         >
-          ⚠ {{ errors.seed }}
+          <IconSvg
+            name="alert"
+            size="sm"
+          /> {{ errors.seed }}
         </p>
         <p
           v-else-if="modelValue.template"
@@ -481,7 +503,10 @@ const bodyKind = computed(() => {
           id="mock-err-body"
           class="mock-rule-form__error"
         >
-          ⚠ {{ errors.body }}
+          <IconSvg
+            name="alert"
+            size="sm"
+          /> {{ errors.body }}
         </p>
         <p
           id="mock-hint-body"

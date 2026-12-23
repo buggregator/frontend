@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
+import { IconSvg } from '@/shared/ui'
 import { type RayLockStatus, lockStatusFromReply } from '../../lib/lock-status'
 import type { RayContentLock, RayLockState } from '../../types'
 
@@ -62,18 +63,10 @@ const release = async (asked: RayLockState) => {
         @click="release('continued')"
       >
         <span class="ray-lock__button-icon">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="100%"
-            height="100%"
-            viewBox="0 0 20 20"
-          >
-            <path
-              fill="green"
-              fill-rule="evenodd"
-              d="M16.75 10.83L4.55 19A1 1 0 0 1 3 18.13V1.87A1 1 0 0 1 4.55 1l12.2 8.13a1 1 0 0 1 0 1.7z"
-            />
-          </svg>
+          <IconSvg
+            name="play"
+            class="text-green-600 dark:text-green-400"
+          />
         </span>
 
         <span>Continue</span>

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { IconSvg } from '../icon-svg'
 // «from → to» on a message card (SMS numbers, email addresses).
 type Props = {
   from?: string | null
@@ -18,25 +19,11 @@ defineProps<Props>()
       class="address-flow__pill"
     >{{ from }}</span>
 
-    <svg
+    <IconSvg
       v-if="from && to"
       class="address-flow__arrow"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <line
-        x1="5"
-        y1="12"
-        x2="19"
-        y2="12"
-      />
-      <polyline points="12 5 19 12 12 19" />
-    </svg>
+      name="arrow-right"
+    />
 
     <span
       v-if="to"

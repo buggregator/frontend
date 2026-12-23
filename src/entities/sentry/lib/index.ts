@@ -11,7 +11,6 @@ export * from "./error-title";
 export * from "./use-sentry-filters";
 export * from "./otel";
 export * from "./use-sentry-view";
-export * from "./view-icons";
 export { serviceColors } from './trace-graph/trace-graph';
 export * from "./use-sentry-feedback";
 export * from "./crons";

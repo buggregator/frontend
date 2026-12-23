@@ -2,7 +2,7 @@
 import moment from 'moment'
 import { ref, computed, nextTick, watch } from 'vue'
 import { shortcutFor } from '@/shared/lib/shortcuts'
-import { CodeSnippet } from '@/shared/ui'
+import { CodeSnippet, IconSvg } from '@/shared/ui'
 import type { SentryBreadcrumb } from '../../types'
 
 type Props = {
@@ -99,17 +99,25 @@ const formatDate = (timestamp?: number | string): string => {
           class="breadcrumbs__nav-btn"
           :disabled="!hasPrev"
           title="Previous (↑)"
+          aria-label="Previous breadcrumb"
           @click="prev"
         >
-          &#x25B2;
+          <IconSvg
+            name="chevron-up"
+            size="sm"
+          />
         </button>
         <button
           class="breadcrumbs__nav-btn"
           :disabled="!hasNext"
           title="Next (↓)"
+          aria-label="Next breadcrumb"
           @click="next"
         >
-          &#x25BC;
+          <IconSvg
+            name="chevron-down"
+            size="sm"
+          />
         </button>
       </div>
     </div>

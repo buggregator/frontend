@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { ProxyRuleInput, ProxyRuleMethod } from '@/entities/http-dump'
 import { MOCK_METHODS, MockConditions } from '@/entities/mock-server'
+import { IconSvg } from '@/shared/ui'
 import { errorId, valueOf } from './field'
 
 // «When a request matches»: method, host, path and the mocks' conditions.
@@ -81,7 +82,10 @@ const emit = defineEmits<{ patch: [part: Partial<ProxyRuleInput>] }>()
       :id="errorId(errors, key)"
       class="rule-field__error"
     >
-      ⚠ {{ errors[key] }}
+      <span><IconSvg
+        name="alert"
+        size="sm"
+      /> {{ errors[key] }}</span>
     </p>
   </template>
   <p

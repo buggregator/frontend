@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, useId } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { HeaderRows } from '@/shared/ui/header-rows'
 import { useHttpReplay } from '../../lib/replay'
 import type { HttpDump } from '../../types'
@@ -87,7 +88,10 @@ const submit = async () => {
             aria-label="Close"
             @click="close"
           >
-            ✕
+            <IconSvg
+              name="times"
+              size="md"
+            />
           </button>
         </header>
 
@@ -148,7 +152,10 @@ const submit = async () => {
             :class="errors.url || errors.method ? 'rule-field__error' : 'rule-field__hint'"
           >
             <template v-if="errors.url || errors.method">
-              ⚠ {{ errors.url || errors.method }}
+              <span><IconSvg
+                name="alert"
+                size="sm"
+              /> {{ errors.url || errors.method }}</span>
             </template>
             <template v-else-if="isDirect">
               This request was sent to Buggregator itself. Say where to send it. The address must be
@@ -185,7 +192,10 @@ const submit = async () => {
               :id="`${uid}-body-note`"
               :class="errors.body ? 'rule-field__error' : 'http-replay__lost'"
             >
-              ⚠ {{ errors.body }} {{ lost }} What is in this box is what goes out.
+              <span><IconSvg
+                name="alert"
+                size="sm"
+              /> {{ errors.body }} {{ lost }} What is in this box is what goes out.</span>
             </p>
           </div>
 

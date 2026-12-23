@@ -57,7 +57,7 @@ const eventMarker = (event: ServerEvent<unknown>, startMs: number): TimelineMark
       ...base,
       lane: 'mail',
       atMs: received - startMs,
-      label: `${String(p.subject || '(no subject)')}${recipients ? ` → ${recipients}` : ''}`,
+      label: `${String(p.subject || '(no subject)')}${recipients ? ` to ${recipients}` : ''}`,
       details: [`From: ${addresses(p.from) || '—'}`, `To: ${recipients || '—'}`]
     }
   }

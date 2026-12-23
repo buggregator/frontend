@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
-import { Tabs, tabIdOf } from '@/shared/ui'
+import { Tabs, tabIdOf, IconSvg } from '@/shared/ui'
 import type { UpdateCommand } from '../../types'
-import { UpdateIcon } from '../update-icon'
 
 const props = defineProps<{ commands: UpdateCommand[] }>()
 
@@ -68,7 +67,10 @@ const copy = async () => {
         data-test="copy-command"
         @click="copy"
       >
-        <UpdateIcon :name="copied ? 'check' : 'copy'" />
+        <IconSvg
+          :name="copied ? 'check' : 'copy'"
+          size="md"
+        />
         {{ copied ? 'Copied' : 'Copy' }}
       </button>
     </div>

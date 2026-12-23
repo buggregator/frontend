@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
+import { IconSvg } from '@/shared/ui'
 import { delayText, formatJson, NEAR_REASON_TEXT, toCurl } from '../../lib/mock-format'
 import { draftFromRequest, requestPath, withQuery } from '../../lib/mock-rule'
 import type { MockRequestEvent, MockRule, MockRuleInput } from '../../types'
@@ -75,7 +76,10 @@ const copyCurl = async () => {
         prefix
         class="mock-request-detail__path"
       />
-      <span aria-hidden="true">→</span>
+      <IconSvg
+        name="arrow-right"
+        size="sm"
+      />
       <MockBadge :status="mock.status" />
       <span class="mock-request-detail__meta">
         {{ time
@@ -88,7 +92,10 @@ const copyCurl = async () => {
       v-if="mock.matched"
       class="mock-request-detail__answer"
     >
-      <span class="mock-request-detail__ok">✓ Answered by</span>
+      <span class="mock-request-detail__ok"><IconSvg
+        name="check"
+        size="sm"
+      /> Answered by</span>
       <template v-if="rule">
         <b>#{{ ruleIndex + 1 }} {{ rule.name || mock.rule_name || 'no name' }}</b>
         <MockBadge :method="rule.method" />
@@ -139,10 +146,11 @@ const copyCurl = async () => {
           v-for="n in near"
           :key="n.rule_id"
         >
-          <span
+          <IconSvg
+            name="times"
+            size="sm"
             class="mock-request-detail__x"
-            aria-hidden="true"
-          >×</span>
+          />
           <template v-if="n.rule">
             <MockBadge :method="n.rule.method" />
             <MockPath :path="n.rule.path" />
@@ -161,7 +169,10 @@ const copyCurl = async () => {
           class="mock-request-detail__btn mock-request-detail__btn--primary"
           @click="emit('create-rule', draft, `${req.method.toUpperCase()} /mock${path}`)"
         >
-          + Create rule for {{ draft.method }} {{ draft.path }}
+          <IconSvg
+            name="plus"
+            size="sm"
+          /> Create rule for {{ draft.method }} {{ draft.path }}
         </button>
       </div>
     </template>
@@ -348,7 +359,7 @@ const copyCurl = async () => {
 }
 
 .mock-request-detail__btn {
-  @apply inline-flex items-center h-7 px-3 rounded text-xs font-medium;
+  @apply inline-flex items-center gap-1 h-7 px-3 rounded text-xs font-medium;
   @apply border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-900;
   @apply text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700;
 }

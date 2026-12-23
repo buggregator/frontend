@@ -7,7 +7,7 @@ import { facetLabel, withFilter, withoutFilter, type FeedFilter } from '@/shared
 import { useEventsRequests } from '@/shared/lib/io'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
-import { FilterChip } from '@/shared/ui'
+import { FilterChip, IconSvg } from '@/shared/ui'
 import type { BarChip } from './types'
 
 // The filters of a list in row 2 of the page header (frontend#225, design
@@ -251,7 +251,10 @@ const copyLink = () => {
         :aria-expanded="open === 'add' && opener === addButton"
         @click="toggle('add', addButton)"
       >
-        <span aria-hidden="true">+</span> Add filter
+        <IconSvg
+          name="plus"
+          size="xs"
+        /> Add filter
       </button>
       <FeedFilterPopover
         v-if="open === 'add' && opener === addButton"
@@ -276,18 +279,10 @@ const copyLink = () => {
         data-test="feed-filter-phone"
         @click="toggle('sheet', phoneButton)"
       >
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          aria-hidden="true"
-        >
-          <path
-            d="M2 3h12l-4.5 5.5V13l-3-1.5v-3z"
-            stroke-linejoin="round"
-          />
-        </svg>
+        <IconSvg
+          name="filter"
+          size="sm"
+        />
         Filters <b v-if="chips.length">{{ chips.length }}</b>
       </button>
       <FeedFilterChips
@@ -497,11 +492,6 @@ const copyLink = () => {
   white-space: nowrap;
 
   position: relative;
-
-  svg {
-    width: 14px;
-    height: 14px;
-  }
 
   // A 44 px tap area.
   &::before {

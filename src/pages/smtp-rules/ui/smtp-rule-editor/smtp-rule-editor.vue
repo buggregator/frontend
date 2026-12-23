@@ -17,7 +17,7 @@ import {
   type SmtpRuleInput
 } from '@/entities/smtp'
 import type { ServerEvent } from '@/shared/types'
-import { SegmentedControl } from '@/shared/ui'
+import { SegmentedControl, IconSvg } from '@/shared/ui'
 import { SmtpRuleCheck } from '../smtp-rule-check'
 import { SmtpStageStepper } from '../smtp-stage-stepper'
 
@@ -137,7 +137,10 @@ onMounted(() => {
         class="rule-btn rule-btn--ghost"
         @click="emit('close')"
       >
-        ← {{ backLabel }}
+        <IconSvg
+          name="arrow-left"
+          size="sm"
+        /> {{ backLabel }}
       </button>
       <span class="rule-editor__spacer" />
       <h2
@@ -319,7 +322,10 @@ onMounted(() => {
                 :aria-label="`Remove condition ${i + 1}`"
                 @click="editor.removeCondition(i)"
               >
-                ✕
+                <IconSvg
+                  name="times"
+                  size="sm"
+                />
               </button>
             </div>
             <p
@@ -328,7 +334,10 @@ onMounted(() => {
               class="rule-field__error"
               role="alert"
             >
-              ⚠ {{ err(`conditions.${i}`) }}
+              <span><IconSvg
+                name="alert"
+                size="sm"
+              /> {{ err(`conditions.${i}`) }}</span>
               <button
                 v-if="
                   !readOnly && /known only at DATA|known from/.test(err(`conditions.${i}`) || '')
@@ -348,7 +357,10 @@ onMounted(() => {
             class="rule-link"
             @click="editor.addCondition()"
           >
-            + Add condition
+            <IconSvg
+              name="plus"
+              size="sm"
+            /> Add condition
           </button>
           <p class="rule-field__hint">
             <code>*</code> = any text. Case does not matter.
@@ -427,7 +439,10 @@ onMounted(() => {
             :key="key"
             class="rule-field__error"
           >
-            ⚠ {{ err(key) }}
+            <span><IconSvg
+              name="alert"
+              size="sm"
+            /> {{ err(key) }}</span>
           </p>
           <div
             class="smtp-codes"
@@ -511,7 +526,10 @@ onMounted(() => {
           :key="key"
           class="rule-field__error"
         >
-          ⚠ {{ err(key) }}
+          <span><IconSvg
+            name="alert"
+            size="sm"
+          /> {{ err(key) }}</span>
         </p>
 
         <div class="rule-field">

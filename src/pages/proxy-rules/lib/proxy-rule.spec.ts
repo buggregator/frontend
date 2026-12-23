@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProxyRule, ProxyRuleInput } from '@/entities/http-dump'
 import {
+  ruleDelay,
   answerText, answerTone, cleanProxyRule, emptyProxyRule, PROXY_RULE_TEMPLATES, ruleTags, targetText, toInput, validateProxyRule
 } from './proxy-rule'
 
@@ -71,10 +72,9 @@ describe('proxy rule in words', () => {
 
   it('delay with its random part, chance and conditions', () => {
     const conditions = [{ in: 'body' as const, name: 'a', op: 'exists' as const }]
-    expect(ruleTags(rule({ delay_ms: 800, jitter_ms: 1000, probability: 30, conditions }))).toEqual([
-      '⏱ 800 ms – 1.8 s', '30 %', '1 condition'
-    ])
-    expect(ruleTags(rule({ delay_ms: 3000 }))).toEqual(['⏱ 3 s'])
+    expect(ruleTags(rule({ delay_ms: 800, jitter_ms: 1000, probability: 30, conditions }))).toEqual(['30 %', '1 condition'])
+    expect(ruleDelay(rule({ delay_ms: 800, jitter_ms: 1000 }))).toBe('800 ms – 1.8 s')
+    expect(ruleDelay(rule({ delay_ms: 3000 }))).toBe('3 s')
     expect(ruleTags(rule())).toEqual([])
   })
 })

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { IconSvg } from '../icon-svg'
 // One rule in the list of a rules page (SMTP rules #531, HTTP proxy rules):
 // switch, order, what it matches in mono, name and tags, its answer, hits and
 // the move buttons.
@@ -18,6 +19,8 @@ type Props = {
   // Tags after the name; `source` is «yaml», «api» or «mcp».
   source: string
   tags?: string[]
+  // The delay before the answer: a tag with a clock.
+  delay?: string
   answer: string
   tone: 'temp' | 'perm' | 'drop' | 'accept'
   hits?: number
@@ -31,6 +34,7 @@ const props = withDefaults(defineProps<Props>(), {
   name: '',
   title: undefined,
   tags: () => [],
+  delay: '',
   hits: 0,
   hitsTitle: undefined
 })
@@ -99,6 +103,13 @@ const onKey = (e: KeyboardEvent) => {
           :class="{ 'rule-row__tag--yaml': readOnly }"
         >{{ source }}</span>
         <span
+          v-if="delay"
+          class="rule-row__tag"
+        ><IconSvg
+          name="clock"
+          size="xs"
+        /> <span class="sr-only">delay</span> {{ delay }}</span>
+        <span
           v-for="tag in tags"
           :key="tag"
           class="rule-row__tag"
@@ -115,7 +126,11 @@ const onKey = (e: KeyboardEvent) => {
         class="rule-row__code"
         :class="`rule-row__code--${tone}`"
         data-test="rule-answer"
-      ><template v-if="tone === 'drop'">⨯ </template>{{ answer }}</span>
+      ><IconSvg
+        v-if="tone === 'drop'"
+        name="plug-off"
+        size="xs"
+      /> {{ answer }}</span>
       <span
         class="rule-row__hits"
         :title="hitsTitle"
@@ -134,7 +149,10 @@ const onKey = (e: KeyboardEvent) => {
         :disabled="!canMoveUp"
         @click="emit('move', -1)"
       >
-        ↑
+        <IconSvg
+          name="arrow-up"
+          size="sm"
+        />
       </button>
       <button
         type="button"
@@ -144,7 +162,10 @@ const onKey = (e: KeyboardEvent) => {
         :disabled="!canMoveDown"
         @click="emit('move', 1)"
       >
-        ↓
+        <IconSvg
+          name="arrow-down"
+          size="sm"
+        />
       </button>
     </span>
   </div>

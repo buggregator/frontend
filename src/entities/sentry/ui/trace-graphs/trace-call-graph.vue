@@ -313,7 +313,7 @@ watch(
           <path
             d="M22 0 34 6 22 12z"
             class="tg-marker--edge"
-          /></svg>call, caller → callee</span>
+          /></svg>call: from the caller to the callee</span>
         <span class="tg-key__item"><svg
           width="34"
           height="12"

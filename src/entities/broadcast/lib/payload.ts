@@ -1,3 +1,4 @@
+import type { IconName } from '@/shared/ui'
 import type { BroadcastChannelKind, BroadcastPayload } from '../types'
 
 const encoder = new TextEncoder()
@@ -35,7 +36,7 @@ export const broadcastProblems = (p: BroadcastPayload): BroadcastProblem[] => {
   return out
 }
 
-export const PROBLEM_ICON: Record<BroadcastProblemTone, string> = { error: '✕', warning: '!', info: 'i' }
+export const PROBLEM_ICON: Record<BroadcastProblemTone, IconName> = { error: 'error', warning: 'alert', info: 'info' }
 
 // The same prefixes as the server (handler.go channelKind).
 export const channelKind = (name: string): BroadcastChannelKind => {

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
-import { CodeSnippet, EventDetailSection, StatusPanel } from '@/shared/ui'
+import { CodeSnippet, EventDetailSection, StatusPanel, IconSvg } from '@/shared/ui'
 import {
   checkInNote,
   CRON_STATUS,
@@ -117,10 +117,11 @@ const rows = computed(() =>
       :class="`cron-job__alert--${explain.tone}`"
       data-test="cron-explain"
     >
-      <span
+      <IconSvg
         class="cron-job__alert-icon"
-        aria-hidden="true"
-      >{{ CRON_STATUS[status].icon }}</span>
+        :name="CRON_STATUS[status].icon"
+        size="md"
+      />
       <p>
         <b>{{ explain.title }}</b> {{ explain.text }}
       </p>
@@ -393,9 +394,7 @@ const rows = computed(() =>
 }
 
 .cron-job__alert-icon {
-  flex: none;
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
-  font-weight: 700;
+  margin-top: 1px;
 }
 
 .cron-job__alert--err {
