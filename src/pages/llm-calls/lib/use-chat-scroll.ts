@@ -27,11 +27,14 @@ export const useChatScroll = (
   const update = () => {
     const all = blocks()
     if (!all.length) return
-    const box = scroller()?.getBoundingClientRect()
+    const main = scroller()
+    const box = main?.getBoundingClientRect()
     const [top, bottom] = [box?.top ?? 0, box?.bottom ?? 0]
     const rects = all.map((el) => el.getBoundingClientRect())
+    // The last calls never reach the top.
+    const isBottom = !!main?.scrollTop && main.scrollTop + main.clientHeight >= main.scrollHeight - 2
     const read = rects.map((r) => r.top <= top + TOP_PX + 40).lastIndexOf(true)
-    viewId.value = idsOf(all[Math.max(0, read)])[0]
+    viewId.value = idsOf(isBottom ? all.at(-1)! : all[Math.max(0, read)])[0]
     isAtEnd.value = rects.at(-1)!.bottom <= bottom + 40
     onNear(
       all.filter((_, i) => rects[i].bottom >= top - AHEAD_PX && rects[i].top <= bottom + AHEAD_PX)

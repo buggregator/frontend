@@ -7,7 +7,6 @@ import {
   CallIndex,
   ChatSummary,
   ChatView,
-  countOf,
   isEmptyTurn,
   NotRecorded,
   onGenAIStored,
@@ -20,6 +19,7 @@ import { IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { listVisit, updateVisit, useCallDetail, useChat, useChatQuery, useChatScroll } from '../../lib'
 import { CallPanel } from '../call-panel'
 import CallsDrawer from './calls-drawer.vue'
+import ChatFloat from './chat-float.vue'
 import LlmChatHeader from './llm-chat-header.vue'
 import { useChatView } from './use-chat-view'
 
@@ -235,43 +235,13 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
               @pick="pick"
               @expand="expand"
             />
-            <div
-              class="llm-chat__float"
-              role="status"
-            >
-              <button
-                v-if="textError"
-                type="button"
-                @click="update"
-              >
-                Could not load a part of the chat. Try again
-              </button>
-              <button
-                v-else-if="waiting"
-                type="button"
-                class="llm-chat__new"
-                data-test="genai-new-calls"
-                @click="toLatest"
-              >
-                {{ countOf(waiting, 'new call') }}
-                <IconSvg
-                  name="arrow-down"
-                  size="xs"
-                />
-              </button>
-              <button
-                v-else-if="turns.length > 20 && !isAtEnd"
-                type="button"
-                data-test="genai-latest"
-                @click="toLatest"
-              >
-                Latest
-                <IconSvg
-                  name="arrow-down"
-                  size="xs"
-                />
-              </button>
-            </div>
+            <ChatFloat
+              :has-error="!!textError"
+              :waiting="waiting"
+              :has-latest="turns.length > 20 && !isAtEnd"
+              @retry="update"
+              @latest="toLatest"
+            />
           </div>
 
           <div
@@ -373,7 +343,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
   min-width: 0;
   padding: 16px 24px 72px;
 
-  > :not(.llm-chat__float) {
+  > :not(.chat-float) {
     max-width: 860px;
     margin-inline: auto;
   }
@@ -384,30 +354,6 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 
   @media (max-width: 767px) {
     padding: 12px 12px 80px;
-  }
-}
-
-.llm-chat__float {
-  position: sticky;
-  bottom: 16px;
-  z-index: 2;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 0;
-
-  button {
-    @include g.button;
-
-    box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
-  }
-
-  .llm-chat__new,
-  .llm-chat__new:hover {
-    border-color: #2563eb;
-    background: #2563eb;
-    color: #fff;
-    font-weight: 600;
   }
 }
 

@@ -11,6 +11,42 @@ export type LlmChatsState = 'loading' | 'ready' | 'empty' | 'no-match' | 'error'
 // The most rows the server gives in one answer.
 const MAX_ROWS = 500
 
+// Whole pages, as «Show more» counts them.
+const wholePages = (n: number) =>
+  Math.min(MAX_ROWS, Math.max(PAGE_SIZE, Math.ceil(n / PAGE_SIZE) * PAGE_SIZE))
+
+// What the server is asked for the filters and the project.
+const chatsSource = (filters: Ref<LlmFilters>, project: Ref<string | undefined>) => {
+  const api = useGenAIApi()
+  const query = () => toApiQuery(filters.value, project.value)
+
+  const newest = (rows: number) =>
+    Promise.all([
+      api.chats(query(), { limit: wholePages(rows) }),
+      api.stats(query()).catch(() => null)
+    ])
+
+  // Nothing found: is there any chat at all, whatever the period?
+  const emptyState = async (): Promise<LlmChatsState> => {
+    if (isNarrowed(filters.value)) return 'no-match'
+    if (filters.value.window === 'all') return 'empty'
+    const any = await api.chats({ window: 'all', project: project.value }, { limit: 1 })
+    return any.rows.length ? 'no-match' : 'empty'
+  }
+
+  // The next chats after the first `above` ones. Those stored since push the
+  // pages down: goes on to the first page with others than `known`, or to the end.
+  const older = async (above: number, known: Set<string>) => {
+    for (let n = Math.floor(above / PAGE_SIZE) + 1; ; n++) {
+      const page = await api.chats(query(), { page: n, limit: PAGE_SIZE })
+      const rows = page.rows.filter((c) => !known.has(c.id))
+      const isEnd = (n - 1) * PAGE_SIZE + page.rows.length >= page.total || !page.rows.length
+      if (rows.length || isEnd) return { rows, isEnd, total: page.total }
+    }
+  }
+  return { newest, emptyState, older }
+}
+
 // The chats and totals for the filters and the project. A new filter loads
 // again (an older answer that lands late is dropped); a live refresh keeps
 // what is on screen. `firstRows`: how many to begin with, back on a long list.
@@ -19,7 +55,7 @@ export const useLlmChats = (
   project: Ref<string | undefined>,
   firstRows = PAGE_SIZE
 ) => {
-  const api = useGenAIApi()
+  const source = chatsSource(filters, project)
 
   const state = ref<LlmChatsState>('loading')
   const error = ref('')
@@ -35,24 +71,6 @@ export const useLlmChats = (
   const isLoadingMore = ref(false)
 
   let seq = 0
-  const query = () => toApiQuery(filters.value, project.value)
-  const fetchNewest = (limit = PAGE_SIZE) =>
-    Promise.all([
-      api.chats(query(), { limit }),
-      api.stats(query()).catch(() => null)
-    ])
-
-  // Nothing found: is there any chat at all, whatever the period?
-  const emptyState = async (): Promise<LlmChatsState> => {
-    if (isNarrowed(filters.value)) return 'no-match'
-    if (filters.value.window === 'all') return 'empty'
-    const any = await api.chats({ window: 'all', project: project.value }, { limit: 1 })
-    return any.rows.length ? 'no-match' : 'empty'
-  }
-
-  // Whole pages, as «Show more» counts them.
-  const wholePages = (n: number) =>
-    Math.min(MAX_ROWS, Math.max(PAGE_SIZE, Math.ceil(n / PAGE_SIZE) * PAGE_SIZE))
 
   let wanted = firstRows
   const load = async () => {
@@ -63,9 +81,9 @@ export const useLlmChats = (
     pending.value = null
     pendingCount.value = 0
     try {
-      const [page, stats] = await fetchNewest(wholePages(wanted))
+      const [page, stats] = await source.newest(wanted)
       wanted = PAGE_SIZE
-      const next = page.rows.length ? 'ready' : await emptyState()
+      const next = page.rows.length ? 'ready' : await source.emptyState()
       if (id !== seq) return
       rows.value = page.rows
       total.value = page.total
@@ -94,8 +112,8 @@ export const useLlmChats = (
     if (state.value === 'loading') return
     const id = seq
     try {
-      const [page, stats] = await fetchNewest(wholePages(rows.value.length))
-      const next = page.rows.length ? 'ready' : await emptyState()
+      const [page, stats] = await source.newest(rows.value.length)
+      const next = page.rows.length ? 'ready' : await source.emptyState()
       if (id !== seq) return
       if (stats) totals.value = stats
       const isJoined = overlaps(rows.value, page.rows)
@@ -122,18 +140,6 @@ export const useLlmChats = (
 
   const hasMore = computed(() => rows.value.length < total.value)
 
-  // The next older chats. Those stored since push the pages down: goes on to
-  // the first page that has older ones, or to the end.
-  const fetchOlder = async () => {
-    const known = new Set([...rows.value.map((c) => c.id), ...(pending.value ? pendingIds : [])])
-    const above = rows.value.length + pendingCount.value
-    for (let n = Math.floor(above / PAGE_SIZE) + 1; ; n++) {
-      const page = await api.chats(query(), { page: n, limit: PAGE_SIZE })
-      const older = page.rows.filter((c) => !known.has(c.id))
-      const isEnd = (n - 1) * PAGE_SIZE + page.rows.length >= page.total || !page.rows.length
-      if (older.length || isEnd) return { older, isEnd, total: page.total }
-    }
-  }
   const loadMore = async () => {
     const last = rows.value.at(-1)
     if (isLoadingMore.value || !hasMore.value || !last) return
@@ -141,7 +147,9 @@ export const useLlmChats = (
     isLoadingMore.value = true
     error.value = ''
     try {
-      const { older, isEnd, total: all } = await fetchOlder()
+      const known = new Set([...rows.value.map((c) => c.id), ...(pending.value ? pendingIds : [])])
+      const above = rows.value.length + pendingCount.value
+      const { rows: older, isEnd, total: all } = await source.older(above, known)
       // A live refresh put other rows there meanwhile: these may not fit.
       if (id !== seq || rows.value.at(-1)?.id !== last.id) return
       rows.value = [...rows.value, ...older]

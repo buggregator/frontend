@@ -1,4 +1,4 @@
-import { ref, shallowRef, watch, type Ref } from 'vue'
+import { ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import {
   GenAILoadError,
   useGenAIApi,
@@ -21,34 +21,24 @@ const nothing = (id: string): GenAITurnMessages => ({
   call_id: id, system: [], new_messages: [], output: [], omitted_messages: 0, truncated: false
 })
 
-// A chat: all its calls at once, their messages in pages as they are needed.
-export const useChat = (chatId: Ref<string>) => {
-  const api = useGenAIApi()
-
-  const state = ref<'loading' | 'ready' | 'error'>('loading')
-  const error = ref('')
-  // Gone from the server: nothing to try again.
-  const isDeleted = ref(false)
-  const chat = shallowRef<GenAIChatDetail | null>(null)
+// The messages of the calls of a chat, in pages, as they are needed.
+const useChatTexts = (api: ReturnType<typeof useGenAIApi>, chat: ShallowRef<GenAIChatDetail | null>) => {
   // By call id.
   const messages = shallowRef<ReadonlyMap<string, GenAITurnMessages>>(new Map())
   const textError = ref('')
-  // The calls the last update brought.
-  const newIds = ref<string[]>([])
-
-  let seq = 0
   // Loaded, but the call has changed since.
   const stale = new Set<string>()
-  const loading = new Map<number, Promise<void>>()
+  let loading = new Map<number, Promise<void>>()
 
   const loadPage = async (page: number) => {
-    const id = seq
-    const { id: at, turns } = chat.value!
+    // Another one after a reset: this answer is then of the chat before.
+    const mine = loading
+    const { id, turns } = chat.value!
     const offset = page * TEXT_PAGE
     try {
       // One more: the results of the last tool calls come with the next call.
-      const rows = await api.chatMessages(at, offset, TEXT_PAGE + 1)
-      if (id !== seq) return
+      const rows = await api.chatMessages(id, offset, TEXT_PAGE + 1)
+      if (mine !== loading) return
       const next = new Map(messages.value)
       // A call without an answer was deleted meanwhile: not asked for again.
       for (const turn of turns.slice(offset, offset + TEXT_PAGE)) {
@@ -59,27 +49,54 @@ export const useChat = (chatId: Ref<string>) => {
       messages.value = next
       textError.value = ''
     } catch (e) {
-      if (id === seq) textError.value = messageOf(e)
+      if (mine === loading) textError.value = messageOf(e)
     }
   }
 
   // The messages of these calls, unless they are here.
   const ensure = async (ids: string[]) => {
-    const { turns } = chat.value ?? { turns: [] }
     const missing = new Set(ids.filter((id) => !messages.value.has(id) || stale.has(id)))
-    if (!missing.size) return
+    if (!missing.size || !chat.value) return
     const pages = new Set(
-      turns.flatMap((t, i) => (missing.has(t.id) ? [Math.floor(i / TEXT_PAGE)] : []))
+      chat.value.turns.flatMap((t, i) => (missing.has(t.id) ? [Math.floor(i / TEXT_PAGE)] : []))
     )
+    const mine = loading
     await Promise.all(
       [...pages].map((page) => {
-        const running =
-          loading.get(page) ?? loadPage(page).finally(() => loading.delete(page))
-        loading.set(page, running)
+        const running = mine.get(page) ?? loadPage(page).finally(() => mine.delete(page))
+        mine.set(page, running)
         return running
       })
     )
   }
+
+  const reload = (ids: string[]) => {
+    ids.forEach((id) => stale.add(id))
+    return ensure(ids)
+  }
+  const reset = () => {
+    messages.value = new Map()
+    textError.value = ''
+    stale.clear()
+    loading = new Map()
+  }
+
+  return { messages, textError, ensure, reload, reset }
+}
+
+// A chat: all its calls at once, their messages as the person reads.
+export const useChat = (chatId: Ref<string>) => {
+  const api = useGenAIApi()
+
+  const state = ref<'loading' | 'ready' | 'error'>('loading')
+  const error = ref('')
+  // Gone from the server: nothing to try again.
+  const isDeleted = ref(false)
+  const chat = shallowRef<GenAIChatDetail | null>(null)
+  const { messages, textError, ensure, reload, reset } = useChatTexts(api, chat)
+  // The calls the last update brought.
+  const newIds = ref<string[]>([])
+  let seq = 0
 
   const fail = (e: unknown) => {
     chat.value = null
@@ -92,11 +109,8 @@ export const useChat = (chatId: Ref<string>) => {
     const id = ++seq
     state.value = 'loading'
     chat.value = null
-    messages.value = new Map()
     newIds.value = []
-    textError.value = ''
-    stale.clear()
-    loading.clear()
+    reset()
     try {
       const next = await api.chat(chatId.value)
       if (id !== seq) return
@@ -120,10 +134,9 @@ export const useChat = (chatId: Ref<string>) => {
       const changed = next.turns
         .filter((t) => before.has(t.id) && before.get(t.id) !== versionOf(t) && messages.value.has(t.id))
         .map((t) => t.id)
-      changed.forEach((t) => stale.add(t))
       chat.value = next
       if (arrived.length) newIds.value = arrived
-      if (changed.length) await ensure(changed)
+      if (changed.length) await reload(changed)
     } catch (e) {
       // Else the next notice tries again.
       if (id === seq && isGone(e)) fail(e)
