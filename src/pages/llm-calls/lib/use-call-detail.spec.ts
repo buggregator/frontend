@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, ref } from 'vue'
+import { GenAILoadError } from '@/entities/genai'
 import { useCallDetail } from './use-call-detail'
 
 const detail = vi.fn()
@@ -111,6 +112,16 @@ describe('useCallDetail', () => {
     detail.mockRejectedValueOnce(new Error('x'))
     await refresh()
     expect([state.value, open.value?.id]).toEqual(['ready', 'a'])
+  })
+
+  it('live: the open call was deleted elsewhere: says so, and does not ask again', async () => {
+    const { state, error, detail: open, refresh } = await setup()
+    detail.mockRejectedValue(new GenAILoadError(404))
+    await refresh()
+    expect([state.value, error.value, open.value]).toEqual(['error', 'This call was deleted.', null])
+    detail.mockClear()
+    await refresh()
+    expect(detail).not.toHaveBeenCalled()
   })
 
   it('live: a late refresh of the call before does not touch the one open now', async () => {

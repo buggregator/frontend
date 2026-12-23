@@ -23,11 +23,14 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
       </caption>
       <colgroup>
         <col style="width: 18%">
-        <col style="width: 11%">
+        <col
+          class="model-table__provider"
+          style="width: 11%"
+        >
         <col style="width: 8%">
-        <col style="width: 8%">
+        <col style="width: 9%">
         <col style="width: 20%">
-        <col style="width: 20%">
+        <col style="width: 19%">
         <col style="width: 15%">
       </colgroup>
       <thead>
@@ -35,7 +38,10 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
           <th scope="col">
             Model
           </th>
-          <th scope="col">
+          <th
+            scope="col"
+            class="model-table__provider"
+          >
             Provider
           </th>
           <th
@@ -83,7 +89,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
               <span>{{ m.model }}</span>
             </button>
           </td>
-          <td class="model-table__muted">
+          <td class="model-table__provider model-table__muted">
             {{ m.provider }}
           </td>
           <td class="model-table__number">
@@ -147,6 +153,22 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
   th,
   td {
     padding: 5px 10px;
+  }
+}
+
+// A tablet: the provider is the model's glyph, headings take two lines.
+@media (max-width: 1023px) {
+  .model-table .model-table__provider {
+    display: none;
+  }
+
+  .model-table table th,
+  .model-table table td {
+    padding-inline: 6px;
+  }
+
+  .model-table table th {
+    white-space: normal;
   }
 }
 

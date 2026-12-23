@@ -1,6 +1,7 @@
 import { ref, shallowRef, watch, type Ref } from 'vue'
 import {
   buildRun,
+  GenAILoadError,
   runRefOf,
   toolSpansOf,
   useGenAIApi,
@@ -90,8 +91,13 @@ export const useCallDetail = (callId: Ref<string>) => {
       if (JSON.stringify(call) !== JSON.stringify(detail.value)) detail.value = call
       const next = await loadRun(call)
       if (id === seq && next) run.value = next
-    } catch {
-      // The next notice tries again.
+    } catch (e) {
+      // Else the next notice tries again.
+      if (id !== seq || !(e instanceof GenAILoadError && e.status === 404)) return
+      detail.value = null
+      run.value = null
+      error.value = 'This call was deleted.'
+      state.value = 'error'
     }
   })
 
