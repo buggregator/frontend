@@ -971,6 +971,69 @@
           "note": "Not run."
         }
       ]
+    },
+    {
+      "id": "llm-calls",
+      "title": "Send your first LLM call",
+      "lead": "Buggregator keeps every call your app makes to a language model: the prompt, the answer, tool calls, tokens and an estimated price. What it records stays on this server. Send the calls through the HTTP proxy, or as gen_ai spans from the SDK you already use.",
+      "docs": "",
+      "steps": [
+        "Set http://{host}:{proxy_port} as your app's HTTP proxy. No code of the calls changes: OpenAI, Anthropic, Gemini, Ollama and compatible servers are recognised by their API.",
+        "Turn off certificate checks for the client: Buggregator reads HTTPS with its own certificate. Use this only in development. API keys are masked.",
+        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator. In Docker, port {proxy_port} must be published. Calls land in the default project."
+      ],
+      "stacks": [
+        {
+          "id": "python",
+          "label": "Proxy · Python",
+          "file": "client.py",
+          "lang": "python",
+          "code": "import httpx\nfrom openai import OpenAI\n\nclient = OpenAI(\n    http_client=httpx.Client(\n        proxy='http://{host}:{proxy_port}',\n        verify=False,\n    )\n)",
+          "hint": null,
+          "checked": true,
+          "note": "Run with openai 3.76 against the server of PR #573 and a local HTTP model; HTTPS not run."
+        },
+        {
+          "id": "env",
+          "label": "Proxy · environment",
+          "file": "terminal",
+          "lang": "bash",
+          "code": "export HTTP_PROXY=http://{host}:{proxy_port}\nexport HTTPS_PROXY=http://{host}:{proxy_port}",
+          "hint": "Works for clients that read these variables and accept the certificate. Node.js needs NODE_TLS_REJECT_UNAUTHORIZED=0 as well.",
+          "checked": true,
+          "note": "Run with openai 3.76 against the server of PR #573 and a local HTTP model; HTTPS not run."
+        },
+        {
+          "id": "otel-sdk",
+          "label": "OpenTelemetry spans",
+          "file": ".env (any OTel SDK)",
+          "lang": "dotenv",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only",
+          "hint": "Without the last line only tokens and timing arrive, not the prompts and answers. Some older instrumentations take true instead of span_only.",
+          "checked": true,
+          "note": "Run with opentelemetry-instrumentation-genai-openai 1.4b0 against the server of PR #573. opentelemetry-instrumentation-openai-v2 2.4b0 fails to load with util-genai 1.4b0.",
+          "steps": [
+            "Add the GenAI instrumentation of your OpenTelemetry SDK, e.g. opentelemetry-instrumentation-genai-openai for Python.",
+            "Point the SDK at Buggregator over OTLP/HTTP, port {http_port}.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+          ]
+        },
+        {
+          "id": "sentry-python",
+          "label": "Sentry spans",
+          "file": "settings.py",
+          "lang": "python",
+          "code": "import sentry_sdk\n\nsentry_sdk.init(\n    dsn=\"http://{project}@{host}:{http_port}/1\",\n    traces_sample_rate=1.0,\n)",
+          "hint": "On sentry-sdk 2.x add send_default_pii=True, or only tokens and timing arrive. Version 3 has no such option and sends the prompts by default.",
+          "checked": true,
+          "note": "Run with sentry-sdk 3.1.0, and 2.78.0 with send_default_pii, against the server of PR #573.",
+          "steps": [
+            "Install the Sentry SDK and turn tracing on: a sample rate of 1.0 sends every call.",
+            "Set the DSN below.",
+            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+          ]
+        }
+      ]
     }
   ]
 }

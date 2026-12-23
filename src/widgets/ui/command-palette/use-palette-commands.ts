@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update'
 import { useXdebugEnabled } from '@/entities/xdebug'
-import { MENU_EVENT_GROUPS, PAGES_SETTINGS, SETTINGS_SECTIONS, typePageLink } from '@/shared/constants'
+import { GENAI_MODULE, MENU_EVENT_GROUPS, PAGES_SETTINGS, SETTINGS_SECTIONS, typePageLink } from '@/shared/constants'
 import type { Command } from '@/shared/lib/command-palette'
 import { useEvents } from '@/shared/lib/use-events'
 import { isShortcutsOverlayOpen } from '@/shared/lib/use-global-shortcuts'
@@ -99,6 +99,18 @@ export const usePaletteCommands = () => {
             keywords: ['monolog', 'search', 'lines', 'otel', 'opentelemetry', 'sentry', 'trace'],
             icon: 'monolog',
             run: () => router.push({ name: RouteName.Logs })
+          } satisfies Command
+        ]
+      : []),
+    ...(availableEvents.value.includes(GENAI_MODULE)
+      ? [
+          {
+            id: 'page-llm-calls',
+            group: 'pages',
+            label: 'LLM calls',
+            keywords: ['ai', 'genai', 'openai', 'anthropic', 'claude', 'gemini', 'ollama', 'prompts', 'tokens', 'cost'],
+            icon: 'llm',
+            run: () => router.push({ name: RouteName.LlmCalls })
           } satisfies Command
         ]
       : []),

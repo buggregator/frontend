@@ -1,0 +1,117 @@
+// Shared look of the LLM calls parts (design #11706 A): plain CSS with tokens,
+// Tailwind dark variants would double every rule.
+@mixin tokens {
+  --g-bg: #fff;
+  --g-sub: #f9fafb;
+  --g-line: #e5e7eb;
+  --g-line-2: #d1d5db;
+  --g-strong: #111827;
+  --g-text: #1f2937;
+  --g-muted: #4b5563;
+  --g-faint: #6b7280;
+  --g-hover: #f3f4f6;
+  --g-sel: #eff6ff;
+  --g-sel-line: #2563eb;
+  --g-new: #eff6ff;
+  --g-accent: #1d4ed8;
+  --g-err: #be123c;
+  --g-err-bg: #fff1f2;
+  --g-err-line: #fecdd3;
+  --g-warn: #92400e;
+  --g-warn-bg: #fffbeb;
+  --g-warn-line: #fcd34d;
+  --g-llm: #3b82f6;
+  --g-llm-wait: #bfdbfe;
+  --g-out: #8b5cf6;
+  --g-tool: #b45309;
+  --g-track: #f3f4f6;
+  color: var(--g-text);
+
+  .dark & {
+    --g-bg: #1f2937;
+    --g-sub: #111827;
+    --g-line: #374151;
+    --g-line-2: #4b5563;
+    --g-strong: #f9fafb;
+    --g-text: #f3f4f6;
+    --g-muted: #9ca3af;
+    --g-faint: #9ca3af;
+    --g-hover: #273244;
+    --g-sel: #172554;
+    --g-sel-line: #3b82f6;
+    --g-new: #1b2b4b;
+    --g-accent: #93c5fd;
+    --g-err: #fda4af;
+    --g-err-bg: #3b1d2a;
+    --g-err-line: #9f1239;
+    --g-warn: #fcd34d;
+    --g-warn-bg: #3a2f1a;
+    --g-warn-line: #854d0e;
+    --g-llm-wait: #1e3a8a;
+    --g-tool: #f59e0b;
+    --g-track: #111827;
+  }
+}
+
+@mixin mono($size: 12px) {
+  font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  font-size: $size;
+  font-variant-ligatures: none;
+  font-feature-settings: 'calt' 0;
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin caps {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--g-muted);
+}
+
+@mixin focus($offset: 1px) {
+  &:focus-visible {
+    outline: 2px solid var(--g-sel-line);
+    outline-offset: $offset;
+  }
+}
+
+// Apart from the table: rows of their own component need it in their styles.
+@mixin cells {
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--g-line);
+    vertical-align: top;
+    overflow: hidden;
+  }
+
+  tr:last-child td,
+  &:is(tr):last-child td {
+    border-bottom: 0;
+  }
+}
+
+@mixin table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
+
+  th {
+    @include caps;
+    @include ellipsis;
+
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--g-line);
+    background: var(--g-sub);
+    text-align: left;
+  }
+
+  @include cells;
+}

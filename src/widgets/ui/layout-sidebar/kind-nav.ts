@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
-import { MENU_TOOL_IDS, typePageLink } from '@/shared/constants'
+import { GENAI_MODULE, MENU_TOOL_IDS, typePageLink } from '@/shared/constants'
 import { EventTypes, RouteName, type EventType } from '@/shared/types'
 
 // Menu variant B (#9246, design #9236 B): the menu by data kind — Errors,
@@ -59,6 +59,18 @@ const MESSAGE_KINDS: FeedKind[] = [
   { id: 'broadcast', label: 'Broadcast', icon: 'broadcast', types: [EventTypes.Broadcast] }
 ]
 
+// No number: the server counts calls by period only.
+const LLM_CALLS: KindNavItem = {
+  id: 'llm-calls',
+  label: 'LLM calls',
+  icon: 'llm',
+  to: { name: RouteName.LlmCalls },
+  types: [],
+  routes: [RouteName.LlmCalls],
+  count: null,
+  empty: false
+}
+
 export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   const { available, isShown, counts, feedCount } = input
   const has = (type: EventType) => available.includes(type)
@@ -115,6 +127,9 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
       routes: [RouteName.Logs, RouteName.SentryLogs],
       ...serverKind(counts?.logs)
     })
+  }
+  if (available.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)) {
+    app.push(LLM_CALLS)
   }
   app.push(...feedItems(APP_FEED_KINDS))
 

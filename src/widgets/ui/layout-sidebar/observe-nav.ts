@@ -3,7 +3,7 @@ import { RouteName } from '@/shared/types'
 // The «Observe» menu group (#9245, design #9236 A): the data kinds, whatever
 // sent them. Variant B has its own model by data kind (kind-nav.ts).
 export type ObserveItem = {
-  id: 'errors' | 'traces' | 'logs'
+  id: 'errors' | 'traces' | 'logs' | 'llm-calls'
   label: string
   icon: string
   to: { name: RouteName }
@@ -17,7 +17,7 @@ const shown = (n: number | undefined) => (!n ? null : n > 999 ? '999+' : String(
 
 export const observeItems = (
   counts: Counts | null,
-  enabled: { sentry: boolean; monolog: boolean }
+  enabled: { sentry: boolean; monolog: boolean; genai?: boolean }
 ): ObserveItem[] => {
   const items: ObserveItem[] = []
   if (enabled.sentry) {
@@ -31,6 +31,9 @@ export const observeItems = (
   if (enabled.monolog || enabled.sentry) {
     items.push({ id: 'logs', label: 'Logs', icon: 'monolog', to: { name: RouteName.Logs }, count: shown(counts?.logs) })
   }
+  if (enabled.genai) {
+    items.push({ id: 'llm-calls', label: 'LLM calls', icon: 'llm', to: { name: RouteName.LlmCalls }, count: null })
+  }
   return items
 }
 
@@ -38,5 +41,6 @@ export const observeItems = (
 export const OBSERVE_ROUTES: Record<ObserveItem['id'], RouteName[]> = {
   errors: [RouteName.SentryExceptions, RouteName.SentryExceptionDetail],
   traces: [RouteName.Traces, RouteName.SentryTraceDetail],
-  logs: [RouteName.Logs]
+  logs: [RouteName.Logs],
+  'llm-calls': [RouteName.LlmCalls]
 }

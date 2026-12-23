@@ -25,8 +25,13 @@ export const MENU_EVENT_GROUPS: { id: string; title: string; types: EventTypes[]
   }
 ]
 
+// The server's module of calls to language models, named among its `events`.
+// No event type: it only says that the LLM calls page has something to show.
+export const GENAI_MODULE = 'genai'
+
 export const MENU_TOOL_IDS = {
   logs: 'logs',
+  llmCalls: 'llm-calls',
   mockServer: 'mock-server',
   xdebug: 'xdebug'
 } as const
@@ -47,6 +52,7 @@ export const MENU_ITEMS: MenuItem[] = [
     }))
   ),
   { id: MENU_TOOL_IDS.logs, label: 'Logs', groupTitle: 'Tools' },
+  { id: MENU_TOOL_IDS.llmCalls, label: 'LLM calls', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.mockServer, label: 'Mock server', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.xdebug, label: 'Xdebug', groupTitle: 'Tools' }
 ]

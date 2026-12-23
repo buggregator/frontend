@@ -20,7 +20,7 @@ const items = computed(() => {
   return observeItems(c, {
     sentry: availableEvents.value.includes(EventTypes.Sentry),
     monolog: availableEvents.value.includes(EventTypes.Monolog)
-  }).map((item) => ({ ...item, value: fmt(c[item.id]) }))
+  }).flatMap((item) => (item.id === 'llm-calls' ? [] : [{ ...item, value: fmt(c[item.id]) }]))
 })
 </script>
 

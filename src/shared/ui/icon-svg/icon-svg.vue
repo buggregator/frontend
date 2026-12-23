@@ -440,6 +440,21 @@ const paths = computed<readonly string[] | undefined>(() =>
     </svg>
 
     <svg
+      v-else-if="name === 'llm'"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 20 20"
+    >
+      <path
+        d="M4 4.5h12v8.5H9l-4 3v-3H4zM7.5 8.8h.1M10 8.8h.1M12.5 8.8h.1"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+
+    <svg
       v-else-if="name === 'bug'"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
