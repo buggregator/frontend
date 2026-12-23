@@ -10,7 +10,8 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const method = computed(() => event.value.payload.request.method)
 
   const uri = computed(() => {
-    const rawUri = decodeURI(event.value.payload.request.uri)
+    // Decoded by the server already: a second decode throws on a lone «%».
+    const rawUri = event.value.payload.request.uri
     if (isProxy.value) {
       return `${event.value.payload.host}${rawUri}`
     }

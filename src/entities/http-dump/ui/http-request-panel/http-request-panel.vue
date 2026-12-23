@@ -55,14 +55,8 @@ const isFormUrlEncoded = computed(
 
 const formParams = computed(() => {
   if (!isFormUrlEncoded.value || !props.event.payload.request.body) return {}
-  const params: Record<string, string> = {}
-  for (const pair of props.event.payload.request.body.split('&')) {
-    const [key, ...rest] = pair.split('=')
-    if (key) {
-      params[decodeURIComponent(key)] = decodeURIComponent(rest.join('='))
-    }
-  }
-  return params
+  // Takes a lone «%» and a body cut inside a %-code as they are.
+  return Object.fromEntries(new URLSearchParams(props.event.payload.request.body))
 })
 </script>
 
