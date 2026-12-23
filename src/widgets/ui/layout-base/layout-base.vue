@@ -10,7 +10,6 @@ import { toastMessage } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { IconSvg } from '@/shared/ui'
-import { KeyboardShortcutsOverlay } from '../keyboard-shortcuts-overlay'
 import { useSidebarDrawer } from '../layout-sidebar'
 
 type Props = {
@@ -37,6 +36,10 @@ const { isShortcutsOverlayOpen } = useGlobalShortcuts()
 // Ctrl/⌘+K: loaded on first open, its styles stay out of the first load.
 const CommandPalette = defineAsyncComponent(() =>
   import('../command-palette').then((m) => m.CommandPalette)
+)
+// The same for the list of shortcuts (?).
+const KeyboardShortcutsOverlay = defineAsyncComponent(() =>
+  import('../keyboard-shortcuts-overlay').then((m) => m.KeyboardShortcutsOverlay)
 )
 
 // The skip link moves focus by hand: following its href would leave
@@ -96,23 +99,15 @@ watch(
       'layout-base--no-header': !$slots.header
     }"
   >
-    <a
-      href="#main-content"
-      class="layout-base__skip"
-      @click.prevent="skipToContent"
-    >Skip to content</a>
-
-    <div
-      v-if="$slots.sidebar"
-      class="layout-base__sidebar"
+    <a href="#main-content" class="layout-base__skip" @click.prevent="skipToContent"
+      >Skip to content</a
     >
+
+    <div v-if="$slots.sidebar" class="layout-base__sidebar">
       <slot name="sidebar" />
     </div>
 
-    <div
-      v-if="$slots.header"
-      class="layout-base__header"
-    >
+    <div v-if="$slots.header" class="layout-base__header">
       <button
         v-if="$slots.sidebar"
         type="button"
@@ -123,10 +118,7 @@ watch(
         :aria-expanded="drawer.isOpen.value"
         @click="drawer.open($event.currentTarget)"
       >
-        <IconSvg
-          class="layout-base__burger-icon"
-          name="menu"
-        />
+        <IconSvg class="layout-base__burger-icon" name="menu" />
       </button>
       <div class="layout-base__header-slot">
         <slot name="header" />
@@ -149,28 +141,17 @@ watch(
           aria-label="Dismiss"
           @click="isDismissed = true"
         >
-          <IconSvg
-            name="times"
-            size="md"
-          />
+          <IconSvg name="times" size="md" />
         </button>
       </div>
     </transition>
 
-    <main
-      id="main-content"
-      ref="mainRef"
-      class="layout-base__content"
-      tabindex="-1"
-    >
+    <main id="main-content" ref="mainRef" class="layout-base__content" tabindex="-1">
       <UpdateRestartStrip
         v-if="$slots.sidebar && updateStore.phase === 'restarting'"
         class="layout-base__update-strip"
       />
-      <h1
-        v-if="props.heading"
-        class="sr-only"
-      >
+      <h1 v-if="props.heading" class="sr-only">
         {{ props.heading }}
       </h1>
       <slot />
@@ -181,24 +162,14 @@ watch(
       @close="isShortcutsOverlayOpen = false"
     />
 
-    <CommandPalette
-      v-if="isCommandPaletteOpen"
-      @close="isCommandPaletteOpen = false"
-    />
+    <CommandPalette v-if="isCommandPaletteOpen" @close="isCommandPaletteOpen = false" />
 
     <!-- Action toast. The live region stays in the DOM, so a screen reader
          hears each new message («Event deleted»). -->
     <Teleport to="body">
-      <div
-        role="status"
-        aria-live="polite"
-        class="action-toast-region"
-      >
+      <div role="status" aria-live="polite" class="action-toast-region">
         <transition name="toast">
-          <div
-            v-if="toastMessage"
-            class="action-toast"
-          >
+          <div v-if="toastMessage" class="action-toast">
             {{ toastMessage }}
           </div>
         </transition>

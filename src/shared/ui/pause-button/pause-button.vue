@@ -90,6 +90,13 @@ const toggleUpdate = () => {
   @apply hidden sm:inline;
 }
 
+// Beside the 44 px fields of a filter bar.
+@media (max-width: 639px) {
+  .pause-btn {
+    @apply h-11 min-w-11 justify-center;
+  }
+}
+
 .pause-btn__count {
   @apply text-[10px] font-mono leading-none;
   @apply px-1 py-0.5 rounded-full;

@@ -136,12 +136,30 @@ describe('PageHeader: two rows (#6737 A)', () => {
     const row1 = w.get('.app-header__row')
     expect(row1.text()).toContain('Monolog')
     expect(row1.find('button[aria-label="Clear all events"]').exists()).toBe(true)
-    expect(row1.find('select').exists()).toBe(false)
+    expect(row1.find('[data-test="period-select"]').exists()).toBe(false)
 
     const row2 = w.get('[data-test="app-header-toolbar"]')
     expect(row2.find('[data-test="feed-filter-bar"]').exists()).toBe(true)
-    expect(row2.findAll('select')).toHaveLength(1)
-    expect(w.findAll('select')).toHaveLength(1)
+    expect(row2.findAll('[data-test="period-select"]')).toHaveLength(1)
+    expect(w.findAll('[data-test="period-select"]')).toHaveLength(1)
+  })
+})
+
+// The feed pages have the filter bar under the header (#11825).
+describe('PageHeader: a page with the filter bar', () => {
+  it('has the title and Clear, no search, pause, period or second row', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+    const w = mount(PageHeader, {
+      props: { type: EventTypes.Monolog, title: 'Monolog', hasBar: true } as never,
+      global: { plugins: [router] }
+    })
+    await flushPromises()
+    expect(w.text()).toContain('Monolog')
+    expect(w.find('button[aria-label="Clear all events"]').exists()).toBe(true)
+    expect(w.find('.search-field, .pause-btn, [data-test="period-select"]').exists()).toBe(false)
+    expect(w.find('[data-test="feed-filter-bar"]').exists()).toBe(false)
+    vi.unstubAllGlobals()
   })
 })
 

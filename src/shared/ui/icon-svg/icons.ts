@@ -1,7 +1,7 @@
 // The interface icons: one outline set on a 24 × 24 grid, drawn by IconSvg with
 // one stroke, in currentColor. One meaning, one name: look here before adding.
 // Paths from Tabler Icons 3.61 (MIT, © Paweł Kuna, https://tabler.io/icons);
-// the Sentry views (`view-…`), `sticky` and `up` are our own.
+// the Sentry views (`view-…`), `sticky`, `up` and `flashlight` are our own.
 // Logos, the vendor marks of Sentry and Ray, and `host` are drawn in icon-svg.vue.
 const CIRCLE = 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'
 
@@ -27,6 +27,7 @@ export const ICONS = {
   times: ['M18 6l-12 12', 'M6 6l12 12'],
   edit: ['M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4', 'M13.5 6.5l4 4'],
   'trash-bin': ['M4 7h16', 'M10 11v6', 'M14 11v6', 'M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12', 'M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3'],
+  file: ['M14 3v4a1 1 0 0 0 1 1h4', 'M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z'],
   copy: [
     'M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z',
     'M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1'
@@ -96,6 +97,13 @@ export const ICONS = {
   'desktop-device': ['M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z', 'M7 20h10', 'M9 16v4', 'M15 16v4'],
   sun: ['M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0', 'M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7'],
   moon: ['M12 3h.393a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z'],
+
+  // The drawn phone of the SMS page
+  user: ['M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0', 'M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2'],
+  wifi: ['M12 18h.01', 'M9.172 15.172a4 4 0 0 1 5.656 0', 'M6.343 12.343a8 8 0 0 1 11.314 0', 'M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0'],
+  bluetooth: ['M7 8l10 8l-5 4v-16l5 4l-10 8'],
+  bell: ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1'],
+  flashlight: ['M9 3h6v4l-1.5 3v11h-3v-11l-1.5 -3z', 'M9 6h6'],
 
   // Views of Sentry lists and traces
   'view-list': ['M4 6h16', 'M4 12h16', 'M4 18h16'],

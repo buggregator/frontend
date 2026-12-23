@@ -48,6 +48,12 @@ export default {
     '!./src/entities/monolog/ui/monolog-log-row/**',
     '!./src/shared/ui/bar-histogram/**',
     '!./src/shared/ui/facet-picker/**',
+    // The parts only the SMS page loads (#11873): own BEM classes, plain CSS.
+    '!./src/entities/sms/lib/**',
+    '!./src/entities/sms/ui/sms-phones/**',
+    '!./src/entities/sms/ui/sms-facts/**',
+    '!./src/entities/sms/ui/sms-text/**',
+    '!./src/entities/sms/ui/sms-page/**',
     // The metric charts (#11823), the same way.
     '!./src/pages/sentry-metrics/**',
     '!./src/shared/ui/time-chart/**'

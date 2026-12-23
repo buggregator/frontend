@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { PauseButton, PeriodSelect, SearchBar, SegmentedControl } from '@/shared/ui'
-import { FacetPicker } from '@/shared/ui/facet-picker'
+import { MultiSelect, PauseButton, PeriodSelect, SearchBar, SegmentedControl } from '@/shared/ui'
 import { METRIC_TYPE_LABELS, countBy, type MetricFilters, type MetricItem } from '../../lib'
 
 // The page's filters, with the fields of the Logs page.
@@ -48,8 +47,7 @@ const serviceOptions = computed(() =>
 // One at a time, as on the Logs page: a new pick replaces the old one.
 const service = computed({
   get: () => (props.filters.service ? [props.filters.service] : []),
-  set: (value: string[]) =>
-    emit('change', { service: value.find((v) => v !== props.filters.service) ?? '' })
+  set: (value: string[]) => emit('change', { service: value[0] ?? '' })
 })
 </script>
 
@@ -82,8 +80,10 @@ const service = computed({
       test-prefix="metrics-source-"
     />
     <div class="metrics-toolbar__controls">
-      <FacetPicker
+      <MultiSelect
         v-model="service"
+        single
+        data-test="metrics-service"
         label="Service"
         :options="serviceOptions"
       />

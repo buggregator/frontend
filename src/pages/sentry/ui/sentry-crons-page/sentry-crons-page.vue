@@ -1,9 +1,18 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
-import { SentryCronTable, monitorStatus, needsAttention, summarizeMonitors, useCronClock, useCronMonitors } from '@/entities/sentry'
-import { SearchBar, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import {
+  SentryCronTable,
+  monitorStatus,
+  needsAttention,
+  summarizeMonitors,
+  useCronClock,
+  useCronMonitors
+} from '@/entities/sentry'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
+import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
 useTitle('Sentry Crons | Buggregator')
 
@@ -14,12 +23,26 @@ const now = useCronClock()
 
 const summary = computed(() => summarizeMonitors(monitors.value, now.value))
 
-const query = ref('')
-const onlyAttention = ref(false)
-const SHOW_OPTIONS = [
-  { value: false, label: 'All' },
-  { value: true, label: 'Needs attention' }
-]
+// In the URL: ?q=backup&show=attention.
+const { values, setValues } = useQueryFilters(['q', 'show'])
+const query = ref(values.value.q[0] ?? '')
+watch(query, (q) => setValues({ q: [q.trim()].filter(Boolean) }))
+const onlyAttention = computed(() => values.value.show.includes('attention'))
+const barFilters = computed<BarFilter[]>(() => [
+  {
+    id: 'show',
+    label: 'Show',
+    kind: 'source',
+    value: onlyAttention.value ? ['attention'] : [],
+    allCount: summary.value.total,
+    options: [{ value: 'attention', label: 'Needs attention', count: summary.value.attention }],
+    testPrefix: 'crons-show-'
+  }
+])
+const apply = ({ search, filters }: BarPatch) => {
+  if (search !== undefined) query.value = search
+  if (filters.show) setValues({ show: filters.show.value })
+}
 const shown = computed(() => {
   const q = query.value.trim().toLowerCase()
   return monitors.value.filter(
@@ -28,10 +51,7 @@ const shown = computed(() => {
       (!onlyAttention.value || needsAttention(monitorStatus(m, now.value)))
   )
 })
-const clearFilter = () => {
-  query.value = ''
-  onlyAttention.value = false
-}
+const clearFilter = () => apply({ search: '', filters: { show: { value: [], not: [] } } })
 </script>
 
 <template>
@@ -77,35 +97,28 @@ const clearFilter = () => {
       v-else
       class="crons-page__body"
     >
-      <div class="crons-page__toolbar">
-        <p
-          class="crons-page__summary"
-          data-test="crons-summary"
-        >
-          <b>{{ summary.total }} {{ summary.total === 1 ? 'job' : 'jobs' }}</b>
-          <template v-if="summary.attention">
-            · <b class="crons-page__bad">{{ summary.attention }} need{{ summary.attention === 1 ? 's' : '' }} attention</b>
-          </template>
-          <template v-if="summary.running">
-            · {{ summary.running }} running
-          </template>
-          · {{ summary.ok }} OK
-        </p>
-        <div class="crons-page__filter">
-          <SearchBar
-            v-model="query"
-            placeholder="Filter jobs"
-            label="Filter jobs"
-          />
-        </div>
-        <SegmentedControl
-          v-model="onlyAttention"
-          :options="SHOW_OPTIONS"
-          label="Show"
-          size="sm"
-          test-prefix="crons-show-"
-        />
-      </div>
+      <FilterBar
+        v-model:search="query"
+        label="cron jobs"
+        placeholder="Search jobs"
+        :filters="barFilters"
+        copy-link
+        @apply="apply"
+      />
+      <p
+        class="crons-page__summary"
+        data-test="crons-summary"
+      >
+        <b>{{ summary.total }} {{ summary.total === 1 ? 'job' : 'jobs' }}</b>
+        <template v-if="summary.attention">
+          ·
+          <b class="crons-page__bad">{{ summary.attention }} need{{ summary.attention === 1 ? 's' : '' }} attention</b>
+        </template>
+        <template v-if="summary.running">
+          · {{ summary.running }} running
+        </template>
+        · {{ summary.ok }} OK
+      </p>
 
       <StatusPanel
         v-if="error"
@@ -132,8 +145,9 @@ const clearFilter = () => {
       />
 
       <p class="crons-page__faint">
-        Times are in each job's time zone. A job appears with its first check-in; «Missed» is set when no
-        check-in comes within the job's margin, «Missed?» when Buggregator was not running at that time.
+        Times are in each job's time zone. A job appears with its first check-in; «Missed» is set
+        when no check-in comes within the job's margin, «Missed?» when Buggregator was not running
+        at that time.
       </p>
     </div>
   </div>
@@ -165,17 +179,9 @@ const clearFilter = () => {
   font-size: 12px;
 }
 
-.crons-page__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-}
-
 .crons-page__summary {
   @apply text-gray-500 dark:text-gray-400;
 
-  flex: 1 1 auto;
   margin: 0;
 
   b {
@@ -193,19 +199,10 @@ const clearFilter = () => {
   }
 }
 
-.crons-page__filter {
-  display: flex;
-  width: 240px;
-}
-
 @media (max-width: 639px) {
   .crons-page__body,
   .crons-page__loading {
     padding: 12px;
-  }
-
-  .crons-page__filter {
-    width: 100%;
   }
 }
 </style>

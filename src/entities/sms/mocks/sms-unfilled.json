@@ -1,0 +1,12 @@
+{
+  "uuid": "01234567-0000-0000-0000-000000000023",
+  "type": "sms",
+  "timestamp": 1700000400,
+  "project": null,
+  "payload": {
+    "from": "AcmeTable",
+    "to": "+4175550102",
+    "message": "Hi {{ name }}, your table for {{ guests }} is booked for tonight at 19:00.",
+    "gateway": "generic"
+  }
+}

@@ -1,10 +1,14 @@
-import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useEventsStore } from '@/shared/stores'
+import { RouteName } from '@/shared/types'
 import SentryQueuesPage from './sentry-queues-page.vue'
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn(), resolve: vi.fn() }) }))
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
+
 vi.mock('@/entities/sentry/lib/use-sentry-events-bus', () => ({ onSentryEvent: vi.fn() }))
 vi.mock('@/widgets/ui', () => ({
   SetupGuide: {
@@ -26,6 +30,17 @@ const summary = (jobs: number) => ({
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const list = (data: unknown[], total = data.length) => json({ data, meta: { total, page: 1, limit: 50 } })
 
+const page = { template: '<div/>' }
+const makeRouter = () =>
+  createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/queues', component: page },
+      ...Object.values(RouteName).map((name) => ({ path: `/r/${name}/:a?/:b?/:c?`, name, component: page }))
+    ]
+  })
+let router: Router
+
 const fetchMock = vi.fn()
 // Answers by route: the summary and the list are asked at the same time.
 const answer = (jobs: () => Response, sum: () => Response = () => json(summary(3))) =>
@@ -38,14 +53,16 @@ const settle = async () => {
   await flushPromises()
 }
 
-const render = async () => {
-  const w = mount(SentryQueuesPage, { global: { stubs: { RouterLink: RouterLinkStub } } })
+const render = async (query = '') => {
+  await router.push(`/queues${query}`)
+  const w = mount(SentryQueuesPage, { global: { plugins: [router] } })
   await settle()
   return w
 }
 
 describe('SentryQueuesPage', () => {
   beforeEach(() => {
+    router = makeRouter()
     setActivePinia(createPinia())
     useEventsStore().setActiveProjectKey('default')
     useEventsStore().setPeriod('all')
@@ -57,7 +74,7 @@ describe('SentryQueuesPage', () => {
 
   it('loading: the shared skeleton, announced', () => {
     fetchMock.mockReturnValue(new Promise(() => {}))
-    const w = mount(SentryQueuesPage, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    const w = mount(SentryQueuesPage, { global: { plugins: [router] } })
     const loading = w.get('[data-test="queues-loading"]')
     expect(loading.attributes('role')).toBe('status')
     expect(loading.attributes('aria-label')).toBe('Loading queue jobs')
@@ -114,24 +131,26 @@ describe('SentryQueuesPage', () => {
   it('the queue filter and «Failed only» ask the server, the toolbar stays', async () => {
     answer(() => list([job('a')]))
     const w = await render()
-    const buttons = w.get('[data-test="queues-filter"]').findAll('button')
-    expect(buttons.map((b) => [b.get('.ui-seg__label').text(), b.findAll('.ui-seg__count').map((c) => c.text()).join('')])).toEqual([
-      ['All', ''],
+    await w.get('[data-test="filter-queue"] button').trigger('click')
+    await flushPromises()
+    const options = w.findAll('[data-test="filter-queue"] [role="option"]')
+    expect(options.map((o) => [o.attributes('data-value'), o.get('.field-list__count').text()])).toEqual([
       ['emails', '2'],
       ['reports', '1']
     ])
 
-    await w.get('[data-test="queues-queue-reports"]').trigger('click')
+    await options[1].trigger('click')
     await settle()
     expect(calls().at(-1)!.searchParams.get('queue')).toBe('reports')
-    expect(w.get('[data-test="queues-queue-reports"]').attributes('aria-pressed')).toBe('true')
+    expect(router.currentRoute.value.query.queue).toBe('reports')
+    expect(w.get('[data-test="filter-queue"]').text()).toContain('reports')
 
     answer(() => list([]))
-    await w.get('[data-test="queues-failed-true"]').trigger('click')
+    await w.get('[data-test="queues-status-failed"]').trigger('click')
     await settle()
     expect(calls().at(-1)!.searchParams.get('status')).toBe('failed')
     const none = w.get('[data-test="queues-no-match"]')
-    expect(w.find('[data-test="queues-filter"]').exists()).toBe(true)
+    expect(w.find('[data-test="filter-queue"]').exists()).toBe(true)
 
     answer(() => list([job('a')]))
     await none.get('.status-panel__action').trigger('click')
@@ -139,6 +158,25 @@ describe('SentryQueuesPage', () => {
     const last = calls().at(-1)!.searchParams
     expect(last.get('queue')).toBeNull()
     expect(last.get('status')).toBeNull()
+  })
+
+  it('Reset keeps the bar while the list loads, and the filters can come back', async () => {
+    answer(() => list([job('a')]))
+    const w = await render('?queue=emails')
+    const bar = w.get('[data-test="filter-bar"]').element
+    let send = (_: Response) => {}
+    fetchMock.mockImplementation((u: string) =>
+      u.includes('/summary') ? Promise.resolve(json(summary(3))) : new Promise<Response>((r) => (send = r))
+    )
+    await w.get('[data-test="filter-reset"]').trigger('click')
+    await flushPromises()
+    expect(w.get('[data-test="filter-bar"]').element).toBe(bar)
+    expect(w.find('[data-test="queues-empty"]').exists()).toBe(false)
+    send(list([job('a')]))
+    await settle()
+    await w.get('[data-test="filter-restore"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.queue).toBe('emails')
   })
 
   it('«Show more» when the server has more', async () => {

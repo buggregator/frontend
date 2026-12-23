@@ -7,11 +7,14 @@ import { useEventsStore } from '@/shared/stores'
 import { type PageEventTypes, RouteName } from '@/shared/types'
 import { AppHeader, PauseButton, IconSvg, PeriodSelect, SearchBar } from '@/shared/ui'
 import { SetupHelpButton, hasSetupHelp } from '../setup-guide'
+import { useFeedPause } from './use-feed-pause'
 
 // Its own chunk: the first load does not grow with it.
-const FeedFilterBar = defineAsyncComponent(() => import('../feed-filter-bar').then((m) => m.FeedFilterBar))
+const FeedFilterBar = defineAsyncComponent(() =>
+  import('../feed-filter-bar').then((m) => m.FeedFilterBar)
+)
 
-const { events, cachedEvents, lockedIds } = useEvents()
+const { events, lockedIds } = useEvents()
 const eventsStore = useEventsStore()
 const { searchQuery, activeProjectKey } = storeToRefs(eventsStore)
 
@@ -19,6 +22,8 @@ type Props = {
   type: PageEventTypes
   title: string
   favoritesOnly?: boolean
+  // The page has the filter bar (FeedBar): no search, pause or row 2 here.
+  hasBar?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), { favoritesOnly: false })
@@ -46,24 +51,13 @@ const clearEvents = () => {
   return events.removeByType(props.type)
 }
 
-const isEventsPaused = computed(() => cachedEvents.idsByType.value[props.type]?.length > 0)
-
-const allEvents = computed(() => {
-  if (props.type === ALL_EVENT_TYPES) {
-    return events.items.value
-  }
-  return events.items.value.filter(({ type }) => type === props.type)
-})
-
-const visibleEvents = computed(() => {
-  if (!isEventsPaused.value) {
-    return allEvents.value
-  }
-
-  return allEvents.value.filter(({ uuid }) =>
-    cachedEvents.idsByType.value[props.type]?.includes(uuid)
-  )
-})
+const {
+  allEvents,
+  isPaused,
+  shownCount: visibleCount,
+  hiddenCount,
+  toggle
+} = useFeedPause(() => props.type)
 
 // Favorites count the pinned events only (audit 5.4: it showed the whole feed).
 const shownCount = computed(() => {
@@ -73,20 +67,10 @@ const shownCount = computed(() => {
   const pinned = new Set(lockedIds.items.value)
   return events.items.value.filter(({ uuid }) => pinned.has(uuid)).length
 })
-
-const hiddenEventsCount = computed(() => allEvents.value.length - visibleEvents.value.length)
-
-const toggleUpdate = () => {
-  if (isEventsPaused.value) {
-    cachedEvents.runUpdatesByType(props.type)
-  } else {
-    cachedEvents.stopUpdatesByType(props.type)
-  }
-}
 </script>
 
 <template>
-  <AppHeader>
+  <AppHeader :keep-title="hasBar">
     <RouterLink
       :to="{ name: RouteName.Home }"
       class="nav__crumb"
@@ -119,14 +103,16 @@ const toggleUpdate = () => {
     </template>
 
     <template #controls>
-      <SearchBar v-model="searchQuery" />
+      <template v-if="!hasBar">
+        <SearchBar v-model="searchQuery" />
 
-      <PauseButton
-        :disabled-pause="visibleEvents.length === 0"
-        :is-paused="isEventsPaused"
-        :total-new-events-count="hiddenEventsCount"
-        @toggle-update="toggleUpdate"
-      />
+        <PauseButton
+          :disabled-pause="visibleCount === 0"
+          :is-paused="isPaused"
+          :total-new-events-count="hiddenCount"
+          @toggle-update="toggle"
+        />
+      </template>
 
       <button
         class="action-btn action-btn--danger"
@@ -150,7 +136,10 @@ const toggleUpdate = () => {
     </template>
 
     <!-- Row 2 (design #6737 A): the feed filters, the period on the right. -->
-    <template #toolbar>
+    <template
+      v-if="!hasBar"
+      #toolbar
+    >
       <slot name="toolbar-lead" />
       <FeedFilterBar class="page-header__filters" />
       <PeriodSelect />
