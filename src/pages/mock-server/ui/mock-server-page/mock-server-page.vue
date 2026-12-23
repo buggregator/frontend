@@ -30,13 +30,14 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import {
   AppHeader,
-  FilterChip,
   IconSvg,
   SegmentedControl,
   SkeletonLoader,
   StatusPanel,
   useCopyCode
 } from '@/shared/ui'
+import { FilterBar } from '@/shared/ui/fields/filter-bar'
+import { useRequestFilter } from '../../lib/use-request-filter'
 
 useTitle('Mock server | Buggregator')
 
@@ -64,17 +65,11 @@ const PANE_LABELS: Record<View['kind'], string> = {
   edit: 'Rule editor',
   import: 'Import OpenAPI'
 }
-const filterRuleId = ref<string | null>(null)
-const onlyNoMatch = ref(false)
 // narrow screens show one pane at a time
 const mobilePane = ref<'rules' | 'requests'>('requests')
 const PANE_OPTIONS = computed(() => [
   { value: 'rules' as const, label: 'Rules', count: rules.value.length },
   { value: 'requests' as const, label: 'Requests', count: requests.value.length }
-])
-const SHOW_OPTIONS = computed(() => [
-  { value: false, label: 'All' },
-  { value: true, label: 'No match', count: noMatchCount.value }
 ])
 
 const ruleNumber = (id: string | null) => rules.value.findIndex((r) => r.id === id) + 1
@@ -83,13 +78,19 @@ const ruleLabel = (id: string | null) => {
   return r ? `#${ruleNumber(id)} ${r.name || `${r.method} ${r.path}`}` : undefined
 }
 
-const visibleRequests = computed(() =>
-  requests.value.filter(
-    (e) =>
-      (!filterRuleId.value || e.payload.mock.rule_id === filterRuleId.value) &&
-      (!onlyNoMatch.value || !e.payload.mock.matched)
-  )
-)
+const {
+  ruleId: filterRuleId,
+  setRule,
+  visible: visibleRequests,
+  filters: requestFilters,
+  apply: applyFilters
+} = useRequestFilter({
+  rules: () => rules.value,
+  requests: () => requests.value,
+  noMatchCount: () => noMatchCount.value,
+  ruleLabel,
+  hits: (id) => hitsByRule.value.get(id)
+})
 
 const current = computed<MockRequestEvent | undefined>(() =>
   view.value.kind === 'detail'
@@ -139,7 +140,7 @@ const step = (delta: -1 | 1) => {
 }
 
 const selectRule = (rule: MockRule) => {
-  filterRuleId.value = filterRuleId.value === rule.id ? null : rule.id
+  setRule(filterRuleId.value === rule.id ? null : rule.id)
   view.value = { kind: 'traffic' }
   mobilePane.value = 'requests'
 }
@@ -189,7 +190,7 @@ const save = async () => {
   saving.value = true
   try {
     const rule = await rulesState.save(view.value.ruleId, draft.value)
-    filterRuleId.value = rule.id
+    setRule(rule.id)
     view.value = { kind: 'traffic' }
   } catch (e) {
     if (e instanceof MockApiError && e.status === 422) {
@@ -215,7 +216,7 @@ const removeRule = async () => {
     return
   try {
     await rulesState.remove(rule.id)
-    if (filterRuleId.value === rule.id) filterRuleId.value = null
+    if (filterRuleId.value === rule.id) setRule(null)
     view.value = { kind: 'traffic' }
   } catch (e) {
     formError.value = e instanceof Error ? e.message : 'Delete failed'
@@ -245,7 +246,7 @@ const runImport = async (input: MockOpenAPIImport) => {
   importError.value = ''
   try {
     importResult.value = await rulesState.importOpenAPI(input)
-    filterRuleId.value = null
+    setRule(null)
     await focusRight()
   } catch (e) {
     if (e instanceof MockApiError && e.status === 422 && Object.keys(e.fields).length) {
@@ -273,7 +274,7 @@ const removeGroup = async (group: string) => {
   await runAction(async () => {
     await rulesState.removeGroup(group)
     if (filterRuleId.value && !rules.value.some((r) => r.id === filterRuleId.value)) {
-      filterRuleId.value = null
+      setRule(null)
     }
     if (view.value.kind === 'edit' && view.value.ruleId && !editing.value) showTraffic()
   })
@@ -641,23 +642,6 @@ onBeforeUnmount(() => {
                   Requests <span class="mock-page__count">{{ visibleRequests.length }}</span>
                 </h2>
                 <span class="mock-page__spacer" />
-                <FilterChip
-                  v-if="filterRuleId"
-                  name="Rule"
-                  :value="ruleLabel(filterRuleId) ?? ''"
-                  @remove="filterRuleId = null"
-                />
-                <span
-                  v-else
-                  class="mock-page__chips"
-                >
-                  <SegmentedControl
-                    v-model="onlyNoMatch"
-                    :options="SHOW_OPTIONS"
-                    label="Show"
-                    size="sm"
-                  />
-                </span>
                 <button
                   type="button"
                   class="mock-page__icon"
@@ -672,6 +656,11 @@ onBeforeUnmount(() => {
                   />
                 </button>
               </div>
+              <FilterBar
+                label="requests"
+                :filters="requestFilters"
+                @apply="applyFilters"
+              />
               <div class="mock-page__scroll">
                 <SkeletonLoader
                   v-if="traffic.state.value === 'loading'"
@@ -1082,10 +1071,6 @@ onBeforeUnmount(() => {
 
 .mock-page__yaml {
   @apply px-1 rounded normal-case bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400;
-}
-
-.mock-page__chips {
-  @apply hidden sm:inline-flex gap-1;
 }
 
 .mock-page__icon {

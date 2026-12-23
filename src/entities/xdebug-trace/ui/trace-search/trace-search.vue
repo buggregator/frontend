@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useKeyHints } from '@/shared/lib/shortcuts'
+import { SearchField } from '@/shared/ui'
 import { KeyHints } from '@/shared/ui/key-hints'
 import { formatSeconds } from '../../lib/trace-format'
 import { shortPath } from '../../lib/trace-path'
@@ -16,10 +17,8 @@ const props = defineProps<Props>()
 const query = props.search.query
 
 const { showInputHints } = useKeyHints()
-const hints = [
-  { caps: ['Enter'], label: 'find' },
-  { caps: ['Esc'], label: 'clear' },
-]
+// The field itself tells about Esc.
+const hints = [{ caps: ['Enter'], label: 'find' }]
 
 const emit = defineEmits<{
   reveal: [hit: XdebugTraceNode]
@@ -33,14 +32,13 @@ const emit = defineEmits<{
       role="search"
       @submit.prevent="search.run()"
     >
-      <input
+      <SearchField
         v-model="query"
-        type="search"
-        class="trace-search__input"
+        :shortcut="false"
         placeholder="Find a function or file, e.g. PDO->query"
-        aria-label="Find calls by function or file"
+        label="Find calls by function or file"
         @keydown.escape="search.clear()"
-      >
+      />
       <button
         type="submit"
         class="trace-search__btn"
@@ -130,18 +128,11 @@ const emit = defineEmits<{
 }
 
 .trace-search__form {
-  @apply flex gap-2;
+  @apply flex items-center gap-2;
 }
 
 .trace-search__hints {
   @apply mt-1;
-}
-
-.trace-search__input {
-  @apply flex-1 min-w-0 px-2.5 py-1.5 rounded text-sm font-mono;
-  @apply bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600;
-  @apply text-gray-900 dark:text-gray-100 placeholder:text-gray-400;
-  @apply focus:outline-none focus:ring-2 focus:ring-blue-500;
 }
 
 .trace-search__btn {

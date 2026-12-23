@@ -109,6 +109,10 @@ const isDim = (call: GenAICall) => props.runIds.length > 0 && !props.runIds.incl
 
   border: 1px solid var(--g-line);
   border-radius: 6px;
+
+  th {
+    white-space: normal;
+  }
 }
 
 .call-table__right {

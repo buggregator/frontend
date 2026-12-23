@@ -27,11 +27,10 @@ export const useFieldList = (root: Ref<HTMLElement | null>, settings: Settings) 
       ? settings.options().filter((o) => optionLabel(o).toLowerCase().includes(q))
       : settings.options()
     return typed.value
-      ? [...found, { value: typed.value, label: `Use “${typed.value}”`, hint: 'not seen yet' }]
+      ? [{ value: typed.value, label: `Use “${typed.value}”`, hint: 'not seen yet' }, ...found]
       : found
   })
 
-  watch(query, () => (active.value = 0))
   // The list got shorter (new counts): the mark stays inside.
   watch(shown, (list) => (active.value = Math.min(active.value, Math.max(0, list.length - 1))))
 
@@ -43,6 +42,12 @@ export const useFieldList = (root: Ref<HTMLElement | null>, settings: Settings) 
       root.value?.querySelector('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest' })
     )
   }
+  // Enter takes what was typed: its own row, or the value of just that name;
+  // «web» is not web-0.
+  watch(query, (text) => {
+    const name = text.trim().toLowerCase()
+    goTo(Math.max(0, shown.value.findIndex((o) => optionLabel(o).toLowerCase() === name)))
+  })
   const start = () => {
     const at = shown.value.findIndex((o) => settings.picked().includes(o.value))
     goTo(Math.max(0, at))

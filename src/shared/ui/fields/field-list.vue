@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useMediaQuery } from '@vueuse/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, useId, watch } from 'vue'
 import { useDialogFocus } from '../../lib/use-dialog-focus'
 import { usePopoverPlace } from '../../lib/use-popover-place'
 import { IconSvg } from '../icon-svg'
@@ -67,6 +67,23 @@ const isOn = (o: FieldOption) => props.picked.includes(o.value)
 const isOut = (o: FieldOption) => props.excluded.includes(o.value)
 
 const place = usePopoverPlace(toRef(props, 'anchor'), root, { gap: 4, floating: true })
+// Opened upwards the list stands on its lower edge: getting shorter while the
+// person types, it would move the search box away. It keeps its first height.
+const held = ref<string>()
+watch(
+  query,
+  () => {
+    const top = root.value?.getBoundingClientRect().top ?? 0
+    const isAbove = top < (props.anchor?.getBoundingClientRect().top ?? 0)
+    if (isAbove && !isPhone.value && !held.value) {
+      held.value = `min(${root.value?.offsetHeight}px, var(--popover-room))`
+    }
+  },
+  { flush: 'sync' }
+)
+
+// Inside a modal <dialog> the rest of the page is inert: the sheet goes there.
+const sheetHome = props.anchor?.closest('dialog') ?? 'body'
 
 // The phone sheet is a modal: Tab stays in it.
 if (isPhone.value) useDialogFocus(root, () => emit('close', true))
@@ -100,7 +117,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 </script>
 
 <template>
-  <Teleport to="body" :disabled="!isPhone">
+  <Teleport :to="sheetHome" :disabled="!isPhone">
     <div
       v-if="isPhone"
       class="field-list__scrim"
@@ -112,7 +129,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
       ref="root"
       class="field-list"
       :class="{ 'field-list--sheet': isPhone }"
-      :style="place"
+      :style="[place, { minHeight: held }]"
       :role="isPhone ? 'dialog' : undefined"
       :aria-modal="isPhone ? 'true' : undefined"
       :aria-label="isPhone ? label : undefined"

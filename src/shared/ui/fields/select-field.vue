@@ -7,6 +7,8 @@ import type { FieldOption, FieldSize, ListStatus } from './types'
 // picked»: with `anyLabel` the field can go back to it.
 type Props = {
   label: string
+  hideLabel?: boolean
+  id?: string
   options: FieldOption[]
   anyLabel?: string
   size?: FieldSize
@@ -15,6 +17,8 @@ type Props = {
   mono?: boolean
   disabled?: boolean
   error?: string
+  invalid?: boolean
+  describedBy?: string
   hint?: string
   status?: ListStatus
 }
@@ -29,13 +33,17 @@ const picked = computed(() =>
 
 <template>
   <PickerField
+    :id="id"
     :label="label"
+    :hide-label="hideLabel"
     :options="options"
     :any-label="anyLabel"
     :size="size"
     :mono="mono"
     :disabled="disabled"
     :error="error"
+    :invalid="invalid"
+    :described-by="describedBy"
     :hint="hint"
     :status="status"
     :picked="picked"
@@ -43,5 +51,7 @@ const picked = computed(() =>
     @pick="model = $event"
     @clear="model = ''"
     @load="$emit('load')"
-  />
+  >
+    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+  </PickerField>
 </template>

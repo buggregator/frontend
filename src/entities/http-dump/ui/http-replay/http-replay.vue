@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, useId } from 'vue'
 import { IconSvg } from '@/shared/ui'
+import { SelectField, TextArea, TextField } from '@/shared/ui/fields'
 import { HeaderRows } from '@/shared/ui/header-rows'
 import { useHttpReplay } from '../../lib/replay'
 import type { HttpDump } from '../../types'
@@ -19,10 +20,15 @@ const { draft, errors, error, sending, result, targetHost, lost, reset, send } =
 )
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
-const methods = computed(() => [
-  ...new Set([props.payload.request.method.toUpperCase(), ...METHODS])
-])
-const isDirect = !draft.value.url
+const methods = computed(() =>
+  [...new Set([props.payload.request.method.toUpperCase(), ...METHODS])].map((value) => ({ value }))
+)
+// As it was captured: typing a URL does not change it.
+const isDirect = ref(!draft.value.url)
+const bodyNote = computed(() => (lost ? `${lost} What is in this box is what goes out.` : ''))
+const bodyError = computed(() =>
+  errors.value.body ? `${errors.value.body} ${bodyNote.value}`.trim() : ''
+)
 
 const uid = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
@@ -108,43 +114,29 @@ const submit = async () => {
           </p>
 
           <div class="http-replay__line">
-            <div class="rule-field">
-              <label
-                class="rule-field__label"
-                :for="`${uid}-method`"
-              >Method</label>
-              <select
-                :id="`${uid}-method`"
+            <div class="http-replay__method">
+              <SelectField
                 v-model="draft.method"
-                class="rule-input rule-input--select rule-input--mono"
-                :aria-invalid="errors.method ? 'true' : undefined"
-              >
-                <option
-                  v-for="m in methods"
-                  :key="m"
-                  :value="m"
-                >
-                  {{ m }}
-                </option>
-              </select>
+                label="Method"
+                size="md"
+                mono
+                :options="methods"
+                :invalid="!!errors.method"
+                :described-by="`${uid}-url-hint`"
+              />
             </div>
-            <div class="rule-field rule-field--grow">
-              <label
-                class="rule-field__label"
-                :for="`${uid}-url`"
-              >URL</label>
-              <input
-                :id="`${uid}-url`"
+            <div class="http-replay__url">
+              <TextField
                 v-model="draft.url"
-                class="rule-input rule-input--mono"
-                :class="{ 'rule-input--error': errors.url }"
+                label="URL"
+                mono
                 placeholder="https://api.example.com/users?page=2"
                 spellcheck="false"
                 autocomplete="off"
-                :aria-invalid="errors.url ? 'true' : undefined"
+                :invalid="!!errors.url"
                 :aria-describedby="`${uid}-url-hint`"
                 data-test="http-replay-url"
-              >
+              />
             </div>
           </div>
           <p
@@ -171,33 +163,25 @@ const submit = async () => {
             :error="errors.headers"
           />
 
-          <div class="rule-field">
-            <label
-              class="rule-field__label"
-              :for="`${uid}-body`"
-            >Body</label>
-            <textarea
-              :id="`${uid}-body`"
-              v-model="draft.body"
-              class="rule-input rule-input--mono http-replay__body"
-              :class="{ 'rule-input--error': errors.body }"
-              rows="6"
-              spellcheck="false"
-              :aria-invalid="errors.body ? 'true' : undefined"
-              :aria-describedby="lost || errors.body ? `${uid}-body-note` : undefined"
-              data-test="http-replay-body"
-            />
-            <p
-              v-if="lost || errors.body"
-              :id="`${uid}-body-note`"
-              :class="errors.body ? 'rule-field__error' : 'http-replay__lost'"
+          <TextArea
+            v-model="draft.body"
+            label="Body"
+            mono
+            rows="6"
+            spellcheck="false"
+            :error="bodyError"
+            data-test="http-replay-body"
+          >
+            <template
+              v-if="bodyNote"
+              #hint
             >
-              <span><IconSvg
+              <span class="http-replay__lost"><IconSvg
                 name="alert"
                 size="sm"
-              /> {{ errors.body }} {{ lost }} What is in this box is what goes out.</span>
-            </p>
-          </div>
+              /> {{ bodyNote }}</span>
+            </template>
+          </TextArea>
 
           <p
             v-if="error"
@@ -292,8 +276,13 @@ const submit = async () => {
   @apply flex flex-wrap gap-3;
 }
 
-.http-replay__body {
-  @apply h-auto py-2 resize-y;
+.http-replay__method {
+  width: 8rem;
+}
+
+.http-replay__url {
+  flex: 1 1 16rem;
+  min-width: 0;
 }
 
 .http-replay__lost {

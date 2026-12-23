@@ -14,7 +14,7 @@ const render = (selectedId: string | null = null) =>
   })
 
 describe('BroadcastChannelList', () => {
-  // The filter is the shared SearchBar: it reads the shortcut settings.
+  // The filter is the shared SearchField: it reads the shortcut settings.
   beforeEach(() => setActivePinia(createPinia()))
 
   it('filters with the shared search box, named «Filter channels»', async () => {

@@ -19,7 +19,7 @@ const memoryStorage = () => {
 }
 
 const switchOf = (wrapper: ReturnType<typeof mount>, id: string) =>
-  wrapper.get(`[data-menu-item="${id}"] [role="switch"]`)
+  wrapper.get<HTMLInputElement>(`[data-menu-item="${id}"] [role="switch"]`)
 
 describe('SettingsMenuItems', () => {
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe('SettingsMenuItems', () => {
       'Errors & performance', 'Dumps', 'Mail & logs', 'Tools',
     ])
     const toggle = switchOf(wrapper, 'ray')
-    expect(wrapper.get(`#${toggle.attributes('aria-labelledby')}`).text()).toBe('Ray')
+    expect(toggle.element.labels![0].textContent).toBe('Ray')
   })
 
   it('shows Xdebug only when the server has it', () => {
@@ -60,9 +60,9 @@ describe('SettingsMenuItems', () => {
   it('turns an entry off and remembers it per browser', async () => {
     const wrapper = mount(SettingsMenuItems)
 
-    await switchOf(wrapper, 'ray').trigger('click')
+    await switchOf(wrapper, 'ray').setValue(false)
 
-    expect(switchOf(wrapper, 'ray').attributes('aria-checked')).toBe('false')
+    expect(switchOf(wrapper, 'ray').element.checked).toBe(false)
     expect(useSettingsStore().hiddenMenuItems).toEqual(['ray'])
     expect(JSON.parse(localStorage.getItem('hidden_menu_items') ?? '')).toEqual(['ray'])
   })
@@ -72,9 +72,13 @@ describe('SettingsMenuItems', () => {
     const wrapper = mount(SettingsMenuItems)
     const last = switchOf(wrapper, 'mock-server')
 
+    // Still reachable with Tab, so its note is read.
+    expect(last.element.disabled).toBe(false)
     expect(last.attributes('aria-disabled')).toBe('true')
-    await last.trigger('click')
-    expect(last.attributes('aria-checked')).toBe('true')
+    await last.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(last.element.checked).toBe(true)
+    expect(useSettingsStore().hiddenMenuItems).toEqual(['sentry', 'ray', 'http-dump', 'smtp'])
     expect(wrapper.get(`#${last.attributes('aria-describedby')}`).text()).toBe('One item always stays on.')
     // Right under the locked row.
     expect(wrapper.get('[data-menu-item="mock-server"]').element.nextElementSibling?.textContent?.trim()).toBe(
@@ -91,7 +95,7 @@ describe('SettingsMenuItems', () => {
     await showAll.trigger('click')
 
     expect(useSettingsStore().hiddenMenuItems).toEqual([])
-    expect(wrapper.findAll('[role="switch"]').every((s) => s.attributes('aria-checked') === 'true')).toBe(true)
+    expect(wrapper.findAll<HTMLInputElement>('[role="switch"]').every((s) => s.element.checked)).toBe(true)
     expect(showAll.attributes('disabled')).toBeDefined()
   })
 
@@ -100,6 +104,6 @@ describe('SettingsMenuItems', () => {
     setActivePinia(createPinia())
     useSettingsStore().availableEvents = ['sentry', 'ray', 'http-dump', 'smtp']
 
-    expect(switchOf(mount(SettingsMenuItems), 'smtp').attributes('aria-checked')).toBe('false')
+    expect(switchOf(mount(SettingsMenuItems), 'smtp').element.checked).toBe(false)
   })
 })

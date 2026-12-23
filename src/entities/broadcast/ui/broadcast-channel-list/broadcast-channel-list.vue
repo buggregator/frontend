@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { SearchBar, IconSvg } from '@/shared/ui'
+import { SearchField, IconSvg } from '@/shared/ui'
 import type { BroadcastChannel } from '../../lib/channels'
 import { formatClock } from '../../lib/format'
 import { broadcastProblems, channelKindLabel, PROBLEM_ICON } from '../../lib/payload'
@@ -61,7 +61,7 @@ const lastLine = (c: BroadcastChannel) => {
     aria-label="Channels"
   >
     <div class="bc-channels__filter">
-      <SearchBar
+      <SearchField
         v-model="filter"
         class="bc-channels__input"
         placeholder="Filter channels"

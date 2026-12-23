@@ -19,9 +19,12 @@ import {
   EventDetailLayout,
   EventDetailSection,
   IconSvg,
-  SearchBar,
+  SearchField,
   SegmentedControl,
-  type SegmentedOption
+  type SegmentedOption,
+  SelectField,
+  SwitchField,
+  TextField
 } from '@/shared/ui'
 import { version } from '../../../../../package.json' with { type: 'json' }
 import { SETTINGS_SEARCH, useSettingsSearch } from '../../lib/settings-search'
@@ -29,7 +32,6 @@ import { useSectionSpy } from '../../lib/use-section-spy'
 import { SettingsDesktopNotifications } from '../settings-desktop-notifications'
 import { SettingsMenuItems } from '../settings-menu-items'
 import { SettingsRow } from '../settings-row'
-import { SettingsSwitch } from '../settings-switch'
 
 const settingsStore = useSettingsStore()
 const {
@@ -130,10 +132,8 @@ const goToSection = (id: string) => {
   router.replace({ hash: `#${id}` })
 }
 
-const changeCodeEditor = (event: Event) => {
-  const editor = (event.target as HTMLInputElement).value as IDE_KEYS
-  changeActiveCodeEditor(editor)
-}
+const LIMIT_OPTIONS = Array.from({ length: STICKY_LIMIT_MAX }, (_, i) => ({ value: String(i + 1) }))
+const EDITOR_OPTIONS = Object.entries(IDE_TITLES_TO_KEYS_MAP).map(([value, label]) => ({ value, label }))
 
 const clientVersion = ref(!version || version === '0.0.1' ? '@dev' : `v${version}`)
 
@@ -146,13 +146,6 @@ const changeActiveCustomMapping = () => {
 }
 
 const newFilePathMapping = ref<FilePathMapping>({ source_path: '', target_path: '' })
-
-const setSourcePath = (event: Event) => {
-  newFilePathMapping.value.source_path = (event.target as HTMLInputElement).value
-}
-const setTargetPath = (event: Event) => {
-  newFilePathMapping.value.target_path = (event.target as HTMLInputElement).value
-}
 
 const clearMapping = (index: number) => {
   setCustomFilePathMapping(customFilePathMapping.value.filter((_, i) => i !== index))
@@ -205,7 +198,7 @@ useTitle('Settings | Buggregator')
         ref="mainRef"
         class="settings__main"
       >
-        <SearchBar
+        <SearchField
           v-model="query"
           class="settings__search"
           placeholder="Search settings"
@@ -252,49 +245,47 @@ useTitle('Settings | Buggregator')
             </SettingsRow>
 
             <SettingsRow
-              v-slot="{ labelId, hintId }"
+              v-slot="{ hintId }"
               :item="SETTINGS_ITEMS.pinHeader"
             >
-              <SettingsSwitch
-                :checked="isFixedHeader"
-                :aria-labelledby="labelId"
-                :aria-describedby="hintId"
-                @toggle="changeNavbar"
+              <SwitchField
+                :model-value="isFixedHeader"
+                :label="SETTINGS_ITEMS.pinHeader.label"
+                hide-label
+                :described-by="hintId"
+                @update:model-value="changeNavbar()"
               />
             </SettingsRow>
 
             <SettingsRow
-              v-slot="{ labelId, hintId }"
+              v-slot="{ hintId }"
               :item="SETTINGS_ITEMS.eventCounts"
             >
-              <SettingsSwitch
-                :checked="isVisibleEventCounts"
-                :aria-labelledby="labelId"
-                :aria-describedby="hintId"
-                @toggle="changeEventCountsVisibility"
+              <SwitchField
+                :model-value="isVisibleEventCounts"
+                :label="SETTINGS_ITEMS.eventCounts.label"
+                hide-label
+                :described-by="hintId"
+                @update:model-value="changeEventCountsVisibility()"
               />
             </SettingsRow>
 
             <SettingsRow
-              v-slot="{ labelId, hintId }"
+              v-slot="{ hintId }"
               :item="SETTINGS_ITEMS.stickyLimit"
             >
-              <select
-                class="s-select s-select--narrow"
-                :value="stickyLimit"
-                :aria-labelledby="labelId"
-                :aria-describedby="hintId"
-                data-test="sticky-limit"
-                @change="setStickyLimit(Number(($event.target as HTMLSelectElement).value))"
-              >
-                <option
-                  v-for="n in STICKY_LIMIT_MAX"
-                  :key="n"
-                  :value="n"
-                >
-                  {{ n }}
-                </option>
-              </select>
+              <div class="s-select s-select--narrow">
+                <SelectField
+                  :label="SETTINGS_ITEMS.stickyLimit.label"
+                  hide-label
+                  size="md"
+                  :options="LIMIT_OPTIONS"
+                  :model-value="String(stickyLimit)"
+                  :described-by="hintId"
+                  data-test="sticky-limit"
+                  @update:model-value="setStickyLimit(Number($event))"
+                />
+              </div>
             </SettingsRow>
           </div>
         </EventDetailSection>
@@ -342,26 +333,28 @@ useTitle('Settings | Buggregator')
         >
           <div class="s-card">
             <SettingsRow
-              v-slot="{ labelId, hintId }"
+              v-slot="{ hintId }"
               :item="SETTINGS_ITEMS.singleKey"
             >
-              <SettingsSwitch
-                :checked="isSingleKeyShortcutsEnabled"
-                :aria-labelledby="labelId"
-                :aria-describedby="hintId"
-                @toggle="changeSingleKeyShortcuts"
+              <SwitchField
+                :model-value="isSingleKeyShortcutsEnabled"
+                :label="SETTINGS_ITEMS.singleKey.label"
+                hide-label
+                :described-by="hintId"
+                @update:model-value="changeSingleKeyShortcuts()"
               />
             </SettingsRow>
 
             <SettingsRow
-              v-slot="{ labelId, hintId }"
+              v-slot="{ hintId }"
               :item="SETTINGS_ITEMS.keyHints"
             >
-              <SettingsSwitch
-                :checked="isKeyHintsEnabled"
-                :aria-labelledby="labelId"
-                :aria-describedby="hintId"
-                @toggle="changeKeyHints"
+              <SwitchField
+                :model-value="isKeyHintsEnabled"
+                :label="SETTINGS_ITEMS.keyHints.label"
+                hide-label
+                :described-by="hintId"
+                @update:model-value="changeKeyHints()"
               />
             </SettingsRow>
           </div>
@@ -375,22 +368,18 @@ useTitle('Settings | Buggregator')
         >
           <div class="s-card">
             <SettingsRow :item="SETTINGS_ITEMS.codeEditor">
-              <template #default="{ labelId, hintId }">
-                <select
-                  class="s-select"
-                  :value="codeEditor"
-                  :aria-labelledby="labelId"
-                  :aria-describedby="hintId"
-                  @change="changeCodeEditor"
-                >
-                  <option
-                    v-for="(title, key) in IDE_TITLES_TO_KEYS_MAP"
-                    :key="key"
-                    :value="key"
-                  >
-                    {{ title }}
-                  </option>
-                </select>
+              <template #default="{ hintId }">
+                <div class="s-select">
+                  <SelectField
+                    :label="SETTINGS_ITEMS.codeEditor.label"
+                    hide-label
+                    size="md"
+                    :options="EDITOR_OPTIONS"
+                    :model-value="codeEditor"
+                    :described-by="hintId"
+                    @update:model-value="changeActiveCodeEditor($event as IDE_KEYS)"
+                  />
+                </div>
               </template>
 
               <template #extra>
@@ -404,12 +393,13 @@ useTitle('Settings | Buggregator')
             </SettingsRow>
 
             <SettingsRow :item="SETTINGS_ITEMS.pathMapping">
-              <template #default="{ labelId, hintId }">
-                <SettingsSwitch
-                  :checked="isActiveFilePathMapping"
-                  :aria-labelledby="labelId"
-                  :aria-describedby="hintId"
-                  @toggle="changeActiveCustomMapping"
+              <template #default="{ hintId }">
+                <SwitchField
+                  :model-value="isActiveFilePathMapping"
+                  :label="SETTINGS_ITEMS.pathMapping.label"
+                  hide-label
+                  :described-by="hintId"
+                  @update:model-value="changeActiveCustomMapping()"
                 />
               </template>
 
@@ -448,23 +438,19 @@ useTitle('Settings | Buggregator')
                   </div>
 
                   <div class="s-mapping__row">
-                    <label class="s-mapping__field">
-                      <span class="s-mapping__hint">Source</span>
-                      <input
-                        class="s-mapping__input"
-                        :value="newFilePathMapping.source_path"
-                        @input="setSourcePath"
-                      >
-                    </label>
+                    <div class="s-mapping__field">
+                      <TextField
+                        v-model="newFilePathMapping.source_path"
+                        label="Source"
+                      />
+                    </div>
 
-                    <label class="s-mapping__field">
-                      <span class="s-mapping__hint">Target</span>
-                      <input
-                        class="s-mapping__input"
-                        :value="newFilePathMapping.target_path"
-                        @input="setTargetPath"
-                      >
-                    </label>
+                    <div class="s-mapping__field">
+                      <TextField
+                        v-model="newFilePathMapping.target_path"
+                        label="Target"
+                      />
+                    </div>
 
                     <button
                       type="button"
@@ -494,14 +480,15 @@ useTitle('Settings | Buggregator')
         >
           <div class="s-card">
             <SettingsRow
-              v-slot="{ labelId, hintId }"
+              v-slot="{ hintId }"
               :item="SETTINGS_ITEMS.monologContext"
             >
-              <SettingsSwitch
-                :checked="isMonologInlineContext"
-                :aria-labelledby="labelId"
-                :aria-describedby="hintId"
-                @toggle="changeMonologInlineContext"
+              <SwitchField
+                :model-value="isMonologInlineContext"
+                :label="SETTINGS_ITEMS.monologContext.label"
+                hide-label
+                :described-by="hintId"
+                @update:model-value="changeMonologInlineContext()"
               />
             </SettingsRow>
           </div>
@@ -722,6 +709,11 @@ useTitle('Settings | Buggregator')
   @apply rounded overflow-hidden;
   @apply border border-gray-200 dark:border-gray-700;
   @apply divide-y divide-gray-200 dark:divide-gray-700;
+
+  // An open list may be longer than the card.
+  &:has([aria-haspopup='listbox'][aria-expanded='true']) {
+    @apply overflow-visible;
+  }
 }
 
 .s-card--spaced {
@@ -730,15 +722,11 @@ useTitle('Settings | Buggregator')
 
 /* Select */
 .s-select {
-  @apply text-sm rounded-md px-3 py-1.5;
-  @apply bg-gray-50 dark:bg-gray-700;
-  @apply border border-gray-200 dark:border-gray-600;
-  @apply text-gray-800 dark:text-gray-200;
-  @apply min-w-[160px];
+  @apply w-[200px];
 }
 
 .s-select--narrow {
-  @apply min-w-[5rem];
+  @apply w-20;
 }
 
 /* Editor: example link and path mapping, under their rows */
@@ -771,14 +759,8 @@ useTitle('Settings | Buggregator')
   @apply text-sm font-mono break-all;
 }
 
-.s-mapping__input {
-  @apply h-7 w-full text-xs rounded px-2 py-1;
-  @apply bg-transparent text-gray-800 dark:text-gray-200;
-  @apply border border-gray-300 dark:border-gray-600;
-}
-
 .s-mapping__action {
-  @apply h-7 w-7 flex items-center justify-center rounded flex-shrink-0;
+  @apply h-9 w-9 flex items-center justify-center rounded flex-shrink-0;
   @apply text-gray-500 dark:text-gray-400;
   @apply bg-gray-100 dark:bg-gray-700;
   @apply hover:text-gray-700 dark:hover:text-gray-200;
@@ -798,11 +780,6 @@ useTitle('Settings | Buggregator')
 @media (max-width: 639px) {
   .settings__search {
     @apply h-11;
-  }
-
-  .s-select,
-  .s-mapping__input {
-    @apply h-11 text-sm;
   }
 
   .s-mapping__action {

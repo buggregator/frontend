@@ -235,7 +235,6 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
         <ServiceMapPicker
           class="svc-map__picker"
           :nodes="model.nodes"
-          :colors="colors"
           :selected="selection?.kind === 'node' ? selection.id : null"
           @pick="selection = $event ? { kind: 'node', id: $event } : null"
         />

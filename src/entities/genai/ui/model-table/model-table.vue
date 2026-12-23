@@ -88,6 +88,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
               <ProviderGlyph :provider="m.provider" />
               <span>{{ m.model }}</span>
             </button>
+            <small class="model-table__under">{{ m.provider }}</small>
           </td>
           <td class="model-table__provider model-table__muted">
             {{ m.provider }}
@@ -156,7 +157,16 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
   }
 }
 
-// A tablet: the provider is the model's glyph, headings take two lines.
+.model-table table th {
+  white-space: normal;
+}
+
+.model-table__under {
+  display: none;
+  color: var(--g-muted);
+}
+
+// A tablet: the provider stands under its model.
 @media (max-width: 1023px) {
   .model-table .model-table__provider {
     display: none;
@@ -167,8 +177,8 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
     padding-inline: 6px;
   }
 
-  .model-table table th {
-    white-space: normal;
+  .model-table__under {
+    display: block;
   }
 }
 
@@ -213,7 +223,6 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
 
   small {
     display: inline-block;
-    white-space: nowrap;
   }
 }
 

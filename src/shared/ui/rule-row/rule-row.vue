@@ -1,5 +1,7 @@
 <script lang="ts" setup>
+import { SwitchField } from '../fields'
 import { IconSvg } from '../icon-svg'
+
 // One rule in the list of a rules page (SMTP rules #531, HTTP proxy rules):
 // switch, order, what it matches in mono, name and tags, its answer, hits and
 // the move buttons.
@@ -59,18 +61,15 @@ const onKey = (e: KeyboardEvent) => {
     class="rule-row"
     :class="{ 'rule-row--selected': selected, 'rule-row--off': !enabled }"
   >
-    <button
-      type="button"
-      role="switch"
+    <SwitchField
       class="rule-row__switch"
-      :aria-checked="enabled"
-      :aria-label="`Enabled: ${label}`"
+      hide-label
+      :label="`Enabled: ${label}`"
+      :model-value="enabled"
       :disabled="readOnly"
       :title="readOnly ? 'Defined in buggregator.yaml' : enabled ? 'Turn off' : 'Turn on'"
-      @click="emit('toggle')"
-    >
-      <span class="rule-row__knob" />
-    </button>
+      @update:model-value="emit('toggle')"
+    />
 
     <button
       type="button"
@@ -197,36 +196,6 @@ const onKey = (e: KeyboardEvent) => {
 
 .rule-row__switch {
   grid-area: switch;
-  @apply relative w-[30px] h-[18px] rounded-full shrink-0;
-  @apply border border-gray-500 bg-gray-200 dark:bg-gray-700;
-  @apply disabled:opacity-50 disabled:cursor-not-allowed;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
-
-  &[aria-checked='true'] {
-    @apply bg-blue-600 border-blue-600;
-  }
-
-  // a 40 px hit area (44 on phones) around the small switch
-  &::before {
-    content: '';
-    @apply absolute -inset-2.5;
-
-    @media (max-width: 639px) {
-      @apply -inset-3.5;
-    }
-  }
-}
-
-.rule-row__knob {
-  @apply absolute top-px left-px w-3.5 h-3.5 rounded-full bg-white shadow transition-transform;
-
-  [aria-checked='true'] > & {
-    @apply translate-x-3;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    @apply transition-none;
-  }
 }
 
 .rule-row__main {

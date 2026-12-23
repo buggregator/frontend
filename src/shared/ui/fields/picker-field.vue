@@ -9,6 +9,9 @@ import { optionLabel, type FieldOption, type FieldSize, type ListStatus } from '
 // label inside, before the value; md: above, in the form's frame.
 type Props = {
   label: string
+  // md without the label above: a row of a table of fields.
+  hideLabel?: boolean
+  id?: string
   options: FieldOption[]
   picked: string[]
   excluded?: string[]
@@ -23,15 +26,20 @@ type Props = {
   mono?: boolean
   disabled?: boolean
   error?: string
+  // The error is told elsewhere (one text for a row of fields).
+  invalid?: boolean
+  describedBy?: string
   hint?: string
   status?: ListStatus
 }
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<Props>(), {
   excluded: () => [],
+  id: '',
   anyLabel: '',
   size: 'sm',
   error: '',
+  describedBy: '',
   hint: '',
   status: 'ready'
 })
@@ -44,6 +52,8 @@ const emit = defineEmits<{
 }>()
 
 const uid = useId()
+const isBad = computed(() => props.invalid || !!props.error)
+const controlId = computed(() => props.id || uid)
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const button = ref<HTMLButtonElement | null>(null)
@@ -89,75 +99,75 @@ const clear = () => {
 
 <template>
   <FieldFrame
-    v-slot="{ describedBy }"
-    :label="size === 'md' ? label : ''"
-    :control-id="`${uid}-button`"
+    :label="size === 'md' && !hideLabel ? label : ''"
+    :control-id="controlId"
     :error="error"
     :hint="hint"
   >
-    <span
-      ref="root"
-      v-bind="$attrs"
-      class="picker-field"
-      :class="[
-        `picker-field--${size}`,
-        { 'picker-field--on': on, 'picker-field--error': error, 'picker-field--disabled': disabled }
-      ]"
-    >
-      <button
-        :id="`${uid}-button`"
-        ref="button"
-        type="button"
-        class="picker-field__button"
-        :class="{ 'picker-field__button--mono': mono }"
-        aria-haspopup="listbox"
-        :aria-expanded="open"
-        :aria-label="summary ? `${label}: ${summary}` : label"
-        :aria-describedby="describedBy"
-        :disabled="disabled"
-        data-test="picker-field"
-        @pointerenter="warmUpList"
-        @focus="warmUpList"
-        @click="toggle"
-        @keydown.down.prevent.stop="show"
+    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+    <template #default="{ describedBy: note }">
+      <span
+        ref="root"
+        v-bind="$attrs"
+        class="picker-field"
+        :class="[`picker-field--${size}`, { 'picker-field--on': on, 'picker-field--error': isBad }]"
       >
-        <!-- Another face for a button that is no value: «+ Filter». -->
-        <slot>
-          <span v-if="size === 'sm'" class="picker-field__label">{{ label }}</span>
-          <span class="picker-field__value" :title="summary">{{ summary }}</span>
-          <IconSvg v-if="!on" class="picker-field__chevron" name="chevron-down" size="sm" />
-        </slot>
-      </button>
-      <button
-        v-if="on && anyLabel"
-        type="button"
-        class="picker-field__clear"
-        :aria-label="`Reset ${label}`"
-        data-test="picker-field-clear"
-        @click="clear"
-      >
-        <IconSvg name="times" size="xs" />
-      </button>
-      <FieldList
-        v-if="open"
-        :label="label"
-        :options="list"
-        :picked="picked"
-        :excluded="excluded"
-        :multi="multi"
-        :can-exclude="canExclude"
-        :can-type="canType"
-        :any-label="anyLabel"
-        :status="status"
-        :anchor="root"
-        @pick="pick"
-        @exclude="emit('exclude', $event)"
-        @remove="emit('remove', $event)"
-        @clear="clear"
-        @retry="emit('load')"
-        @close="close"
-      />
-    </span>
+        <button
+          :id="controlId"
+          ref="button"
+          type="button"
+          class="picker-field__button"
+          :class="{ 'picker-field__button--mono': mono }"
+          aria-haspopup="listbox"
+          :aria-expanded="open"
+          :aria-label="summary ? `${label}: ${summary}` : label"
+          :aria-describedby="note || describedBy || undefined"
+          :aria-invalid="isBad ? 'true' : undefined"
+          :disabled="disabled"
+          data-test="picker-field"
+          @pointerenter="warmUpList"
+          @focus="warmUpList"
+          @click="toggle"
+          @keydown.down.prevent.stop="show"
+        >
+          <!-- Another face for a button that is no value: «+ Filter». -->
+          <slot>
+            <span v-if="size === 'sm'" class="picker-field__label">{{ label }}</span>
+            <span class="picker-field__value" :title="summary">{{ summary }}</span>
+            <IconSvg v-if="!on" class="picker-field__chevron" name="chevron-down" size="sm" />
+          </slot>
+        </button>
+        <button
+          v-if="on && anyLabel"
+          type="button"
+          class="picker-field__clear"
+          :aria-label="`Reset ${label}`"
+          data-test="picker-field-clear"
+          @click="clear"
+        >
+          <IconSvg name="times" size="xs" />
+        </button>
+        <FieldList
+          v-if="open"
+          :label="label"
+          :options="list"
+          :picked="picked"
+          :excluded="excluded"
+          :multi="multi"
+          :can-exclude="canExclude"
+          :can-type="canType"
+          :any-label="anyLabel"
+          :status="status"
+          :anchor="root"
+          @pick="pick"
+          @exclude="emit('exclude', $event)"
+          @remove="emit('remove', $event)"
+          @clear="clear"
+          @retry="emit('load')"
+          @close="close"
+        />
+      </span>
+    </template>
   </FieldFrame>
 </template>
 

@@ -2,10 +2,8 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { ProxyRuleInput } from '@/entities/http-dump'
 import { useRuleDraft } from '@/shared/lib/rules'
-import { SegmentedControl, IconSvg } from '@/shared/ui'
+import { IconSvg, NumberField, SegmentedControl, SwitchField, TextField } from '@/shared/ui'
 import { ACTIONS, validateProxyRule } from '../../lib'
-import { errorId } from './field'
-import ProxyNumberField from './proxy-number-field.vue'
 import ProxyRuleAnswer from './proxy-rule-answer.vue'
 import ProxyRuleMatch from './proxy-rule-match.vue'
 
@@ -124,36 +122,22 @@ onMounted(() => {
         :disabled="readOnly"
       >
         <div class="rule-editor__row">
-          <div class="rule-field rule-field--grow">
-            <label
-              class="rule-field__label"
-              for="proxy-f-name"
-            >Name <span class="rule-field__opt">optional</span></label>
-            <input
+          <div class="rule-field--grow">
+            <TextField
               id="proxy-f-name"
-              class="rule-input"
+              label="Name"
+              label-note="optional"
               autocomplete="off"
-              :value="rule.name"
-              @input="patch({ name: ($event.target as HTMLInputElement).value })"
-            >
+              :model-value="rule.name"
+              @update:model-value="patch({ name: $event })"
+            />
           </div>
-          <div class="rule-field">
-            <span
-              id="proxy-f-enabled"
-              class="rule-field__label"
-            >Enabled</span>
-            <button
-              type="button"
-              role="switch"
-              class="rule-switch"
-              :aria-checked="rule.enabled"
-              aria-labelledby="proxy-f-enabled"
-              @click="patch({ enabled: !rule.enabled })"
-            >
-              <span class="rule-switch__track"><span class="rule-switch__knob" /></span>
-              {{ rule.enabled ? 'On' : 'Off' }}
-            </button>
-          </div>
+          <SwitchField
+            class="rule-editor__switch"
+            label="Enabled"
+            :model-value="rule.enabled"
+            @update:model-value="patch({ enabled: $event })"
+          />
         </div>
 
         <ProxyRuleMatch
@@ -193,46 +177,34 @@ onMounted(() => {
           How slowly and how often
         </h3>
         <div class="rule-editor__row">
-          <ProxyNumberField
-            name="delay_ms"
+          <NumberField
+            id="proxy-f-delay_ms"
             label="Delay"
-            unit="ms"
+            short
+            suffix="ms"
             :model-value="rule.delay_ms"
-            :errors="errors"
-            @update:model-value="patch({ delay_ms: $event })"
+            :error="errors.delay_ms"
+            @update:model-value="patch({ delay_ms: $event ?? Number.NaN })"
           />
-          <ProxyNumberField
-            name="jitter_ms"
+          <NumberField
+            id="proxy-f-jitter_ms"
             label="Random extra, up to"
-            unit="ms"
+            short
+            suffix="ms"
             :model-value="rule.jitter_ms"
-            :errors="errors"
-            @update:model-value="patch({ jitter_ms: $event })"
+            :error="errors.jitter_ms"
+            @update:model-value="patch({ jitter_ms: $event ?? Number.NaN })"
           />
-          <ProxyNumberField
-            name="probability"
+          <NumberField
+            id="proxy-f-probability"
             label="Chance"
-            unit="%"
+            short
+            suffix="%"
             :model-value="rule.probability"
-            :errors="errors"
-            @update:model-value="patch({ probability: $event })"
+            :error="errors.probability"
+            @update:model-value="patch({ probability: $event ?? Number.NaN })"
           />
         </div>
-        <template
-          v-for="key in ['delay_ms', 'jitter_ms', 'probability']"
-          :key="key"
-        >
-          <p
-            v-if="errors[key]"
-            :id="errorId(errors, key)"
-            class="rule-field__error"
-          >
-            <span><IconSvg
-              name="alert"
-              size="sm"
-            /> {{ errors[key] }}</span>
-          </p>
-        </template>
         <p class="rule-field__hint">
           Below 100 %, the other requests go on to the next rule that matches, or to the real API.
         </p>

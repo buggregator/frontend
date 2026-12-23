@@ -64,6 +64,13 @@ const mountAt = async (path = '/http-dump/rules') => {
 }
 const rowNames = (w: Awaited<ReturnType<typeof mountAt>>) => w.findAll('.rule-row__name').map((x) => x.text())
 
+type Page = Awaited<ReturnType<typeof mountAt>>
+// The text a field is described by: its error, when it has one.
+const noteOf = (w: Page, field: string) =>
+  w.get(`[id="${w.get(field).attributes('aria-describedby')}"]`).text()
+const switchOf = (w: Page, name: string) =>
+  w.findAll('label').find((l) => l.text() === `Enabled: ${name}`)!.get<HTMLInputElement>('input')
+
 describe('ProxyRulesPage', () => {
   beforeEach(() => {
     dumps = captured
@@ -134,7 +141,7 @@ describe('ProxyRulesPage', () => {
     await w.get('#proxy-f-name').setValue('Bank')
     await w.get('#proxy-f-host').setValue('https://bank.test')
     await w.get('form').trigger('submit')
-    expect(w.get('#proxy-err-host').text()).toContain('without scheme')
+    expect(noteOf(w, '#proxy-f-host')).toContain('without scheme')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     await w.get('#proxy-f-host').setValue('bank.test')
     await w.get('[data-test="proxy-action-reset"]').trigger('click')
@@ -178,7 +185,7 @@ describe('ProxyRulesPage', () => {
     vi.stubGlobal('fetch', vi.fn(() => json({ message: 'bad', errors: { body: 'template: oops' } }, 422)))
     await w.get('form').trigger('submit')
     await flushPromises()
-    expect(w.get('#proxy-err-body').text()).toContain('template: oops')
+    expect(noteOf(w, '#proxy-f-body')).toContain('template: oops')
     expect(w.text()).toContain('changes are kept')
   })
 
@@ -186,9 +193,9 @@ describe('ProxyRulesPage', () => {
     const fetchMock = serve([yaml, rule('a'), rule('b')])
     vi.stubGlobal('confirm', () => true)
     const w = await mountAt()
-    await w.get('[aria-label="Enabled: a"]').trigger('click')
+    await switchOf(w, 'a').setValue(false)
     await flushPromises()
-    expect(w.get('[aria-label="Enabled: a"]').attributes('aria-checked')).toBe('false')
+    expect(switchOf(w, 'a').element.checked).toBe(false)
     await w.get('[aria-label="Move b up"]').trigger('click')
     await flushPromises()
     expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))).toEqual({ ids: ['b', 'a'] })

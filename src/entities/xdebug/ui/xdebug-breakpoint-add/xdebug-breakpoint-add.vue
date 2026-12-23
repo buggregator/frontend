@@ -2,7 +2,7 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useKeyHints } from '@/shared/lib/shortcuts'
-import { IconSvg } from '@/shared/ui'
+import { IconSvg, TextField } from '@/shared/ui'
 import { KeyHints } from '@/shared/ui/key-hints'
 import { filePath, parseBreakpointInput } from '../../lib/xdebug-breakpoints'
 import type { XdebugBreakpointDraft } from '../../types'
@@ -22,13 +22,14 @@ const emit = defineEmits<{ edit: [] }>()
 const uid = useId()
 const listId = `${uid}-files`
 const errId = `${uid}-err`
+const inputId = `${uid}-input`
+const input = () => document.getElementById(inputId) as HTMLInputElement | null
 
 const text = ref('')
 const localError = ref('')
 const files = ref<string[]>([])
 const open = ref(false)
 const active = ref(-1)
-const input = ref<HTMLInputElement | null>(null)
 let asked = 0
 // Set by typing, cleared by close: a late or debounced reply opens nothing.
 let wanted = false
@@ -46,7 +47,7 @@ const fetchFiles = useDebounceFn(async () => {
     if (n !== asked) return
     files.value = found
     active.value = -1
-    open.value = wanted && found.length > 0 && document.activeElement === input.value
+    open.value = wanted && found.length > 0 && document.activeElement === input()
   } catch {
     if (n === asked) files.value = []
   }
@@ -73,7 +74,7 @@ const pick = async (uri: string) => {
   text.value = `${filePath(uri)}:`
   close()
   await nextTick()
-  const el = input.value
+  const el = input()
   el?.focus()
   el?.setSelectionRange(text.value.length, text.value.length)
 }
@@ -125,29 +126,32 @@ const parts = (uri: string) => {
     @submit.prevent="submit"
   >
     <div class="xdebug-bpadd__row">
-      <input
-        ref="input"
-        v-model="text"
-        class="xdebug-bpadd__input"
-        :class="{ 'is-error': error }"
-        role="combobox"
-        aria-label="Add breakpoint: path:line or exception class"
-        aria-autocomplete="list"
-        :aria-expanded="open"
-        :aria-controls="listId"
-        :aria-activedescendant="open && active >= 0 ? `${listId}-${active}` : undefined"
-        :aria-invalid="error ? 'true' : undefined"
-        :aria-describedby="error ? errId : undefined"
-        placeholder="/path/to/File.php:42"
-        spellcheck="false"
-        autocomplete="off"
-        @input="onInput"
-        @focus="onInput"
-        @blur="close"
-        @keydown.down.prevent="move(1)"
-        @keydown.up.prevent="move(-1)"
-        @keydown.esc="open && ($event.preventDefault(), close())"
-      >
+      <div class="xdebug-bpadd__field">
+        <!-- The text of the error is below: the field's own would redraw the input. -->
+        <TextField
+          :id="inputId"
+          v-model="text"
+          label="Add breakpoint: path:line or exception class"
+          size="sm"
+          mono
+          :invalid="!!error"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="open"
+          :aria-controls="listId"
+          :aria-activedescendant="open && active >= 0 ? `${listId}-${active}` : undefined"
+          :aria-describedby="error ? errId : undefined"
+          placeholder="/path/to/File.php:42"
+          spellcheck="false"
+          autocomplete="off"
+          @input="onInput"
+          @focus="onInput"
+          @blur="close"
+          @keydown.down.prevent="move(1)"
+          @keydown.up.prevent="move(-1)"
+          @keydown.esc="open && ($event.preventDefault(), close())"
+        />
+      </div>
       <button
         type="submit"
         class="xdebug-bpadd__btn"
@@ -211,17 +215,11 @@ const parts = (uri: string) => {
 }
 
 .xdebug-bpadd__row {
-  @apply relative flex gap-1.5;
+  @apply relative flex items-center gap-1.5;
 }
 
-.xdebug-bpadd__input {
-  @apply flex-1 min-w-0 h-7 px-2 rounded border font-mono text-xs;
-  @apply border-gray-300 bg-white text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-white;
-  @apply focus:outline-none focus:ring-2 focus:ring-blue-500;
-
-  &.is-error {
-    @apply border-rose-500 dark:border-rose-400;
-  }
+.xdebug-bpadd__field {
+  @apply grid flex-1 min-w-0;
 }
 
 .xdebug-bpadd__btn {
@@ -236,7 +234,6 @@ const parts = (uri: string) => {
 }
 
 @media (max-width: 767px) {
-  .xdebug-bpadd__input,
   .xdebug-bpadd__btn {
     @apply h-11;
   }

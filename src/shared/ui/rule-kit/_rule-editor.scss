@@ -29,8 +29,19 @@
   @apply flex flex-col gap-4 min-w-0;
 }
 
+// Fields of one line start together: an error under one moves no other.
 .rule-editor__row {
-  @apply flex flex-wrap items-end gap-3;
+  @apply flex flex-wrap items-start gap-3;
+}
+
+// What stands beside a field and has no label above lines up with its box.
+.rule-editor__switch,
+.rule-editor__beside {
+  @apply min-h-9 mt-[23px];
+
+  @media (max-width: 639px) {
+    @apply min-h-11;
+  }
 }
 
 .rule-editor__section {
@@ -48,30 +59,5 @@
     .rule-editor__spacer {
       @apply hidden;
     }
-  }
-}
-
-.rule-switch {
-  @apply inline-flex items-center gap-2 h-9 text-sm text-gray-800 dark:text-gray-100;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 rounded;
-
-  @media (max-width: 639px) {
-    @apply h-11;
-  }
-}
-
-.rule-switch__track {
-  @apply relative w-[30px] h-[18px] rounded-full border border-gray-500 bg-gray-200 dark:bg-gray-700;
-
-  [aria-checked='true'] & {
-    @apply bg-blue-600 border-blue-600;
-  }
-}
-
-.rule-switch__knob {
-  @apply absolute top-px left-px w-3.5 h-3.5 rounded-full bg-white shadow transition-transform;
-
-  [aria-checked='true'] & {
-    @apply translate-x-3;
   }
 }

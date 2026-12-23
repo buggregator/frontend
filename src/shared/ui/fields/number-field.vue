@@ -5,13 +5,13 @@ import type { FieldSize } from './types'
 
 // A number, often with its unit; empty is null. Text that is no number
 // stays in the box and reaches the page as NaN, for its error.
+// Everything else TextField knows (id, short, readonly) passes through.
 type Props = {
   label: string
   size?: FieldSize
   error?: string
   hint?: string
   suffix?: string
-  disabled?: boolean
 }
 defineProps<Props>()
 const model = defineModel<number | null>({ default: null })
@@ -35,7 +35,10 @@ watch(model, (value) => {
     :error="error"
     :hint="hint"
     :suffix="suffix"
-    :disabled="disabled"
+    mono
     inputmode="numeric"
-  />
+    autocomplete="off"
+  >
+    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+  </TextField>
 </template>

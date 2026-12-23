@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { onMounted, ref, toRef } from 'vue'
 import { usePopoverPlace } from '@/shared/lib/use-popover-place'
+import { RadioField, SwitchField } from '@/shared/ui'
 import type { XdebugMode } from '../../types'
 
 // Settings popover (#4526 §5): how a new session is driven and whether it
-// stops at the first line. Native radios and a checkbox switch, so arrow keys
+// stops at the first line. The fields are native inside, so arrow keys
 // and Space work without extra code. Esc or Cancel closes.
 const props = defineProps<{
   mode: XdebugMode
@@ -64,43 +65,51 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
     </h4>
     <fieldset class="xdebug-set__modes">
       <legend>When a script starts debugging</legend>
-      <label
+      <div
         v-for="m in MODES"
         :key="m.id"
         class="xdebug-set__opt"
         :class="{ 'is-on': m.id === mode }"
       >
-        <input
-          type="radio"
-          name="xdebug-mode"
-          :value="m.id"
-          :checked="m.id === mode"
-          @change="emit('update:mode', m.id)"
-        >
         <span class="xdebug-set__t">
-          {{ m.title }}
+          <RadioField
+            class="xdebug-set__radio"
+            name="xdebug-mode"
+            :value="m.id"
+            :label="m.title"
+            :described-by="`xdebug-mode-${m.id}`"
+            :model-value="mode"
+            @update:model-value="emit('update:mode', m.id)"
+          />
           <span
             v-if="m.recommended"
             class="xdebug-set__rec"
           >recommended</span>
         </span>
-        <span class="xdebug-set__d">{{ m.text }}</span>
-      </label>
+        <span
+          :id="`xdebug-mode-${m.id}`"
+          class="xdebug-set__d"
+        >{{ m.text }}</span>
+      </div>
     </fieldset>
 
-    <label class="xdebug-set__row">
+    <div class="xdebug-set__row">
       <span>
-        <b>Pause on the first line</b>
-        <span class="xdebug-set__d">A session driven here stops before the first line runs, even with no breakpoint.</span>
+        <b aria-hidden="true">Pause on the first line</b>
+        <span
+          id="xdebug-set-pause-hint"
+          class="xdebug-set__d"
+        >A session driven here stops before the first line runs, even with no breakpoint.</span>
       </span>
-      <input
-        type="checkbox"
-        role="switch"
+      <SwitchField
         class="xdebug-set__switch"
-        :checked="pauseOnFirstLine"
-        @change="emit('update:pauseOnFirstLine', ($event.target as HTMLInputElement).checked)"
-      >
-    </label>
+        label="Pause on the first line"
+        hide-label
+        described-by="xdebug-set-pause-hint"
+        :model-value="pauseOnFirstLine"
+        @update:model-value="emit('update:pauseOnFirstLine', $event)"
+      />
+    </div>
 
     <dl class="xdebug-set__ro">
       <dt>Eval (<code>xdebug.allow_eval</code>)</dt>
@@ -170,21 +179,17 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
 }
 
 .xdebug-set__opt {
-  @apply grid gap-x-2.5 gap-y-0.5 px-2.5 py-2 rounded-md border cursor-pointer border-gray-200 dark:border-gray-700;
-
-  grid-template-columns: 16px minmax(0, 1fr);
+  @apply relative px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-gray-700;
 
   &.is-on {
     @apply border-blue-500 bg-blue-50 dark:bg-blue-500/10;
   }
+}
 
-  &:focus-within {
-    @apply ring-2 ring-blue-500;
-  }
-
-  input {
-    @apply mt-0.5 w-3.5 h-3.5 accent-blue-600 focus:outline-none;
-  }
+// The input fills the card and the row, so a click anywhere on them counts.
+.xdebug-set__opt .xdebug-set__radio,
+.xdebug-set__row .xdebug-set__switch {
+  position: static;
 }
 
 .xdebug-set__t {
@@ -199,12 +204,12 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
   @apply block leading-snug text-gray-600 dark:text-gray-300;
 
   .xdebug-set__opt & {
-    @apply col-start-2;
+    @apply pl-6;
   }
 }
 
 .xdebug-set__row {
-  @apply flex items-start gap-2.5 py-2 border-t border-gray-200 dark:border-gray-700 cursor-pointer;
+  @apply relative flex items-start gap-2.5 py-2 border-t border-gray-200 dark:border-gray-700;
 
   > span {
     @apply flex-1 min-w-0;
@@ -212,25 +217,6 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
 
   b {
     @apply font-semibold text-gray-900 dark:text-white;
-  }
-}
-
-.xdebug-set__switch {
-  @apply relative flex-none w-8 h-[18px] mt-0.5 rounded-full appearance-none cursor-pointer bg-gray-300 dark:bg-gray-600;
-  @apply transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-blue-500;
-
-  &::after {
-    @apply absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform motion-reduce:transition-none;
-
-    content: '';
-  }
-
-  &:checked {
-    @apply bg-blue-600;
-
-    &::after {
-      @apply translate-x-3.5;
-    }
   }
 }
 

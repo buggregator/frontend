@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetMockHelpersCache } from '../../lib/use-mock-template'
 import MockTemplateHelpers from './mock-template-helpers.vue'
 
@@ -18,16 +18,25 @@ const DATA = {
   fake: fakes,
 }
 
+const SEARCH = '[aria-label="Search fake data generators"]'
+// The list of a field is a chunk of its own.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
+
 describe('MockTemplateHelpers', () => {
   beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
     setActivePinia(createPinia())
     resetMockHelpersCache()
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(DATA)))))
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
 
   const mountHelpers = async () => {
-    const w = mount(MockTemplateHelpers)
+    const w = mount(MockTemplateHelpers, { attachTo: document.body })
     await flushPromises()
     return w
   }
@@ -50,7 +59,7 @@ describe('MockTemplateHelpers', () => {
     await w.find('.mock-helpers__link').trigger('click') // Show 6 more
     expect(w.findAll('.mock-helpers__item')).toHaveLength(36)
 
-    await w.find('input[type="search"]').setValue('mail')
+    await w.find(SEARCH).setValue('mail')
     expect(w.findAll('.mock-helpers__item')).toHaveLength(1)
 
     await w.find('[aria-label="Insert fake email"]').trigger('click')
@@ -60,12 +69,26 @@ describe('MockTemplateHelpers', () => {
   it('says when no generator matches and clears the search', async () => {
     const w = await mountHelpers()
     await w.find('#mock-helpers-tab-fake').trigger('click')
-    await w.find('input[type="search"]').setValue('zzz')
+    await w.find(SEARCH).setValue('zzz')
     expect(w.text()).toContain('No generator matches “zzz”')
 
     const clear = w.findAll('.mock-helpers__link').find((b) => b.text() === 'Clear search')
     await clear!.trigger('click')
-    expect(w.find<HTMLInputElement>('input[type="search"]').element.value).toBe('')
+    expect(w.find<HTMLInputElement>(SEARCH).element.value).toBe('')
+    expect(document.activeElement).toBe(w.find(SEARCH).element)
+    expect(w.findAll('.mock-helpers__item')).toHaveLength(30)
+  })
+
+  it('narrows the generators to a picked category and starts the paging over', async () => {
+    const w = await mountHelpers()
+    await w.find('#mock-helpers-tab-fake').trigger('click')
+    await w.find('.mock-helpers__link').trigger('click') // Show 6 more
+    await w.get('[aria-haspopup="listbox"]').trigger('click')
+    await flushPromises()
+    await w.get('[data-value="internet"]').trigger('click')
+    expect(w.text()).toContain('18 of 36 generators')
+
+    await w.get('[aria-label="Reset Category"]').trigger('click')
     expect(w.findAll('.mock-helpers__item')).toHaveLength(30)
   })
 

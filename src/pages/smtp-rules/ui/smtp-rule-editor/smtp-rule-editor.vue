@@ -13,11 +13,19 @@ import {
   neededStage,
   useSmtpRuleEditor,
   type SmtpConditionField,
+  type SmtpConditionOp,
   type SmtpRuleAction,
   type SmtpRuleInput
 } from '@/entities/smtp'
 import type { ServerEvent } from '@/shared/types'
-import { SegmentedControl, IconSvg } from '@/shared/ui'
+import {
+  IconSvg,
+  NumberField,
+  SegmentedControl,
+  SelectField,
+  SwitchField,
+  TextField
+} from '@/shared/ui'
 import { SmtpRuleCheck } from '../smtp-rule-check'
 import { SmtpStageStepper } from '../smtp-stage-stepper'
 
@@ -71,10 +79,11 @@ const action = computed({
 const projectOptions = computed(() => {
   const list = [...props.projects]
   if (draft.value.project && !list.includes(draft.value.project)) list.push(draft.value.project)
-  return list
+  return [{ value: '', label: 'All projects' }, ...list.map((value) => ({ value }))]
 })
 
-const fieldsFor = computed(() => CONDITION_FIELDS)
+const FIELDS = CONDITION_FIELDS.map((f) => ({ value: f.id, label: f.label }))
+const CHECKS = CONDITION_OPS.map((o) => ({ value: o.id, label: o.label }))
 const fixLabel = computed(() => `Switch to ${stageInfo(neededStage(draft.value.conditions)).label}`)
 
 const tempCodes = QUICK_CODES.filter((q) => q.code < 500)
@@ -90,14 +99,6 @@ const talk = computed(() =>
     delayMs: draft.value.delay_ms
   })
 )
-
-const setNumber = (key: 'delay_ms' | 'probability', value: string) => {
-  draft.value[key] = value.trim() === '' ? Number.NaN : Number(value)
-}
-const setCode = (value: string) => {
-  draft.value.reply.code = value.trim() === '' ? Number.NaN : Number(value)
-}
-const shown = (n: number) => (Number.isNaN(n) ? '' : String(n))
 
 const setField = (index: number, field: SmtpConditionField) => {
   const c = draft.value.conditions[index]
@@ -187,35 +188,19 @@ onMounted(() => {
         :disabled="readOnly"
       >
         <div class="rule-editor__row">
-          <div class="rule-field rule-field--grow">
-            <label
-              class="rule-field__label"
-              :for="`${id}-name`"
-            >Name <span class="rule-field__opt">optional</span></label>
-            <input
-              :id="`${id}-name`"
+          <div class="rule-field--grow">
+            <TextField
               v-model="draft.name"
-              class="rule-input"
+              label="Name"
+              label-note="optional"
               autocomplete="off"
-            >
+            />
           </div>
-          <div class="rule-field">
-            <span
-              :id="`${id}-enabled`"
-              class="rule-field__label"
-            >Enabled</span>
-            <button
-              type="button"
-              role="switch"
-              class="rule-switch"
-              :aria-checked="draft.enabled"
-              :aria-labelledby="`${id}-enabled`"
-              @click="draft.enabled = !draft.enabled"
-            >
-              <span class="rule-switch__track"><span class="rule-switch__knob" /></span>
-              {{ draft.enabled ? 'On' : 'Off' }}
-            </button>
-          </div>
+          <SwitchField
+            v-model="draft.enabled"
+            class="rule-editor__switch"
+            label="Enabled"
+          />
         </div>
 
         <h3 class="rule-editor__section">
@@ -226,27 +211,14 @@ onMounted(() => {
           :disabled="readOnly"
         />
 
-        <div class="rule-field">
-          <label
-            class="rule-field__label"
-            :for="`${id}-project`"
-          >Project</label>
-          <select
-            :id="`${id}-project`"
+        <div class="smtp-editor__project">
+          <SelectField
             v-model="draft.project"
-            class="rule-input rule-input--select"
-          >
-            <option value="">
-              All projects
-            </option>
-            <option
-              v-for="p in projectOptions"
-              :key="p"
-              :value="p"
-            >
-              {{ p }}
-            </option>
-          </select>
+            label="Project"
+            size="md"
+            :options="projectOptions"
+            :disabled="readOnly"
+          />
         </div>
 
         <div
@@ -267,54 +239,52 @@ onMounted(() => {
             data-test="smtp-condition"
           >
             <div class="smtp-conds__row">
-              <select
-                class="rule-input rule-input--select"
-                :class="{ 'rule-input--error': err(`conditions.${i}`) }"
-                :value="c.field"
-                :aria-label="`Condition ${i + 1}: field`"
-                :aria-invalid="err(`conditions.${i}`) ? 'true' : undefined"
-                :aria-describedby="describedBy(`conditions.${i}`)"
-                @change="
-                  setField(i, ($event.target as HTMLSelectElement).value as SmtpConditionField)
-                "
-              >
-                <option
-                  v-for="f in fieldsFor"
-                  :key="f.id"
-                  :value="f.id"
-                >
-                  {{ f.label }}
-                </option>
-              </select>
-              <input
+              <div class="smtp-conds__pick">
+                <SelectField
+                  hide-label
+                  size="md"
+                  :label="`Condition ${i + 1}: field`"
+                  :options="FIELDS"
+                  :model-value="c.field"
+                  :invalid="!!err(`conditions.${i}`)"
+                  :described-by="describedBy(`conditions.${i}`)"
+                  :disabled="readOnly"
+                  @update:model-value="setField(i, $event as SmtpConditionField)"
+                />
+              </div>
+              <TextField
                 v-if="c.field === 'header'"
                 v-model="c.name"
-                class="rule-input rule-input--mono"
+                hide-label
+                mono
+                :label="`Condition ${i + 1}: header name`"
                 placeholder="X-Mailer"
-                :aria-label="`Condition ${i + 1}: header name`"
-              >
-              <select
-                v-model="c.op"
-                class="rule-input rule-input--select"
-                :aria-label="`Condition ${i + 1}: check`"
-              >
-                <option
-                  v-for="op in CONDITION_OPS"
-                  :key="op.id"
-                  :value="op.id"
-                >
-                  {{ op.label }}
-                </option>
-              </select>
-              <input
+              />
+              <div class="smtp-conds__pick">
+                <SelectField
+                  hide-label
+                  size="md"
+                  :label="`Condition ${i + 1}: check`"
+                  :options="CHECKS"
+                  :model-value="c.op"
+                  :disabled="readOnly"
+                  @update:model-value="c.op = $event as SmtpConditionOp"
+                />
+              </div>
+              <div
                 v-if="opTakesValue(c.op)"
-                v-model="c.value"
-                class="rule-input rule-input--mono smtp-conds__value"
-                :placeholder="
-                  c.field === 'subject' || c.field === 'header' ? 'Invoice' : '*@example.com'
-                "
-                :aria-label="`Condition ${i + 1}: value`"
+                class="smtp-conds__value"
               >
+                <TextField
+                  v-model="c.value"
+                  hide-label
+                  mono
+                  :label="`Condition ${i + 1}: value`"
+                  :placeholder="
+                    c.field === 'subject' || c.field === 'header' ? 'Invoice' : '*@example.com'
+                  "
+                />
+              </div>
               <button
                 v-if="!readOnly"
                 type="button"
@@ -386,64 +356,30 @@ onMounted(() => {
 
         <template v-if="draft.action === 'reply'">
           <div class="rule-editor__row">
-            <div class="rule-field">
-              <label
-                class="rule-field__label"
-                :for="`${id}-code`"
-              >Code</label>
-              <input
-                :id="`${id}-code`"
-                class="rule-input rule-input--mono rule-input--short"
-                :class="{ 'rule-input--error': err('reply.code') }"
-                inputmode="numeric"
-                :value="shown(draft.reply.code)"
-                :aria-invalid="err('reply.code') ? 'true' : undefined"
-                :aria-describedby="describedBy('reply.code')"
-                @input="setCode(($event.target as HTMLInputElement).value)"
-              >
-            </div>
-            <div class="rule-field">
-              <label
-                class="rule-field__label"
-                :for="`${id}-enh`"
-              >Enhanced code <span class="rule-field__opt">optional</span></label>
-              <input
-                :id="`${id}-enh`"
-                v-model="draft.reply.enhanced"
-                class="rule-input rule-input--mono rule-input--short"
-                :class="{ 'rule-input--error': err('reply.enhanced') }"
-                placeholder="4.2.2"
-                :aria-invalid="err('reply.enhanced') ? 'true' : undefined"
-                :aria-describedby="describedBy('reply.enhanced')"
-              >
-            </div>
-            <div class="rule-field rule-field--grow">
-              <label
-                class="rule-field__label"
-                :for="`${id}-msg`"
-              >Message</label>
-              <input
-                :id="`${id}-msg`"
+            <NumberField
+              label="Code"
+              short
+              :model-value="draft.reply.code"
+              :error="err('reply.code')"
+              @update:model-value="draft.reply.code = $event ?? Number.NaN"
+            />
+            <TextField
+              v-model="draft.reply.enhanced"
+              label="Enhanced code"
+              label-note="optional"
+              mono
+              short
+              :error="err('reply.enhanced')"
+              placeholder="4.2.2"
+            />
+            <div class="rule-field--grow">
+              <TextField
                 v-model="draft.reply.message"
-                class="rule-input"
-                :class="{ 'rule-input--error': err('reply.message') }"
-                :aria-invalid="err('reply.message') ? 'true' : undefined"
-                :aria-describedby="describedBy('reply.message')"
-              >
+                label="Message"
+                :error="err('reply.message')"
+              />
             </div>
           </div>
-          <p
-            v-for="key in ['reply.code', 'reply.enhanced', 'reply.message']"
-            v-show="err(key)"
-            :id="describedBy(key)"
-            :key="key"
-            class="rule-field__error"
-          >
-            <span><IconSvg
-              name="alert"
-              size="sm"
-            /> {{ err(key) }}</span>
-          </p>
           <div
             class="smtp-codes"
             role="group"
@@ -480,57 +416,23 @@ onMounted(() => {
         </template>
 
         <div class="rule-editor__row">
-          <div class="rule-field">
-            <label
-              class="rule-field__label"
-              :for="`${id}-delay`"
-            >Delay</label>
-            <span class="rule-addon">
-              <input
-                :id="`${id}-delay`"
-                class="rule-input rule-input--mono rule-input--short"
-                :class="{ 'rule-input--error': err('delay_ms') }"
-                inputmode="numeric"
-                :value="shown(draft.delay_ms)"
-                :aria-invalid="err('delay_ms') ? 'true' : undefined"
-                :aria-describedby="describedBy('delay_ms')"
-                @input="setNumber('delay_ms', ($event.target as HTMLInputElement).value)"
-              >
-              <span class="rule-addon__text">ms</span>
-            </span>
-          </div>
-          <div class="rule-field">
-            <label
-              class="rule-field__label"
-              :for="`${id}-chance`"
-            >Chance</label>
-            <span class="rule-addon">
-              <input
-                :id="`${id}-chance`"
-                class="rule-input rule-input--mono rule-input--short"
-                :class="{ 'rule-input--error': err('probability') }"
-                inputmode="numeric"
-                :value="shown(draft.probability)"
-                :aria-invalid="err('probability') ? 'true' : undefined"
-                :aria-describedby="describedBy('probability')"
-                @input="setNumber('probability', ($event.target as HTMLInputElement).value)"
-              >
-              <span class="rule-addon__text">%</span>
-            </span>
-          </div>
+          <NumberField
+            label="Delay"
+            short
+            suffix="ms"
+            :model-value="draft.delay_ms"
+            :error="err('delay_ms')"
+            @update:model-value="draft.delay_ms = $event ?? Number.NaN"
+          />
+          <NumberField
+            label="Chance"
+            short
+            suffix="%"
+            :model-value="draft.probability"
+            :error="err('probability')"
+            @update:model-value="draft.probability = $event ?? Number.NaN"
+          />
         </div>
-        <p
-          v-for="key in ['delay_ms', 'probability']"
-          v-show="err(key)"
-          :id="describedBy(key)"
-          :key="key"
-          class="rule-field__error"
-        >
-          <span><IconSvg
-            name="alert"
-            size="sm"
-          /> {{ err(key) }}</span>
-        </p>
 
         <div class="rule-field">
           <span class="rule-field__label">Client will see</span>
@@ -592,6 +494,10 @@ onMounted(() => {
 @use 'src/shared/ui/rule-kit/rule-kit' as *;
 @use 'src/shared/ui/rule-kit/rule-editor' as *;
 
+.smtp-editor__project {
+  @apply sm:max-w-xs;
+}
+
 .smtp-conds {
   @apply flex flex-col gap-2 min-w-0;
 }
@@ -607,6 +513,10 @@ onMounted(() => {
   @media (min-width: 640px) {
     @apply flex;
   }
+}
+
+.smtp-conds__pick {
+  @apply sm:w-40;
 }
 
 .smtp-conds__value {

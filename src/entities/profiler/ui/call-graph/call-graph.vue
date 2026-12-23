@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { useElementSize, useLocalStorage } from '@vueuse/core'
-import { ref, computed, watchEffect } from 'vue'
+import { ref, computed, nextTick, watchEffect } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
-import { IconSvg } from '@/shared/ui'
+import { IconSvg, NumberField, SearchField } from '@/shared/ui'
 import { isMeasuredKey, openingMetric, signedDelta, useProfiler, useProfileTraits } from '../../lib'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../call-stat-board'
@@ -37,6 +37,7 @@ const graphKey = ref('')
 // Search
 const searchQuery = ref('')
 const searchOpen = ref(false)
+const searchBox = ref<HTMLElement>()
 const searchSuggestions = ref<Array<{ id: string; name: string; percents: number }>>([])
 
 // Sidebar
@@ -54,12 +55,30 @@ const setMetric = (value: string) => {
   }
 }
 
-const setThreshold = (event: Event) => {
-  threshold.value = Number((event.target as HTMLInputElement).value || 0)
+// Empty or no number counts as 0.
+const setThreshold = (value: number | null) => {
+  threshold.value = value || 0
 }
 
-const setMinPercent = (event: Event) => {
-  percent.value = Number((event.target as HTMLInputElement).value || 0)
+const setMinPercent = (value: number | null) => {
+  percent.value = value || 0
+}
+
+const percentRange = computed(() =>
+  metric.value === GraphTypes.CALLS ? { min: 1, max: 1000, step: 10 } : { min: 0, max: 100, step: 5 }
+)
+
+// The arrow keys change a number by its step, inside its range.
+const stepped = (value: number, by: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, Number((value + by).toFixed(1))))
+
+const stepThreshold = (direction: 1 | -1) => {
+  threshold.value = stepped(threshold.value, direction * 0.1, 0, 10)
+}
+
+const stepMinPercent = (direction: 1 | -1) => {
+  const { min, max, step } = percentRange.value
+  percent.value = stepped(percent.value, direction * step, min, max)
 }
 
 const toggleFullScreen = () => {
@@ -135,12 +154,20 @@ function onSearchSubmit() {
   }
 }
 
-function toggleSearch() {
+async function toggleSearch() {
   searchOpen.value = !searchOpen.value
-  if (!searchOpen.value) {
+  if (searchOpen.value) {
+    await nextTick()
+    searchBox.value?.querySelector('input')?.focus()
+  } else {
     searchQuery.value = ''
     searchSuggestions.value = []
   }
+}
+
+// Enter on the field's × clears it, it does not search.
+function onSearchEnter(e: KeyboardEvent) {
+  if (e.target instanceof HTMLInputElement) onSearchSubmit()
 }
 
 // --- Hottest path ---
@@ -346,18 +373,19 @@ const currentMetricKey = computed(() => {
     <!-- Search dropdown -->
     <div
       v-if="searchOpen"
+      ref="searchBox"
       class="call-graph__search"
     >
-      <input
+      <SearchField
         v-model="searchQuery"
-        class="call-graph__search-input"
-        type="text"
+        class="call-graph__search-field"
+        :shortcut="false"
         placeholder="Search function name..."
-        autofocus
-        @input="onSearchInput"
-        @keydown.enter="onSearchSubmit"
+        label="Search function name"
+        @update:model-value="onSearchInput"
+        @keydown.enter="onSearchEnter"
         @keydown.escape="toggleSearch"
-      >
+      />
       <div
         v-if="searchSuggestions.length"
         class="call-graph__search-results"
@@ -381,30 +409,31 @@ const currentMetricKey = computed(() => {
         class="call-graph__toolbar-input-wr"
       >
         Threshold
-
-        <input
-          class="call-graph__toolbar-input"
-          type="number"
-          :value="threshold"
-          :min="0"
-          :max="10"
-          :step="0.1"
-          @input="setThreshold"
-        >
+        <span class="call-graph__toolbar-number">
+          <NumberField
+            :model-value="threshold"
+            label="Threshold"
+            size="sm"
+            inputmode="decimal"
+            @update:model-value="setThreshold"
+            @keydown.up.prevent="stepThreshold(1)"
+            @keydown.down.prevent="stepThreshold(-1)"
+          />
+        </span>
       </label>
 
       <label class="call-graph__toolbar-input-wr">
         {{ percentLabel }}
-
-        <input
-          class="call-graph__toolbar-input"
-          type="number"
-          :value="percent"
-          :min="metric === GraphTypes.CALLS ? 1 : 0"
-          :max="metric === GraphTypes.CALLS ? 1000 : 100"
-          :step="metric === GraphTypes.CALLS ? 10 : 5"
-          @input="setMinPercent"
-        >
+        <span class="call-graph__toolbar-number">
+          <NumberField
+            :model-value="percent"
+            :label="percentLabel"
+            size="sm"
+            @update:model-value="setMinPercent"
+            @keydown.up.prevent="stepMinPercent(1)"
+            @keydown.down.prevent="stepMinPercent(-1)"
+          />
+        </span>
       </label>
     </div>
   </div>
@@ -468,25 +497,24 @@ const currentMetricKey = computed(() => {
 }
 
 .call-graph__toolbar-input-wr {
-  @apply text-xs uppercase text-gray-600 dark:text-gray-300;
+  @apply flex items-center gap-1 text-xs uppercase text-gray-600 dark:text-gray-300;
 }
 
-.call-graph__toolbar-input {
-  @apply border-gray-600 text-gray-600 w-10 font-bold text-right bg-gray-300 ml-1 py-1 rounded;
+.call-graph__toolbar-number {
+  @apply w-14 max-sm:w-20;
 }
 
 /* Search */
 .call-graph__search {
-  @apply absolute top-14 left-3 z-20 w-80;
+  @apply absolute top-14 left-3 z-20 grid w-80;
 }
 
-.call-graph__search-input {
-  @apply w-full px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 rounded-t shadow-lg outline-none;
-  @apply focus:ring-2 focus:ring-blue-400;
+.call-graph__search-field {
+  @apply shadow-lg;
 }
 
 .call-graph__search-results {
-  @apply bg-white dark:bg-gray-700 border border-t-0 border-gray-300 dark:border-gray-600 rounded-b shadow-lg max-h-60 overflow-y-auto;
+  @apply mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded shadow-lg max-h-60 overflow-y-auto;
 }
 
 .call-graph__search-item {

@@ -94,6 +94,27 @@ export default withVueTs(
     rules: { 'buggregator/no-text-icons': 'error' }
   },
   {
+    // Fields come from the kit (#11754): one look, focus, error and phone size.
+    // Its own exceptions: the row of «Go to…» and the steps of an SMTP rule,
+    // which are radios drawn as a path.
+    name: 'buggregator/fields',
+    files: ['src/**/*.vue'],
+    ignores: [
+      'src/shared/ui/fields/**',
+      'src/widgets/ui/command-palette/**',
+      'src/pages/smtp-rules/ui/smtp-stage-stepper/**'
+    ],
+    rules: {
+      'vue/no-restricted-html-elements': [
+        'error',
+        ...['input', 'select', 'textarea'].map((element) => ({
+          element,
+          message: `Use a field of @/shared/ui/fields instead of <${element}>.`
+        }))
+      ]
+    }
+  },
+  {
     // Build and screenshot scripts run in Node and print their report.
     name: 'buggregator/node-scripts',
     files: ['scripts/**/*.{js,mjs}', '.storybook/screenshots/**/*.{js,mjs}'],

@@ -200,6 +200,27 @@ describe('FilterBar', () => {
   })
 })
 
+describe('FilterBar, Reset', () => {
+  it('«Bring filters back» is not offered once the page has other filters', async () => {
+    const w = mount(FilterBar, {
+      props: { label: 'events', search: '', filters: [filter('type', { value: ['a'] })] }
+    })
+    await w.get('[data-test="filter-reset"]').trigger('click')
+    await w.setProps({ filters: [filter('type')] })
+    await w.setProps({ filters: [filter('status')] })
+    expect(w.find('[data-test="filter-restore"]').exists()).toBe(false)
+  })
+
+  it('leaves the focus in the bar', async () => {
+    const { w } = mountBar([filter('channel', { value: ['a'] })])
+    const reset = w.get<HTMLElement>('[data-test="filter-reset"]')
+    reset.element.focus()
+    await reset.trigger('click')
+    await flushPromises()
+    expect(w.element.contains(document.activeElement)).toBe(true)
+  })
+})
+
 describe('useQueryFilters', () => {
   it('writes changes of one tick together and leaves the page’s other keys', async () => {
     const router = createRouter({

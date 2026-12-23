@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { ProxyRuleInput } from '@/entities/http-dump'
 import {
   formatJson,
@@ -7,11 +7,9 @@ import {
   MockTemplateHelpers,
   MockTemplatePreview
 } from '@/entities/mock-server'
-import { IconSvg } from '@/shared/ui'
+import { NumberField, SwitchField, TextArea } from '@/shared/ui'
 import { HeaderRows } from '@/shared/ui/header-rows'
 import { asMockRule } from '../../lib'
-import { errorId, valueOf } from './field'
-import ProxyNumberField from './proxy-number-field.vue'
 
 // The answer of a rule that answers itself: status, headers, body and the
 // mocks' templates.
@@ -52,38 +50,26 @@ const canFormat = computed(
 )
 
 // A seed left half-typed is dropped with the template: the field hides.
-const toggleTemplate = () => {
-  const template = !props.rule.template
+const setTemplate = (template: boolean) =>
   emit('patch', { template, ...(template ? {} : { seed: 0 }) })
-}
 
-const bodyField = ref<HTMLTextAreaElement | null>(null)
-const insertIntoBody = async (snippet: string) => {
-  const el = bodyField.value
-  const { text, caret } = insertAt(
-    props.rule.body,
-    el?.selectionStart ?? null,
-    el?.selectionEnd ?? null,
-    snippet
-  )
-  emit('patch', { body: text })
-  await nextTick()
-  el?.focus()
-  el?.setSelectionRange(caret, caret)
-}
+const body = ref<InstanceType<typeof TextArea> | null>(null)
+const insertIntoBody = (snippet: string) =>
+  body.value?.insert((text, start, end) => insertAt(text, start, end, snippet))
 </script>
 
 <template>
   <div class="rule-editor__row">
-    <ProxyNumberField
-      name="status"
+    <NumberField
+      id="proxy-f-status"
       label="Status"
+      short
       :model-value="rule.status"
-      :errors="errors"
-      @update:model-value="emit('patch', { status: $event })"
+      :error="errors.status"
+      @update:model-value="emit('patch', { status: $event ?? Number.NaN })"
     />
     <div
-      class="proxy-answer__chips"
+      class="proxy-answer__chips rule-editor__beside"
       role="group"
       aria-label="Common status codes"
     >
@@ -99,26 +85,24 @@ const insertIntoBody = async (snippet: string) => {
       </button>
     </div>
   </div>
-  <p
-    v-if="errors.status"
-    :id="errorId(errors, 'status')"
-    class="rule-field__error"
-  >
-    <span><IconSvg
-      name="alert"
-      size="sm"
-    /> {{ errors.status }}</span>
-  </p>
-
   <HeaderRows
     v-model="rows"
     :error="errors.headers"
     :read-only="readOnly"
   />
 
-  <div class="rule-field">
-    <div class="rule-field__label">
-      <label for="proxy-f-body">Body</label>
+  <TextArea
+    id="proxy-f-body"
+    ref="body"
+    label="Body"
+    mono
+    rows="6"
+    spellcheck="false"
+    :model-value="rule.body"
+    :error="errors.body"
+    @update:model-value="emit('patch', { body: $event })"
+  >
+    <template #action>
       <button
         v-if="canFormat"
         type="button"
@@ -127,69 +111,27 @@ const insertIntoBody = async (snippet: string) => {
       >
         Format JSON
       </button>
-    </div>
-    <textarea
-      id="proxy-f-body"
-      ref="bodyField"
-      class="rule-input rule-input--mono proxy-answer__body"
-      :class="{ 'rule-input--error': errors.body }"
-      :value="rule.body"
-      rows="6"
-      spellcheck="false"
-      :aria-invalid="errors.body ? 'true' : undefined"
-      :aria-describedby="errorId(errors, 'body')"
-      @input="emit('patch', { body: valueOf($event) })"
-    />
-    <p
-      v-if="errors.body"
-      :id="errorId(errors, 'body')"
-      class="rule-field__error"
-    >
-      <span><IconSvg
-        name="alert"
-        size="sm"
-      /> {{ errors.body }}</span>
-    </p>
-  </div>
+    </template>
+  </TextArea>
 
   <div class="rule-editor__row">
-    <div class="rule-field">
-      <span
-        id="proxy-f-template"
-        class="rule-field__label"
-      >Template</span>
-      <button
-        type="button"
-        role="switch"
-        class="rule-switch"
-        :aria-checked="rule.template"
-        aria-labelledby="proxy-f-template"
-        aria-describedby="proxy-hint-template"
-        @click="toggleTemplate"
-      >
-        <span class="rule-switch__track"><span class="rule-switch__knob" /></span>
-        {{ rule.template ? 'On' : 'Off' }}
-      </button>
-    </div>
-    <ProxyNumberField
+    <SwitchField
+      class="rule-editor__switch"
+      label="Template"
+      described-by="proxy-hint-template"
+      :model-value="rule.template"
+      @update:model-value="setTemplate"
+    />
+    <NumberField
       v-if="rule.template"
-      name="seed"
+      id="proxy-f-seed"
       label="Seed"
+      short
       :model-value="rule.seed"
-      :errors="errors"
-      @update:model-value="emit('patch', { seed: $event })"
+      :error="errors.seed"
+      @update:model-value="emit('patch', { seed: $event ?? Number.NaN })"
     />
   </div>
-  <p
-    v-if="errors.seed"
-    :id="errorId(errors, 'seed')"
-    class="rule-field__error"
-  >
-    <span><IconSvg
-      name="alert"
-      size="sm"
-    /> {{ errors.seed }}</span>
-  </p>
   <p
     id="proxy-hint-template"
     class="rule-field__hint"
@@ -219,10 +161,6 @@ const insertIntoBody = async (snippet: string) => {
 @use 'src/shared/ui/rule-kit/rule-editor' as *;
 
 .proxy-answer__chips {
-  @apply flex flex-wrap gap-1.5;
-}
-
-.proxy-answer__body {
-  @apply h-auto py-2 resize-y;
+  @apply flex flex-wrap items-center gap-1.5;
 }
 </style>

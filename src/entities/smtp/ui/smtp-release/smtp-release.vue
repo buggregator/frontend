@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, ref, useId } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { CheckField, IconSvg, TextField } from '@/shared/ui'
 import {
   LOCAL_ONLY_TEXT,
   ReleaseError,
@@ -25,7 +25,7 @@ onMounted(() => load())
 const uid = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
 const opener = ref<HTMLButtonElement | null>(null)
-const input = ref<HTMLInputElement | null>(null)
+const input = ref<InstanceType<typeof TextField> | null>(null)
 
 const recipients = ref(getStoredRecipients())
 const rewriteTo = ref(false)
@@ -36,6 +36,10 @@ const error = ref('')
 const parsed = computed(() => parseRecipients(recipients.value))
 const max = computed(() => info.value?.max_recipients || 20)
 const tooMany = computed(() => parsed.value.valid.length > max.value)
+const toError = computed(() => {
+  if (parsed.value.invalid.length) return `Not an address: ${parsed.value.invalid.join(', ')}`
+  return tooMany.value ? `At most ${max.value} addresses.` : ''
+})
 const canSend = computed(
   () =>
     !!info.value?.enabled &&
@@ -148,53 +152,35 @@ const send = async () => {
             <strong>{{ relaySender(info) }}</strong>.
           </p>
 
-          <label
-            :for="`${uid}-to`"
-            class="smtp-release__label"
-          >To</label>
-          <input
+          <TextField
             :id="`${uid}-to`"
             ref="input"
             v-model="recipients"
-            type="text"
+            label="To"
             inputmode="email"
             autocomplete="email"
-            class="smtp-release__input"
             placeholder="me@example.com"
-            :aria-invalid="parsed.invalid.length > 0 || tooMany"
-            :aria-describedby="`${uid}-to-hint`"
+            :error="toError"
             data-test="smtp-release-to"
           >
-          <p
-            :id="`${uid}-to-hint`"
-            class="smtp-release__hint"
-            :class="{ 'smtp-release__hint--bad': parsed.invalid.length > 0 || tooMany }"
-          >
-            <template v-if="parsed.invalid.length">
-              Not an address: {{ parsed.invalid.join(', ') }}
-            </template>
-            <template v-else-if="tooMany">
-              At most {{ max }} addresses.
-            </template>
-            <template v-else>
+            <template #hint>
               Separate several with commas.
               <template v-if="allowed.length">
                 The server sends only to {{ allowed.join(', ') }}.
               </template>
             </template>
-          </p>
+          </TextField>
 
-          <label class="smtp-release__check">
-            <input
+          <div>
+            <CheckField
               v-model="rewriteTo"
-              type="checkbox"
+              label="Put these addresses in To"
               data-test="smtp-release-rewrite"
-            >
-            <span>
-              Put these addresses in To
-              <span class="smtp-release__check-hint">Replaces To and drops Cc. Off: the headers stay as caught.</span>
-            </span>
-          </label>
+            />
+            <p class="smtp-release__check-hint">
+              Replaces To and drops Cc. Off: the headers stay as caught.
+            </p>
+          </div>
 
           <p
             v-if="info.local_only"
@@ -303,33 +289,8 @@ const send = async () => {
   @apply p-2 rounded bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300;
 }
 
-.smtp-release__label {
-  @apply text-xs font-semibold uppercase text-gray-500 dark:text-gray-400;
-}
-
-.smtp-release__input {
-  @apply w-full h-9 px-2 rounded text-sm;
-  @apply bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600;
-}
-
-.smtp-release__hint {
-  @apply -mt-2 text-xs text-gray-500 dark:text-gray-400;
-}
-
-.smtp-release__hint--bad {
-  @apply text-red-700 dark:text-red-400;
-}
-
-.smtp-release__check {
-  @apply flex items-start gap-2 text-sm cursor-pointer;
-
-  input {
-    @apply mt-1;
-  }
-}
-
 .smtp-release__check-hint {
-  @apply block text-xs text-gray-500 dark:text-gray-400;
+  @apply pl-6 text-xs text-gray-500 dark:text-gray-400;
 }
 
 .smtp-release__note {

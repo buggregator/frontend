@@ -69,16 +69,18 @@ describe('KeyboardShortcutsOverlay', () => {
   ] as const)('the «%s» switch in the footer flips the setting', async (name, flag, initial) => {
     const wrapper = mount(KeyboardShortcutsOverlay, { attachTo: document.body })
     const store = useSettingsStore()
-    const toggle = document.querySelector(`[role="switch"][aria-label="${name}"]`) as HTMLElement
+    const toggle = [...document.querySelectorAll<HTMLInputElement>('[role="switch"]')].find(
+      (s) => s.labels![0].textContent === name
+    )!
 
     expect(store[flag]).toBe(initial)
-    expect(toggle.getAttribute('aria-checked')).toBe(String(initial))
+    expect(toggle.checked).toBe(initial)
 
     toggle.click()
     await wrapper.vm.$nextTick()
 
     expect(store[flag]).toBe(!initial)
-    expect(toggle.getAttribute('aria-checked')).toBe(String(!initial))
+    expect(toggle.checked).toBe(!initial)
     wrapper.unmount()
   })
 })
