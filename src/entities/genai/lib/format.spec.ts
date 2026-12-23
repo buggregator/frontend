@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { genaiCallMock } from '../mocks'
-import { callOutcome, costReason, formatCost, formatMs, formatTokens } from './format'
+import { callOutcome, costReason, formatClock, formatCost, formatMs, formatTokens } from './format'
 
 describe('formatCost', () => {
   it.each([
@@ -60,5 +60,15 @@ describe('callOutcome', () => {
   })
   it('the finish reason otherwise', () => {
     expect(callOutcome({ ...genaiCallMock, finish_reason: 'stop' })).toEqual({ failed: false, text: 'stop' })
+  })
+})
+
+describe('formatClock', () => {
+  const at = (day: number) => new Date(2026, 11, day, 9, 5, 7).toISOString()
+  const now = new Date(2026, 11, 23, 12)
+
+  it('the time, and the day when it is not today', () => {
+    expect(formatClock(at(23), now)).toEqual({ time: '09:05:07', day: '' })
+    expect(formatClock(at(21), now)).toEqual({ time: '09:05:07', day: '21 Dec' })
   })
 })

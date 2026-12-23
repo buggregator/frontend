@@ -49,3 +49,15 @@ export const callOutcome = (call: Pick<GenAICall, 'error' | 'status_code' | 'fin
 // The name the app asked for; the one that answered is in the call's details.
 export const modelName = (call: Pick<GenAICall, 'request_model' | 'model'>) =>
   call.request_model || call.model
+
+// Local time; the day only when it is not today's.
+export const formatClock = (iso: string, now = new Date()) => {
+  const date = new Date(iso)
+  return {
+    time: date.toLocaleTimeString('en-GB'),
+    day:
+      date.toDateString() === now.toDateString()
+        ? ''
+        : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  }
+}
