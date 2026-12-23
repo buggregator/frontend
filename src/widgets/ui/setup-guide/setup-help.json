@@ -911,7 +911,7 @@
       "docs": "https://docs.buggregator.dev/config/http-proxy.html",
       "steps": [
         "Set http://{host}:{proxy_port} as your HTTP client's proxy.",
-        "For HTTPS, turn off certificate checks: Buggregator reads the traffic with its own certificate. Use this only in development.",
+        "Buggregator reads HTTPS with its own certificate. Run buggregator proxy trust: it saves the certificate and shows how to trust it. The samples turn certificate checks off instead: do that only in development.",
         "Captured calls appear as HTTP dumps in the default project. {host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
       ],
       "stacks": [
@@ -971,7 +971,7 @@
           "file": "terminal",
           "lang": "bash",
           "code": "export HTTP_PROXY=http://{host}:{proxy_port}\nexport HTTPS_PROXY=http://{host}:{proxy_port}",
-          "hint": "Each client still has to skip certificate checks.",
+          "hint": "For HTTPS each client has to trust the certificate or skip certificate checks.",
           "checked": false,
           "note": "Not run."
         }

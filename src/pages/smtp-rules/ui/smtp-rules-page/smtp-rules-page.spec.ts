@@ -54,7 +54,7 @@ describe('SmtpRulesPage (#531, design A)', () => {
     const w = await mountAt('/smtp/rules', () => json({ data: [] }))
     const empty = w.get('[data-test="smtp-rules-empty"]')
     expect(empty.text()).toContain('accepts every mail')
-    expect(empty.findAll('.smtp-rules__template')).toHaveLength(4)
+    expect(empty.findAll('.rules-page__template')).toHaveLength(4)
     expect(empty.classes()).toContain('status-panel')
     await w.get('[data-test="smtp-template-mailbox-full"]').trigger('click')
     expect(w.get('[data-test="smtp-rule-editor"]').text()).toContain('New rule')

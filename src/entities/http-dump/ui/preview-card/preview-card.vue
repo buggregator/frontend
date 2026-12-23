@@ -3,7 +3,7 @@ import { ref, toRef } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import type { NormalizedEvent } from '@/shared/types'
 import { PreviewCard, IconSvg } from '@/shared/ui'
-import { useHttpDumpEvent } from '../../lib'
+import { RULE_ACTION_TEXT, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
 
 type Props = {
@@ -28,6 +28,8 @@ const {
   hasBody,
   bodySize,
   bodyCut,
+  proxyRule,
+  replayedFrom,
   copyCut,
   curlCommand
 } = useHttpDumpEvent(toRef(props, 'event'))
@@ -90,6 +92,17 @@ const copyCurl = () => {
           v-if="isProxy"
           class="http-body__tag http-body__tag--proxy"
         >proxy</span>
+
+        <span
+          v-if="proxyRule"
+          class="http-body__tag http-body__tag--proxy"
+          :title="`Proxy rule ${proxyRule.rule_name || 'without a name'}`"
+        >rule: {{ RULE_ACTION_TEXT[proxyRule.action] ?? proxyRule.action }}</span>
+
+        <span
+          v-if="replayedFrom"
+          class="http-body__tag"
+        >replay</span>
 
         <span
           v-if="durationMs != null"

@@ -9,6 +9,7 @@ export enum RouteName {
   Metrics = 'metrics',
   MockServer = 'mock-server',
   SmtpRules = 'smtp-rules',
+  ProxyRules = 'proxy-rules',
   Xdebug = 'xdebug',
   Broadcast = 'broadcast',
   Logs = 'logs',

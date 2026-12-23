@@ -18,7 +18,7 @@ const isMultipart = (headers: Record<string, string[] | string>) =>
 const method = (value: string) => (/^[A-Za-z]+$/.test(value) ? value : sq(value))
 
 // The server keeps the decoded path: encode each segment again.
-const encodePath = (uri: string) =>
+export const encodePath = (uri: string) =>
   uri
     .replace(/^\//, '')
     .split('/')
@@ -34,6 +34,18 @@ const queryString = (query: Record<string, unknown> | undefined) => {
   return qs ? `?${qs}` : ''
 }
 
+// The full URL of a request that went to a real API: through the proxy, or as a
+// replay. Only http/https, whatever the payload says.
+export const sentUrl = (payload: HttpDump): string | null =>
+  (payload.proxy || payload.replayed_from) && /^https?:\/\//i.test(payload.url ?? '') ? payload.url! : null
+
+// These dumps keep the body decoded, and the connection headers are the
+// client's own business.
+const SKIP_SENT = new Set([
+  'content-encoding', 'connection', 'proxy-connection', 'proxy-authorization',
+  'keep-alive', 'te', 'trailer', 'transfer-encoding', 'upgrade'
+])
+
 /**
  * A cURL command that sends the captured request again.
  *
@@ -45,7 +57,8 @@ const queryString = (query: Record<string, unknown> | undefined) => {
  *
  * A dump is resent to `origin`, the Buggregator UI being viewed (an app in
  * Docker reaches it as `buggregator:8000`, which the host cannot resolve);
- * `payload.host` is the fallback. A proxied request keeps its own host and
+ * `payload.host` is the fallback. A proxied or replayed request goes to its own
+ * `payload.url`; without one (an older server) a proxied one keeps its host and
  * scheme (`payload.scheme`, http when missing). The server stores the decoded
  * path (with or without its leading «/») and the query apart.
  */
@@ -54,15 +67,22 @@ export const buildCurlCommand = (payload: HttpDump, origin?: string): string => 
   const target = `/${encodePath(req.uri)}${queryString(req.query)}`
   // Only http/https from the payload; anything else falls back to http.
   const scheme = payload.scheme === 'https' ? 'https' : 'http'
-  const url = payload.proxy ? `${scheme}://${payload.host}${target}` : `${origin || `http://${payload.host}`}${target}`
+  const sent = sentUrl(payload)
+  const url = sent ?? (payload.proxy ? `${scheme}://${payload.host}${target}` : `${origin || `http://${payload.host}`}${target}`)
 
   const headers = req.headers || {}
   const multipart = isMultipart(headers)
-  const parts = [`curl -X ${method(req.method)} ${sq(url)}`]
+  // curl reads [] and {} in a URL as ranges.
+  const globoff = sent && /[[\]{}]/.test(sent) ? '--globoff ' : ''
+  const parts = [`curl -X ${method(req.method)} ${globoff}${sq(url)}`]
+  // --compressed asks for gzip and unpacks the answer; «identity» stays a header.
+  const packed = ([key, val]: [string, string[] | string]) =>
+    !!sent && key.toLowerCase() === 'accept-encoding' && /gzip|deflate|br|zstd/i.test(String(val))
+  if (Object.entries(headers).some(packed)) parts.push('--compressed')
 
   for (const [key, val] of Object.entries(headers)) {
     const name = key.toLowerCase()
-    if (SKIP_HEADERS.has(name)) continue
+    if (SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
     // curl writes its own multipart Content-Type with a fresh boundary.
     if (multipart && name === 'content-type') continue
     for (const v of [val].flat()) parts.push(`-H ${sq(`${key}: ${v}`)}`)

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, toRef } from 'vue'
+import { computed, defineAsyncComponent, onMounted, toRef } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import {
   CodeSnippet,
@@ -8,12 +8,14 @@ import {
   EventTabs,
   type TabItem
 } from '@/shared/ui'
-import { useHttpDumpEvent } from '../../lib'
+import { loadProxyRulesOn, proxyRulesOn, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
 import { CutNote } from '../cut-note'
 import { HttpDumpHeader } from '../http-dump-header'
 import { HttpRequestPanel } from '../http-request-panel'
 import { HttpResponsePanel } from '../http-response-panel'
+
+const HttpExport = defineAsyncComponent(() => import('../http-export/http-export.vue'))
 
 type Props = {
   event: NormalizedEvent<HttpDump>
@@ -27,6 +29,11 @@ const props = withDefaults(defineProps<Props>(), {
 const { hasResponse, curlCommand, rawHttp, bodyCut, postCut } = useHttpDumpEvent(
   toRef(props, 'event')
 )
+
+// Says whether the server can replay and export.
+onMounted(() => {
+  loadProxyRulesOn()
+})
 
 // A proxied request opens on its response.
 const tabs = computed<TabItem[]>(() => [
@@ -65,6 +72,13 @@ const tabs = computed<TabItem[]>(() => [
           v-show="tab === 'raw'"
           class="http-dump-tabs__raw"
         >
+          <EventDetailSection
+            v-if="proxyRulesOn !== null"
+            title="Export"
+          >
+            <HttpExport :event-id="String(event.id)" />
+          </EventDetailSection>
+
           <EventDetailSection title="cURL">
             <CutNote
               v-if="bodyCut || postCut"

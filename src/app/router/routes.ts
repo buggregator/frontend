@@ -13,6 +13,8 @@ const MetricsPage = () => import('@/pages/metrics').then((m) => m.MetricsPage)
 const MockServerPage = () => import('@/pages/mock-server').then((m) => m.MockServerPage)
 // The Rules tab of the SMTP section (#531): its own chunk.
 const SmtpRulesPage = () => import('@/pages/smtp-rules').then((m) => m.SmtpRulesPage)
+// The Proxy rules tab of HTTP dumps: its own chunk.
+const ProxyRulesPage = () => import('@/pages/proxy-rules').then((m) => m.ProxyRulesPage)
 const NotFoundPage = () => import('@/pages/not-found').then((m) => m.NotFoundPage)
 const ProfilerComparePage = () =>
   import('@/pages/profiler-compare').then((m) => m.ProfilerComparePage)
@@ -96,6 +98,15 @@ export const routes = [
     path: '/:type(smtp)/rules',
     name: RouteName.SmtpRules,
     component: SmtpRulesPage,
+    meta: {
+      middleware: [auth]
+    }
+  },
+  // HTTP proxy rules, placed as the SMTP rules above.
+  {
+    path: '/:type(http-dump)/rules',
+    name: RouteName.ProxyRules,
+    component: ProxyRulesPage,
     meta: {
       middleware: [auth]
     }

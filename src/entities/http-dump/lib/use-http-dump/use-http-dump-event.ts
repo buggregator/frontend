@@ -1,7 +1,8 @@
 import { computed, type Ref } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import type { HttpDump } from '../../types'
-import { buildCurlCommand } from './build-curl-command'
+import { buildCurlCommand, sentUrl } from './build-curl-command'
+import { buildRawHttp } from './build-raw-http'
 import { bodyBytes, cutNotes, formatBytes } from './cut-request'
 
 export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
@@ -9,12 +10,18 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const method = computed(() => event.value.payload.request.method)
 
   const uri = computed(() => {
-    const rawUri = decodeURI(event.value.payload.request.uri)
+    // Decoded by the server already: a second decode throws on a lone «%».
+    const rawUri = event.value.payload.request.uri
     if (isProxy.value) {
       return `${event.value.payload.host}${rawUri}`
     }
+    // A replay went to a real API too: its path alone would not say where.
+    if (event.value.payload.replayed_from) return sentUrl(event.value.payload) ?? rawUri
     return rawUri
   })
+
+  // What «Copy URL» gives: with the scheme and the query where they are known.
+  const fullUrl = computed(() => sentUrl(event.value.payload) ?? uri.value)
 
   const host = computed(() => {
     const h = event.value.payload.request.headers?.host
@@ -33,6 +40,8 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
 
   const statusCode = computed(() => event.value.payload.response?.status_code)
   const durationMs = computed(() => event.value.payload.duration_ms)
+  const proxyRule = computed(() => event.value.payload.proxy_rule)
+  const replayedFrom = computed(() => event.value.payload.replayed_from)
   const proxyError = computed(() => event.value.payload.error)
 
   const methodColor = computed(() => {
@@ -81,24 +90,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
 
   const curlCommand = computed(() => buildCurlCommand(event.value.payload, window.location.origin))
 
-  const rawHttp = computed(() => {
-    const req = event.value.payload.request
-    const notes = [cut.value.body, cut.value.post, cut.value.files].filter(Boolean)
-    let raw = notes.map((n) => `# ${n}\n`).join('')
-    raw += `${req.method} ${req.uri} HTTP/1.1\n`
-
-    const headers = req.headers || {}
-    for (const [key, val] of Object.entries(headers)) {
-      const v = Array.isArray(val) ? val[0] : val
-      raw += `${key}: ${v}\n`
-    }
-
-    if (req.body) {
-      raw += `\n${req.body}`
-    }
-
-    return raw
-  })
+  const rawHttp = computed(() => buildRawHttp(event.value.payload.request))
 
   // Response helpers
   const response = computed(() => event.value.payload.response)
@@ -183,6 +175,9 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
     isProxy,
     method,
     uri,
+    fullUrl,
+    proxyRule,
+    replayedFrom,
     host,
     contentType,
     statusCode,

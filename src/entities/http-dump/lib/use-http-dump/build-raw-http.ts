@@ -1,0 +1,16 @@
+import type { HttpDump } from '../../types'
+import { cutNotes } from './cut-request'
+
+/** The captured request as text, with notes on top when parts of it were cut. */
+export const buildRawHttp = (req: HttpDump['request']): string => {
+  const cut = cutNotes(req)
+  const notes = [cut.body, cut.post, cut.files].filter(Boolean)
+  let raw = notes.map((n) => `# ${n}\n`).join('')
+  raw += `${req.method} ${req.uri} HTTP/1.1\n`
+
+  for (const [key, val] of Object.entries(req.headers || {})) {
+    raw += `${key}: ${Array.isArray(val) ? val[0] : val}\n`
+  }
+
+  return req.body ? `${raw}\n${req.body}` : raw
+}

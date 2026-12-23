@@ -39,3 +39,22 @@ describe('HttpRequestPanel: a request Trap cut', () => {
     expect(mountPanel({ body: '{"a":1}' }).findAll('[role="note"]')).toHaveLength(0)
   })
 })
+
+describe('HttpRequestPanel: form fields from the body', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  const form = (body: string) =>
+    mountPanel({ body, headers: { 'Content-Type': ['application/x-www-form-urlencoded'] } }).text()
+
+  it('decodes names and values, + is a space', () => {
+    const text = form('full%20name=Ann+Lee&city=K%C3%B6ln')
+    expect(text).toContain('full name')
+    expect(text).toContain('Ann Lee')
+    expect(text).toContain('Köln')
+  })
+
+  it('shows a body cut inside a %-code, or with a lone %', () => {
+    expect(form('a=1&sale=100%')).toContain('100%')
+    expect(form('a=first&b=K%C3%')).toContain('first')
+  })
+})
