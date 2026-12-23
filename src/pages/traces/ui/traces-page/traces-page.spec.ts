@@ -1,10 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import TracesPage from './traces-page.vue'
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 
 vi.mock('@/widgets/ui', () => ({
   LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
@@ -79,6 +82,7 @@ describe('TracesPage (#9245)', () => {
 
   const pick = async (w: Awaited<ReturnType<typeof render>>['w'], field: string, value: string) => {
     await w.get(`[data-test="${field}"] button`).trigger('click')
+    await flushPromises()
     await w.get(`[data-test="${field}"] [data-value="${value}"]`).trigger('click')
   }
 

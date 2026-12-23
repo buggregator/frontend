@@ -1,9 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import FeedBar from './feed-bar.vue'
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 
 const getFacets = vi.fn()
 vi.mock('@/shared/lib/io', async (importOriginal) => ({

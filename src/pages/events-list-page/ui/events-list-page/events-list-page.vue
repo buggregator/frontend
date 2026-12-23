@@ -17,7 +17,8 @@ import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '@/shared/constants'
 import { useEvents } from '@/shared/lib/use-events'
 import { EventTypes, RouteName, type PageEventTypes, type ServerEvent } from '@/shared/types'
-import { useQueryFilters, type BarFilter, type FilterState } from '@/shared/ui/fields/filter-bar'
+import type { BarFilter, FilterState } from '@/shared/ui/fields/filter-bar'
+import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
 // Its own chunk: the first load does not grow with it.
 const FeedBar = defineAsyncComponent(() => import('@/widgets/ui/feed-bar').then((m) => m.FeedBar))

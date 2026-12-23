@@ -12,12 +12,8 @@ import {
 } from '@/entities/sentry'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
-import {
-  FilterBar,
-  useQueryFilters,
-  type BarFilter,
-  type BarPatch
-} from '@/shared/ui/fields/filter-bar'
+import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
+import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
 useTitle('Sentry Queues | Buggregator')
 

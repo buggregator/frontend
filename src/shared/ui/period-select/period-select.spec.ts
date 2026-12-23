@@ -1,14 +1,18 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { useEventsStore } from '../../stores'
 import PeriodSelect from './period-select.vue'
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('../fields/field-list.vue'))
 
 describe('PeriodSelect', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
   const pick = async (wrapper: ReturnType<typeof mount>, value: string) => {
     await wrapper.get('button').trigger('click')
+    await flushPromises()
     await wrapper.get(`[data-value="${value}"]`).trigger('click')
   }
 

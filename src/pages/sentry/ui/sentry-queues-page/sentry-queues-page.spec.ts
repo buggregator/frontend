@@ -1,10 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import SentryQueuesPage from './sentry-queues-page.vue'
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 
 vi.mock('@/entities/sentry/lib/use-sentry-events-bus', () => ({ onSentryEvent: vi.fn() }))
 vi.mock('@/widgets/ui', () => ({
@@ -129,6 +132,7 @@ describe('SentryQueuesPage', () => {
     answer(() => list([job('a')]))
     const w = await render()
     await w.get('[data-test="filter-queue"] button').trigger('click')
+    await flushPromises()
     const options = w.findAll('[data-test="filter-queue"] [role="option"]')
     expect(options.map((o) => [o.attributes('data-value'), o.get('.field-list__count').text()])).toEqual([
       ['emails', '2'],

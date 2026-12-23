@@ -1,7 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MultiSelect, SelectField } from './index'
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('./field-list.vue'))
 
 const options = [
   { value: 'app', count: 12 },

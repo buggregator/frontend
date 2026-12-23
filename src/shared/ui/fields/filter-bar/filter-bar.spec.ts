@@ -1,10 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSettingsStore } from '../../../stores'
-import { FilterBar, useQueryFilters, type BarFilter, type BarPatch } from './index'
+import { useQueryFilters } from './use-query-filters'
+import { FilterBar, type BarFilter, type BarPatch } from './index'
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('../field-list.vue'))
 
 const filter = (id: string, over: Partial<BarFilter> = {}): BarFilter => ({
   id,
@@ -84,6 +88,7 @@ describe('FilterBar', () => {
   it('«+ Filter» adds a field and opens its values; a rare one that is on is in the bar', async () => {
     bar = mountBar()
     await bar.w.get('[data-test="filter-more"] button').trigger('click')
+    await flushPromises()
     expect(bar.w.get('[data-value="user"]').text()).toContain('Sentry')
     await bar.w.get('[data-value="user"]').trigger('click')
     await flushPromises()

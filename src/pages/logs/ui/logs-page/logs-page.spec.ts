@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
@@ -10,6 +10,9 @@ import LogsPage from './logs-page.vue'
 
 // '' = the server has no OTLP/gRPC port (off, or an older server).
 const otlpGrpc = vi.hoisted(() => ({ url: '' }))
+
+// The list of a field is a chunk of its own, fetched before the click.
+beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 
 vi.mock('@/widgets/ui', async () => ({
   // The real row: the page's specs read its lines.

@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { IconSvg } from '../icon-svg'
 import FieldFrame from './field-frame.vue'
-import FieldList from './field-list.vue'
+import { FieldList, warmUpList } from './lazy-field-list'
 import { optionLabel, type FieldOption, type FieldSize, type ListStatus } from './types'
 
 // The closed look and the opening of SelectField and MultiSelect. sm: the
@@ -110,6 +110,8 @@ const clear = () => {
         :aria-describedby="describedBy"
         :disabled="disabled"
         data-test="picker-field"
+        @pointerenter="warmUpList"
+        @focus="warmUpList"
         @click="toggle"
         @keydown.down.prevent="show"
       >
