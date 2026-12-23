@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { useSettingsStore } from '../../stores'
+import { useConnectionStore, useEventsStore, useSettingsStore } from '../../stores'
 import { EventTypes, RouteName } from '../../types'
 import { isCommandPaletteOpen } from '../command-palette'
 import { isShortcutsOverlayOpen, useGlobalShortcuts } from './use-global-shortcuts'
@@ -63,6 +63,21 @@ describe('useGlobalShortcuts', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/')
+    wrapper.unmount()
+  })
+
+  // #11898: the one pause of the app; nothing to pause without a connection.
+  it('pauses and resumes the app with p', async () => {
+    const { wrapper } = await setup()
+    const store = useEventsStore()
+    press('p')
+    expect(store.isPaused).toBe(false)
+
+    useConnectionStore().addWSConnection()
+    press('p')
+    expect(store.isPaused).toBe(true)
+    press('p')
+    expect(store.isPaused).toBe(false)
     wrapper.unmount()
   })
 

@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, h, ref } from 'vue'
@@ -24,16 +24,7 @@ vi.mock('@/shared/lib/use-events', () => ({
       removeByType,
     },
     lockedIds: { items: pinnedIds },
-    cachedEvents: {
-      idsByType: ref({}),
-      stopUpdatesByType: vi.fn(),
-      runUpdatesByType: vi.fn(),
-    },
   }),
-}))
-
-vi.mock('../feed-filter-bar', () => ({
-  FeedFilterBar: { name: 'FeedFilterBar', render: () => h('div', { 'data-test': 'feed-filter-bar' }) },
 }))
 
 const router = createRouter({
@@ -119,52 +110,39 @@ describe('PageHeader: Clear', () => {
   })
 })
 
-describe('PageHeader: two rows (#6737 A)', () => {
+// The feed pages have the filter bar under the header (#11825, #11898).
+describe('PageHeader: one row', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     setActivePinia(createPinia())
   })
+  afterEach(() => vi.unstubAllGlobals())
 
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it('row 1: title, search and actions; row 2: the feed filters and the period, once', async () => {
-    const w = mount(PageHeader, { props: { type: EventTypes.Monolog, title: 'Monolog' } as never, global: { plugins: [router] } })
-    await flushPromises()
-
-    const row1 = w.get('.app-header__row')
-    expect(row1.text()).toContain('Monolog')
-    expect(row1.find('button[aria-label="Clear all events"]').exists()).toBe(true)
-    expect(row1.find('[data-test="period-select"]').exists()).toBe(false)
-
-    const row2 = w.get('[data-test="app-header-toolbar"]')
-    expect(row2.find('[data-test="feed-filter-bar"]').exists()).toBe(true)
-    expect(row2.findAll('[data-test="period-select"]')).toHaveLength(1)
-    expect(w.findAll('[data-test="period-select"]')).toHaveLength(1)
-  })
-})
-
-// The feed pages have the filter bar under the header (#11825).
-describe('PageHeader: a page with the filter bar', () => {
-  it('has the title and Clear, no search, pause, period or second row', async () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    setActivePinia(createPinia())
-    const w = mount(PageHeader, {
-      props: { type: EventTypes.Monolog, title: 'Monolog', hasBar: true } as never,
+  const render = (props = {}) =>
+    mount(PageHeader, {
+      props: { type: EventTypes.Monolog, title: 'Monolog', ...props } as never,
       global: { plugins: [router] }
     })
-    await flushPromises()
+
+  it('has the title, Clear and how many events there are, filtered or not', () => {
+    const w = render({ shown: 13, total: 500 })
     expect(w.text()).toContain('Monolog')
     expect(w.find('button[aria-label="Clear all events"]').exists()).toBe(true)
-    expect(w.find('.search-field, .pause-btn, [data-test="period-select"]').exists()).toBe(false)
-    expect(w.find('[data-test="feed-filter-bar"]').exists()).toBe(false)
-    vi.unstubAllGlobals()
+    expect(w.get('[data-test="header-count"]').text()).toBe('13 of 500')
+    expect(w.find('.search-field, [data-test="period-select"]').exists()).toBe(false)
+    expect(render({ shown: 500, total: 500 }).get('[data-test="header-count"]').text()).toBe('500')
+    expect(render().find('[data-test="header-count"]').exists()).toBe(false)
+  })
+
+  it('says first of its actions that the app is paused', () => {
+    useEventsStore().pause()
+    const actions = render().get('.app-header__actions')
+    expect(actions.get('button').attributes('data-test')).toBe('pause-button')
   })
 })
 
-// #531: a section puts its own tabs in row 1 and a filter before the feed filters.
-describe('PageHeader: section slots', () => {
+// #531: a section puts its own tabs in the header.
+describe('PageHeader: section tabs', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     setActivePinia(createPinia())
@@ -174,17 +152,14 @@ describe('PageHeader: section slots', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows the tabs and the toolbar lead the page gives', () => {
+  it('shows the tabs the page gives', () => {
     const wrapper = mount(PageHeader, {
       props: { type: EventTypes.Smtp, title: 'SMTP' } as never,
       slots: {
-        tabs: () => h('nav', { 'data-test': 'section-tabs' }),
-        'toolbar-lead': () => h('div', { 'data-test': 'toolbar-lead' })
+        tabs: () => h('nav', { 'data-test': 'section-tabs' })
       },
       global: { plugins: [router] }
     })
     expect(wrapper.find('[data-test="section-tabs"]').exists()).toBe(true)
-    const toolbar = wrapper.get('[data-test="app-header-toolbar"]')
-    expect(toolbar.element.firstElementChild?.getAttribute('data-test')).toBe('toolbar-lead')
   })
 })

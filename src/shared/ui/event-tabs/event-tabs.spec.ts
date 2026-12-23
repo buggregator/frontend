@@ -1,6 +1,7 @@
  
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { AppHeader, APP_HEADER_TOOLBAR_ID, provideHeaderToolbar } from '../app-header'
 import type { TabItem } from '../tabs'
@@ -20,6 +21,9 @@ const render = (props: Record<string, unknown> = {}) =>
   })
 
 const settle = () => new Promise((r) => setTimeout(r))
+
+// The page header reads the pause of the app.
+beforeEach(() => setActivePinia(createPinia()))
 
 describe('EventTabs', () => {
   afterEach(() => {

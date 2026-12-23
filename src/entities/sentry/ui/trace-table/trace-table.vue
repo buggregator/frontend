@@ -9,6 +9,8 @@ import { spansLabel, splitRequest, traceStatusTone } from '../../lib/trace-label
 import type { SentryTrace } from '../../types'
 import { ServiceChain } from '../service-chain'
 
+type TraceSort = 'recent' | 'duration'
+
 // The trace list of the Traces section (#9245, design #9236 A): one row per
 // trace, read left to right — did it fail, what was asked, where it went,
 // what sent it, how big, how slow, when. Shared with variants B and C.
@@ -22,10 +24,17 @@ const props = withDefaults(
     selectedId?: string | null
     // Beside a panel: no Service and Source columns (they are in the panel).
     compact?: boolean
+    // The heads «Duration» and «When» sort the list; none: they are words.
+    sort?: TraceSort
   }>(),
-  { selectable: false, selectedId: null, compact: false }
+  { selectable: false, selectedId: null, compact: false, sort: undefined }
 )
-const emit = defineEmits<{ select: [trace: SentryTrace] }>()
+const emit = defineEmits<{ select: [trace: SentryTrace]; sort: [sort: TraceSort] }>()
+
+const SORTS: { value: TraceSort; label: string; name: string }[] = [
+  { value: 'duration', label: 'Duration', name: 'Duration, slowest first' },
+  { value: 'recent', label: 'When', name: 'When, newest first' }
+]
 
 const list = ref<HTMLElement | undefined>()
 
@@ -91,16 +100,51 @@ const rows = computed(() =>
   >
     <div
       class="trace-table__head"
-      aria-hidden="true"
+      role="group"
+      aria-label="Sort traces"
     >
-      <span>Status</span>
-      <span>Request</span>
-      <span class="trace-table__head-service">Service</span>
-      <span class="trace-table__head-sources">Source</span>
-      <span class="trace-table__num">Spans</span>
-      <span>Errors</span>
-      <span class="trace-table__num">Duration</span>
-      <span class="trace-table__num">When</span>
+      <span aria-hidden="true">Status</span>
+      <span aria-hidden="true">Request</span>
+      <span
+        class="trace-table__head-service"
+        aria-hidden="true"
+      >Service</span>
+      <span
+        class="trace-table__head-sources"
+        aria-hidden="true"
+      >Source</span>
+      <span
+        class="trace-table__num"
+        aria-hidden="true"
+      >Spans</span>
+      <span aria-hidden="true">Errors</span>
+      <template
+        v-for="s in SORTS"
+        :key="s.value"
+      >
+        <button
+          v-if="sort"
+          type="button"
+          class="trace-table__sort"
+          :aria-pressed="sort === s.value"
+          :aria-label="s.name"
+          :title="s.name"
+          :data-test="`trace-sort-${s.value}`"
+          @click="emit('sort', s.value)"
+        >
+          {{ s.label }}
+          <IconSvg
+            v-if="sort === s.value"
+            name="arrow-down"
+            size="xs"
+          />
+        </button>
+        <span
+          v-else
+          class="trace-table__num"
+          aria-hidden="true"
+        >{{ s.label }}</span>
+      </template>
     </div>
 
     <ul
@@ -201,7 +245,9 @@ const rows = computed(() =>
 
 <style lang="scss" scoped>
 // Columns: status, request, service, source, spans, errors, duration, when.
-$cols: 9.5rem minmax(12rem, 2fr) minmax(8rem, 1.2fr) 6rem 5rem 7rem 10rem 4.5rem;
+// Fits 960 px (a 1024 px window beside the menu): the last heads sort.
+$cols: minmax(7.5rem, 9.5rem) minmax(9rem, 2fr) minmax(7rem, 1.2fr) minmax(4.5rem, 6rem)
+  minmax(4rem, 5rem) minmax(6rem, 7rem) minmax(7rem, 10rem) 6rem;
 
 .trace-table {
   @apply text-xs;
@@ -217,6 +263,20 @@ $cols: 9.5rem minmax(12rem, 2fr) minmax(8rem, 1.2fr) 6rem 5rem 7rem 10rem 4.5rem
   @apply py-2 text-2xs font-semibold uppercase tracking-wide;
   @apply text-gray-600 dark:text-gray-400;
   @apply border-b border-gray-200 dark:border-gray-700;
+}
+
+.trace-table__sort {
+  @apply inline-flex items-center justify-end gap-1 -my-1 py-1 rounded-sm;
+  @apply uppercase tracking-wide hover:text-gray-900 dark:hover:text-gray-100;
+
+  &[aria-pressed='true'] {
+    @apply text-gray-900 dark:text-gray-100;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--f-focus);
+    outline-offset: 1px;
+  }
 }
 
 .trace-table__list > li + li {

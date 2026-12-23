@@ -20,6 +20,9 @@ export type BarFilter = {
   // Under «+ Filter» until it is on. hint: who sends this field.
   rare?: boolean
   hint?: string
+  // One value is always picked (the dump sources, each its own page): no «All»,
+  // and it is no filter that is on.
+  required?: boolean
   canExclude?: boolean
   // A value nobody sent yet may be typed.
   canType?: boolean
@@ -36,6 +39,7 @@ export type FilterState = { value: string[]; not: string[] }
 // filters, and a page with its filters in the URL must write them at once.
 export type BarPatch = { search?: string; filters: Record<string, FilterState> }
 
-export const isFilterOn = (f: BarFilter) => f.value.length + (f.not?.length ?? 0) > 0
+export const isFilterOn = (f: BarFilter) =>
+  !f.required && f.value.length + (f.not?.length ?? 0) > 0
 export const stateOf = (f: BarFilter): FilterState => ({ value: f.value, not: f.not ?? [] })
 export const OFF: FilterState = { value: [], not: [] }

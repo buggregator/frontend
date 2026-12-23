@@ -20,12 +20,17 @@ export type EventsStreamOptions = {
   // A delete or a clear in a project that is not on screen.
   onDeletedElsewhere?: (uuid: EventId) => void
   onClearedElsewhere?: (project: string) => void
+  // Rows stored without a feed event: traces, logs, calls to models.
+  onStored?: (project: string | undefined) => void
   // Fetch the list from the server again and replace the local one.
   resync: () => Promise<unknown>
   flushInterval?: number
   resyncDelay?: number
   pollInterval?: number
 }
+
+const isErrorOnly = (kinds: unknown) =>
+  Array.isArray(kinds) && kinds.length > 0 && kinds.every((kind) => kind === 'error')
 
 // Live list over the WebSocket, kept honest with the server:
 // - new events are batched (flushInterval) and only those of the
@@ -45,6 +50,7 @@ export const startEventsStream = (options: EventsStreamOptions) => {
     dropEvents,
     onDeletedElsewhere,
     onClearedElsewhere,
+    onStored,
     resync,
     flushInterval = 500,
     resyncDelay = 300,
@@ -129,6 +135,12 @@ export const startEventsStream = (options: EventsStreamOptions) => {
           flushTimer = setTimeout(flush, flushInterval)
         }
       }
+      return
+    }
+
+    // An error has its own «event.received».
+    if (name === 'genai.stored' || (name === 'sentry.stored' && !isErrorOnly(data?.kinds))) {
+      onStored?.(data?.project)
       return
     }
 

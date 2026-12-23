@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { LayoutPreviewEvents, SetupGuide } from '@/widgets/ui'
 import {
   useSentryExceptions,
@@ -9,7 +9,8 @@ import {
   SentryExceptionGroupCard,
   SentryNoExceptions,
   useSentryCounts,
-  useSentryFilters
+  useSentryFilters,
+  useSentryShown
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
@@ -57,6 +58,12 @@ const levelFilter = computed(() => {
   if (!level) return undefined
   return (event: ServerEvent<unknown>) => (event.payload as { level?: string })?.level === level
 })
+
+// The groups are no part of the exceptions the tab counts.
+const feed = ref({ shown: 0, total: 0 })
+useSentryShown('exceptions', () =>
+  !grouped.value && feed.value.shown < feed.value.total ? feed.value.shown : undefined
+)
 
 watch(grouped, () => {
   if (grouped.value) fetchList()
@@ -168,6 +175,7 @@ onSentryEvent(() => {
       :type="EventTypes.Sentry"
       title="Sentry Exceptions"
       :filter="levelFilter"
+      @count="(shown, total) => (feed = { shown, total })"
       :filter-empty="{
         title: `No ${sentryFilters.exceptionsLevel} exceptions`,
         text: 'The level is matched over the events loaded on this page. Group by type searches all of them.',

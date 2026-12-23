@@ -5,11 +5,9 @@ import { reactive, ref } from 'vue'
 import type { BroadcastEvent } from '@/entities/broadcast'
 import { broadcastMocks, broadcastOrderStatusMock } from '@/entities/broadcast/mocks'
 import { useEventsStore } from '@/shared/stores'
-import { useConnectionStore } from '@/shared/stores/connections'
 import BroadcastPage from './broadcast-page.vue'
 
 const items = ref<BroadcastEvent[]>([])
-const idsByType = ref<Record<string, string[]>>({ broadcast: [] })
 const getAll = vi.fn()
 const getItem = vi.fn()
 const route = reactive<{ query: Record<string, string> }>({ query: {} })
@@ -17,7 +15,7 @@ const replace = vi.fn()
 
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace }) }))
 vi.mock('@/shared/lib/use-events', () => ({
-  useEvents: () => ({ events: { items, getAll, getItem }, cachedEvents: { idsByType } })
+  useEvents: () => ({ events: { items, getAll, getItem } })
 }))
 // The page's frame and the setup help have tests of their own.
 vi.mock('@/widgets/ui', () => ({
@@ -29,6 +27,8 @@ vi.mock('@/widgets/ui', () => ({
     template: '<div class="guide-stub" :data-section="sectionId" :data-title="sectionTitle" />'
   }
 }))
+
+vi.mock('@/widgets/ui/feed-bar', () => ({ FeedBar: { template: '<div class="bar-stub" />' } }))
 
 // The console's parts are async components.
 const settle = async () => {
@@ -49,13 +49,11 @@ describe('BroadcastPage (channel console)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     items.value = []
-    idsByType.value = { broadcast: [] }
     route.query = {}
     replace.mockReset()
     getAll.mockReset()
     getItem.mockReset()
     useEventsStore().listState = 'ready'
-    useConnectionStore().addWSConnection()
     warn = vi.spyOn(console, 'warn')
   })
 
@@ -140,11 +138,10 @@ describe('BroadcastPage (channel console)', () => {
 
   it('paused: shows only the events kept when the pause began', async () => {
     items.value = broadcastMocks
-    idsByType.value = { broadcast: [broadcastOrderStatusMock.uuid] }
+    useEventsStore().keptIds = [broadcastOrderStatusMock.uuid]
     route.query = { channel: '*' }
     const wrapper = await render()
     expect(wrapper.findAll('.bc-row')).toHaveLength(1)
-    expect(wrapper.find('.bc-page__live').text()).toBe('Paused')
   })
 
   const openFirst = async (wrapper: Awaited<ReturnType<typeof render>>) => {

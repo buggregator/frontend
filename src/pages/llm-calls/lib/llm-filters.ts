@@ -1,5 +1,6 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { GenAIQuery, GenAIStats } from '@/entities/genai'
+import type { BarFilter, FilterState } from '@/shared/ui/fields/filter-bar'
 
 // What the LLM calls page shows, kept in its URL so a view can be shared.
 type YesNo = '' | 'yes' | 'no'
@@ -18,26 +19,25 @@ export type LlmFilters = {
 }
 
 export const LLM_WINDOWS = [
-  { value: '15m', label: '15m' },
-  { value: '1h', label: '1h' },
-  { value: '24h', label: '24h' },
-  { value: '7d', label: '7d' },
-  { value: 'all', label: 'All' }
+  { value: '15m', label: 'Last 15 minutes' },
+  { value: '1h', label: 'Last hour' },
+  { value: '24h', label: 'Last 24 hours' },
+  { value: '7d', label: 'Last 7 days' },
+  { value: 'all', label: 'All time' }
 ]
 const DEFAULT_WINDOW = '24h'
 
-// The filters «Add filter» offers and the chips show, in this order.
-export const LLM_FIELDS = [
-  { key: 'provider', label: 'Provider', sentBy: 'openai, anthropic, gemini, ollama…' },
-  { key: 'model', label: 'Model', sentBy: 'The one asked for or the one that answered' },
-  { key: 'source', label: 'Source', sentBy: 'The HTTP proxy or a span', closed: true },
-  { key: 'service', label: 'Service', sentBy: 'Known from spans: type its name' },
-  { key: 'errors', label: 'Errors', sentBy: 'Failed calls', closed: true },
-  { key: 'tools', label: 'Tool calls', sentBy: 'Answers that call a tool', closed: true },
-  { key: 'trace', label: 'Trace', sentBy: 'Paste a trace id' },
-  { key: 'conversation', label: 'Conversation', sentBy: 'Paste a conversation id' }
+const FIELD_KEYS = [
+  'provider',
+  'model',
+  'source',
+  'service',
+  'errors',
+  'tools',
+  'trace',
+  'conversation'
 ] as const
-type FieldKey = (typeof LLM_FIELDS)[number]['key']
+type FieldKey = (typeof FIELD_KEYS)[number]
 
 // Fields with a fixed set of values.
 const VALUES: Partial<Record<string, string[]>> = {
@@ -47,7 +47,7 @@ const VALUES: Partial<Record<string, string[]>> = {
   tools: ['yes', 'no']
 }
 
-const KEYS = ['window', 'q', ...LLM_FIELDS.map((f) => f.key)] as (keyof LlmFilters)[]
+const KEYS = ['window', 'q', ...FIELD_KEYS] as (keyof LlmFilters)[]
 
 const one = (value: LocationQuery[string] | undefined) => {
   const v = Array.isArray(value) ? value[0] : value
@@ -87,44 +87,72 @@ export const toApiQuery = (f: LlmFilters, project: string | undefined): GenAIQue
   q: f.q
 })
 
-export const chipsOf = (filters: LlmFilters) =>
-  LLM_FIELDS.filter((f) => filters[f.key]).map((f) => ({
-    id: f.key as string,
-    name: f.label as string,
-    value: filters[f.key] as string
-  }))
-
-const isField = (key: string): key is FieldKey => LLM_FIELDS.some((f) => f.key === key)
-
-export const withoutChip = (id: string): Partial<LlmFilters> => (isField(id) ? { [id]: '' } : {})
-
-export const patchOf = ({ key, value }: { key: string; value: string }): Partial<LlmFilters> =>
-  isField(key) && known(key, value) ? { [key]: value } : {}
-
 export const NO_FILTERS: Partial<LlmFilters> = {
   q: '',
-  ...Object.fromEntries(LLM_FIELDS.map((f) => [f.key, '']))
+  ...Object.fromEntries(FIELD_KEYS.map((key) => [key, '']))
 }
 
-export const isNarrowed = (filters: LlmFilters) => !!filters.q || chipsOf(filters).length > 0
+export const isNarrowed = (filters: LlmFilters) => !!filters.q || FIELD_KEYS.some((key) => filters[key])
 
-type FacetValue = { value: string; count?: number }
+type Count = { value: string; count: number }
 
-// The values «Add filter» offers: what the period has, from its totals.
-export const facetsOf = ({ total, models }: GenAIStats): Record<string, FacetValue[]> => {
-  const sum = (key: 'provider' | 'model') => {
-    const counts = new Map<string, number>()
-    for (const m of models) counts.set(m[key], (counts.get(m[key]) ?? 0) + m.calls)
-    return [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count)
-  }
-  return {
-    provider: sum('provider'),
-    model: sum('model'),
-    source: [{ value: 'proxy' }, { value: 'span' }],
-    errors: [
-      { value: 'yes', count: total.errors },
-      { value: 'no', count: total.calls - total.errors }
-    ],
-    tools: [{ value: 'yes' }, { value: 'no' }]
-  }
+// The values the period has, from its totals.
+const countsOf = (stats: GenAIStats | null, key: 'provider' | 'model'): Count[] => {
+  const counts = new Map<string, number>()
+  for (const m of stats?.models ?? []) counts.set(m[key], (counts.get(m[key]) ?? 0) + m.calls)
+  return [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count)
 }
+
+// The page's filters for its bar. No number where the totals have none.
+export const barFiltersOf = (filters: LlmFilters, stats: GenAIStats | null): BarFilter[] => {
+  const field = (id: FieldKey, label: string, rest: Omit<BarFilter, 'id' | 'label' | 'value'>) => ({
+    id,
+    label,
+    value: filters[id] ? [filters[id]] : [],
+    ...rest
+  })
+  const typed = { kind: 'multi', single: true, canType: true } as const
+  const status = stats ? 'ready' : 'loading'
+  const total = stats?.total
+  return [
+    // «Without errors» only from an older link: the bar offers one button.
+    field('errors', 'Status', {
+      kind: 'choice',
+      options: [
+        { value: 'yes', label: 'With errors', count: total?.errors },
+        ...(filters.errors === 'no' ? [{ value: 'no', label: 'Without errors' }] : [])
+      ]
+    }),
+    field('provider', 'Provider', { ...typed, status, options: countsOf(stats, 'provider') }),
+    field('model', 'Model', { ...typed, status, options: countsOf(stats, 'model') }),
+    field('service', 'Service', { ...typed, options: [] }),
+    field('source', 'Source', {
+      kind: 'select',
+      rare: true,
+      options: [
+        { value: 'proxy', label: 'HTTP proxy' },
+        { value: 'span', label: 'Span' }
+      ]
+    }),
+    field('tools', 'Tool calls', {
+      kind: 'select',
+      rare: true,
+      options: [
+        { value: 'yes', label: 'With tool calls' },
+        { value: 'no', label: 'Without tool calls' }
+      ]
+    }),
+    field('trace', 'Trace', { ...typed, rare: true, hint: 'paste its id', options: [] }),
+    field('conversation', 'Conversation', { ...typed, rare: true, hint: 'paste its id', options: [] })
+  ]
+}
+
+const isField = (key: string): key is FieldKey => (FIELD_KEYS as readonly string[]).includes(key)
+
+// A change of the bar as a change of the page's filters.
+export const patchOf = (changed: Record<string, FilterState>): Partial<LlmFilters> =>
+  Object.fromEntries(
+    Object.entries(changed)
+      .filter(([key]) => isField(key))
+      .map(([key, { value }]) => [key, known(key, value.at(-1) ?? '')])
+  )

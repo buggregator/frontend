@@ -8,8 +8,10 @@ import {
   needsAttention,
   summarizeMonitors,
   useCronClock,
-  useCronMonitors
+  useCronMonitors,
+  useSentryShown
 } from '@/entities/sentry'
+import type { CronMonitor } from '@/entities/sentry/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
@@ -27,15 +29,21 @@ const summary = computed(() => summarizeMonitors(monitors.value, now.value))
 const { values, setValues } = useQueryFilters(['q', 'show'])
 const query = ref(values.value.q[0] ?? '')
 watch(query, (q) => setValues({ q: [q.trim()].filter(Boolean) }))
-const onlyAttention = computed(() => values.value.show.includes('attention'))
+const show = computed(() => values.value.show.filter((s) => s === 'attention' || s === 'running'))
+const isPicked = (m: CronMonitor) => {
+  const status = monitorStatus(m, now.value)
+  return show.value.some((s) => (s === 'running' ? status === s : needsAttention(status)))
+}
 const barFilters = computed<BarFilter[]>(() => [
   {
     id: 'show',
     label: 'Show',
-    kind: 'source',
-    value: onlyAttention.value ? ['attention'] : [],
-    allCount: summary.value.total,
-    options: [{ value: 'attention', label: 'Needs attention', count: summary.value.attention }],
+    kind: 'choice',
+    value: show.value,
+    options: [
+      { value: 'attention', label: 'Needs attention', count: summary.value.attention },
+      { value: 'running', label: 'Running', count: summary.value.running }
+    ],
     testPrefix: 'crons-show-'
   }
 ])
@@ -48,14 +56,27 @@ const shown = computed(() => {
   return monitors.value.filter(
     (m) =>
       (!q || m.slug.toLowerCase().includes(q)) &&
-      (!onlyAttention.value || needsAttention(monitorStatus(m, now.value)))
+      (!show.value.length || isPicked(m))
   )
 })
+useSentryShown('crons', () =>
+  query.value.trim() || show.value.length ? shown.value.length : undefined
+)
 const clearFilter = () => apply({ search: '', filters: { show: { value: [], not: [] } } })
 </script>
 
 <template>
   <div class="crons-page">
+    <FilterBar
+      v-if="monitors.length"
+      v-model:search="query"
+      label="cron jobs"
+      placeholder="Search jobs"
+      :filters="barFilters"
+      copy-link
+      @apply="apply"
+    />
+
     <StatusPanel
       v-if="error && !monitors.length"
       tone="error"
@@ -94,29 +115,6 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
       v-else
       class="crons-page__body"
     >
-      <FilterBar
-        v-model:search="query"
-        label="cron jobs"
-        placeholder="Search jobs"
-        :filters="barFilters"
-        copy-link
-        @apply="apply"
-      />
-      <p
-        class="crons-page__summary"
-        data-test="crons-summary"
-      >
-        <b>{{ summary.total }} {{ summary.total === 1 ? 'job' : 'jobs' }}</b>
-        <template v-if="summary.attention">
-          ·
-          <b class="crons-page__bad">{{ summary.attention }} need{{ summary.attention === 1 ? 's' : '' }} attention</b>
-        </template>
-        <template v-if="summary.running">
-          · {{ summary.running }} running
-        </template>
-        · {{ summary.ok }} OK
-      </p>
-
       <StatusPanel
         v-if="error"
         tone="error"
@@ -173,26 +171,6 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
 
   margin: 0;
   font-size: 12px;
-}
-
-.crons-page__summary {
-  @apply text-gray-500 dark:text-gray-400;
-
-  margin: 0;
-
-  b {
-    @apply text-gray-900 dark:text-gray-100;
-
-    font-weight: 600;
-  }
-
-  .crons-page__bad {
-    color: #dc2626;
-
-    .dark & {
-      color: #f87171;
-    }
-  }
 }
 
 @media (max-width: 639px) {

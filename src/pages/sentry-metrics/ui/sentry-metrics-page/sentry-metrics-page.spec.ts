@@ -155,29 +155,20 @@ describe('Metrics page', () => {
     page.unmount()
   })
 
-  it('asks again for new values, and after a pause only then', async () => {
+  it('asks again for new values', async () => {
     const { page } = await open()
     const calls = () => api.getMetricNames.mock.calls.length
     const first = calls()
     live.notify()
     await settle()
     expect(calls()).toBe(first + 1)
-
-    const pause = page.findComponent({ name: 'PauseButton' })
-    pause.vm.$emit('toggleUpdate')
-    live.notify()
-    await settle()
-    expect(calls()).toBe(first + 1)
-    pause.vm.$emit('toggleUpdate')
-    await settle()
-    expect(calls()).toBe(first + 2)
     page.unmount()
   })
 
   it('narrows the wall by the URL and clears the filters', async () => {
     const { page, router } = await open({ type: 'gauge' })
     expect(page.findAll('[data-test="metric-card"]')).toHaveLength(1)
-    await page.findAll('button').find((b) => b.text() === 'Clear filters')?.trigger('click')
+    await page.get('[data-test="filter-reset"]').trigger('click')
     await settle()
     expect(router.currentRoute.value.query.type).toBeUndefined()
     expect(page.findAll('[data-test="metric-card"]')).toHaveLength(2)

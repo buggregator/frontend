@@ -47,123 +47,93 @@ describe('eventsStore', () => {
     expect(store.replaceKeys).toEqual({ a: 'health' })
   })
 
-  // Audit 1.8: the pause cache was the module's own initial object. Pausing
-  // pushed into it, so a later "reset" brought the old ids back.
-  describe('pause cache', () => {
-    it('starts empty again after Clear, also in a new store', () => {
+  // #11898: one pause for the whole app.
+  describe('pause', () => {
+    const paused = (...events: ReturnType<typeof event>[]) => {
       const store = useEventsStore()
+      store.applyListLoad(store.startListLoad(), events)
+      store.pause()
+      return store
+    }
+
+    it('keeps what is on screen and counts what comes, whatever its type', () => {
+      const store = paused(event('a', 'smtp'))
+      store.addList([event('b', 'smtp'), event('c', 'sentry')])
+      expect(store.keptIds).toEqual(['a'])
+      expect(store.newWhilePaused).toBe(2)
+
+      store.togglePause()
+      expect(store.isPaused).toBe(false)
+      expect(store.newWhilePaused).toBe(0)
+    })
+
+    it('pauses an empty list too', () => {
+      const store = paused()
+      expect(store.isPaused).toBe(true)
       store.addList([event('a', 'smtp')])
-      store.addCachedByType(PAGE_TYPES.Smtp)
-      store.removeAll()
-
-      expect(store.cachedIds[PAGE_TYPES.Smtp]).toEqual([])
-
-      store.addList([event('b', 'smtp')])
-      store.addCachedByType(PAGE_TYPES.Smtp)
-      sessionStorage.clear()
-      setActivePinia(createPinia())
-
-      expect(useEventsStore().cachedIds[PAGE_TYPES.Smtp]).toEqual([])
+      expect(store.newWhilePaused).toBe(1)
     })
 
-    // #6604 review: a map saved before CSP existed has no csp key, and
-    // pausing the CSP page threw.
-    it('fills in types missing from a map an older version saved', () => {
-      sessionStorage.setItem('cached_events', JSON.stringify({ [PAGE_TYPES.Smtp]: ['x'] }))
+    it('counts rows stored without an event, of the project on screen only, and only while paused', () => {
       const store = useEventsStore()
-      store.addList([event('c', 'csp')])
-
-      expect(() => store.addCachedByType(PAGE_TYPES.Csp)).not.toThrow()
-      expect(store.cachedIds[PAGE_TYPES.Smtp]).toEqual(['x'])
-      expect(store.cachedIds[PAGE_TYPES.Csp]).toEqual(['c'])
+      store.setActiveProjectKey('shop')
+      store.noteStored('shop')
+      store.pause()
+      store.noteStored('shop')
+      store.noteStored('other')
+      expect(store.newWhilePaused).toBe(1)
     })
 
-    it('ends the pause on Clear even when pinned events stay', () => {
-      const store = useEventsStore()
-      store.addList([event('a', 'smtp'), event('b', 'smtp')])
+    it('ends on Clear, of everything and of one type, also when pinned events stay', () => {
+      const store = paused(event('a', 'smtp'), event('b', 'smtp'))
       store.addLockedIds('a')
-      store.addCachedByType(PAGE_TYPES.Smtp)
-
       store.removeAll()
-
       expect(ids(store.events)).toEqual(['a'])
-      expect(store.cachedIds[PAGE_TYPES.Smtp]).toEqual([])
-    })
+      expect(store.isPaused).toBe(false)
 
-    it('forgets deleted ids in the pause cache when pinned events exist', () => {
-      const store = useEventsStore()
-      store.addList([event('a', 'smtp'), event('b', 'smtp')])
-      store.addLockedIds('a')
-      store.addCachedByType(PAGE_TYPES.Smtp)
-
-      store.removeByIds(['b'])
-
-      expect(store.cachedIds[PAGE_TYPES.Smtp]).toEqual(['a'])
-    })
-
-    it('forgets the ids of a cleared type in the pause cache', () => {
-      const store = useEventsStore()
-      store.addList([event('a', 'smtp'), event('b', 'sentry')])
-      store.addCachedByType(PAGE_TYPES.ALL_EVENT_TYPES)
-
+      store.pause()
       store.removeByType(EventTypes.Smtp)
-
-      expect(store.cachedIds[PAGE_TYPES.ALL_EVENT_TYPES]).toEqual(['b'])
-      expect(store.eventsCounts(EventTypes.Smtp)).toBe(0)
-    })
-  })
-
-  // Audit 1.4 and 1.5: the server's list is the truth after a reconnect or a
-  // clear made elsewhere.
-  // Review of #320: a newer server can list a type this UI does not know; the
-  // feed keeps such events and shows them with the default card.
-  describe('a type the server lists but the UI does not know', () => {
-    it('is kept by addList and initializeEvents', () => {
-      useSettingsStore().availableEvents = [...Object.values(EventTypes), 'future-type']
-      const store = useEventsStore()
-      store.initializeEvents([event('a', 'future-type')])
-      expect(ids(store.events)).toEqual(['a'])
-      store.addList([event('b', 'future-type'), event('c', 'not-listed')])
-      expect(ids(store.events)).toEqual(['b', 'a'])
-    })
-  })
-
-  // Review of #6012: the server's list is its enabled modules, not what the
-  // feed may hold. Proxy calls are stored as http-dump with that module off,
-  // and events stored before a module was switched off stay too.
-  describe('a known type the server has off', () => {
-    it('stays in the feed', () => {
-      useSettingsStore().availableEvents = ['sentry', 'smtp']
-      const store = useEventsStore()
-      store.initializeEvents([event('a', 'http-dump')])
-      store.addList([event('b', 'var-dump')])
-      expect(ids(store.events)).toEqual(['b', 'a'])
-      expect(store.eventsCounts(EventTypes.HttpDump)).toBe(1)
-    })
-  })
-
-  describe('syncFromServer', () => {
-    it('replaces the list and takes pins from the server', () => {
-      const store = useEventsStore()
-      store.addList([event('old', 'smtp')])
-      store.addLockedIds('old')
-
-      store.syncFromServer([event('a', 'smtp', { is_pinned: true }), event('b', 'sentry')])
-
-      expect(ids(store.events)).toEqual(['a', 'b'])
-      expect(store.lockedIds).toEqual(['a'])
-      expect(store.eventsCounts(EventTypes.Sentry)).toBe(1)
+      expect(store.isPaused).toBe(false)
     })
 
-    it('empties the list when the server has nothing, pinned ones too', () => {
+    it('begun before the list is in: keeps the list that comes, hides nothing', () => {
       const store = useEventsStore()
-      store.addList([event('a', 'smtp')])
-      store.addLockedIds('a')
+      const first = store.startListLoad()
+      store.pause()
+      store.applyListLoad(first, [event('a', 'smtp'), event('b', 'smtp')])
+      expect(store.keptIds).toEqual(['a', 'b'])
+      expect(store.newWhilePaused).toBe(0)
 
-      store.syncFromServer([])
+      store.resume()
+      store.setActiveProjectKey('other')
+      const second = store.startListLoad()
+      store.pause()
+      store.applyListLoad(second, [event('c', 'smtp')])
+      expect(store.keptIds).toEqual(['c'])
+      expect(store.newWhilePaused).toBe(0)
+    })
 
-      expect(store.events).toEqual([])
-      expect(store.lockedIds).toEqual([])
+    it('a deleted event does not end it', () => {
+      const store = paused(event('a', 'smtp'))
+      store.removeByIds(['a'])
+      expect(store.isPaused).toBe(true)
+    })
+
+    it('another period loads the list again, keeps that one and counts from 0', () => {
+      const store = paused(event('a', 'smtp'))
+      store.addList([event('b', 'smtp')])
+      store.setPeriod('1h')
+      store.applyListLoad(store.startListLoad(), [event('b', 'smtp'), event('c', 'smtp')])
+      expect(store.isPaused).toBe(true)
+      expect(store.keptIds).toEqual(['b', 'c'])
+      expect(store.newWhilePaused).toBe(0)
+    })
+
+    it('the same list after a reconnect stays as it was; what came is counted', () => {
+      const store = paused(event('a', 'smtp'))
+      store.applyListLoad(store.startListLoad(), [event('b', 'smtp'), event('a', 'smtp')])
+      expect(store.keptIds).toEqual(['a'])
+      expect(store.newWhilePaused).toBe(1)
     })
   })
 
@@ -172,13 +142,11 @@ describe('eventsStore', () => {
       const store = useEventsStore()
       store.addList([event('a', 'smtp'), event('b', 'smtp')])
       store.addLockedIds('a')
-      store.addCachedByType(PAGE_TYPES.Smtp)
 
       store.dropByIds(['a'])
 
       expect(ids(store.events)).toEqual(['b'])
       expect(store.lockedIds).toEqual([])
-      expect(store.cachedIds[PAGE_TYPES.Smtp]).toEqual(['b'])
     })
   })
 

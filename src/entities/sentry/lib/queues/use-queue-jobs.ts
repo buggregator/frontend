@@ -65,7 +65,8 @@ const PAGE = 50
 export type QueueJobFilters = {
   // '' is every queue.
   queue: MaybeRefOrGetter<string>
-  failedOnly: MaybeRefOrGetter<boolean>
+  // "": every job; "failed", "retried".
+  status: MaybeRefOrGetter<string>
 }
 
 /**
@@ -83,7 +84,7 @@ export const useQueueJobs = (filters: QueueJobFilters) => {
     const p: Record<string, string> = { page: String(page), limit: String(page === 1 ? firstPage : PAGE) }
     const queue = toValue(filters.queue)
     if (queue) p.queue = queue
-    if (toValue(filters.failedOnly)) p.status = 'failed'
+    if (toValue(filters.status)) p.status = toValue(filters.status)
     return p
   }
 
@@ -125,7 +126,7 @@ export const useQueueJobs = (filters: QueueJobFilters) => {
     list.fetchList()
   }
 
-  watch([activeProjectKey, period, () => toValue(filters.queue), () => toValue(filters.failedOnly)], reset)
+  watch([activeProjectKey, period, () => toValue(filters.queue), () => toValue(filters.status)], reset)
   onSentryEvent(refresh, ['trace'])
   onVisibleAgain(refresh)
 

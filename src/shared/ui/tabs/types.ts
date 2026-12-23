@@ -6,7 +6,8 @@ export type TabItem = {
   id: string
   label: string
   icon?: string
-  count?: number | null
+  // A text: «13 of 500».
+  count?: number | string | null
   disabled?: boolean
   to?: RouteLocationRaw
 }

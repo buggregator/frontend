@@ -2,7 +2,6 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEventsStore } from '@/shared/stores'
-import { EventTypes } from '@/shared/types'
 import FeedBar from './feed-bar.vue'
 
 // The list of a field is a chunk of its own, fetched before the click.
@@ -13,10 +12,6 @@ vi.mock('@/shared/lib/io', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/lib/io')>()),
   useEventsRequests: () => ({ getFacets })
 }))
-vi.mock('../page-header/use-feed-pause', async () => {
-  const { ref } = await import('vue')
-  return { useFeedPause: () => ({ shownCount: ref(3), hiddenCount: ref(0), isPaused: ref(false), toggle: vi.fn() }) }
-})
 
 const TYPE = { id: 'type', label: 'Type', kind: 'multi' as const, value: ['sentry'], options: [{ value: 'sentry' }] }
 const host = { key: 'host', value: 'web-1', not: false }
@@ -28,7 +23,7 @@ describe('FeedBar', () => {
   })
   afterEach(() => (document.body.innerHTML = ''))
 
-  const render = () => mount(FeedBar, { props: { type: EventTypes.Sentry, own: [TYPE] }, attachTo: document.body })
+  const render = () => mount(FeedBar, { props: { own: [TYPE] }, attachTo: document.body })
   const open = async (w: ReturnType<typeof render>, id: string) => {
     await w.get(`[data-filter="${id}"] [data-test="picker-field"]`).trigger('click')
     await flushPromises()
@@ -63,7 +58,6 @@ describe('FeedBar', () => {
     let finish = () => {}
     const w = mount(FeedBar, {
       props: {
-        type: EventTypes.Sentry,
         own: [TYPE],
         onOwn: (_changed, written) => written(new Promise<void>((done) => (finish = done)))
       }

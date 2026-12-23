@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chipsOf, facetsOf, parseLlmQuery, patchOf, toApiQuery, toLlmQuery, withoutChip } from './llm-filters'
+import { barFiltersOf, isNarrowed, parseLlmQuery, patchOf, toApiQuery, toLlmQuery } from './llm-filters'
 
 const NONE = parseLlmQuery({})
 
@@ -28,30 +28,30 @@ describe('toApiQuery', () => {
   })
 })
 
-describe('chips', () => {
-  it('one per filter; the period and the search have their own controls', () => {
-    const f = { ...NONE, window: 'all', q: 'x', provider: 'gemini', errors: 'yes' as const }
-    expect(chipsOf(f)).toEqual([
-      { id: 'provider', name: 'Provider', value: 'gemini' },
-      { id: 'errors', name: 'Errors', value: 'yes' }
-    ])
-    expect(withoutChip('errors')).toEqual({ errors: '' })
+describe('the filters of the bar', () => {
+  const model = (provider: string, name: string, calls: number) => ({ provider, model: name, calls })
+  const STATS = {
+    total: { calls: 9, errors: 2 },
+    models: [model('openai', 'a', 3), model('openai', 'b', 4), model('gemini', 'c', 2)]
+  } as never
+  const find = (id: string, filters = NONE) => barFiltersOf(filters, STATS).find((f) => f.id === id)!
+
+  it('has the providers and models of the period, counted', () => {
+    expect(find('provider').options).toEqual([{ value: 'openai', count: 7 }, { value: 'gemini', count: 2 }])
+    expect(find('model').options.map((o) => o.value)).toEqual(['b', 'a', 'c'])
+    expect(find('errors').options).toEqual([{ value: 'yes', label: 'With errors', count: 2 }])
   })
 
-  it('takes what the picker gives, and nothing else', () => {
-    expect(patchOf({ key: 'model', value: 'gpt-4.1' })).toEqual({ model: 'gpt-4.1' })
-    expect(patchOf({ key: 'errors', value: 'maybe' })).toEqual({})
-    expect(patchOf({ key: 'nope', value: 'x' })).toEqual({})
+  it('«Without errors» of an older link is there while it is on', () => {
+    const filters = parseLlmQuery({ errors: 'no' })
+    expect(isNarrowed(filters)).toBe(true)
+    expect(find('errors', filters)).toMatchObject({ value: ['no'], options: [{ value: 'yes' }, { value: 'no' }] })
   })
-})
 
-describe('facetsOf', () => {
-  it('offers the providers and models of the period, counted, and yes/no for the rest', () => {
-    const model = (provider: string, name: string, calls: number) => ({ provider, model: name, calls })
-    const facets = facetsOf({ total: { calls: 9, errors: 2 }, models: [model('openai', 'a', 3), model('openai', 'b', 4), model('gemini', 'c', 2)] } as never)
-    expect(facets.provider).toEqual([{ value: 'openai', count: 7 }, { value: 'gemini', count: 2 }])
-    expect(facets.model.map((v) => v.value)).toEqual(['b', 'a', 'c'])
-    expect(facets.errors).toEqual([{ value: 'yes', count: 2 }, { value: 'no', count: 7 }])
-    expect(facets.source.map((v) => v.value)).toEqual(['proxy', 'span'])
+  it('takes what the bar gives, and nothing else', () => {
+    const picked = (value: string) => ({ value: [value], not: [] })
+    expect(patchOf({ model: picked('gpt-4.1') })).toEqual({ model: 'gpt-4.1' })
+    expect(patchOf({ errors: { value: [], not: [] } })).toEqual({ errors: '' })
+    expect(patchOf({ nope: picked('x') })).toEqual({})
   })
 })

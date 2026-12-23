@@ -1,6 +1,7 @@
 import type { PublicationContext } from 'centrifuge'
-import { onUnmounted } from 'vue'
+import { onUnmounted, watch } from 'vue'
 import { guardHandler, useCentrifuge } from '@/shared/lib/io'
+import { useEventsStore } from '@/shared/stores'
 
 type SentryEventCallback = () => void
 
@@ -101,13 +102,34 @@ if (import.meta.hot) {
  * Calls `callback` whenever something of one of `kinds` is received via
  * WebSocket (debounced) - by default of any kind. A delete or a clear counts
  * as every kind.
+ * While the app is paused (#11898) the calls wait: one is made on resume.
+ * `whilePaused`: this listener is called all the same (the menu's numbers).
  * Automatically unsubscribes on component unmount.
  */
-export function onSentryEvent(callback: SentryEventCallback, kinds: readonly SentryKind[] = ALL_KINDS) {
+export function onSentryEvent(
+  callback: SentryEventCallback,
+  kinds: readonly SentryKind[] = ALL_KINDS,
+  { whilePaused = false } = {}
+) {
+  const store = useEventsStore()
+  let missed = false
+  const listener = () => {
+    if (store.isPaused && !whilePaused) missed = true
+    else callback()
+  }
+  watch(
+    () => store.isPaused,
+    () => {
+      if (store.isPaused || !missed) return
+      missed = false
+      callback()
+    }
+  )
+
   subscribe()
-  listeners.set(callback, kinds)
+  listeners.set(listener, kinds)
 
   onUnmounted(() => {
-    listeners.delete(callback)
+    listeners.delete(listener)
   })
 }

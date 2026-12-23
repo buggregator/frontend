@@ -13,17 +13,16 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useMenuKeys } from '@/shared/lib/use-menu-keys'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
 import { ALL_PROJECTS, useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stores'
-import { useConnectionStore } from '@/shared/stores/connections'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
 import { observabilityTabOf, observabilityTotal } from '../observability-tabs/observability-tabs'
 import { isKindActive, kindLinkLabel, type KindNavItem } from './kind-nav'
+import LiveControl from './live-control.vue'
 import { navLinkLabel } from './nav-label'
 import { OBSERVE_ROUTES, observeItems, type ObserveItem } from './observe-nav'
 import { useKindNav } from './use-kind-nav'
 import { useSidebarDrawer } from './use-sidebar-drawer'
 
-const { isConnectedWS } = storeToRefs(useConnectionStore())
 const { isVisibleEventCounts, isAuthEnabled } = storeToRefs(useSettingsStore())
 const eventsStore = useEventsStore()
 const { projectChoices, isMultipleProjects, activeProject, newCountOf, hasNewElsewhere, lockedIds } = storeToRefs(eventsStore)
@@ -161,14 +160,10 @@ const { floatingStyles: userDdStyles } = useFloating(userDd, userMenu, {
   middleware: fitAbove
 })
 
-const connectionStatus = computed(() => (isConnectedWS.value ? 'connected' : 'disconnected'))
-
-// Self-update: a dot on Settings when something waits there; while the server
-// restarts the connection shows as reconnecting, not as lost.
+// Self-update: a dot on Settings when something waits there.
 const updateStore = useServerUpdateStore()
 const { hasAttention: hasUpdateAttention, attentionText: updateAttentionText } =
   storeToRefs(updateStore)
-const isServerRestarting = computed(() => updateStore.phase === 'restarting')
 const settingsLabel = computed(() =>
   hasUpdateAttention.value ? `Settings, ${updateAttentionText.value}` : 'Settings'
 )
@@ -193,22 +188,6 @@ const profileName = computed(() => profile.value?.username || profile.value?.ema
 const profileEmail = computed(() => {
   const email = profile.value?.email || ''
   return email && email !== profileName.value ? email : ''
-})
-
-const connectionText = computed(() =>
-  isServerRestarting.value
-    ? 'The server is restarting'
-    : `WS connection is ${connectionStatus.value}`
-)
-const connectionDotClass = computed(() => {
-  if (isServerRestarting.value) return 'layout-sidebar__connection-dot--restarting'
-  return isConnectedWS.value
-    ? 'layout-sidebar__connection-dot--on'
-    : 'layout-sidebar__connection-dot--off'
-})
-const connectionLabel = computed(() => {
-  if (isServerRestarting.value) return 'Reconnecting'
-  return isConnectedWS.value ? 'Connected' : 'Disconnected'
 })
 
 const userTrigger = ref<HTMLElement | undefined>()
@@ -593,7 +572,7 @@ const kindNewBadge = (item: KindNavItem) => {
             v-for="item in observe"
             :key="item.id"
             :to="item.to"
-            :title="item.label"
+            :title="item.count ? `${item.label} · ${item.count}` : item.label"
             :aria-label="item.count ? `${item.label}, ${item.count}` : item.label"
             class="layout-sidebar__link"
             :class="{ 'layout-sidebar__link--active': isObserveActive(item) }"
@@ -1004,20 +983,9 @@ const kindNewBadge = (item: KindNavItem) => {
         <hr class="layout-sidebar__sep layout-sidebar__sep--full">
       </template>
 
-      <!-- Connection indicator -->
-      <div
-        class="layout-sidebar__connection"
-        :title="connectionText"
-      >
-        <span
-          class="layout-sidebar__connection-dot"
-          :class="connectionDotClass"
-        />
-        <span class="layout-sidebar__connection-label">
-          {{ connectionLabel }}
-        </span>
-      </div>
     </div>
+
+    <LiveControl :collapsed="isVisuallyCollapsed" />
   </aside>
 </template>
 
@@ -1475,43 +1443,6 @@ const kindNewBadge = (item: KindNavItem) => {
   @apply relative cursor-pointer;
 }
 
-/* Connection indicator */
-.layout-sidebar__connection {
-  @apply flex items-center justify-center gap-2;
-  @apply py-2 px-1;
-}
-
-.layout-sidebar__connection-dot {
-  @apply w-2 h-2 rounded-full flex-shrink-0;
-  @apply transition-colors duration-300;
-}
-
-.layout-sidebar__connection-dot--on {
-  @apply bg-emerald-500;
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
-}
-
-.layout-sidebar__connection-dot--off {
-  @apply bg-red-400 dark:bg-red-500;
-  box-shadow: 0 0 6px rgba(239, 68, 68, 0.3);
-}
-
-.layout-sidebar__connection-dot--restarting {
-  @apply bg-amber-500 dark:bg-amber-400;
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
-  animation: layout-sidebar-blink 1s infinite;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes layout-sidebar-blink {
-  50% {
-    opacity: 0.3;
-  }
-}
-
 /* Settings: an update waits there. Shown in both sidebar widths; the link's
    aria-label says it. */
 .layout-sidebar__update-dot {
@@ -1523,14 +1454,6 @@ const kindNewBadge = (item: KindNavItem) => {
 
   .dark & {
     box-shadow: 0 0 0 2px theme('colors.gray.900');
-  }
-}
-
-.layout-sidebar__connection-label {
-  @apply hidden text-xs text-gray-500 dark:text-gray-400;
-
-  .layout-sidebar:not(.layout-sidebar--collapsed) & {
-    @apply inline;
   }
 }
 </style>

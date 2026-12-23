@@ -1,10 +1,12 @@
 <script lang="ts" setup>
+import { PauseButton } from '../pause-button'
 import { APP_HEADER_TOOLBAR_ID } from './toolbar'
 
 // The page header (design #6737 A): row 1 «where I am» — crumbs, section
 // tabs, actions; row 2 «how I look» (#toolbar) — the view, filters, period
 // or the tabs of an event. A page that gives #toolbar always has row 2, even
 // when it is empty, so the first filter does not move the page.
+// While the app is paused every header says so first in its actions.
 // `keepTitle`: the crumbs stay on phones too (they are hidden there by default).
 defineProps<{ keepTitle?: boolean }>()
 </script>
@@ -40,6 +42,7 @@ defineProps<{ keepTitle?: boolean }>()
         class="app-header__actions"
         :class="{ 'app-header__actions--fill': !$slots.tabs && !keepTitle }"
       >
+        <PauseButton />
         <slot name="controls" />
       </div>
     </div>

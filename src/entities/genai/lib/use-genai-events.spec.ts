@@ -1,5 +1,7 @@
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, nextTick } from 'vue'
+import { useEventsStore } from '@/shared/stores'
 import { onGenAIStored } from './use-genai-events'
 
 type Handler = (ctx: unknown) => void
@@ -21,7 +23,10 @@ const publish = (event: string, project = 'shop') =>
   emit('publication', { data: { event, data: { project } } })
 
 describe('onGenAIStored', () => {
-  beforeEach(() => vi.useFakeTimers())
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.useFakeTimers()
+  })
   afterEach(() => {
     vi.useRealTimers()
     handlers.clear()
@@ -33,6 +38,22 @@ describe('onGenAIStored', () => {
     scope.run(() => onGenAIStored(cb, () => project))
     return { cb, scope }
   }
+
+  // #11898: the one pause of the app.
+  it('paused: one call waits for the resume', async () => {
+    const { cb } = listen()
+    useEventsStore().pause()
+    await nextTick()
+    for (let i = 0; i < 3; i++) {
+      publish('genai.stored')
+      vi.advanceTimersByTime(2000)
+    }
+    expect(cb).not.toHaveBeenCalled()
+
+    useEventsStore().resume()
+    await nextTick()
+    expect(cb).toHaveBeenCalledTimes(1)
+  })
 
   it('a burst is one notice, a second after it starts', () => {
     const { cb } = listen()

@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSettingsStore } from '../../../stores'
+import barSource from './filter-bar.vue?raw'
 import { useQueryFilters } from './use-query-filters'
 import { FilterBar, type BarFilter, type BarPatch } from './index'
 
@@ -78,6 +79,14 @@ afterEach(() => {
 })
 
 describe('FilterBar', () => {
+  // #11898: the list of Type stood over the bar, off by the menu and the header.
+  // jsdom does not see the styles. floating-ui counts a query container as the
+  // origin of a fixed list, browsers do not: the list lands off its button.
+  it('the bar is no query container', () => {
+    expect(barSource).toContain('contain: inline-size')
+    expect(barSource).not.toMatch(/^\s*container(-type)?:/m)
+  })
+
   it('draws the filters in the fixed order, the rare ones under «+ Filter»', () => {
     bar = mountBar()
     expect(bar.ids()).toEqual(['source', 'level', 'channel'])
@@ -100,7 +109,7 @@ describe('FilterBar', () => {
   it('Reset takes all off in one change; they come back until the next change', async () => {
     bar = mountBar(FILTERS.map((f) => (f.id === 'channel' ? { ...f, value: ['a'], not: ['b'] } : f)), 'order')
     const reset = bar.w.get('[data-test="filter-reset"]')
-    expect(reset.text()).toContain('Reset 2 filters')
+    expect(reset.attributes('aria-label')).toBe('Reset 2 filters')
     await reset.trigger('click')
     expect(bar.patches).toEqual([{ search: '', filters: { channel: { value: [], not: [] } } }])
 

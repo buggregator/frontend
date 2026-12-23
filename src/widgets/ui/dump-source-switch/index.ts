@@ -1,1 +1,1 @@
-export { default as DumpSourceSwitch } from './dump-source-switch.vue'
+export { dumpSourceOptions } from './dump-sources'

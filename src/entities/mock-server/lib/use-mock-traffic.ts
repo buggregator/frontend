@@ -16,13 +16,12 @@ export type LoadState = 'loading' | 'ready' | 'error'
 export const useMockTraffic = () => {
   const { getRequests } = useMockRequests()
   const eventsStore = useEventsStore()
-  const { activeProjectKey } = storeToRefs(eventsStore)
+  const { activeProjectKey, isPaused } = storeToRefs(eventsStore)
 
   const requests = ref<MockRequestEvent[]>([])
   const pending = ref<MockRequestEvent[]>([])
   const freshIds = ref<Set<string>>(new Set())
   const state = ref<LoadState>('loading')
-  const paused = ref(false)
   const known = new Set<string>()
 
   const add = (incoming: MockRequestEvent[]) => {
@@ -30,7 +29,7 @@ export const useMockTraffic = () => {
     if (!fresh.length) return
 
     fresh.forEach((e) => known.add(e.uuid))
-    if (paused.value) {
+    if (isPaused.value) {
       pending.value = [...fresh, ...pending.value]
     } else {
       requests.value = [...fresh, ...requests.value]
@@ -60,15 +59,11 @@ export const useMockTraffic = () => {
 
   watch(activeProjectKey, () => load())
 
-  const setPaused = (value: boolean) => {
-    paused.value = value
-    if (!value) showPending()
-  }
-
   const showPending = () => {
     requests.value = [...pending.value, ...requests.value]
     pending.value = []
   }
+  watch(isPaused, (paused) => !paused && showPending())
 
   const forget = (uuids: string[]) => {
     const drop = new Set(uuids)
@@ -85,5 +80,5 @@ export const useMockTraffic = () => {
     return hits
   })
 
-  return { requests, pending, freshIds, state, paused, noMatchCount, hitsByRule, load, setPaused, showPending, forget }
+  return { requests, pending, freshIds, state, noMatchCount, hitsByRule, load, forget }
 }

@@ -17,6 +17,7 @@ const countsLoaded = ref(true)
 
 vi.mock('@/entities/sentry/lib', async () => ({
   ...(await vi.importActual<object>('@/entities/sentry/lib/use-sentry-filters')),
+  ...(await vi.importActual<object>('@/entities/sentry/lib/use-sentry-shown')),
   useSentryExceptions: () => ({
     grouped: ref(false),
     groupedItems: ref([]),

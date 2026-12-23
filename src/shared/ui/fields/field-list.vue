@@ -34,6 +34,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   pick: [value: string]
   exclude: [value: string]
+  remove: [value: string]
   clear: []
   retry: []
   // false: the focus is already somewhere else.
@@ -57,6 +58,10 @@ const { query, active, shown, start, onKeydown } = useFieldList(root, {
 })
 
 const isEmpty = computed(() => props.status === 'ready' && !shown.value.length)
+const groupAt = (i: number) => {
+  const { group } = shown.value[i]
+  return group !== shown.value[i - 1]?.group ? group : undefined
+}
 const optionId = (i: number) => `${uid}-${i}`
 const isOn = (o: FieldOption) => props.picked.includes(o.value)
 const isOut = (o: FieldOption) => props.excluded.includes(o.value)
@@ -186,45 +191,57 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
         :aria-activedescendant="!searchable && shown.length ? optionId(active) : undefined"
         @keydown="!searchable && onKeydown($event)"
       >
-        <li
-          v-for="(o, i) in shown"
-          :id="optionId(i)"
-          :key="o.value"
-          role="option"
-          class="field-list__option"
-          :class="{ 'field-list__option--on': isOn(o) }"
-          :aria-selected="isOn(o)"
-          :data-active="i === active"
-          :data-value="o.value"
-          @mousedown.prevent
-          @mousemove="active = i"
-          @click="emit('pick', o.value)"
-        >
-          <span
-            class="field-list__mark"
-            :class="{ 'field-list__mark--box': multi, 'field-list__mark--on': multi && isOn(o) }"
-            aria-hidden="true"
-            ><IconSvg v-if="isOn(o)" name="check" size="xs"
-          /></span>
-          <span class="field-list__name">
-            <template v-if="isOut(o)">not </template>{{ optionLabel(o) }}
-          </span>
-          <span v-if="o.hint" class="field-list__hint">{{ o.hint }}</span>
-          <span v-if="o.count != null" class="field-list__count">{{ formatCount(o.count) }}</span>
-          <button
-            v-if="canExclude"
-            type="button"
-            tabindex="-1"
-            class="field-list__not"
-            :class="{ 'field-list__not--on': isOut(o) }"
-            :aria-pressed="isOut(o)"
-            :aria-label="`Not ${optionLabel(o)}`"
-            title="Hide these (Shift Enter)"
-            @click.stop="emit('exclude', o.value)"
+        <template v-for="(o, i) in shown" :key="o.value">
+          <li v-if="groupAt(i)" role="presentation" class="field-list__group">{{ groupAt(i) }}</li>
+          <li
+            :id="optionId(i)"
+            role="option"
+            class="field-list__option"
+            :class="{ 'field-list__option--on': isOn(o) }"
+            :aria-selected="isOn(o)"
+            :data-active="i === active"
+            :data-value="o.value"
+            @mousedown.prevent
+            @mousemove="active = i"
+            @click="emit('pick', o.value)"
           >
-            not
-          </button>
-        </li>
+            <span
+              class="field-list__mark"
+              :class="{ 'field-list__mark--box': multi, 'field-list__mark--on': multi && isOn(o) }"
+              aria-hidden="true"
+              ><IconSvg v-if="isOn(o)" name="check" size="xs"
+            /></span>
+            <span class="field-list__name">
+              <template v-if="isOut(o)">not </template>{{ optionLabel(o) }}
+            </span>
+            <span v-if="o.hint" class="field-list__hint">{{ o.hint }}</span>
+            <span v-if="o.count != null" class="field-list__count">{{ formatCount(o.count) }}</span>
+            <button
+              v-if="canExclude"
+              type="button"
+              tabindex="-1"
+              class="field-list__not"
+              :class="{ 'field-list__not--on': isOut(o) }"
+              :aria-pressed="isOut(o)"
+              :aria-label="`Not ${optionLabel(o)}`"
+              title="Hide these (Shift Enter)"
+              @click.stop="emit('exclude', o.value)"
+            >
+              not
+            </button>
+            <button
+              v-if="o.canRemove"
+              type="button"
+              tabindex="-1"
+              class="field-list__remove"
+              :aria-label="`Reset ${optionLabel(o)}`"
+              title="Reset this filter"
+              @click.stop="emit('remove', o.value)"
+            >
+              <IconSvg name="times" size="xs" />
+            </button>
+          </li>
+        </template>
       </ul>
     </div>
   </Teleport>
@@ -403,6 +420,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   @include f.count;
 
   color: var(--f-label);
+}
+
+.field-list__group {
+  padding: 6px 8px 2px;
+  color: var(--f-label);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.field-list__remove {
+  @include f.clear;
 }
 
 .field-list__not {

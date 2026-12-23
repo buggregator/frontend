@@ -27,7 +27,7 @@ import {
 } from '@/entities/mock-server'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
-import { useConnectionStore, useEventsStore } from '@/shared/stores'
+import { useEventsStore } from '@/shared/stores'
 import {
   AppHeader,
   FilterChip,
@@ -43,10 +43,9 @@ useTitle('Mock server | Buggregator')
 const rulesState = useMockRules()
 const { rules, configRules, ownRules } = rulesState
 const traffic = useMockTraffic()
-const { requests, pending, freshIds, paused, noMatchCount, hitsByRule } = traffic
+const { requests, pending, freshIds, noMatchCount, hitsByRule } = traffic
 const { events } = useEvents()
 const { availableProjects, lockedIds } = storeToRefs(useEventsStore())
-const { isConnectedWS } = storeToRefs(useConnectionStore())
 
 const baseUrl = `${REST_API_URL}/mock/`
 const projects = computed(() => availableProjects.value.map((p) => p.key))
@@ -315,10 +314,6 @@ const clearRequests = async () => {
 // ---- header ------------------------------------------------------------------
 const COPY_LABELS = { idle: 'Copy base URL', copied: 'Copied', failed: 'Copy failed' }
 const { state: urlCopy, copy: copyBaseUrl } = useCopyCode(ref(baseUrl))
-
-const liveText = computed(() =>
-  !isConnectedWS.value ? 'Offline' : paused.value ? 'Paused' : 'Live'
-)
 
 // One polite announcement at most every 5 s, never per row.
 const announcement = ref('')
@@ -645,10 +640,6 @@ onBeforeUnmount(() => {
                 <h2 tabindex="-1">
                   Requests <span class="mock-page__count">{{ visibleRequests.length }}</span>
                 </h2>
-                <span
-                  class="mock-page__live"
-                  :class="{ 'mock-page__live--off': liveText !== 'Live' }"
-                ><span class="mock-page__dot" />{{ liveText }}</span>
                 <span class="mock-page__spacer" />
                 <FilterChip
                   v-if="filterRuleId"
@@ -670,19 +661,6 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="mock-page__icon"
-                  :aria-label="paused ? 'Resume live updates' : 'Pause live updates'"
-                  :aria-pressed="paused"
-                  :title="paused ? 'Resume' : 'Pause'"
-                  @click="traffic.setPaused(!paused)"
-                >
-                  <IconSvg
-                    :name="paused ? 'play' : 'pause'"
-                    size="sm"
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="mock-page__icon"
                   aria-label="Clear requests"
                   title="Clear"
                   :disabled="!requests.length"
@@ -694,14 +672,6 @@ onBeforeUnmount(() => {
                   />
                 </button>
               </div>
-              <button
-                v-if="pending.length"
-                type="button"
-                class="mock-page__pending"
-                @click="traffic.showPending()"
-              >
-                {{ pending.length }} new — show
-              </button>
               <div class="mock-page__scroll">
                 <SkeletonLoader
                   v-if="traffic.state.value === 'loading'"
@@ -1114,36 +1084,8 @@ onBeforeUnmount(() => {
   @apply px-1 rounded normal-case bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400;
 }
 
-.mock-page__live {
-  @apply inline-flex items-center gap-1.5 text-xs font-medium text-green-700 dark:text-green-400;
-}
-
-.mock-page__live--off {
-  @apply text-gray-500 dark:text-gray-400;
-
-  .mock-page__dot {
-    @apply bg-gray-400 animate-none;
-  }
-}
-
-.mock-page__dot {
-  @apply inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse;
-
-  @media (prefers-reduced-motion: reduce) {
-    @apply animate-none;
-  }
-}
-
-.mock-page__dot--off {
-  @apply bg-gray-400 animate-none;
-}
-
 .mock-page__chips {
   @apply hidden sm:inline-flex gap-1;
-}
-
-.mock-page__pending {
-  @apply w-full py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10;
 }
 
 .mock-page__icon {

@@ -13,12 +13,7 @@ import {
 } from '@/entities/genai'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
-import {
-  IconSvg,
-  SearchBar,
-  SkeletonLoader,
-  StatusPanel
-} from '@/shared/ui'
+import { IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import {
   NO_FILTERS,
   useCallDetail,
@@ -26,6 +21,7 @@ import {
   useLlmQuery
 } from '../../lib'
 import { CallPanel } from '../call-panel'
+import LlmCallsBar from './llm-calls-bar.vue'
 import LlmCallsHeader from './llm-calls-header.vue'
 
 // Calls to language models (#11708, design #11706 A): a table with totals, a
@@ -55,6 +51,7 @@ const {
   error: callError,
   detail,
   run,
+  isDeleted,
   reload: reloadCall,
   refresh: refreshCall
 } = useCallDetail(callId)
@@ -137,16 +134,19 @@ const clearCalls = async () => {
 
     <template #header>
       <LlmCallsHeader
-        v-model:search="search"
-        :filters="filters"
-        :totals="totals"
         :with-help="state !== 'empty'"
-        :with-search="!isPhone"
-        @change="setFilters"
+        :count="state === 'ready' || state === 'no-match' ? total : null"
         @clear="clearCalls"
       />
     </template>
 
+    <LlmCallsBar
+      v-if="state !== 'empty'"
+      v-model:search="search"
+      :filters="filters"
+      :totals="totals"
+      @change="setFilters"
+    />
     <div
       class="llm-calls"
       :class="{ 'llm-calls--beside': isBeside }"
@@ -155,14 +155,6 @@ const clearCalls = async () => {
         ref="body"
         class="llm-calls__main"
       >
-        <SearchBar
-          v-if="isPhone"
-          v-model="search"
-          class="llm-calls__search"
-          placeholder="Search prompts, answers, errors"
-          label="Search LLM calls"
-        />
-
         <SkeletonLoader
           v-if="state === 'loading'"
           variant="card"
@@ -270,6 +262,7 @@ const clearCalls = async () => {
           :run="run"
           :state="callState"
           :error="callError"
+          :deleted="isDeleted"
           :tab="tab"
           :modal="!isWide"
           :has-previous="index > 0"
@@ -309,11 +302,6 @@ const clearCalls = async () => {
   }
 }
 
-.llm-calls__search {
-  flex: none;
-  height: 38px;
-}
-
 .llm-calls--beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(480px, 600px);
@@ -321,8 +309,8 @@ const clearCalls = async () => {
 
   .llm-calls__panel {
     position: sticky;
-    top: 0;
-    height: calc(100vh - var(--hdr-row, 3rem) - var(--hdr-bar, 44px));
+    top: 45px;
+    height: calc(100vh - var(--hdr-row, 3rem) - 45px);
   }
 }
 
@@ -346,7 +334,7 @@ const clearCalls = async () => {
 
 .llm-calls__pending {
   position: sticky;
-  top: 8px;
+  top: 53px;
   z-index: 1;
   display: flex;
   justify-content: center;

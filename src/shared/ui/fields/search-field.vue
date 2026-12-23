@@ -12,6 +12,8 @@ type Props = {
   label?: string
   // false: a secondary filter box; «/» stays with the page's main search.
   shortcut?: boolean
+  // No room for the picture of the key; the key works.
+  noKey?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -84,7 +86,7 @@ onUnmounted(() => {
     />
 
     <kbd
-      v-if="shortcut && !model && !isFocused"
+      v-if="shortcut && !noKey && !model && !isFocused"
       class="search-field__shortcut"
       title="Press / to search"
       >/</kbd

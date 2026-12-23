@@ -22,6 +22,8 @@ export const useCallDetail = (callId: Ref<string>) => {
 
   const state = ref<'loading' | 'ready' | 'error'>('loading')
   const error = ref('')
+  // The call is gone: nothing to try again.
+  const isDeleted = ref(false)
   const detail = shallowRef<GenAICallDetail | null>(null)
   // null: the call belongs to no run, or it is not loaded yet.
   const run = shallowRef<Run | null>(null)
@@ -50,6 +52,16 @@ export const useCallDetail = (callId: Ref<string>) => {
     }
   }
 
+  const isGone = (e: unknown) => e instanceof GenAILoadError && e.status === 404
+  const fail = (e: unknown) => {
+    detail.value = null
+    run.value = null
+    isDeleted.value = isGone(e)
+    if (isDeleted.value) error.value = 'This call was deleted.'
+    else error.value = e instanceof Error ? e.message : String(e)
+    state.value = 'error'
+  }
+
   const load = async () => {
     const id = ++seq
     if (!callId.value) {
@@ -68,11 +80,7 @@ export const useCallDetail = (callId: Ref<string>) => {
       const next = await loadRun(call)
       if (id === seq) run.value = next
     } catch (e) {
-      if (id !== seq) return
-      detail.value = null
-      run.value = null
-      error.value = e instanceof Error ? e.message : String(e)
-      state.value = 'error'
+      if (id === seq) fail(e)
     }
   }
 
@@ -93,15 +101,11 @@ export const useCallDetail = (callId: Ref<string>) => {
       if (id === seq && next) run.value = next
     } catch (e) {
       // Else the next notice tries again.
-      if (id !== seq || !(e instanceof GenAILoadError && e.status === 404)) return
-      detail.value = null
-      run.value = null
-      error.value = 'This call was deleted.'
-      state.value = 'error'
+      if (id === seq && isGone(e)) fail(e)
     }
   })
 
   watch(callId, reload, { immediate: true })
 
-  return { state, error, detail, run, reload, refresh }
+  return { state, error, isDeleted, detail, run, reload, refresh }
 }

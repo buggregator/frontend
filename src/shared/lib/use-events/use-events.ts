@@ -1,10 +1,7 @@
 import { storeToRefs } from "pinia";
 import type { Ref } from "vue";
-import {
-  type TEventsCachedIdsMap,
-  useEventsStore,
-} from "../../stores";
-import type {ServerEvent, NormalizedEvent, EventId, EventType, PageEventTypes} from '../../types';
+import { useEventsStore } from "../../stores";
+import type {ServerEvent, NormalizedEvent, EventId, EventType} from '../../types';
 import type { RpcReply } from "../io";
 import { isRequestOk } from "../io/request-result";
 import { useApiTransport } from "../use-api-transport";
@@ -17,11 +14,6 @@ type TUseEvents = () => {
   normalizeUnknownEvent: (event: ServerEvent<unknown>) => NormalizedEvent<unknown>
   events: TUseEventsApi
   getItemsCount: Ref<(type?: EventType) => number>
-  cachedEvents: {
-    idsByType: Ref<TEventsCachedIdsMap>;
-    stopUpdatesByType: (type: PageEventTypes) => void
-    runUpdatesByType: (type: PageEventTypes) => void
-  },
   // Events the server updates in place (frontend#416), by uuid: their key.
   replaceKeys: Ref<Record<EventId, string>>
   // The project's name by uuid, while every project is on screen.
@@ -42,7 +34,6 @@ export const useEvents: TUseEvents = () => {
 
   const {
     eventsCounts,
-    cachedIds,
     lockedIds,
     replaceKeys,
     projectNames,
@@ -102,11 +93,6 @@ export const useEvents: TUseEvents = () => {
     normalizeUnknownEvent,
     events: useEventsApi(),
     getItemsCount: eventsCounts,
-    cachedEvents: {
-      idsByType: cachedIds as Ref<TEventsCachedIdsMap>,
-      stopUpdatesByType: eventsStore.addCachedByType,
-      runUpdatesByType: eventsStore.removeCachedByType,
-    },
     replaceKeys,
     projectNames,
     lockedIds: {

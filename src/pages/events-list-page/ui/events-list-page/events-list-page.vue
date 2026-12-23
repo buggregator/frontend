@@ -1,22 +1,28 @@
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { storeToRefs } from 'pinia'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   ChannelPanel,
-  DumpSourceSwitch,
-  KindCards,
-  KindCountsRow,
   PageHeader,
   LayoutPreviewEvents,
   LayoutBase,
   LayoutSidebar,
+  dumpSourceOptions,
   useEmptyHome
 } from '@/widgets/ui'
 import { HttpSectionTabs } from '@/entities/http-dump'
 import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
-import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '@/shared/constants'
+import { ALL_EVENT_TYPES, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { useEvents } from '@/shared/lib/use-events'
-import { EventTypes, RouteName, type PageEventTypes, type ServerEvent } from '@/shared/types'
+import { useSettingsStore } from '@/shared/stores'
+import {
+  EventTypes,
+  RouteName,
+  type EventType,
+  type PageEventTypes,
+  type ServerEvent
+} from '@/shared/types'
 import type { BarFilter, FilterState } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
@@ -40,7 +46,7 @@ const type = computed(() => (paramsType.value as EventTypes) || ALL_EVENT_TYPES)
 const isSmtp = computed(() => type.value === EventTypes.Smtp && !isFavorites.value)
 // HTTP dumps: Requests | Proxy rules tabs, on a server that has the rules.
 const isHttpDump = computed(() => type.value === EventTypes.HttpDump && !isFavorites.value)
-const { events } = useEvents()
+const { events, getItemsCount } = useEvents()
 const httpDumps = computed(
   () => events.items.value.filter((e) => e.type === EventTypes.HttpDump).length
 )
@@ -57,6 +63,27 @@ watch(
   { immediate: true }
 )
 const typeTitle = (t: string) => PAGES_SETTINGS[t as EventTypes]?.title ?? t
+// Dumps: Ray · VarDumper, each its own page (menu variant B, #9246).
+const router = useRouter()
+const { navVariant, availableEvents } = storeToRefs(useSettingsStore())
+const dumpSource = computed<BarFilter[]>(() => {
+  const isDumps = navVariant.value === 'b' && !isFavorites.value
+  const options = isDumps
+    ? dumpSourceOptions(type.value, availableEvents.value, (t) => getItemsCount.value(t))
+    : []
+  if (!options.length) return []
+  return [
+    {
+      id: 'dump',
+      label: 'Source',
+      kind: 'source',
+      required: true,
+      value: [type.value],
+      options,
+      testPrefix: 'dump-source-'
+    }
+  ]
+})
 const ownFilters = computed<BarFilter[]>(() => {
   if (isSmtp.value) {
     return [
@@ -71,7 +98,7 @@ const ownFilters = computed<BarFilter[]>(() => {
       }
     ]
   }
-  if (!isAll.value) return []
+  if (!isAll.value) return dumpSource.value
   // No counts: the server does not count the types.
   const present = [...new Set(events.items.value.map((e) => e.type))].sort()
   return [
@@ -87,7 +114,10 @@ const ownFilters = computed<BarFilter[]>(() => {
 const setOwn = (
   changed: Record<string, FilterState>,
   written: (done: Promise<unknown>) => void = () => {}
-) => written(setValues(Object.fromEntries(Object.entries(changed).map(([id, s]) => [id, s.value]))))
+) => {
+  if (changed.dump) return written(router.push(typePageLink(changed.dump.value[0] as EventType)))
+  written(setValues(Object.fromEntries(Object.entries(changed).map(([id, s]) => [id, s.value]))))
+}
 
 const feedFilter = computed(() => {
   if (isSmtp.value) return smtpStatus.filter.value
@@ -122,6 +152,8 @@ const sectionTabs = computed(() => {
 // Home of a project with no events: the channel panel, no header (#6012).
 const isHome = computed(() => route.name === RouteName.Home)
 const { show: showChannels, openList } = useEmptyHome(isHome)
+
+const count = ref({ shown: 0, total: 0 })
 </script>
 
 <template>
@@ -131,7 +163,7 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
     </template>
 
     <template v-if="!showChannels" #header>
-      <PageHeader :type="type" :title="title" :favorites-only="isFavorites" has-bar>
+      <PageHeader :type="type" :title="title" :shown="count.shown" :total="count.total">
         <template v-if="sectionTabs" #tabs>
           <component
             :is="sectionTabs.is"
@@ -147,19 +179,9 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
     <FeedBar
       v-if="!showChannels"
       :key="isFavorites ? 'favorites' : type"
-      :type="type"
       :own="ownFilters"
       @own="setOwn"
-    >
-      <!-- Dumps: Ray · VarDumper, menu variant B (#9246). -->
-      <template #lead>
-        <DumpSourceSwitch v-if="!isFavorites && !isSmtp" :type="type" />
-      </template>
-    </FeedBar>
-    <!-- Errors · Traces · Logs on Home, menu variant A (#9245). -->
-    <KindCountsRow v-if="isHome && !showChannels" />
-    <!-- A card per data kind on Home, menu variant B (#9246). -->
-    <KindCards v-if="isHome && !showChannels" />
+    />
     <!-- Phones: the header has no room left for them beside the search. -->
     <component
       :is="sectionTabs.is"
@@ -175,6 +197,7 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
       :favorites-only="isFavorites"
       :filter="feedFilter"
       :filter-empty="feedFilterEmpty"
+      @count="(shown, total) => (count = { shown, total })"
       @clear-filter="setValues({ type: [], status: [] })"
     />
   </LayoutBase>

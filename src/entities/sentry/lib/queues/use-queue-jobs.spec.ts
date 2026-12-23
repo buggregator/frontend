@@ -87,8 +87,8 @@ describe('useQueueJobs', () => {
   it('asks for the first page with the filters', async () => {
     fetchMock.mockResolvedValueOnce(page([job('a')], 1))
     const queue = ref('emails')
-    const failedOnly = ref(true)
-    const { jobs, isInitialLoading, hasMore } = run(() => useQueueJobs({ queue, failedOnly }))
+    const status = ref('failed')
+    const { jobs, isInitialLoading, hasMore } = run(() => useQueueJobs({ queue, status }))
     expect(isInitialLoading.value).toBe(true)
     await flushPromises()
 
@@ -104,7 +104,7 @@ describe('useQueueJobs', () => {
     const first = Array.from({ length: 50 }, (_, i) => job(`j${i}`))
     fetchMock.mockResolvedValueOnce(page(first, 60))
     const queue = ref('')
-    const { jobs, hasMore, loadMore } = run(() => useQueueJobs({ queue, failedOnly: false }))
+    const { jobs, hasMore, loadMore } = run(() => useQueueJobs({ queue, status: '' }))
     await flushPromises()
     expect(hasMore.value).toBe(true)
 
@@ -125,7 +125,7 @@ describe('useQueueJobs', () => {
   it('a live refresh (a trace came) asks for all the rows shown', async () => {
     const first = Array.from({ length: 50 }, (_, i) => job(`j${i}`))
     fetchMock.mockResolvedValueOnce(page(first, 80))
-    const { loadMore } = run(() => useQueueJobs({ queue: '', failedOnly: false }))
+    const { loadMore } = run(() => useQueueJobs({ queue: '', status: '' }))
     await flushPromises()
     fetchMock.mockResolvedValueOnce(page([job('k')], 80))
     loadMore()
@@ -141,7 +141,7 @@ describe('useQueueJobs', () => {
 
   it('reports a failure', async () => {
     fetchMock.mockResolvedValueOnce(new Response('', { status: 500 }))
-    const { error } = run(() => useQueueJobs({ queue: '', failedOnly: false }))
+    const { error } = run(() => useQueueJobs({ queue: '', status: '' }))
     await flushPromises()
     expect(error.value).toBe('The server answered 500.')
   })

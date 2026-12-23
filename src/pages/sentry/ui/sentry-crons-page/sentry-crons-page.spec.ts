@@ -96,21 +96,24 @@ describe('SentryCronsPage', () => {
     expect(w.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it('the list: the count line, the table, the «Needs attention» filter', async () => {
+  it('the list: «Needs attention» and «Running» are counted filters', async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ data: [monitor('backup'), monitor('orders-sync', 'error'), monitor('sitemap', 'in_progress')] }))
     )
     const w = await render()
-    expect(w.get('[data-test="crons-summary"]').text().replace(/\s+/g, ' ')).toBe(
-      '3 jobs · 1 needs attention · 1 running · 1 OK'
-    )
+    expect(w.get('[data-test="crons-show-attention"]').text()).toMatch(/Needs attention\s*1/)
+    expect(w.get('[data-test="crons-show-running"]').text()).toMatch(/Running\s*1/)
     expect(w.findAll('[data-test="cron-row"]')).toHaveLength(3)
 
     await w.get('[data-test="crons-show-attention"]').trigger('click')
     await flushPromises()
     expect(w.findAll('[data-test="cron-row"]').map((r) => r.get('a').text())).toEqual(['orders-sync'])
 
-    await w.get('[data-test="crons-show-"]').trigger('click')
+    await w.get('[data-test="crons-show-running"]').trigger('click')
+    await flushPromises()
+    expect(w.findAll('[data-test="cron-row"]')).toHaveLength(2)
+
+    await w.get('[data-test="filter-reset"]').trigger('click')
     await flushPromises()
     await w.get('.search-field__input').setValue('site')
     expect(w.findAll('[data-test="cron-row"]').map((r) => r.get('a').text())).toEqual(['sitemap'])

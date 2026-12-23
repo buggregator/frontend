@@ -10,7 +10,7 @@ import CronStatusBadge from '../sentry-crons/cron-status-badge.vue'
 
 // The Queues tab (#6713): one row per job, newest last attempt first. The
 // job name is the row's link (Tab, Enter); a click on the row opens it too.
-const props = defineProps<{ jobs: QueueJob[]; now: number }>()
+const props = defineProps<{ jobs: QueueJob[]; now: number; averageMs?: number | null }>()
 
 const open = useRowLink()
 const tz = localTimeZone()
@@ -57,6 +57,11 @@ const rows = computed(() => {
           </th>
           <th scope="col">
             Duration
+            <span
+              v-if="averageMs != null"
+              class="queue-table__average"
+              data-test="queues-average"
+            >average {{ formatJobMs(averageMs) }}</span>
           </th>
           <th scope="col">
             Finished
@@ -141,6 +146,12 @@ const rows = computed(() => {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+}
+
+.queue-table__average {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 400;
 }
 
 .queue-table__caption {

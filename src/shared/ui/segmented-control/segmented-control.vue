@@ -15,6 +15,8 @@ type Props = {
   variant?: 'track' | 'outline'
   // Phones show the icons only; the label stays the button's name.
   iconOnlyOnPhone?: boolean
+  // The same at every width.
+  iconOnly?: boolean
   // The group fills its row, the options share it.
   block?: boolean
   // data-test of an option: `${testPrefix}${value}`.
@@ -44,7 +46,11 @@ const pick = (option: SegmentedOption<T>) => {
     :class="[
       `ui-seg--${variant}`,
       `ui-seg--${size}`,
-      { 'ui-seg--icon-phone': iconOnlyOnPhone, 'ui-seg--block': block }
+      {
+        'ui-seg--icon-phone': iconOnlyOnPhone,
+        'ui-seg--icon': iconOnly,
+        'ui-seg--block': block
+      }
     ]"
     role="group"
     :aria-label="label"
@@ -56,8 +62,8 @@ const pick = (option: SegmentedOption<T>) => {
       class="ui-seg__opt"
       :aria-pressed="option.value === modelValue"
       :aria-disabled="option.disabled || undefined"
-      :aria-label="iconOnlyOnPhone ? nameOf(option) : undefined"
-      :title="option.title"
+      :aria-label="iconOnlyOnPhone || iconOnly ? nameOf(option) : undefined"
+      :title="option.title ?? (iconOnly ? option.label : undefined)"
       :data-test="testPrefix ? `${testPrefix}${option.value}` : undefined"
       @click="pick(option)"
     >
@@ -148,6 +154,10 @@ const pick = (option: SegmentedOption<T>) => {
   [aria-pressed='true'] > & {
     color: var(--seg-on-text);
   }
+}
+
+.ui-seg--icon .ui-seg__label {
+  display: none;
 }
 
 @media (max-width: 639px) {

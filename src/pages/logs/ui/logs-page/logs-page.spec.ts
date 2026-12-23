@@ -67,7 +67,7 @@ describe('LogsPage', () => {
     return { wrapper, router }
   }
 
-  it('lists lines of every source with the search marked and sums up the matches', async () => {
+  it('lists lines of every source with the search marked and counts the matches by the title', async () => {
     reply = {
       list: [
         logLine('a', { body: 'Charging card for order' }),
@@ -93,9 +93,7 @@ describe('LogsPage', () => {
     expect(rows[1].get('[data-test="log-trace-link"]').attributes('href')).toBe(
       '/sentry/traces/tr9'
     )
-    expect(wrapper.get('[data-test="logs-summary"]').text().replace(/\s+/g, ' ')).toBe(
-      '23 matches for order in the last hour · of 1,671 lines'
-    )
+    expect(wrapper.get('[data-test="header-count"]').text()).toBe('23 of 1,671')
     expect(wrapper.findAll('mark').map((m) => m.text())).toContain('order')
     // The source control with its counts; a 0 stays clickable.
     const otel = wrapper.get('[data-test="logs-source-otel"]')
@@ -155,7 +153,7 @@ describe('LogsPage', () => {
     const { wrapper, router } = await render('/logs?q=order&source=sentry&level=error&window=24h')
     const before = router.currentRoute.value.query
     const reset = wrapper.get('[data-test="filter-reset"]')
-    expect(reset.text()).toContain('Reset 3 filters')
+    expect(reset.attributes('aria-label')).toBe('Reset 3 filters')
     await reset.trigger('click')
     await flushPromises()
     // The period is no filter: it stays.
@@ -187,9 +185,7 @@ describe('LogsPage', () => {
     const { wrapper } = await render()
     expect(wrapper.findAll('[role="listitem"]')).toHaveLength(2)
     expect(wrapper.find('.choice-chips__count, .ui-seg__count').exists()).toBe(false)
-    expect(wrapper.get('[data-test="logs-summary"]').text().replace(/\s+/g, ' ')).toBe(
-      '2 lines in the last hour'
-    )
+    expect(wrapper.get('[data-test="header-count"]').text()).toBe('2')
     wrapper.unmount()
   })
 
@@ -263,20 +259,44 @@ describe('LogsPage', () => {
     wrapper.unmount()
   })
 
-  it('paused: counts the new lines and the matching ones, shows them on request', async () => {
-    reply = { list: [logLine('a', { level: 'error' })], facets: {} }
-    const { wrapper } = await render('/logs?level=error')
-    await wrapper.get('.pause-btn').trigger('click')
-    useEventsStore().addList([monologEvent('n1'), monologEvent('n2', { level: 400 })])
-    reply = { list: [logLine('s1', { source: 'sentry', level: 'error' })], facets: {} }
-    notices.forEach((fn) => fn())
+  it('paused: new lines wait, the header says so, Resume shows them', async () => {
+    reply = { list: [logLine('a')], facets: {} }
+    const { wrapper } = await render()
+    const store = useEventsStore()
+    store.pause()
+    store.addList([monologEvent('n1'), monologEvent('n2')])
     await flushPromises()
-    const bar = wrapper.get('[data-test="logs-paused"]')
-    expect(bar.text()).toContain('3 new lines while paused (2 match)')
-    await bar.get('button').trigger('click')
+    expect(wrapper.findAll('[role="listitem"]')).toHaveLength(1)
+    const paused = wrapper.get('[data-test="pause-button"]')
+    expect(paused.attributes('aria-label')).toBe('Paused, 2 new. Resume live updates')
+    expect(paused.text()).toContain('2 new')
+    await paused.trigger('click')
     await flushPromises()
     expect(wrapper.findAll('[role="listitem"]')).toHaveLength(3)
-    expect(wrapper.get('[data-test="logs-paused"]').text()).toBe('')
+    wrapper.unmount()
+  })
+
+  it('a new filter while paused loads the list, stays paused and counts from 0', async () => {
+    reply = { list: [logLine('a')], facets: {} }
+    const { wrapper } = await render()
+    const store = useEventsStore()
+    store.pause()
+    store.addList([monologEvent('n1')])
+    await wrapper.get('[data-test="logs-level-error"]').trigger('click')
+    await flushPromises()
+    expect(store.isPaused).toBe(true)
+    expect(store.newWhilePaused).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('the lines of one request, opened from its trace, are a filter that can be taken off', async () => {
+    reply = { list: [logLine('a')], facets: {} }
+    const { wrapper, router } = await render('/logs?trace=4f2a9c1e77&window=all')
+    const trace = wrapper.get('[data-test="filter-trace"]')
+    expect(trace.text()).toContain('4f2a9c1e…')
+    await trace.get('[data-test="picker-field-clear"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ window: 'all' })
     wrapper.unmount()
   })
 })

@@ -28,6 +28,7 @@ const nameOf = (o: FieldOption) =>
       class="choice-chips__chip"
       :aria-pressed="isOn(o.value)"
       :aria-label="nameOf(o)"
+      :title="o.title"
       :disabled="disabled"
       :data-test="testPrefix ? `${testPrefix}${o.value}` : undefined"
       @click="toggle(o.value)"

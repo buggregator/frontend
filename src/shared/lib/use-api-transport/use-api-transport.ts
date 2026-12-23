@@ -85,6 +85,7 @@ export const useApiTransport = () => {
       addEvents: (events) => eventsStore.addList(events),
       dropEvents: (uuids) => eventsStore.dropByIds(uuids),
       onDeletedElsewhere: (uuid) => eventsStore.forgetNewEvent(uuid),
+      onStored: (project) => eventsStore.noteStored(project),
       onClearedElsewhere: (key) => eventsStore.forgetNew(key),
       // A poll or a resync also tells the page whether the list is current.
       resync: async () => {

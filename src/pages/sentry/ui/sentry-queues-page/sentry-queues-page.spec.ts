@@ -117,18 +117,27 @@ describe('SentryQueuesPage', () => {
     expect(w.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it('jobs: the summary tiles and the table', async () => {
+  it('jobs: failed and retried are counted on their buttons, the average in the table head', async () => {
     answer(() => list([job('a'), job('b', { failed: true, status: 'internal_error' })]))
     const w = await render()
-    const tiles = w.get('[data-test="queues-summary"]').text()
-    expect(tiles).toContain('jobs, all time')
-    expect(tiles).toContain('failed')
-    expect(tiles).toContain('retried')
-    expect(tiles).toContain('1.5 s')
+    expect(w.get('[data-test="queues-status-failed"]').text()).toMatch(/Failed\s*1/)
+    expect(w.get('[data-test="queues-status-retried"]').text()).toMatch(/Retried\s*1/)
+    expect(w.get('[data-test="queues-average"]').text()).toBe('average 1.5 s')
     expect(w.findAll('[data-test="queue-row"]')).toHaveLength(2)
   })
 
-  it('the queue filter and «Failed only» ask the server, the toolbar stays', async () => {
+  it('«Retried» takes the place of «Failed»: the server filters by one', async () => {
+    answer(() => list([job('a')]))
+    const w = await render('?status=failed')
+    expect(w.get('[data-test="queues-status-failed"]').attributes('aria-pressed')).toBe('true')
+    await w.get('[data-test="queues-status-retried"]').trigger('click')
+    await settle()
+    expect(calls().at(-1)!.searchParams.get('status')).toBe('retried')
+    expect(router.currentRoute.value.query.status).toBe('retried')
+    expect(w.get('[data-test="queues-status-failed"]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('the queue filter and «Failed» ask the server, the toolbar stays', async () => {
     answer(() => list([job('a')]))
     const w = await render()
     await w.get('[data-test="filter-queue"] button').trigger('click')

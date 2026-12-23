@@ -22,3 +22,4 @@ export { traceDurationText } from './mini-waterfall';
 export * from "./use-known-traces";
 export * from "./use-trace-related";
 export * from "./log-line";
+export * from "./use-sentry-shown";

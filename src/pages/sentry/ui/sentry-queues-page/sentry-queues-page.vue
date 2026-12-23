@@ -4,14 +4,14 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import {
-  formatJobMs,
   SentryQueueTable,
   useCronClock,
   useQueueJobs,
-  useQueueSummary
+  useQueueSummary,
+  useSentryShown
 } from '@/entities/sentry'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
-import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
@@ -25,20 +25,27 @@ const { period } = storeToRefs(eventsStore)
 // In the URL: ?queue=emails&status=failed.
 const { values, setValues } = useQueryFilters(['queue', 'status'])
 const queue = computed(() => values.value.queue[0] ?? '')
-const failedOnly = computed(() => values.value.status.includes('failed'))
+// The server takes one: a new pick replaces the old one.
+const status = computed(() => {
+  const picked = values.value.status[0]
+  return picked === 'failed' || picked === 'retried' ? picked : ''
+})
 
 const { summary, unsupported, fetchSummary } = useQueueSummary()
 const { jobs, isInitialLoading, error, total, hasMore, loadingMore, loadMore, refresh } =
   useQueueJobs({
     queue,
-    failedOnly
+    status
   })
 const now = useCronClock()
 
 const periodLabel = computed(
   () => PERIOD_OPTIONS.find((o) => o.value === period.value)?.label.toLowerCase() ?? period.value
 )
-const filtered = computed(() => queue.value !== '' || failedOnly.value)
+const filtered = computed(() => queue.value !== '' || status.value !== '')
+useSentryShown('queues', () =>
+  filtered.value && !isInitialLoading.value ? total.value : undefined
+)
 // Once there was a list, its filters stay while the next one loads.
 const hadList = ref(false)
 watch(
@@ -53,9 +60,12 @@ const barFilters = computed<BarFilter[]>(() => [
   {
     id: 'status',
     label: 'Status',
-    kind: 'source',
-    value: failedOnly.value ? ['failed'] : [],
-    options: [{ value: 'failed', label: 'Failed only' }],
+    kind: 'choice',
+    value: status.value ? [status.value] : [],
+    options: [
+      { value: 'failed', label: 'Failed', count: summary.value?.failed },
+      { value: 'retried', label: 'Retried', count: summary.value?.retried }
+    ],
     testPrefix: 'queues-status-'
   },
   // One queue on the server and no pick: nothing to choose from.
@@ -75,7 +85,7 @@ const barFilters = computed<BarFilter[]>(() => [
     : [])
 ])
 const apply = ({ filters }: BarPatch) =>
-  setValues(Object.fromEntries(Object.entries(filters).map(([id, state]) => [id, state.value])))
+  setValues(Object.fromEntries(Object.entries(filters).map(([id, state]) => [id, state.value.slice(-1)])))
 const clearFilter = () => setValues({ queue: [], status: [] })
 const retry = () => {
   fetchSummary()
@@ -86,6 +96,16 @@ const showAllTime = () => eventsStore.setPeriod('all')
 
 <template>
   <div class="queues-page">
+    <FilterBar
+      v-if="!unsupported"
+      label="queue jobs"
+      :filters="barFilters"
+      copy-link
+      @apply="apply"
+    >
+      <template #end><PeriodSelect /></template>
+    </FilterBar>
+
     <StatusPanel
       v-if="unsupported"
       title="This server has no queue jobs"
@@ -130,29 +150,6 @@ const showAllTime = () => eventsStore.setPeriod('all')
     />
 
     <div v-else class="queues-page__body">
-      <dl v-if="summary" class="queues-page__kpis" data-test="queues-summary">
-        <div>
-          <dt>jobs, {{ periodLabel }}</dt>
-          <dd>{{ summary.jobs }}</dd>
-        </div>
-        <div>
-          <dt>failed</dt>
-          <dd :class="{ 'queues-page__bad': summary.failed > 0 }">
-            {{ summary.failed }}
-          </dd>
-        </div>
-        <div title="Jobs with more than one attempt, failed ones included">
-          <dt>retried</dt>
-          <dd>{{ summary.retried }}</dd>
-        </div>
-        <div>
-          <dt>average duration</dt>
-          <dd>{{ formatJobMs(summary.avg_duration_ms) }}</dd>
-        </div>
-      </dl>
-
-      <FilterBar label="queue jobs" :filters="barFilters" copy-link @apply="apply" />
-
       <StatusPanel
         v-if="error"
         tone="error"
@@ -169,7 +166,12 @@ const showAllTime = () => eventsStore.setPeriod('all')
         :rows="6"
         aria-label="Loading queue jobs"
       />
-      <SentryQueueTable v-else-if="jobs.length" :jobs="jobs" :now="now" />
+      <SentryQueueTable
+        v-else-if="jobs.length"
+        :jobs="jobs"
+        :now="now"
+        :average-ms="summary?.avg_duration_ms"
+      />
       <StatusPanel
         v-else
         compact
@@ -203,7 +205,6 @@ const showAllTime = () => eventsStore.setPeriod('all')
 
 <style lang="scss" scoped>
 @use 'src/pages/sentry/ui/sentry-crons-page/crons-page' as cp;
-@use 'src/entities/sentry/ui/sentry-crons/cron-tokens' as cr;
 
 .queues-page {
   @apply text-gray-800 dark:text-gray-200;
@@ -220,18 +221,6 @@ const showAllTime = () => eventsStore.setPeriod('all')
   gap: 12px;
   padding: 16px;
   min-width: 0;
-}
-
-.queues-page__kpis {
-  @include cr.kpis;
-}
-
-.queues-page__kpis .queues-page__bad {
-  color: #dc2626;
-
-  .dark & {
-    color: #f87171;
-  }
 }
 
 .queues-page__more-btn {
