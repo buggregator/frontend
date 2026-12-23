@@ -37,6 +37,9 @@ export type GenAICall = {
   // The last user text; empty when there is none.
   prompt: string
   answer: string
+  // The chat it belongs to and the call it continues ('': not known).
+  chat_id: string
+  parent_id: string
 }
 
 export type GenAIPart = {
@@ -70,7 +73,7 @@ export type GenAICallDetail = GenAICall & {
 
 export type GenAIPercentiles = { p50: number | null; p95: number | null }
 
-export type GenAITotals = {
+export type GenAISums = {
   calls: number
   errors: number
   tool_calls: number
@@ -84,6 +87,10 @@ export type GenAITotals = {
   cost_usd: number | null
   // Not in cost_usd: their price is not known.
   unpriced_calls: number
+}
+
+export type GenAITotals = GenAISums & {
+  chats: number
   ttft_ms: GenAIPercentiles
   duration_ms: GenAIPercentiles
 }
@@ -91,3 +98,44 @@ export type GenAITotals = {
 export type GenAIModelTotals = GenAITotals & { provider: string; model: string }
 
 export type GenAIStats = { total: GenAITotals; models: GenAIModelTotals[] }
+
+// Calls of one conversation. Its numbers cover all of them.
+export type GenAIChat = GenAISums & {
+  // The id of one of its calls. A late call may change it; old ids still answer.
+  id: string
+  project: string
+  conversation_id: string
+  services: string[]
+  // In the order of their first call.
+  models: { provider: string; model: string; calls: number }[]
+  // How it began, and the last answer with a text.
+  prompt: string
+  answer: string
+  // Empty when the last call did not fail.
+  last_error: string
+  started_at: string
+  // The end of the last call.
+  last_at: string
+  // From started_at to last_at; model_ms: the calls alone.
+  duration_ms: number
+  model_ms: number
+  last_call: GenAICall
+}
+
+// How a call follows the others: `retry` the same request again, `fork`
+// another continuation of a call that has one.
+export type GenAITurn = GenAICall & { link: 'first' | 'next' | 'retry' | 'fork' }
+
+// All calls, oldest first, without their messages.
+export type GenAIChatDetail = GenAIChat & { turns: GenAITurn[] }
+
+// What one call adds to the conversation.
+export type GenAITurnMessages = {
+  call_id: string
+  // Only when the call before it had another one.
+  system: GenAIMessage[]
+  new_messages: GenAIMessage[]
+  output: GenAIMessage[]
+  omitted_messages: number
+  truncated: boolean
+}

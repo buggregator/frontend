@@ -31,18 +31,6 @@ describe('useLlmQuery', () => {
     expect(api.filters.value.provider).toBe('openai')
   })
 
-  it('the open call and its tab are in the URL, the first tab is not', async () => {
-    const { router, api } = await setup('/llm-calls?window=7d')
-    await api.openCall('c1')
-    expect(router.currentRoute.value.query).toEqual({ window: '7d', call: 'c1' })
-    await api.setTab('run')
-    expect(router.currentRoute.value.query).toEqual({ window: '7d', call: 'c1', tab: 'run' })
-    expect([api.callId.value, api.tab.value]).toEqual(['c1', 'run'])
-    await api.openCall('')
-    expect(router.currentRoute.value.query).toEqual({ window: '7d' })
-    expect(api.tab.value).toBe('conversation')
-  })
-
   it('typed search reaches the filters after a pause', async () => {
     const { api } = await setup('/llm-calls')
     api.search.value = ' refund '

@@ -11,10 +11,6 @@ export const Default: StoryObj<typeof TotalsStrip> = {
   args: { total: genaiStatsMock.total }
 }
 
-export const Compact: StoryObj<typeof TotalsStrip> = {
-  args: { total: genaiStatsMock.total, compact: true }
-}
-
 export const NoPrices: StoryObj<typeof TotalsStrip> = {
   args: { total: { ...genaiStatsMock.total, cost_usd: null, unpriced_calls: 20 } }
 }

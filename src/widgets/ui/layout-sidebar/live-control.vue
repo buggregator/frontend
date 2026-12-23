@@ -32,19 +32,39 @@ const toggle = () => {
     data-test="live-control"
     @click="toggle"
   >
-    <span class="live-control__mark" aria-hidden="true">
-      <IconSvg v-if="live.state === 'paused'" name="pause" size="md" />
-      <IconSvg v-else-if="live.state === 'lost'" name="plug-off" size="md" />
-      <span v-else class="live-control__dot" />
+    <span
+      class="live-control__mark"
+      aria-hidden="true"
+    >
+      <IconSvg
+        v-if="live.state === 'paused'"
+        name="pause"
+        size="md"
+      />
+      <IconSvg
+        v-else-if="live.state === 'lost'"
+        name="plug-off"
+        size="md"
+      />
+      <span
+        v-else
+        class="live-control__dot"
+      />
     </span>
-    <span v-if="!collapsed" class="live-control__label">{{ live.label }}</span>
+    <span
+      v-if="!collapsed"
+      class="live-control__label"
+    >{{ live.label }}</span>
     <span
       v-if="live.state === 'paused' && events.newWhilePaused"
       class="live-control__count"
       data-test="live-count"
-      >{{ count }}</span
+    >{{ count }}</span>
+    <span
+      v-else-if="live.isUp && !collapsed"
+      class="live-control__do"
+      aria-hidden="true"
     >
-    <span v-else-if="live.isUp && !collapsed" class="live-control__do" aria-hidden="true">
       {{ live.state === 'live' ? 'Pause' : 'Resume' }}
     </span>
   </button>

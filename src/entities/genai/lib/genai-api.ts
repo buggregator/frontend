@@ -1,7 +1,14 @@
 import { storeToRefs } from 'pinia'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useProfileStore } from '@/shared/stores'
-import type { GenAICall, GenAICallDetail, GenAIStats } from '../types'
+import type {
+  GenAICall,
+  GenAICallDetail,
+  GenAIChat,
+  GenAIChatDetail,
+  GenAIStats,
+  GenAITurnMessages
+} from '../types'
 
 // The filters GET /api/genai/calls and /api/genai/stats share.
 export type GenAIQuery = {
@@ -19,7 +26,7 @@ export type GenAIQuery = {
   q?: string
 }
 
-export type GenAICallsPage = { rows: GenAICall[]; total: number }
+export type GenAIPage<T> = { rows: T[]; total: number }
 
 export class GenAILoadError extends Error {
   constructor(
@@ -70,23 +77,44 @@ export const useGenAIApi = () => {
     return (await res.json()) as T
   }
 
-  // Newest first.
-  const list = async (query: GenAIQuery, { page = 1, limit = 50 } = {}): Promise<GenAICallsPage> => {
+  const pageOf = async <T>(
+    path: string,
+    query: GenAIQuery,
+    { page = 1, limit = 50 }: { page?: number; limit?: number }
+  ): Promise<GenAIPage<T>> => {
     const params = genaiParams(query)
     params.set('limit', String(limit))
     if (page > 1) params.set('page', String(page))
-    const body = await request<{ data: GenAICall[] | null; meta?: { total?: number } }>(`calls?${params}`)
+    const body = await request<{ data: T[] | null; meta?: { total?: number } }>(`${path}?${params}`)
     const rows = body.data ?? []
     return { rows, total: body.meta?.total ?? rows.length }
   }
 
+  // Newest first.
+  const list = (query: GenAIQuery, options = {}) => pageOf<GenAICall>('calls', query, options)
+
   const detail = (id: string) => request<GenAICallDetail>(`calls/${encodeURIComponent(id)}`)
 
-  const stats = (query: GenAIQuery) => request<GenAIStats>(`stats?${genaiParams(query)}`)
+  // The chats with a call that fits, the last active first.
+  const chats = (query: GenAIQuery, options = {}) => pageOf<GenAIChat>('chats', query, options)
+
+  // By its id, or the id of any of its calls.
+  const chat = (id: string) => request<GenAIChatDetail>(`chats/${encodeURIComponent(id)}`)
+
+  // The conversation from call number `offset` on, one entry per call.
+  const chatMessages = async (id: string, offset: number, limit: number) => {
+    const params = new URLSearchParams({ offset: String(offset), limit: String(limit) })
+    const path = `chats/${encodeURIComponent(id)}/messages?${params}`
+    return (await request<{ data: GenAITurnMessages[] | null }>(path)).data ?? []
+  }
+
+  // Of all calls of the chats that fit, as the list of chats counts them.
+  const stats = (query: GenAIQuery) =>
+    request<GenAIStats>(`stats?${new URLSearchParams([...genaiParams(query), ['by', 'chat']])}`)
 
   // No project: the calls of every project.
   const clear = (project?: string) =>
     request<unknown>(`calls${project ? `?${new URLSearchParams({ project })}` : ''}`, { method: 'DELETE' })
 
-  return { list, detail, stats, clear }
+  return { list, detail, chats, chat, chatMessages, stats, clear }
 }

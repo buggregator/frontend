@@ -14,7 +14,8 @@ vi.mock('@/entities/genai', async (original) => ({
 vi.mock('@/entities/sentry/lib', () => ({ useSentryRequests: () => ({ getTraceDetail }) }))
 
 const at = new Date(1e12).toISOString()
-const call = (id: string, patch: object = {}) => ({ id, trace_id: '', conversation_id: '', started_at: at, duration_ms: 10, ttft_ms: null, cost_usd: null, ...patch })
+// Of a chat of its own.
+const call = (id: string, patch: object = {}) => ({ id, chat_id: id, trace_id: '', conversation_id: '', started_at: at, duration_ms: 10, ttft_ms: null, cost_usd: null, ...patch })
 const trace = { transaction: { start_ts: at }, spans: [{ span_id: 's', op: 'gen_ai.execute_tool', description: 'execute_tool x', start_offset_ms: 1, duration_ms: 2 }] }
 
 const setup = async (id = 'a') => {
@@ -45,6 +46,12 @@ describe('useCallDetail', () => {
     expect(list).not.toHaveBeenCalled()
   })
 
+  it('the trace holds only calls of this chat: no run, they are beside it', async () => {
+    detail.mockResolvedValue(call('a', { trace_id: 't1' }))
+    list.mockResolvedValue({ rows: [call('a'), call('b', { chat_id: 'a' })], total: 2 })
+    expect((await setup()).run.value).toBeNull()
+  })
+
   it('a run is every call of the trace, whatever the filters, with the tools of its spans', async () => {
     detail.mockResolvedValue(call('a', { trace_id: 't1' }))
     list.mockResolvedValue({ rows: [call('a', { trace_id: 't1' }), call('b', { trace_id: 't1' })], total: 2 })
@@ -54,12 +61,11 @@ describe('useCallDetail', () => {
   })
 
   it('no such trace on the server: the calls without tools', async () => {
-    detail.mockResolvedValue(call('a', { conversation_id: 'c1', trace_id: 't1' }))
-    list.mockResolvedValue({ rows: [call('a', { trace_id: 't1' })], total: 1 })
+    detail.mockResolvedValue(call('a', { trace_id: 't1' }))
+    list.mockResolvedValue({ rows: [call('a'), call('b')], total: 2 })
     getTraceDetail.mockRejectedValue(new Error('404'))
     const { run } = await setup()
-    expect(list).toHaveBeenCalledWith({ window: 'all', conversation_id: 'c1' }, { limit: 500 })
-    expect(run.value?.steps).toHaveLength(1)
+    expect(run.value?.steps).toHaveLength(2)
   })
 
   it('a failure is said, and Retry loads again', async () => {
@@ -84,14 +90,14 @@ describe('useCallDetail', () => {
   it('live: the run and the call follow without a loading state', async () => {
     const inRun = (id: string) => call(id, { trace_id: 't1' })
     detail.mockImplementation(async (id: string) => inRun(id))
-    list.mockResolvedValue({ rows: [inRun('a')], total: 1 })
-    const { state, run, detail: open, refresh } = await setup()
     list.mockResolvedValue({ rows: [inRun('a'), inRun('b')], total: 2 })
+    const { state, run, detail: open, refresh } = await setup()
+    list.mockResolvedValue({ rows: [inRun('a'), inRun('b'), inRun('c')], total: 3 })
     detail.mockImplementation(async (id: string) => ({ ...inRun(id), event_uuid: 'dump' }))
     refresh()
     expect(state.value).toBe('ready')
     await flushPromises()
-    expect(run.value?.calls).toHaveLength(2)
+    expect(run.value?.calls).toHaveLength(3)
     expect(open.value?.event_uuid).toBe('dump')
   })
 
@@ -104,11 +110,11 @@ describe('useCallDetail', () => {
 
   it('live: a failed refresh keeps the call and its run', async () => {
     detail.mockResolvedValue(call('a', { trace_id: 't1' }))
-    list.mockResolvedValue({ rows: [call('a', { trace_id: 't1' })], total: 1 })
+    list.mockResolvedValue({ rows: [call('a'), call('b')], total: 2 })
     const { state, run, detail: open, refresh } = await setup()
     list.mockRejectedValueOnce(new Error('x'))
     await refresh()
-    expect(run.value?.calls).toHaveLength(1)
+    expect(run.value?.calls).toHaveLength(2)
     detail.mockRejectedValueOnce(new Error('x'))
     await refresh()
     expect([state.value, open.value?.id]).toEqual(['ready', 'a'])

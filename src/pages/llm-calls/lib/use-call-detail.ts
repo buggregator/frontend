@@ -2,7 +2,6 @@ import { ref, shallowRef, watch, type Ref } from 'vue'
 import {
   buildRun,
   GenAILoadError,
-  runRefOf,
   toolSpansOf,
   useGenAIApi,
   type GenAICallDetail,
@@ -11,11 +10,10 @@ import {
 import { useSentryRequests } from '@/entities/sentry/lib'
 import { oneAtATime } from './one-at-a-time'
 
-// A conversation may span many traces: tools are read of the first ones.
-const MAX_TRACES = 10
 const RUN_LIMIT = 500
 
-// The open call with its conversation, and the run it belongs to.
+// The open call with its messages, and the run (its trace) when that holds
+// calls of other chats too: those of its own are beside it anyway.
 export const useCallDetail = (callId: Ref<string>) => {
   const api = useGenAIApi()
   const { getTraceDetail } = useSentryRequests()
@@ -25,7 +23,7 @@ export const useCallDetail = (callId: Ref<string>) => {
   // The call is gone: nothing to try again.
   const isDeleted = ref(false)
   const detail = shallowRef<GenAICallDetail | null>(null)
-  // null: the call belongs to no run, or it is not loaded yet.
+  // null: there is none, or it is not loaded yet.
   const run = shallowRef<Run | null>(null)
   let seq = 0
 
@@ -39,14 +37,11 @@ export const useCallDetail = (callId: Ref<string>) => {
   }
 
   const loadRun = async (call: GenAICallDetail): Promise<Run | null> => {
-    const ref = runRefOf(call)
-    if (!ref) return null
-    const only = ref.kind === 'trace' ? { trace_id: ref.id } : { conversation_id: ref.id }
+    if (!call.trace_id) return null
     try {
-      const { rows } = await api.list({ window: 'all', ...only }, { limit: RUN_LIMIT })
-      const traces = [...new Set(rows.map((c) => c.trace_id).filter(Boolean))].slice(0, MAX_TRACES)
-      const tools = await Promise.all(traces.map(toolsOf))
-      return buildRun(rows, tools.flat())
+      const { rows } = await api.list({ window: 'all', trace_id: call.trace_id }, { limit: RUN_LIMIT })
+      if (rows.every((c) => c.chat_id === call.chat_id)) return null
+      return buildRun(rows, await toolsOf(call.trace_id))
     } catch {
       return null
     }
@@ -98,7 +93,7 @@ export const useCallDetail = (callId: Ref<string>) => {
       if (id !== seq) return
       if (JSON.stringify(call) !== JSON.stringify(detail.value)) detail.value = call
       const next = await loadRun(call)
-      if (id === seq && next) run.value = next
+      if (id === seq) run.value = next ?? run.value
     } catch (e) {
       // Else the next notice tries again.
       if (id === seq && isGone(e)) fail(e)

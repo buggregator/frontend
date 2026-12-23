@@ -1,27 +1,23 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { formatCost, formatMs, formatTokenSums } from '../../lib'
+import { countOf, formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIPercentiles, GenAITotals } from '../../types'
 
-// The totals of the calls on screen. What a sum leaves out (calls without a
+// The totals of the chats on screen. What a sum leaves out (calls without a
 // price or token counts) stands next to it. Default slot: a control on the right.
-type Props = { total: GenAITotals; compact?: boolean }
-
-const props = defineProps<Props>()
+const props = defineProps<{ total: GenAITotals }>()
 
 type Cell = { id: string; label: string; value: string; note?: string; grow?: boolean }
 
 const range = (p: GenAIPercentiles) => `${formatMs(p.p50)} / ${formatMs(p.p95)}`
-const calls = (n: number) => `${n} ${n === 1 ? 'call' : 'calls'}`
 
 const cells = computed<Cell[]>(() => {
   const t = props.total
-  const all: Cell[] = [
+  return [
     {
       id: 'calls',
-      label: 'Calls',
-      value: t.calls.toLocaleString('en-US'),
-      note: props.compact && t.errors ? `· ${t.errors} failed` : ''
+      label: 'Chats / calls',
+      value: `${t.chats.toLocaleString('en-US')} / ${t.calls.toLocaleString('en-US')}`
     },
     {
       id: 'errors',
@@ -39,13 +35,12 @@ const cells = computed<Cell[]>(() => {
       id: 'cost',
       label: 'Cost (estimate)',
       value: formatCost(t.cost_usd),
-      note: t.unpriced_calls ? `+ ${calls(t.unpriced_calls)} without price` : '',
+      note: t.unpriced_calls ? `+ ${countOf(t.unpriced_calls, 'call')} without price` : '',
       grow: true
     },
     { id: 'duration', label: 'Duration p50 / p95', value: range(t.duration_ms) },
     { id: 'ttft', label: 'First token p50 / p95', value: range(t.ttft_ms) }
   ]
-  return props.compact ? all.filter((c) => ['calls', 'cost', 'duration'].includes(c.id)) : all
 })
 </script>
 
@@ -55,7 +50,7 @@ const cells = computed<Cell[]>(() => {
     <dl
       class="totals-strip__cells"
       tabindex="0"
-      aria-label="Totals of the calls shown"
+      aria-label="Totals of the chats shown"
     >
       <div
         v-for="cell in cells"

@@ -1,18 +1,18 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
-import type { GenAICall } from '@/entities/genai'
+import type { GenAIChat } from '@/entities/genai'
 import { parseLlmQuery } from './llm-filters'
-import { PAGE_SIZE, useLlmCalls } from './use-llm-calls'
+import { PAGE_SIZE, useLlmChats } from './use-llm-chats'
 
 const list = vi.fn()
 const stats = vi.fn()
-vi.mock('@/entities/genai', () => ({ useGenAIApi: () => ({ list, stats }) }))
+vi.mock('@/entities/genai', async (original) => ({ ...(await original<object>()), useGenAIApi: () => ({ chats: list, stats }) }))
 
 const call = (n: number, patch: object = {}) =>
-  ({ id: `c${n}`, started_at: new Date(1e12 + n * 1000).toISOString(), ...patch }) as GenAICall
-const page = (rows: GenAICall[], total = rows.length) => ({ rows, total })
-const ids = (rows: GenAICall[]) => rows.map((c) => c.id)
+  ({ id: `c${n}`, calls: 1, ...patch }) as GenAIChat
+const page = (rows: GenAIChat[], total = rows.length) => ({ rows, total })
+const ids = (rows: GenAIChat[]) => rows.map((c) => c.id)
 
 // A server with the calls bottom..top, newest first.
 const serve = (range: { top: number; bottom: number }) =>
@@ -26,7 +26,7 @@ const span = (top: number, bottom: number) =>
 const setup = async (query = {}) => {
   const filters = ref(parseLlmQuery(query))
   const project = ref<string | undefined>()
-  const api = effectScope().run(() => useLlmCalls(filters, project))!
+  const api = effectScope().run(() => useLlmChats(filters, project))!
   await flushPromises()
   return { filters, project, ...api }
 }
@@ -36,7 +36,7 @@ beforeEach(() => {
   stats.mockReset().mockResolvedValue({ total: { calls: 2 }, models: [] })
 })
 
-describe('useLlmCalls', () => {
+describe('useLlmChats', () => {
   it('loads the calls and their totals, again for new filters or another project', async () => {
     const { state, rows, totals, filters, project } = await setup()
     expect(state.value).toBe('ready')
@@ -81,12 +81,35 @@ describe('useLlmCalls', () => {
   })
 
   it('live: new calls go on top, marked; a joined call is updated in place', async () => {
-    const { rows, newIds, refresh } = await setup()
-    list.mockResolvedValue(page([call(3), call(2, { trace_id: 't' }), call(1)]))
+    const { rows, marks, refresh } = await setup()
+    list.mockResolvedValue(page([call(3), call(2, { answer: 'later' }), call(1)]))
     await refresh(false)
     expect(ids(rows.value)).toEqual(['c3', 'c2', 'c1'])
-    expect(rows.value[1].trace_id).toBe('t')
-    expect(newIds.value).toEqual(['c3'])
+    expect(rows.value[1].answer).toBe('later')
+    expect(marks.value).toEqual({ c3: 'new' })
+  })
+
+  it('live: a chat that got calls moves to the top and says how many', async () => {
+    const { rows, marks, refresh } = await setup()
+    list.mockResolvedValue(page([call(1, { calls: 3 }), call(2)]))
+    await refresh(false)
+    expect(ids(rows.value)).toEqual(['c1', 'c2'])
+    expect(marks.value).toEqual({ c1: '+2 calls' })
+  })
+
+  it('live: a chat that became a part of another one leaves', async () => {
+    const { rows, refresh } = await setup()
+    list.mockResolvedValue(page([call(3, { calls: 2 }), call(1)], 80))
+    await refresh(false)
+    expect(ids(rows.value)).toEqual(['c3', 'c1'])
+  })
+
+  it('back on a long list: as many rows as it had', async () => {
+    serve({ top: 200, bottom: 1 })
+    const filters = ref(parseLlmQuery({}))
+    const { rows } = effectScope().run(() => useLlmChats(filters, ref(undefined), 100))!
+    await flushPromises()
+    expect(rows.value).toHaveLength(100)
   })
 
   it('live while reading further down: the new calls wait behind a button', async () => {

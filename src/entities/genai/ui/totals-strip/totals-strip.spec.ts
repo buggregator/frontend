@@ -4,11 +4,11 @@ import { genaiStatsMock } from '../../mocks'
 import TotalsStrip from './totals-strip.vue'
 
 const { total } = genaiStatsMock
-const render = (patch: object = {}, compact = false) =>
-  mount(TotalsStrip, { props: { total: { ...total, ...patch }, compact } })
+const render = (patch: object = {}) =>
+  mount(TotalsStrip, { props: { total: { ...total, ...patch } } })
 
 describe('TotalsStrip', () => {
-  it('sums the calls and says what is not in the sums', () => {
+  it('sums the chats and says what is not in the sums', () => {
     const text = render().text()
     expect(text).toContain('420%')
     expect(text).toContain(`+ ${total.unpriced_calls} calls without price`)
@@ -31,7 +31,7 @@ describe('TotalsStrip', () => {
     expect(render({ unpriced_calls: 0 }).text()).not.toContain('without price')
   })
 
-  it('beside the panel: calls, cost and duration', () => {
-    expect(render({}, true).findAll('dt').map((d) => d.text())).toEqual(['Calls', 'Cost (estimate)', 'Duration p50 / p95'])
+  it('counts the chats next to their calls', () => {
+    expect(render({ chats: 7, calls: 1246 }).get('[data-test="genai-total-calls"] dd').text()).toBe('7 / 1,246')
   })
 })

@@ -1,19 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { genaiCallMock } from '../mocks'
-import { axisTicks, buildRun, runRefOf, toolSpansOf } from './run'
+import { axisTicks, buildRun, toolSpansOf } from './run'
 
 const at = (s: number) => new Date(Date.UTC(2026, 11, 23, 10, 0, s)).toISOString()
 const call = (patch: object) => ({ ...genaiCallMock, trace_id: 't1', conversation_id: '', ...patch })
-
-describe('runRefOf', () => {
-  it('a conversation wins over a trace', () => {
-    expect(runRefOf(call({ conversation_id: 'c1' }))).toEqual({ kind: 'conversation', id: 'c1' })
-    expect(runRefOf(call({}))).toEqual({ kind: 'trace', id: 't1' })
-  })
-  it('a proxied call without a trace belongs to no run', () => {
-    expect(runRefOf(call({ trace_id: '' }))).toBeNull()
-  })
-})
 
 describe('toolSpansOf', () => {
   it('takes the execute_tool spans of a trace, at their own time', () => {

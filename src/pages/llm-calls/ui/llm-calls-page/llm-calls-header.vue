@@ -3,7 +3,7 @@ import { SetupHelpButton } from '@/widgets/ui'
 import { RouteName } from '@/shared/types'
 import { AppHeader, HeaderCount, IconSvg } from '@/shared/ui'
 
-// The page's header: where it is, how many calls match, Clear and setup help.
+// The page's header: where it is, how many chats match, Clear and setup help.
 defineProps<{ withHelp: boolean; count: number | null }>()
 const emit = defineEmits<{ clear: [] }>()
 </script>

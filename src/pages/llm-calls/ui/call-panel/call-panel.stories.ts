@@ -16,11 +16,12 @@ export default {
   argTypes: { onClose: action('Close'), onStep: action('Step'), onOpen: action('Open') },
   args: {
     call: genaiCallMock,
+    number: 5,
     detail: genaiCallMock,
     run,
     state: 'ready',
     error: '',
-    tab: 'conversation',
+    tab: 'request',
     hasPrevious: true,
     hasNext: true
   }
@@ -30,7 +31,9 @@ export const Default: StoryObj<typeof CallPanel> = {}
 
 export const Tools: StoryObj<typeof CallPanel> = { args: { tab: 'tools' } }
 
-export const Request: StoryObj<typeof CallPanel> = { args: { tab: 'request' } }
+export const Messages: StoryObj<typeof CallPanel> = { args: { tab: 'conversation' } }
+
+export const Single: StoryObj<typeof CallPanel> = { args: { single: true, number: 1 } }
 
 export const Run: StoryObj<typeof CallPanel> = { args: { tab: 'run' } }
 

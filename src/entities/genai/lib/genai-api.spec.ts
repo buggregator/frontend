@@ -44,6 +44,21 @@ describe('useGenAIApi', () => {
     expect((await api.stats({ window: '24h' })).total.calls).toBe(20)
   })
 
+  it('reads chats, one chat, a page of its messages, and totals of whole chats', async () => {
+    fetchMock.mockImplementation(async () => json({ data: null, meta: { total: 0 } }))
+    const api = useGenAIApi()
+    expect(await api.chats({ window: '24h' })).toEqual({ rows: [], total: 0 })
+    await api.chat('a/b')
+    expect(await api.chatMessages('a/b', 50, 51)).toEqual([])
+    await api.stats({ window: '24h' })
+    expect(fetchMock.mock.calls.map(([u]) => String(u).replace(/^.*\/genai\//, ''))).toEqual([
+      'chats?window=24h&limit=50',
+      'chats/a%2Fb',
+      'chats/a%2Fb/messages?offset=50&limit=51',
+      'stats?window=24h&by=chat'
+    ])
+  })
+
   it('says what the server said', async () => {
     fetchMock.mockResolvedValue(json({ message: 'database is locked' }, 500))
     await expect(useGenAIApi().list({ window: '24h' })).rejects.toMatchObject({

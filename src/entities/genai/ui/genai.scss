@@ -115,3 +115,170 @@
 
   @include cells;
 }
+
+@mixin chevron {
+  flex: none;
+  transition: transform 0.15s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// A note between two parts of a chat.
+@mixin gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--g-muted);
+  font-size: 12px;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--g-line-2);
+  }
+}
+
+@mixin error-box {
+  @include mono;
+
+  padding: 8px 10px;
+  border: 1px solid var(--g-err-line);
+  border-radius: 6px;
+  background: var(--g-err-bg);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+// The line of a call in a chat. Two rows in a narrow column, whatever the screen.
+@mixin call-line {
+  @include focus;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 16px);
+  min-height: 30px;
+  margin-inline: -8px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--g-muted);
+  font-size: 12px;
+  text-align: left;
+
+  &:hover {
+    background: var(--g-hover);
+  }
+
+  .call-line__number {
+    @include mono;
+
+    flex: none;
+    font-weight: 600;
+    color: var(--g-strong);
+  }
+
+  .call-line__model {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--g-strong);
+
+    > :last-child {
+      @include ellipsis;
+    }
+  }
+
+  .call-line__rule {
+    flex: 1;
+    min-width: 12px;
+    border-top: 1px solid var(--g-line);
+  }
+
+  .call-line__numbers {
+    @include mono;
+
+    white-space: nowrap;
+  }
+
+  .call-line__go {
+    flex: none;
+  }
+
+  @container (max-width: 559px) {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    min-height: 44px;
+    border-top: 1px solid var(--g-line);
+    border-radius: 0;
+
+    .call-line__rule {
+      display: none;
+    }
+
+    .call-line__numbers {
+      flex-basis: 100%;
+      order: 1;
+      font-size: 11px;
+    }
+
+    .call-line__go {
+      margin-left: auto;
+    }
+  }
+}
+
+@mixin button {
+  @include focus;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--g-line-2);
+  border-radius: 4px;
+  background: var(--g-bg);
+  color: var(--g-text);
+  font-size: 12px;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: var(--g-hover);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  @media (max-width: 767px) {
+    height: 44px;
+  }
+}
+
+@mixin icon-button {
+  @include button;
+
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+
+  @media (max-width: 767px) {
+    width: 44px;
+  }
+}
+
+// Over the page from the right, the whole screen on a phone.
+@mixin drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: calc(var(--z-overlay) + 1);
+  width: min(640px, 100vw);
+  background: var(--g-bg);
+  box-shadow: 0 0 32px rgb(0 0 0 / 30%);
+}

@@ -1,22 +1,21 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { formatCost, formatMs, runRefOf, RunTimeline, type GenAICall, type Run } from '@/entities/genai'
+import { countOf, formatCost, formatMs, RunTimeline, type GenAICall, type Run } from '@/entities/genai'
 
-// Every call of the same trace or conversation, on one time line.
+// Every call of the same trace, on one time line: also those of other chats.
 const props = defineProps<{ run: Run; call: GenAICall }>()
-const emit = defineEmits<{ open: [id: string]; 'only-run': [] }>()
+const emit = defineEmits<{ open: [call: GenAICall]; 'only-run': [] }>()
 
-const ref = computed(() => runRefOf(props.call))
 const summary = computed(() => {
   const { calls, wallMs } = props.run
   const priced = calls.filter((c) => c.cost_usd !== null)
   const cost = priced.length ? priced.reduce((n, c) => n + (c.cost_usd ?? 0), 0) : null
   const unpriced = calls.length - priced.length
   return [
-    `${calls.length} ${calls.length === 1 ? 'call' : 'calls'}`,
+    countOf(calls.length, 'call'),
     `${formatCost(cost)}${unpriced ? ` + ${unpriced} without price` : ''}`,
     formatMs(wallMs),
-    `${ref.value?.kind} ${ref.value?.id.slice(0, 12)}`
+    `trace ${props.call.trace_id.slice(0, 12)}`
   ].join(' · ')
 })
 </script>
@@ -28,7 +27,7 @@ const summary = computed(() => {
   <RunTimeline
     :run="run"
     :selected-id="call.id"
-    @select="emit('open', $event.id)"
+    @select="emit('open', $event)"
   />
   <button
     type="button"
@@ -36,7 +35,7 @@ const summary = computed(() => {
     data-test="genai-only-run"
     @click="emit('only-run')"
   >
-    Show only these calls in the table
+    Show the chats of this trace
   </button>
 </template>
 

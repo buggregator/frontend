@@ -2,7 +2,7 @@
 import { CodeSnippet } from '@/shared/ui'
 
 // A span without its messages: SDKs send the messages when told to.
-defineProps<{ service?: string }>()
+defineProps<{ service?: string; isChat?: boolean }>()
 
 const SETUP = `# OpenTelemetry
 export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only
@@ -17,8 +17,8 @@ sentry_sdk.init(
   <section class="not-recorded">
     <h3>Prompts were not recorded</h3>
     <p>
-      This call came as a <code>gen_ai</code> span from <b>{{ service || 'an SDK' }}</b> without
-      its messages. SDKs send them only when told to.
+      {{ isChat ? 'These calls' : 'This call' }} came as <code>gen_ai</code> spans from
+      <b>{{ service || 'an SDK' }}</b> without messages. SDKs send them only when told to.
     </p>
     <p>Turn it on in your app, or send the calls through the HTTP proxy to keep the whole exchange:</p>
     <CodeSnippet
