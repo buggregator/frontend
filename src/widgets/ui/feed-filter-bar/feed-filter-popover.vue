@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, useId } from 'vue'
 import type { FeedFilter } from '@/shared/lib/feed-filters'
+import { usePopoverPlace } from '@/shared/lib/use-popover-place'
 import { IconSvg } from '@/shared/ui'
 import type { OwnFields, OwnValues } from './types'
 import { useFacetPicker } from './use-facet-picker'
@@ -25,6 +26,7 @@ const canExclude = !props.ownFields
 const { status, fields, field, current, values, maxCount, query, active } = picker
 
 const root = ref<HTMLElement | null>(null)
+const place = usePopoverPlace(toRef(props, 'anchor'), root)
 const search = ref<HTMLInputElement | null>(null)
 const firstField = ref<HTMLButtonElement | null>(null)
 const uid = useId()
@@ -102,6 +104,7 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
   <div
     ref="root"
     class="ffp"
+    :style="place"
     role="dialog"
     :aria-label="current ? `Filter by ${current.label}` : 'Add filter'"
     @keydown.esc.stop.prevent="emit('close')"
@@ -294,7 +297,7 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
   left: 0;
   z-index: var(--z-header);
   width: 340px;
-  max-height: min(440px, 70vh);
+  max-height: min(440px, 70vh, var(--popover-room, 70vh));
   display: flex;
   flex-direction: column;
   border: 1px solid var(--ffp-border);

@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, toRef } from 'vue'
+import { usePopoverPlace } from '@/shared/lib/use-popover-place'
 import type { XdebugMode } from '../../types'
 
 // Settings popover (#4526 §5): how a new session is driven and whether it
 // stops at the first line. Native radios and a checkbox switch, so arrow keys
 // and Space work without extra code. Esc or Cancel closes.
-defineProps<{
+const props = defineProps<{
   mode: XdebugMode
   pauseOnFirstLine: boolean
   allowEval: boolean
@@ -14,6 +15,8 @@ defineProps<{
   idleTimeoutSeconds: number
   saving: boolean
   error: string
+  // The buttons that open it.
+  anchor?: HTMLElement | null
 }>()
 const emit = defineEmits<{
   'update:mode': [mode: XdebugMode]
@@ -39,6 +42,11 @@ const idleText = (seconds: number) => {
 }
 
 const root = ref<HTMLElement | null>(null)
+const place = usePopoverPlace(toRef(props, 'anchor'), root, {
+  placement: 'bottom-end',
+  gap: 4,
+  sheet: '(max-width: 767px)'
+})
 onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus())
 </script>
 
@@ -46,6 +54,7 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
   <div
     ref="root"
     class="xdebug-set"
+    :style="place"
     role="dialog"
     aria-labelledby="xdebug-set-title"
     @keydown.esc.stop="emit('cancel')"
@@ -137,8 +146,10 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
 
 <style lang="scss" scoped>
 .xdebug-set {
-  @apply absolute z-30 right-0 top-full mt-1 w-[380px] max-w-[calc(100vw-24px)] p-3.5 rounded-lg border shadow-xl text-left text-xs;
+  @apply absolute z-30 right-0 top-full w-[380px] overflow-y-auto max-w-[calc(100vw-24px)] p-3.5 rounded-lg border shadow-xl text-left text-xs;
   @apply border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200;
+
+  max-height: var(--popover-room);
 
   // On phones the gear sits at the left edge: the popover spans the screen instead.
   @media (max-width: 767px) {
