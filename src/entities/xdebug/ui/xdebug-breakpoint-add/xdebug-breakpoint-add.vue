@@ -233,7 +233,8 @@ const parts = (uri: string) => {
   }
 }
 
-@media (max-width: 767px) {
+// As high as the field beside it.
+@media (max-width: 639px) {
   .xdebug-bpadd__btn {
     @apply h-11;
   }

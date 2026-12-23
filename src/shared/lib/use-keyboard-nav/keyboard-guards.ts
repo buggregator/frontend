@@ -6,9 +6,12 @@ export const hasCommandModifier = (e: KeyboardEvent): boolean =>
 const TEXT_FIELDS = new Set(['input', 'textarea', 'select'])
 const CONTROLS = new Set(['button', 'a', 'summary'])
 
+// A checkbox or a switch takes no text: to the keys it is a button.
+const isCheckbox = (el: Element) => el.matches('input[type="checkbox"]')
+
 export const isTextFieldFocused = (): boolean => {
   const active = document.activeElement
-  if (!active) return false
+  if (!active || isCheckbox(active)) return false
   return TEXT_FIELDS.has(active.tagName.toLowerCase()) || (active as HTMLElement).isContentEditable
 }
 
@@ -16,7 +19,11 @@ export const isTextFieldFocused = (): boolean => {
 export const isControlFocused = (): boolean => {
   const active = document.activeElement
   if (!active) return false
-  return CONTROLS.has(active.tagName.toLowerCase()) || active.getAttribute('role') === 'button'
+  return (
+    CONTROLS.has(active.tagName.toLowerCase()) ||
+    active.getAttribute('role') === 'button' ||
+    isCheckbox(active)
+  )
 }
 
 // A modal dialog (aria-modal) is open: keys belong to it, not to the page behind.

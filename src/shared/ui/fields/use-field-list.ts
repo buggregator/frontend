@@ -31,9 +31,6 @@ export const useFieldList = (root: Ref<HTMLElement | null>, settings: Settings) 
       : found
   })
 
-  // The list got shorter (new counts): the mark stays inside.
-  watch(shown, (list) => (active.value = Math.min(active.value, Math.max(0, list.length - 1))))
-
   const goTo = (index: number) => {
     const n = shown.value.length
     if (!n) return
@@ -44,9 +41,18 @@ export const useFieldList = (root: Ref<HTMLElement | null>, settings: Settings) 
   }
   // Enter takes what was typed: its own row, or the value of just that name;
   // «web» is not web-0.
-  watch(query, (text) => {
-    const name = text.trim().toLowerCase()
-    goTo(Math.max(0, shown.value.findIndex((o) => optionLabel(o).toLowerCase() === name)))
+  let byName = 0
+  const goToTyped = () => {
+    const name = query.value.trim().toLowerCase()
+    byName = Math.max(0, shown.value.findIndex((o) => optionLabel(o).toLowerCase() === name))
+    goTo(byName)
+  }
+  watch(query, goToTyped)
+  // Values came while the list is open: a mark the person did not move follows
+  // the typed name, any other stays inside the list.
+  watch(shown, (list) => {
+    if (query.value.trim() && active.value === byName) goToTyped()
+    else active.value = Math.min(active.value, Math.max(0, list.length - 1))
   })
   const start = () => {
     const at = shown.value.findIndex((o) => settings.picked().includes(o.value))

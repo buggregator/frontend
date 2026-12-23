@@ -109,12 +109,13 @@ defineExpose({ focus: () => input.value?.focus() })
   width: 112px;
 }
 
-// The input's own state, not the prop: a disabled fieldset counts too.
-.text-field:has(:disabled, :read-only) {
+// The input's own state, not the prop: a disabled fieldset counts too. Named,
+// for any element that takes no text is :read-only, the suffix as well.
+.text-field:has(input:disabled, input:read-only) {
   @include f.box-disabled;
 }
 
-.text-field:has(:read-only:not(:disabled)) {
+.text-field:has(input:read-only:not(:disabled)) {
   cursor: text;
 }
 

@@ -490,7 +490,8 @@ const submitCondition = async (id: number, value = draft.value) => {
   @apply hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 
-  @media (max-width: 767px) {
+  // As high as the field beside it.
+  @media (max-width: 639px) {
     @apply h-11;
   }
 }

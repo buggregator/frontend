@@ -222,6 +222,7 @@ const bodyKind = computed(() => {
       <div class="mock-rule-form__group">
         <HeaderRows
           v-model="rows"
+          exact
           :error="errors.headers"
           :read-only="readOnly"
         />

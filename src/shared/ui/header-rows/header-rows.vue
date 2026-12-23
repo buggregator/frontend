@@ -11,6 +11,8 @@ type Props = {
   modelValue: HeaderRow[]
   error?: string
   readOnly?: boolean
+  // The page refuses a name with a space at an end, others trim it.
+  exact?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), { error: '' })
@@ -45,9 +47,9 @@ const remove = (i: number) => {
   focusName(i)
 }
 
-// A space at an end counts too: a mock rule refuses such a name.
 const isBad = (row: HeaderRow) =>
-  !!props.error && (row.name.trim() ? /[\s:]/.test(row.name) : !!row.value)
+  !!props.error &&
+  (row.name.trim() ? /[\s:]/.test(props.exact ? row.name : row.name.trim()) : !!row.value)
 </script>
 
 <template>

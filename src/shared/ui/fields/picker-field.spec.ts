@@ -238,6 +238,38 @@ describe('MultiSelect', () => {
   })
 })
 
+describe('text typed before the values are in', () => {
+  const late = async (keys: string[]) => {
+    const w = await multi({ label: 'Host', options: [], canType: true, status: 'loading' })
+    const search = list()!.querySelector('input')!
+    search.value = 'web'
+    search.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await w.setProps({ status: 'ready', options: ['my-web', 'web-0', 'web'].map((value) => ({ value })) })
+    await flushPromises()
+    for (const key of keys) await press(key)
+    return w.emitted('update:modelValue')?.at(-1)
+  }
+
+  it('Enter still takes what was typed', async () => {
+    expect(await late(['Enter'])).toEqual([['web']])
+  })
+
+  it('new counts do not take the mark from a row the person moved to', async () => {
+    const w = await multi({ options: many, canType: true })
+    const search = list()!.querySelector('input')!
+    search.value = 'queue-1'
+    search.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await press('ArrowDown')
+    const mark = marked()
+    expect(mark).not.toBe('queue-1')
+    await w.setProps({ options: many.map((o) => ({ ...o, count: 3 })) })
+    await flushPromises()
+    expect(marked()).toBe(mark)
+  })
+})
+
 describe('the place of the list', () => {
   it.each([
     ['by the right edge', { left: 900, top: 50 }, { left: 1000 - 8 - 280, top: 82 }],
