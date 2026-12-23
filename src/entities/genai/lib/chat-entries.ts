@@ -67,15 +67,20 @@ export const toolIndex = (turns: GenAITurn[], loaded: Loaded, shown = turns) => 
   const before = (turn: GenAITurn) =>
     byId.get(turn.parent_id) ?? (turn.link === 'next' ? turns[at.get(turn.id)! - 1] : undefined)
 
+  // The calls to load to know where a result stands. Not the one right before
+  // it: that loads by itself, as it is next to it on screen.
+  const wanted = new Set<string>()
   // null: no call before made it; undefined: not known until more is loaded.
   const callOf = (turn: GenAITurn, key: string) => {
     const previous = before(turn)
-    if (previous && !loaded.has(previous.id)) return undefined
-    for (let t = previous; t && loaded.has(t.id); t = before(t)) {
+    let t = previous
+    for (; t && loaded.has(t.id); t = before(t)) {
       const call = made.get(t.id)!.get(key)
       if (call) return call
     }
-    return null
+    if (!t) return null
+    if (t !== previous) wanted.add(t.id)
+    return undefined
   }
 
   const results = new Map<GenAIPart, GenAIPart>()
@@ -91,7 +96,7 @@ export const toolIndex = (turns: GenAITurn[], loaded: Loaded, shown = turns) => 
       else if (!first || JSON.stringify(first) !== JSON.stringify(result)) loose.add(result)
     }
   }
-  return { results, loose }
+  return { results, loose, wanted: [...wanted] }
 }
 export type ToolIndex = ReturnType<typeof toolIndex>
 

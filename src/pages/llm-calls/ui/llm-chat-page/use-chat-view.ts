@@ -2,11 +2,13 @@ import { computed, ref, watch, type Ref } from 'vue'
 import { chatBlocks, chatTree, turnsOf, type GenAIChatDetail } from '@/entities/genai'
 
 // What of a chat is on screen: the open branches and the failed tries shown
-// one by one. `isAtEnd`: the reader follows the latest call.
+// one by one. `isAtEnd`: the reader follows the latest call; `viewId`: the call
+// being read.
 export const useChatView = (
   chat: Ref<GenAIChatDetail | null>,
   openCall: Ref<string>,
-  isAtEnd: () => boolean = () => false
+  isAtEnd: () => boolean,
+  viewId: () => string
 ) => {
   const picked = ref<Record<string, string>>({})
   const expanded = ref<string[]>([])
@@ -31,10 +33,12 @@ export const useChatView = (
     if (!expanded.value.includes(id)) expand(id)
     openBranches(id)
   }
-  // Live: the branches on screen stay, unless the reader is at the end.
+  // Live: the branches on screen stay, unless the reader is at the end. Two
+  // ways that stood in one line may be branches now: the call being read wins.
   watch(chat, (next, before) => {
     if (!next || !before || isAtEnd()) return
     chatBlocks(chatTree(before.turns), choice()).flatMap(turnsOf).forEach((t) => openBranches(t.id))
+    openBranches(viewId())
   })
   // A new call would switch the branch being read: it stays the one picked
   // for the open call.

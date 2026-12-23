@@ -31,7 +31,7 @@ const { chatId, callId, tab, filterQuery, chatRoute, openCall, setTab, renameCha
 const { state, error, isDeleted, chat, messages, textError, newIds, load, refresh, ensure } =
   useChat(chatId)
 const { turns, tree, blocks, shown, pick, expand, reveal } =
-  useChatView(chat, callId, () => isAtEnd.value)
+  useChatView(chat, callId, () => isAtEnd.value, () => viewId.value)
 
 const title = computed(() => {
   if (chat.value) return chat.value.prompt || 'Prompt not recorded'
@@ -64,7 +64,14 @@ const at = computed(() => (open.value ? turns.value.indexOf(open.value) : -1))
 
 // ---- the text -------------------------------------------------------------------
 const text = ref<HTMLElement | null>(null)
-const { viewId, isAtEnd, update, toCall, follow, blockOf } = useChatScroll(text, ensure)
+// Calls away from the screen that the text on it needs.
+let wantedIds: string[] = []
+const { viewId, isAtEnd, update, toCall, follow, blockOf } =
+  useChatScroll(text, (ids) => ensure([...ids, ...wantedIds]))
+const want = (ids: string[]) => {
+  wantedIds = ids
+  ensure(ids)
+}
 
 // Goes to a call; again when its text is in: until then its height is a guess.
 const showCall = async (id: string) => {
@@ -253,6 +260,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
               @open="openCall"
               @pick="pick"
               @expand="expand"
+              @want="want"
             />
             <ChatFloat
               :has-error="!!textError"

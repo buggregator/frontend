@@ -157,6 +157,31 @@ describe('LlmChatPage', () => {
     rect.mockRestore()
   })
 
+  it('live: a retry that goes on does not take away the call being read', async () => {
+    const steps = [
+      { id: 'a', at: 0, link: 'first' as const, prompt: 'q1' },
+      { id: 'b', at: 1, parent_id: 'a', prompt: 'q2' },
+      { id: 'c', at: 2, parent_id: 'b', prompt: 'q3' },
+      { id: 'r', at: 3, parent_id: 'a', prompt: 'q2', link: 'retry' as const }
+    ]
+    mock = genaiChatOf('a', steps)
+    // The screen is 300 high: `c` is at its top, the end of `r` below it.
+    const tops: Record<string, number> = { a: -400, b: -200, c: 0, r: 200 }
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const top = tops[(this as HTMLElement).dataset.turn ?? ''] ?? 0
+      return { top, bottom: top + (this.tagName === 'MAIN' ? 300 : 200) } as DOMRect
+    })
+    const { wrapper } = await render('/llm-calls/chat/a')
+    const turns = () => wrapper.findAll('[data-turn]').map((t) => t.attributes('data-turn'))
+    expect(turns()).toEqual(['a', 'b', 'c', 'r'])
+
+    mock = genaiChatOf('a', [...steps, { id: 's', at: 4, parent_id: 'r' }])
+    stored()
+    await flushPromises()
+    expect(turns()).toEqual(['a', 'b', 'c'])
+    rect.mockRestore()
+  })
+
   it('live: at the end, a call in the branch that is closed is said too', async () => {
     mock = genaiForkedChat
     const { wrapper } = await render('/llm-calls/chat/f1')
@@ -226,6 +251,37 @@ describe('LlmChatPage', () => {
     await wrapper.get('[data-test="genai-panel-back"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="genai-calls-drawer"]').exists()).toBe(true)
+  })
+
+  it('a long chat: a result without its tool call gets its box, also after a failed load', async () => {
+    const part = { type: 'tool_call_response', id: 'gone', response: 'LOST' }
+    mock = genaiChatOf('t0', Array.from({ length: 120 }, (_, i) => ({
+      id: `t${i}`, at: i, ...(i ? { parent_id: `t${i - 1}` } : { link: 'first' as const }),
+      ...(i === 110 ? { asks: [{ role: 'tool', parts: [part] }] } : {})
+    })))
+    // Only the last calls are near the screen.
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const id = (this as HTMLElement).dataset.turn
+      const top = id ? (Number(id.slice(1)) - 118) * 200 : 0
+      return { top, bottom: top + (this.tagName === 'MAIN' ? 400 : 200) } as DOMRect
+    })
+    const page = api.chatMessages.getMockImplementation()!
+    let isDown = true
+    api.chatMessages.mockImplementation(async (id, offset, limit) => {
+      if (isDown && offset === 0) throw new Error('database is locked')
+      return page(id, offset, limit)
+    })
+    const { wrapper } = await render('/llm-calls/chat/t0')
+    const box = () => wrapper.get('[data-turn="t110"]').text()
+    expect(box()).not.toContain('LOST')
+
+    isDown = false
+    await wrapper.get('[data-test="genai-text-retry"]').trigger('click')
+    await flushPromises()
+    expect(box()).toContain('LOST')
+    expect(wrapper.find('[data-test="genai-text-retry"]').exists()).toBe(false)
+    api.chatMessages.mockImplementation(page)
+    rect.mockRestore()
   })
 
   it('deleted: says so and offers the list; another failure is tried again', async () => {
