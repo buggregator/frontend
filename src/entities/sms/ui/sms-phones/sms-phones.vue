@@ -59,6 +59,7 @@ watch(themeType, (value) => (theme.value = value === 'dark' ? 'dark' : 'light'),
 const otherTheme = computed<PhoneTheme>(() => (theme.value === 'dark' ? 'light' : 'dark'))
 
 const GAP = 20
+const WIDE_GAP = 32
 const root = ref<HTMLElement | null>(null)
 const { width: pageWidth } = useElementSize(root, { width: 1040, height: 0 })
 const phoneWidth = computed(() => {
@@ -68,6 +69,11 @@ const phoneWidth = computed(() => {
   return Math.max(160, Math.floor(width))
 })
 
+// The phones and their switches are one group at the left of a wide page.
+const gap = computed(() => Math.min(WIDE_GAP, Math.max(GAP, (pageWidth.value - 3 * phoneWidth.value) / 2)))
+const group = computed(() =>
+  props.isStrip ? undefined : { '--phones-gap': `${gap.value}px`, maxWidth: `${3 * phoneWidth.value + 2 * gap.value}px` }
+)
 // The switch does not fit beside its title over a small phone.
 const isTight = computed(() => !props.isStrip && phoneWidth.value < 265)
 
@@ -99,7 +105,10 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
     :class="{ 'sms-phones--strip': isStrip, 'sms-phones--tight': isTight }"
     aria-labelledby="sms-phones-title"
   >
-    <div class="sms-phones__controls">
+    <div
+      class="sms-phones__controls"
+      :style="group"
+    >
       <h2
         id="sms-phones-title"
         class="sms-phones__title"
@@ -128,7 +137,10 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
       </button>
     </div>
 
-    <div class="sms-phones__row">
+    <div
+      class="sms-phones__row"
+      :style="group"
+    >
       <section
         class="sms-phones__place"
         :style="{ width: `${phoneWidth}px` }"
@@ -263,8 +275,7 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
 
 .sms-phones__row {
   display: flex;
-  justify-content: space-between;
-  gap: 20px;
+  gap: var(--phones-gap);
 }
 
 .sms-phones__place {
