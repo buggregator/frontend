@@ -78,7 +78,15 @@ const onEscape = (e: KeyboardEvent) => {
 
 const isOutside = (node: Node | null) =>
   !!node && !root.value?.contains(node) && !props.anchor?.contains(node)
-const onPointer = (e: PointerEvent) => isOutside(e.target as Node) && emit('close', false)
+// Not on a phone: the sheet would be gone before the click, and the click would
+// land on what is under it. There the scrim takes the click.
+const onPointer = (e: PointerEvent) =>
+  !isPhone.value && isOutside(e.target as Node) && emit('close', false)
+// «Try again» goes away with the error: the focus stays in the list.
+const retry = () => {
+  target.value?.focus({ preventScroll: true })
+  emit('retry')
+}
 const onFocusOut = (e: FocusEvent) =>
   !isPhone.value && isOutside(e.relatedTarget as Node | null) && emit('close', false)
 
@@ -93,14 +101,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 </script>
 
 <template>
-  <Teleport
-    to="body"
-    :disabled="!isPhone"
-  >
+  <Teleport to="body" :disabled="!isPhone">
     <div
       v-if="isPhone"
       class="field-list__scrim"
       aria-hidden="true"
+      data-test="field-list-scrim"
+      @click="emit('close', true)"
     />
     <div
       ref="root"
@@ -113,10 +120,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
       @keydown.esc="onEscape"
       @focusout="onFocusOut"
     >
-      <div
-        v-if="isPhone || anyLabel"
-        class="field-list__head"
-      >
+      <div v-if="isPhone || anyLabel" class="field-list__head">
         <span class="field-list__title">{{ label }}</span>
         <button
           v-if="anyLabel"
@@ -135,10 +139,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
           aria-label="Close"
           @click="emit('close', true)"
         >
-          <IconSvg
-            name="times"
-            size="md"
-          />
+          <IconSvg name="times" size="md" />
         </button>
       </div>
 
@@ -159,7 +160,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
         autocomplete="off"
         spellcheck="false"
         @keydown="onKeydown"
-      >
+      />
 
       <div
         v-if="status === 'loading'"
@@ -170,28 +171,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
         <span class="field-list__skeleton" />
         <span class="field-list__skeleton field-list__skeleton--short" />
       </div>
-      <p
-        v-else-if="status === 'error'"
-        class="field-list__note"
-        role="alert"
-      >
-        <IconSvg
-          name="alert"
-          size="sm"
-        />
+      <p v-else-if="status === 'error'" class="field-list__note" role="alert">
+        <IconSvg name="alert" size="sm" />
         Could not load the values
-        <button
-          type="button"
-          class="field-list__link"
-          @click="emit('retry')"
-        >
-          Try again
-        </button>
+        <button type="button" class="field-list__link" @click="retry">Try again</button>
       </p>
-      <p
-        v-else-if="isEmpty"
-        class="field-list__note"
-      >
+      <p v-else-if="isEmpty" class="field-list__note">
         {{ query ? 'Nothing found' : 'No values yet' }}
       </p>
 
@@ -224,22 +209,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
             class="field-list__mark"
             :class="{ 'field-list__mark--box': multi, 'field-list__mark--on': multi && isOn(o) }"
             aria-hidden="true"
-          ><IconSvg
-            v-if="isOn(o)"
-            name="check"
-            size="xs"
+            ><IconSvg v-if="isOn(o)" name="check" size="xs"
           /></span>
           <span class="field-list__name">
             <template v-if="isOut(o)">not </template>{{ optionLabel(o) }}
           </span>
-          <span
-            v-if="o.hint"
-            class="field-list__hint"
-          >{{ o.hint }}</span>
-          <span
-            v-if="o.count != null"
-            class="field-list__count"
-          >{{ formatCount(o.count) }}</span>
+          <span v-if="o.hint" class="field-list__hint">{{ o.hint }}</span>
+          <span v-if="o.count != null" class="field-list__count">{{ formatCount(o.count) }}</span>
           <button
             v-if="canExclude"
             type="button"
@@ -263,8 +239,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 @use 'src/assets/field-tokens' as f;
 
 .field-list {
-  @include f.tokens;
-
   position: absolute;
   top: calc(100% + 4px);
   left: 0;

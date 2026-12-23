@@ -46,11 +46,8 @@ const id = useId()
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="describedBy"
         :disabled="disabled"
-      >
-      <span
-        v-if="suffix"
-        class="text-field__suffix"
-      >{{ suffix }}</span>
+      />
+      <span v-if="suffix" class="text-field__suffix">{{ suffix }}</span>
     </span>
   </FieldFrame>
 </template>
@@ -59,7 +56,6 @@ const id = useId()
 @use 'src/assets/field-tokens' as f;
 
 .text-field {
-  @include f.tokens;
   @include f.box;
 
   &:focus-within {

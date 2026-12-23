@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useMediaQuery } from '@vueuse/core'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { copyTextToClipboard } from '../../../lib/clipboard'
 import { showToast } from '../../../lib/use-keyboard-nav'
 import { useSettingsStore } from '../../../stores'
@@ -25,6 +25,8 @@ type Props = {
   placeholder?: string
   // Copy a link to the selection, beside Reset.
   copyLink?: boolean
+  // The page does not keep its search in the address.
+  searchNotInLink?: boolean
 }
 const props = withDefaults(defineProps<Props>(), { search: undefined, placeholder: 'Search' })
 const emit = defineEmits<{
@@ -37,20 +39,36 @@ const isPhone = useMediaQuery('(max-width: 639px)')
 const settings = useSettingsStore()
 const line = ref<HTMLElement | null>(null)
 
+// Rare filters taken out of «+ Filter».
+const added = ref<string[]>([])
+
 const apply = (patch: BarPatch) => emit('apply', patch)
-const { count, undo, reset, restore } = useFilterReset(
+const { active, count, undo, reset, restore } = useFilterReset(
   () => props.filters,
   () => props.search ?? '',
   apply
 )
 const change = (id: string, state: FilterState) => {
   undo.value = null
+  // A rare filter that is turned off keeps its place (and the focus) until Reset.
+  if (!added.value.includes(id)) added.value = [...added.value, id]
   apply({ filters: { [id]: state } })
 }
-const { onBarKey } = useFilterKeys(line, { reset, clear: (id) => change(id, OFF) })
+// One button for «Reset» and «Bring filters back»: the focus stays on it.
+const resetButton = ref<HTMLButtonElement | null>(null)
+const resetAll = () => {
+  const focused = document.activeElement
+  const filter = focused?.closest<HTMLElement>('[data-filter]')
+  const isGoing =
+    focused?.matches('[data-test="picker-field-clear"]') ||
+    props.filters.some((f) => f.rare && f.id === filter?.dataset.filter)
+  if (line.value?.contains(focused) && isGoing) resetButton.value?.focus()
+  added.value = []
+  reset()
+}
+const { onBarKey } = useFilterKeys(line, { reset: resetAll, clear: (id) => change(id, OFF) })
 
 // ---- «+ Filter» ---------------------------------------------------------------
-const added = ref<string[]>([])
 const isHidden = (f: BarFilter) => !!f.rare && !isFilterOn(f) && !added.value.includes(f.id)
 const rare = computed(() =>
   props.filters.filter(isHidden).map((f) => ({ value: f.id, label: f.label, hint: f.hint }))
@@ -63,7 +81,6 @@ const add = async (id: string) => {
   // Its values open at once: picking the field was the first half.
   fields.value.find((f) => (f.$el as HTMLElement).dataset.filter === id)?.open()
 }
-watch(count, (n) => !n && (added.value = []))
 
 const ORDER = ['source', 'choice', 'select', 'multi']
 const place = (f: BarFilter) => (f.rare ? ORDER.length : Math.min(ORDER.indexOf(f.kind), 2))
@@ -73,9 +90,18 @@ const shown = computed(() => {
 })
 const isOneLine = computed(() => !isPhone.value && props.filters.length < 2)
 
+// A link to a search alone is offered only where the address has it.
+const canCopy = computed(
+  () => props.copyLink && (props.searchNotInLink ? active.value.length : count.value) > 0
+)
+const copied = computed(() =>
+  props.searchNotInLink && props.search?.trim()
+    ? 'Link copied, without the search text'
+    : 'Link to this filter copied'
+)
 const copy = () =>
   copyTextToClipboard(window.location.href)
-    .then(() => showToast('Link to this filter copied'))
+    .then(() => showToast(copied.value))
     .catch(() => showToast('Could not copy the link'))
 </script>
 
@@ -98,11 +124,7 @@ const copy = () =>
     <div class="filter-bar__end">
       <slot name="end" />
     </div>
-    <div
-      ref="line"
-      class="filter-bar__line"
-      @keydown="onBarKey"
-    >
+    <div ref="line" class="filter-bar__line" @keydown="onBarKey">
       <slot name="lead" />
       <BarFilterField
         v-for="f in shown"
@@ -126,55 +148,38 @@ const copy = () =>
           @load="emit('load', '')"
           @pick="add"
         >
-          <IconSvg
-            name="plus"
-            size="xs"
-          /> Filter
+          <IconSvg name="plus" size="xs" /> Filter
         </PickerField>
       </div>
       <div class="filter-bar__actions">
         <button
-          v-if="count"
+          v-if="count || undo"
+          ref="resetButton"
           type="button"
           class="filter-bar__link"
-          data-test="filter-reset"
-          @click="reset"
+          :data-test="count ? 'filter-reset' : 'filter-restore'"
+          @click="count ? resetAll() : restore()"
         >
-          <IconSvg
-            name="undo"
-            size="sm"
-          />
-          Reset {{ count }} {{ count === 1 ? 'filter' : 'filters' }}
-          <kbd
-            v-if="settings.isSingleKeyShortcutsEnabled"
-            class="filter-bar__key"
-            aria-hidden="true"
-          >Shift R</kbd>
+          <IconSvg name="undo" size="sm" />
+          <template v-if="count">
+            Reset {{ count }} {{ count === 1 ? 'filter' : 'filters' }}
+            <kbd
+              v-if="settings.isSingleKeyShortcutsEnabled"
+              class="filter-bar__key"
+              aria-hidden="true"
+              >Shift R</kbd
+            >
+          </template>
+          <template v-else> Bring filters back </template>
         </button>
         <button
-          v-else-if="undo"
-          type="button"
-          class="filter-bar__link"
-          data-test="filter-restore"
-          @click="restore"
-        >
-          <IconSvg
-            name="undo"
-            size="sm"
-          />
-          Bring filters back
-        </button>
-        <button
-          v-if="copyLink && count"
+          v-if="canCopy"
           type="button"
           class="filter-bar__link"
           data-test="filter-copy-link"
           @click="copy"
         >
-          <IconSvg
-            name="copy"
-            size="sm"
-          />
+          <IconSvg name="copy" size="sm" />
           Copy link
         </button>
       </div>
@@ -186,8 +191,6 @@ const copy = () =>
 @use 'src/assets/field-tokens' as f;
 
 .filter-bar {
-  @include f.tokens;
-
   display: flex;
   flex-wrap: wrap;
   align-items: center;

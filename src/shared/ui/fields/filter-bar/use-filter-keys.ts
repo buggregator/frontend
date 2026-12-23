@@ -31,7 +31,12 @@ export const useFilterKeys = (
     if (e.key === 'ArrowRight') controls()[at + 1]?.focus()
     else if (e.key === 'ArrowLeft') controls()[at - 1]?.focus()
     else if (e.key === 'Delete') {
-      const id = controls()[at].closest<HTMLElement>('[data-filter]')?.dataset.filter
+      const filter = controls()[at].closest<HTMLElement>('[data-filter]')
+      const id = filter?.dataset.filter
+      // The × goes away with the value: the focus moves to its field.
+      if (controls()[at].matches('[data-test="picker-field-clear"]')) {
+        filter?.querySelector('button')?.focus()
+      }
       if (id) actions.clear(id)
     } else return
     e.preventDefault()

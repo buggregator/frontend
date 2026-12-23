@@ -154,6 +154,41 @@ describe('FilterBar', () => {
     expect(bar.ids()).toEqual(['channel', 'source', 'level'])
     expect(bar.w.find('.ui-seg, .choice-chips').exists()).toBe(false)
   })
+
+  it('the focus stays in the bar: Delete on ×, on a rare filter of a link, reset, undo', async () => {
+    useSettingsStore().isSingleKeyShortcutsEnabled = true
+    const inBar = () => bar.w.element.contains(document.activeElement)
+    bar = mountBar([filter('user', { rare: true, value: ['x'] }), filter('channel', { value: ['y'] })])
+    const user = () => bar.w.get('[data-filter="user"]')
+    ;(user().get('[data-test="picker-field-clear"]').element as HTMLElement).focus()
+    await press('Delete')
+    expect(document.activeElement).toBe(user().get('button').element)
+
+    await press('R', { shiftKey: true })
+    expect(bar.ids()).not.toContain('user')
+    expect((document.activeElement as HTMLElement).dataset.test).toBe('filter-restore')
+    ;(document.activeElement as HTMLElement).click()
+    await flushPromises()
+    expect(bar.valueOf('channel')).toEqual(['y'])
+    expect(inBar()).toBe(true)
+  })
+
+  it('the undo stays when a filter of the page only comes later', async () => {
+    const w = mount(FilterBar, { props: { label: 'jobs', filters: [filter('status', { value: ['a'] })] } })
+    await w.get('[data-test="filter-reset"]').trigger('click')
+    await w.setProps({ filters: [filter('status')] })
+    await w.setProps({ filters: [filter('status'), filter('queue')] })
+    expect(w.find('[data-test="filter-restore"]').exists()).toBe(true)
+  })
+
+  it('a search the address does not have is not promised by «Copy link»', async () => {
+    const props = { label: 'events', copyLink: true, searchNotInLink: true, search: 'order' }
+    const link = '[data-test="filter-copy-link"]'
+    const w = mount(FilterBar, { props: { ...props, filters: [filter('channel')] } })
+    expect(w.find(link).exists()).toBe(false)
+    await w.setProps({ filters: [filter('channel', { value: ['y'] })] })
+    expect(w.find(link).exists()).toBe(true)
+  })
 })
 
 describe('useQueryFilters', () => {

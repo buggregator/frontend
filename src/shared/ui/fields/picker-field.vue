@@ -113,24 +113,13 @@ const clear = () => {
         @pointerenter="warmUpList"
         @focus="warmUpList"
         @click="toggle"
-        @keydown.down.prevent="show"
+        @keydown.down.prevent.stop="show"
       >
         <!-- Another face for a button that is no value: «+ Filter». -->
         <slot>
-          <span
-            v-if="size === 'sm'"
-            class="picker-field__label"
-          >{{ label }}</span>
-          <span
-            class="picker-field__value"
-            :title="summary"
-          >{{ summary }}</span>
-          <IconSvg
-            v-if="!on"
-            class="picker-field__chevron"
-            name="chevron-down"
-            size="sm"
-          />
+          <span v-if="size === 'sm'" class="picker-field__label">{{ label }}</span>
+          <span class="picker-field__value" :title="summary">{{ summary }}</span>
+          <IconSvg v-if="!on" class="picker-field__chevron" name="chevron-down" size="sm" />
         </slot>
       </button>
       <button
@@ -141,10 +130,7 @@ const clear = () => {
         data-test="picker-field-clear"
         @click="clear"
       >
-        <IconSvg
-          name="times"
-          size="xs"
-        />
+        <IconSvg name="times" size="xs" />
       </button>
       <FieldList
         v-if="open"
@@ -172,8 +158,6 @@ const clear = () => {
 @use 'src/assets/field-tokens' as f;
 
 .picker-field {
-  @include f.tokens;
-
   position: relative;
   display: inline-flex;
   flex: none;

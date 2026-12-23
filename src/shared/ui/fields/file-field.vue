@@ -13,21 +13,12 @@ const onChange = (e: Event) => (model.value = (e.target as HTMLInputElement).fil
 </script>
 
 <template>
-  <FieldFrame
-    v-slot="{ describedBy }"
-    :label="label"
-    :control-id="id"
-    :error="error"
-    :hint="hint"
-  >
+  <FieldFrame v-slot="{ describedBy }" :label="label" :control-id="id" :error="error" :hint="hint">
     <span
       class="file-field"
       :class="{ 'file-field--error': error, 'file-field--disabled': disabled }"
     >
-      <IconSvg
-        name="file"
-        size="sm"
-      />
+      <IconSvg name="file" size="sm" />
       <span class="file-field__name">{{ name }}</span>
       <input
         :id="id"
@@ -38,7 +29,7 @@ const onChange = (e: Event) => (model.value = (e.target as HTMLInputElement).fil
         :aria-describedby="describedBy"
         :disabled="disabled"
         @change="onChange"
-      >
+      />
     </span>
   </FieldFrame>
 </template>
@@ -47,7 +38,6 @@ const onChange = (e: Event) => (model.value = (e.target as HTMLInputElement).fil
 @use 'src/assets/field-tokens' as f;
 
 .file-field {
-  @include f.tokens;
   @include f.box;
   @include f.box-md;
 

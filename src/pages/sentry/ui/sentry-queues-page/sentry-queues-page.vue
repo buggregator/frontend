@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import {
   formatJobMs,
@@ -39,6 +39,15 @@ const periodLabel = computed(
   () => PERIOD_OPTIONS.find((o) => o.value === period.value)?.label.toLowerCase() ?? period.value
 )
 const filtered = computed(() => queue.value !== '' || failedOnly.value)
+// Once there was a list, its filters stay while the next one loads.
+const hadList = ref(false)
+watch(
+  () => filtered.value || jobs.value.length > 0,
+  (has) => has && (hadList.value = true),
+  { immediate: true }
+)
+const isFirstLoading = computed(() => isInitialLoading.value && !hadList.value)
+const isNothing = computed(() => !isInitialLoading.value && !jobs.value.length && !filtered.value)
 const queues = computed(() => summary.value?.queues ?? [])
 const barFilters = computed<BarFilter[]>(() => [
   {
@@ -95,7 +104,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
 
     <!-- A filter keeps the toolbar: its own loading is in the body. -->
     <div
-      v-else-if="isInitialLoading && !filtered"
+      v-else-if="isFirstLoading"
       class="queues-page__loading"
       role="status"
       aria-label="Loading queue jobs"
@@ -107,7 +116,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
 
     <!-- No job in all time: how to turn queue tracing on. -->
     <SetupGuide
-      v-else-if="!jobs.length && !filtered && period === 'all'"
+      v-else-if="isNothing && period === 'all'"
       section-id="queues"
       section-title="Queues"
       kicker="Sentry · Queues"
@@ -115,7 +124,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
     />
 
     <StatusPanel
-      v-else-if="!jobs.length && !filtered"
+      v-else-if="isNothing"
       :title="`No queue jobs in the ${periodLabel}`"
       text="Pick a longer period, or open «How to set up» in the header to turn queue tracing on."
       action-label="Show all time"
@@ -123,15 +132,8 @@ const showAllTime = () => eventsStore.setPeriod('all')
       @action="showAllTime"
     />
 
-    <div
-      v-else
-      class="queues-page__body"
-    >
-      <dl
-        v-if="summary"
-        class="queues-page__kpis"
-        data-test="queues-summary"
-      >
+    <div v-else class="queues-page__body">
+      <dl v-if="summary" class="queues-page__kpis" data-test="queues-summary">
         <div>
           <dt>jobs, {{ periodLabel }}</dt>
           <dd>{{ summary.jobs }}</dd>
@@ -152,12 +154,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
         </div>
       </dl>
 
-      <FilterBar
-        label="queue jobs"
-        :filters="barFilters"
-        copy-link
-        @apply="apply"
-      />
+      <FilterBar label="queue jobs" :filters="barFilters" copy-link @apply="apply" />
 
       <StatusPanel
         v-if="error"
@@ -177,11 +174,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
       >
         <SkeletonLoader variant="text" />
       </div>
-      <SentryQueueTable
-        v-else-if="jobs.length"
-        :jobs="jobs"
-        :now="now"
-      />
+      <SentryQueueTable v-else-if="jobs.length" :jobs="jobs" :now="now" />
       <StatusPanel
         v-else
         compact
@@ -191,10 +184,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
         @action="clearFilter"
       />
 
-      <div
-        v-if="hasMore"
-        class="queues-page__more"
-      >
+      <div v-if="hasMore" class="queues-page__more">
         <button
           type="button"
           class="queues-page__more-btn"

@@ -12,15 +12,8 @@ const describedBy = computed(() => (note.value ? `${uid}-note` : undefined))
 </script>
 
 <template>
-  <div
-    v-if="label || note"
-    class="field-frame"
-  >
-    <label
-      v-if="label"
-      class="field-frame__label"
-      :for="controlId"
-    >{{ label }}</label>
+  <div v-if="label || note" class="field-frame">
+    <label v-if="label" class="field-frame__label" :for="controlId">{{ label }}</label>
     <slot :described-by="describedBy" />
     <p
       v-if="note"
@@ -28,25 +21,14 @@ const describedBy = computed(() => (note.value ? `${uid}-note` : undefined))
       class="field-frame__note"
       :class="{ 'field-frame__note--error': error }"
     >
-      <IconSvg
-        v-if="error"
-        name="alert"
-        size="sm"
-      />{{ note }}
+      <IconSvg v-if="error" name="alert" size="sm" />{{ note }}
     </p>
   </div>
-  <slot
-    v-else
-    :described-by="undefined"
-  />
+  <slot v-else :described-by="undefined" />
 </template>
 
 <style lang="scss" scoped>
-@use 'src/assets/field-tokens' as f;
-
 .field-frame {
-  @include f.tokens;
-
   display: flex;
   flex-direction: column;
   gap: 5px;

@@ -77,6 +77,7 @@ const apply = async (patch: BarPatch) => {
       placeholder="Search events"
       :filters="barFilters"
       copy-link
+      search-not-in-link
       @apply="apply"
       @load="(id) => !isOwn(id) && load()"
     >

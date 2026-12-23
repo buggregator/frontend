@@ -173,4 +173,31 @@ describe('MultiSelect', () => {
     expect(list()).toBeNull()
     expect(document.activeElement).toBe(w.get('[data-test="picker-field"]').element)
   })
+
+  it('«Try again» keeps the focus in the list', async () => {
+    const w = await multi({ options: [], status: 'error' })
+    const again = list()!.querySelector<HTMLButtonElement>('[role="alert"] button')!
+    again.focus()
+    again.click()
+    await w.setProps({ status: 'loading' })
+    expect(list()!.contains(document.activeElement)).toBe(true)
+  })
+
+  it('phone: a tap beside the sheet is the scrim\'s, not of what is under it', async () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: media.includes('max-width: 639px'),
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    }))
+    const w = await multi()
+    const scrim = document.querySelector<HTMLElement>('[data-test="field-list-scrim"]')!
+    scrim.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await flushPromises()
+    expect(list()).not.toBeNull()
+    scrim.click()
+    await flushPromises()
+    expect(list()).toBeNull()
+    expect(document.activeElement).toBe(w.get('[data-test="picker-field"]').element)
+  })
 })

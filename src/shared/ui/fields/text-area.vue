@@ -11,13 +11,7 @@ const id = useId()
 </script>
 
 <template>
-  <FieldFrame
-    v-slot="{ describedBy }"
-    :label="label"
-    :control-id="id"
-    :error="error"
-    :hint="hint"
-  >
+  <FieldFrame v-slot="{ describedBy }" :label="label" :control-id="id" :error="error" :hint="hint">
     <textarea
       :id="id"
       v-model="model"
@@ -36,7 +30,6 @@ const id = useId()
 @use 'src/assets/field-tokens' as f;
 
 .text-area {
-  @include f.tokens;
   @include f.box;
   @include f.box-md;
 

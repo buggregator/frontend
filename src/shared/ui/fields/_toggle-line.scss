@@ -3,8 +3,6 @@
 // CheckField, RadioField, SwitchField: the whole line is the target; the
 // native input is there for the keys and the reader, the mark is drawn.
 @mixin line {
-  @include f.tokens;
-
   position: relative;
   display: inline-flex;
   align-items: center;

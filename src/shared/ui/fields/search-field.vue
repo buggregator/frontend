@@ -62,14 +62,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    class="search-field"
-    :class="{ 'search-field--on': model }"
-  >
-    <IconSvg
-      class="search-field__icon"
-      name="search"
-    />
+  <div class="search-field" :class="{ 'search-field--on': model }">
+    <IconSvg class="search-field__icon" name="search" />
 
     <input
       ref="inputRef"
@@ -81,7 +75,7 @@ onUnmounted(() => {
       @keydown="onInputKeydown"
       @focus="isFocused = true"
       @blur="isFocused = false"
-    >
+    />
 
     <KeyHints
       v-if="showInputHints && isFocused"
@@ -93,7 +87,8 @@ onUnmounted(() => {
       v-if="shortcut && !model && !isFocused"
       class="search-field__shortcut"
       title="Press / to search"
-    >/</kbd>
+      >/</kbd
+    >
 
     <button
       v-else-if="model || isFocused"
@@ -103,10 +98,7 @@ onUnmounted(() => {
       aria-label="Clear search"
       @click="clear"
     >
-      <IconSvg
-        name="times"
-        class="search-field__clear-icon"
-      />
+      <IconSvg name="times" class="search-field__clear-icon" />
     </button>
   </div>
 </template>
@@ -115,7 +107,6 @@ onUnmounted(() => {
 @use 'src/assets/field-tokens' as f;
 
 .search-field {
-  @include f.tokens;
   @include f.box;
 
   flex: 1;

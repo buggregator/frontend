@@ -32,16 +32,9 @@ const nameOf = (o: FieldOption) =>
       :data-test="testPrefix ? `${testPrefix}${o.value}` : undefined"
       @click="toggle(o.value)"
     >
-      <IconSvg
-        v-if="isOn(o.value)"
-        name="check"
-        size="xs"
-      />
+      <IconSvg v-if="isOn(o.value)" name="check" size="xs" />
       {{ optionLabel(o) }}
-      <span
-        v-if="o.count != null"
-        class="choice-chips__count"
-      >{{ formatCount(o.count) }}</span>
+      <span v-if="o.count != null" class="choice-chips__count">{{ formatCount(o.count) }}</span>
     </button>
   </div>
 </template>
@@ -50,8 +43,6 @@ const nameOf = (o: FieldOption) =>
 @use 'src/assets/field-tokens' as f;
 
 .choice-chips {
-  @include f.tokens;
-
   --chips-line: #d1d5db;
 
   display: inline-flex;

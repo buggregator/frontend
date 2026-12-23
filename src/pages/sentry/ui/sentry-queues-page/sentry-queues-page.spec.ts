@@ -160,6 +160,25 @@ describe('SentryQueuesPage', () => {
     expect(last.get('status')).toBeNull()
   })
 
+  it('Reset keeps the bar while the list loads, and the filters can come back', async () => {
+    answer(() => list([job('a')]))
+    const w = await render('?queue=emails')
+    const bar = w.get('[data-test="filter-bar"]').element
+    let send = (_: Response) => {}
+    fetchMock.mockImplementation((u: string) =>
+      u.includes('/summary') ? Promise.resolve(json(summary(3))) : new Promise<Response>((r) => (send = r))
+    )
+    await w.get('[data-test="filter-reset"]').trigger('click')
+    await flushPromises()
+    expect(w.get('[data-test="filter-bar"]').element).toBe(bar)
+    expect(w.find('[data-test="queues-empty"]').exists()).toBe(false)
+    send(list([job('a')]))
+    await settle()
+    await w.get('[data-test="filter-restore"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.queue).toBe('emails')
+  })
+
   it('«Show more» when the server has more', async () => {
     answer(() => list(Array.from({ length: 50 }, (_, i) => job(`j${i}`)), 70))
     const w = await render()

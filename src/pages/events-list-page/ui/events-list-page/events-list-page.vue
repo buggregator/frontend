@@ -65,6 +65,7 @@ const ownFilters = computed<BarFilter[]>(() => {
         label: 'Mails',
         kind: 'source',
         value: smtpStatusValue.value === 'all' ? [] : [smtpStatusValue.value],
+        allCount: smtpStatus.options.value[0].count,
         options: smtpStatus.options.value.filter((o) => o.value !== 'all'),
         testPrefix: 'smtp-status-'
       }
@@ -124,28 +125,14 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
 </script>
 
 <template>
-  <LayoutBase
-    class="events-list-page"
-    :heading="showChannels ? '' : title || 'All events'"
-  >
+  <LayoutBase class="events-list-page" :heading="showChannels ? '' : title || 'All events'">
     <template #sidebar>
       <LayoutSidebar />
     </template>
 
-    <template
-      v-if="!showChannels"
-      #header
-    >
-      <PageHeader
-        :type="type"
-        :title="title"
-        :favorites-only="isFavorites"
-        has-bar
-      >
-        <template
-          v-if="sectionTabs"
-          #tabs
-        >
+    <template v-if="!showChannels" #header>
+      <PageHeader :type="type" :title="title" :favorites-only="isFavorites" has-bar>
+        <template v-if="sectionTabs" #tabs>
           <component
             :is="sectionTabs.is"
             v-bind="sectionTabs.props"
@@ -155,22 +142,18 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
       </PageHeader>
     </template>
 
-    <ChannelPanel
-      v-if="showChannels"
-      @open-list="openList"
-    />
+    <ChannelPanel v-if="showChannels" @open-list="openList" />
+    <!-- A bar per page: its undo is not for the next one. -->
     <FeedBar
       v-if="!showChannels"
+      :key="isFavorites ? 'favorites' : type"
       :type="type"
       :own="ownFilters"
       @own="setOwn"
     >
       <!-- Dumps: Ray · VarDumper, menu variant B (#9246). -->
       <template #lead>
-        <DumpSourceSwitch
-          v-if="!isFavorites && !isSmtp"
-          :type="type"
-        />
+        <DumpSourceSwitch v-if="!isFavorites && !isSmtp" :type="type" />
       </template>
     </FeedBar>
     <!-- Errors · Traces · Logs on Home, menu variant A (#9245). -->

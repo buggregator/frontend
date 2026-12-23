@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { ref, watch } from 'vue'
 import TextField from './text-field.vue'
 import type { FieldSize } from './types'
 
@@ -16,9 +16,14 @@ type Props = {
 defineProps<Props>()
 const model = defineModel<number | null>({ default: null })
 
-const text = computed({
-  get: () => (model.value == null ? '' : String(model.value)),
-  set: (value: string) => (model.value = value.trim() === '' ? null : Number(value))
+const toText = (value: number | null) => (value == null || Number.isNaN(value) ? '' : String(value))
+const toNumber = (value: string) => (value.trim() === '' ? null : Number(value))
+
+// What was typed: «-», «1.» and «abc» are not to be rewritten on the way.
+const text = ref(toText(model.value))
+watch(text, (value) => (model.value = toNumber(value)), { flush: 'sync' })
+watch(model, (value) => {
+  if (!Object.is(value, toNumber(text.value))) text.value = toText(value)
 })
 </script>
 

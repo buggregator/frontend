@@ -1,38 +1,5 @@
-// Tokens and the box shared by every field of the kit (#11754): a filled box
-// for what you type in or open. Plain CSS with tokens, as in seg-tokens.
-@mixin tokens {
-  --f-bg: #f3f4f6;
-  --f-hover: #e5e7eb;
-  --f-text: #1f2937;
-  --f-label: #4b5563;
-  --f-line: #6b7280;
-  --f-on-bg: #dbeafe;
-  --f-on-line: #2563eb;
-  --f-on-text: #1d4ed8;
-  --f-focus: #2563eb;
-  --f-err: #be123c;
-  --f-dis-text: #6b7280;
-  --pop: #fff;
-  --pop-line: #d1d5db;
-  --pop-hover: #f3f4f6;
-
-  .dark & {
-    --f-bg: #374151;
-    --f-hover: #4b5563;
-    --f-text: #f3f4f6;
-    --f-label: #d1d5db;
-    --f-on-bg: #172554;
-    --f-on-line: #3b82f6;
-    --f-on-text: #93c5fd;
-    --f-focus: #60a5fa;
-    --f-err: #fda4af;
-    --f-dis-text: #9ca3af;
-    --pop: #1f2937;
-    --pop-line: #4b5563;
-    --pop-hover: #374151;
-  }
-}
-
+// The box shared by every field of the kit (#11754): a filled box for what
+// you type in or open. Its colours (--f-*, --pop*) are in index.css, once.
 @mixin mono {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-ligatures: none;
