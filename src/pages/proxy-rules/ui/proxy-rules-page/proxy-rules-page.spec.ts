@@ -135,6 +135,18 @@ describe('ProxyRulesPage', () => {
     expect(fetchMock.mock.calls[1][1]!.method).toBe('PUT')
   })
 
+  it('a header set twice is forgotten with its row: Pass on and back to Answer saves', async () => {
+    const fetchMock = serve([rule('a')])
+    const w = await mountAt('/http-dump/rules?rule=a')
+    await w.findAll('.header-rows button').at(-1)!.trigger('click')
+    await w.get('[aria-label="Header 2 name"]').setValue('Content-Type')
+    await w.get('[data-test="proxy-action-pass"]').trigger('click')
+    await w.get('[data-test="proxy-action-respond"]').trigger('click')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('PUT')
+  })
+
   it('the server’s 422 is shown at its field and the form stays', async () => {
     const w = await (serve([]), mountAt())
     await w.get('[data-test="proxy-new-rule"]').trigger('click')

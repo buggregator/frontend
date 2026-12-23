@@ -61,6 +61,27 @@ describe('replay draft', () => {
     expect(replayDraft(p).url).toBe('https://api.test/v1/pay?a=1&a=2')
   })
 
+  // Dumps from before the server stored `url` keep the decoded path.
+  it.each(['/files/a?b', '/files/a#b', '/files/100%', '/files/a b'])('without a stored URL, %s stays the same resource', (uri) => {
+    const p = dump({ uri }, { url: undefined })
+    expect(decodeURIComponent(new URL(replayInput(replayDraft(p), p).url!).pathname)).toBe(uri)
+  })
+
+  it.each([
+    ['mock:shop', false],
+    ['http-dump:', false],
+    ['mocker:x', true],
+    ['alice:mock', true]
+  ])('Basic credentials «%s»: listed only when the server sends them', (credentials, listed) => {
+    const p = dump({ headers: { authorization: [`Basic ${btoa(credentials)}`] } })
+    expect(replayDraft(p).headers).toHaveLength(listed ? 1 : 0)
+    expect(replayInput(replayDraft(p), p)).toEqual({})
+  })
+
+  it('broken Basic credentials are listed as captured', () => {
+    expect(replayDraft(dump({ headers: { Authorization: ['Basic %%%'] } })).headers).toHaveLength(1)
+  })
+
   it('a forwarded mock request goes where the mock forwarded it', () => {
     expect(replayDraft(dump({}, { ...DIRECT, mock: { forwarded: { url: 'http://real.test/a' } } })).url).toBe('http://real.test/a')
   })

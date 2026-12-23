@@ -18,7 +18,7 @@ const isMultipart = (headers: Record<string, string[] | string>) =>
 const method = (value: string) => (/^[A-Za-z]+$/.test(value) ? value : sq(value))
 
 // The server keeps the decoded path: encode each segment again.
-const encodePath = (uri: string) =>
+export const encodePath = (uri: string) =>
   uri
     .replace(/^\//, '')
     .split('/')

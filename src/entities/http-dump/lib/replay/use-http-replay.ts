@@ -22,7 +22,12 @@ export const useHttpReplay = (uuid: string, payload: HttpDump) => {
     }
   })
 
+  // An answer to a send made before a reset belongs to the old form.
+  let round = 0
+
   const reset = () => {
+    round++
+    sending.value = false
     draft.value = replayDraft(payload)
     errors.value = {}
     error.value = ''
@@ -45,15 +50,17 @@ export const useHttpReplay = (uuid: string, payload: HttpDump) => {
     errors.value = validateReplay(draft.value, payload)
     if (Object.keys(errors.value).length) return false
     sending.value = true
+    const mine = round
     try {
       const url = `${REST_API_URL}/api/http-dump/${encodeURIComponent(uuid)}/replay`
-      result.value = await request<HttpReplayResult>(url, 'POST', replayInput(draft.value, payload))
+      const answer = await request<HttpReplayResult>(url, 'POST', replayInput(draft.value, payload))
+      if (mine === round) result.value = answer
       return true
     } catch (e) {
-      failed(e)
+      if (mine === round) failed(e)
       return false
     } finally {
-      sending.value = false
+      if (mine === round) sending.value = false
     }
   }
 

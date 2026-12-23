@@ -30,6 +30,8 @@ const twice = computed(() => {
   const names = rows.value.map((r) => r.name.trim().toLowerCase()).filter(Boolean)
   return names.find((n, i) => names.indexOf(n) !== i) ?? ''
 })
+// Mounted anew after another action: the rows start from the rule, without doubles.
+emit('twice', twice.value)
 watch(rows, (list) => {
   const headers: Record<string, string> = {}
   list.forEach(({ name, value }) => {

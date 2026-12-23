@@ -1,5 +1,5 @@
 import type { HttpDump, HttpReplayInput } from '../../types'
-import { sentUrl } from '../use-http-dump/build-curl-command'
+import { encodePath, sentUrl } from '../use-http-dump/build-curl-command'
 
 // The replay form's draft and what of it is sent: only the changes, so the
 // server repeats the rest as captured (modules/httpdumps/replay.go).
@@ -15,12 +15,24 @@ const DROPPED = new Set([
 ])
 const isDropped = (name: string) => DROPPED.has(name) || name.startsWith('x-buggregator-')
 
+// «http://mock:shop@…» names Buggregator's project, not a user of the API: the
+// server drops it as well.
+const isProjectAuth = (name: string, value: string): boolean => {
+  const basic = name === 'authorization' && /^basic +(\S+)$/i.exec(value)
+  if (!basic) return false
+  try {
+    return /^(mock|http-dump):/.test(atob(basic[1]))
+  } catch {
+    return false
+  }
+}
+
 const TRUNCATED = '\n[truncated]'
 
 const capturedHeaders = (payload: HttpDump): HeaderRow[] =>
   Object.entries(payload.request.headers ?? {})
-    .filter(([name]) => !isDropped(name.toLowerCase()))
     .map(([name, value]) => ({ name, value: [value].flat().join(', ') }))
+    .filter(({ name, value }) => !isDropped(name.toLowerCase()) && !isProjectAuth(name.toLowerCase(), value))
 
 /** Why the stored body is not the one that was sent; '' = it is. */
 export const bodyLost = (payload: HttpDump): string => {
@@ -41,7 +53,7 @@ const targetUrl = (payload: HttpDump): string => {
   const { uri, query } = payload.request
   const qs = new URLSearchParams()
   Object.entries(query ?? {}).forEach(([k, v]) => [v].flat().forEach((x) => qs.append(k, String(x))))
-  const path = `/${uri.replace(/^\//, '')}`
+  const path = `/${encodePath(uri)}`
   return `${payload.scheme === 'https' ? 'https' : 'http'}://${payload.host}${path}${qs.size ? `?${qs}` : ''}`
 }
 
