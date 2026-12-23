@@ -126,38 +126,38 @@ onMounted(() => {
 <template>
   <form
     ref="root"
-    class="smtp-editor"
+    class="rule-editor"
     novalidate
     data-test="smtp-rule-editor"
     @submit.prevent="submit"
   >
-    <div class="smtp-editor__head">
+    <div class="rule-editor__head">
       <button
         type="button"
-        class="smtp-btn smtp-btn--ghost"
+        class="rule-btn rule-btn--ghost"
         @click="emit('close')"
       >
         ← {{ backLabel }}
       </button>
-      <span class="smtp-editor__spacer" />
+      <span class="rule-editor__spacer" />
       <h2
-        class="smtp-editor__title"
+        class="rule-editor__title"
         tabindex="-1"
       >
         {{ title }}
       </h2>
     </div>
 
-    <div class="smtp-editor__scroll">
+    <div class="rule-editor__scroll">
       <div
         v-if="readOnly"
-        class="smtp-callout smtp-callout--yaml"
+        class="rule-callout rule-callout--yaml"
       >
         <span><b>From buggregator.yaml.</b> Change it in the file and restart the server, or make an
           editable copy: it runs after the yaml rules.</span>
         <button
           type="button"
-          class="smtp-btn"
+          class="rule-btn"
           @click="emit('duplicate')"
         >
           Duplicate as new rule
@@ -165,7 +165,7 @@ onMounted(() => {
       </div>
       <div
         v-if="madeFrom"
-        class="smtp-callout smtp-callout--note"
+        class="rule-callout rule-callout--note"
         data-test="smtp-made-from"
       >
         <span><b>Made from a mail:</b> “{{ madeFrom }}”. Sender and recipient are filled in. Pick the
@@ -173,49 +173,49 @@ onMounted(() => {
       </div>
       <div
         v-if="formError"
-        class="smtp-callout"
+        class="rule-callout"
         role="alert"
       >
         <span><b>Couldn't save.</b> {{ formError }}</span>
       </div>
 
       <fieldset
-        class="smtp-editor__body"
+        class="rule-editor__body"
         :disabled="readOnly"
       >
-        <div class="smtp-editor__row">
-          <div class="smtp-field smtp-field--grow">
+        <div class="rule-editor__row">
+          <div class="rule-field rule-field--grow">
             <label
-              class="smtp-field__label"
+              class="rule-field__label"
               :for="`${id}-name`"
-            >Name <span class="smtp-field__opt">optional</span></label>
+            >Name <span class="rule-field__opt">optional</span></label>
             <input
               :id="`${id}-name`"
               v-model="draft.name"
-              class="smtp-input"
+              class="rule-input"
               autocomplete="off"
             >
           </div>
-          <div class="smtp-field">
+          <div class="rule-field">
             <span
               :id="`${id}-enabled`"
-              class="smtp-field__label"
+              class="rule-field__label"
             >Enabled</span>
             <button
               type="button"
               role="switch"
-              class="smtp-switch"
+              class="rule-switch"
               :aria-checked="draft.enabled"
               :aria-labelledby="`${id}-enabled`"
               @click="draft.enabled = !draft.enabled"
             >
-              <span class="smtp-switch__track"><span class="smtp-switch__knob" /></span>
+              <span class="rule-switch__track"><span class="rule-switch__knob" /></span>
               {{ draft.enabled ? 'On' : 'Off' }}
             </button>
           </div>
         </div>
 
-        <h3 class="smtp-editor__section">
+        <h3 class="rule-editor__section">
           When
         </h3>
         <SmtpStageStepper
@@ -223,15 +223,15 @@ onMounted(() => {
           :disabled="readOnly"
         />
 
-        <div class="smtp-field">
+        <div class="rule-field">
           <label
-            class="smtp-field__label"
+            class="rule-field__label"
             :for="`${id}-project`"
           >Project</label>
           <select
             :id="`${id}-project`"
             v-model="draft.project"
-            class="smtp-input smtp-input--select"
+            class="rule-input rule-input--select"
           >
             <option value="">
               All projects
@@ -253,9 +253,9 @@ onMounted(() => {
         >
           <p
             :id="`${id}-conds`"
-            class="smtp-field__label"
+            class="rule-field__label"
           >
-            Conditions <span class="smtp-field__opt">all must match · none = every mail</span>
+            Conditions <span class="rule-field__opt">all must match · none = every mail</span>
           </p>
           <div
             v-for="(c, i) in draft.conditions"
@@ -265,13 +265,15 @@ onMounted(() => {
           >
             <div class="smtp-conds__row">
               <select
-                class="smtp-input smtp-input--select"
-                :class="{ 'smtp-input--error': err(`conditions.${i}`) }"
+                class="rule-input rule-input--select"
+                :class="{ 'rule-input--error': err(`conditions.${i}`) }"
                 :value="c.field"
                 :aria-label="`Condition ${i + 1}: field`"
                 :aria-invalid="err(`conditions.${i}`) ? 'true' : undefined"
                 :aria-describedby="describedBy(`conditions.${i}`)"
-                @change="setField(i, ($event.target as HTMLSelectElement).value as SmtpConditionField)"
+                @change="
+                  setField(i, ($event.target as HTMLSelectElement).value as SmtpConditionField)
+                "
               >
                 <option
                   v-for="f in fieldsFor"
@@ -284,13 +286,13 @@ onMounted(() => {
               <input
                 v-if="c.field === 'header'"
                 v-model="c.name"
-                class="smtp-input smtp-input--mono"
+                class="rule-input rule-input--mono"
                 placeholder="X-Mailer"
                 :aria-label="`Condition ${i + 1}: header name`"
               >
               <select
                 v-model="c.op"
-                class="smtp-input smtp-input--select"
+                class="rule-input rule-input--select"
                 :aria-label="`Condition ${i + 1}: check`"
               >
                 <option
@@ -304,14 +306,16 @@ onMounted(() => {
               <input
                 v-if="opTakesValue(c.op)"
                 v-model="c.value"
-                class="smtp-input smtp-input--mono smtp-conds__value"
-                :placeholder="c.field === 'subject' || c.field === 'header' ? 'Invoice' : '*@example.com'"
+                class="rule-input rule-input--mono smtp-conds__value"
+                :placeholder="
+                  c.field === 'subject' || c.field === 'header' ? 'Invoice' : '*@example.com'
+                "
                 :aria-label="`Condition ${i + 1}: value`"
               >
               <button
                 v-if="!readOnly"
                 type="button"
-                class="smtp-icon"
+                class="rule-icon"
                 :aria-label="`Remove condition ${i + 1}`"
                 @click="editor.removeCondition(i)"
               >
@@ -321,14 +325,16 @@ onMounted(() => {
             <p
               v-if="err(`conditions.${i}`)"
               :id="describedBy(`conditions.${i}`)"
-              class="smtp-field__error"
+              class="rule-field__error"
               role="alert"
             >
               ⚠ {{ err(`conditions.${i}`) }}
               <button
-                v-if="!readOnly && /known only at DATA|known from/.test(err(`conditions.${i}`) || '')"
+                v-if="
+                  !readOnly && /known only at DATA|known from/.test(err(`conditions.${i}`) || '')
+                "
                 type="button"
-                class="smtp-btn"
+                class="rule-btn"
                 data-test="smtp-fix-stage"
                 @click="editor.fixStage()"
               >
@@ -339,23 +345,23 @@ onMounted(() => {
           <button
             v-if="!readOnly"
             type="button"
-            class="smtp-link"
+            class="rule-link"
             @click="editor.addCondition()"
           >
             + Add condition
           </button>
-          <p class="smtp-field__hint">
+          <p class="rule-field__hint">
             <code>*</code> = any text. Case does not matter.
           </p>
         </div>
 
-        <h3 class="smtp-editor__section">
+        <h3 class="rule-editor__section">
           Then
         </h3>
-        <div class="smtp-field">
+        <div class="rule-field">
           <span
             :id="`${id}-answer`"
-            class="smtp-field__label"
+            class="rule-field__label"
           >Answer</span>
           <SegmentedControl
             v-model="action"
@@ -367,16 +373,16 @@ onMounted(() => {
         </div>
 
         <template v-if="draft.action === 'reply'">
-          <div class="smtp-editor__row">
-            <div class="smtp-field">
+          <div class="rule-editor__row">
+            <div class="rule-field">
               <label
-                class="smtp-field__label"
+                class="rule-field__label"
                 :for="`${id}-code`"
               >Code</label>
               <input
                 :id="`${id}-code`"
-                class="smtp-input smtp-input--mono smtp-input--short"
-                :class="{ 'smtp-input--error': err('reply.code') }"
+                class="rule-input rule-input--mono rule-input--short"
+                :class="{ 'rule-input--error': err('reply.code') }"
                 inputmode="numeric"
                 :value="shown(draft.reply.code)"
                 :aria-invalid="err('reply.code') ? 'true' : undefined"
@@ -384,31 +390,31 @@ onMounted(() => {
                 @input="setCode(($event.target as HTMLInputElement).value)"
               >
             </div>
-            <div class="smtp-field">
+            <div class="rule-field">
               <label
-                class="smtp-field__label"
+                class="rule-field__label"
                 :for="`${id}-enh`"
-              >Enhanced code <span class="smtp-field__opt">optional</span></label>
+              >Enhanced code <span class="rule-field__opt">optional</span></label>
               <input
                 :id="`${id}-enh`"
                 v-model="draft.reply.enhanced"
-                class="smtp-input smtp-input--mono smtp-input--short"
-                :class="{ 'smtp-input--error': err('reply.enhanced') }"
+                class="rule-input rule-input--mono rule-input--short"
+                :class="{ 'rule-input--error': err('reply.enhanced') }"
                 placeholder="4.2.2"
                 :aria-invalid="err('reply.enhanced') ? 'true' : undefined"
                 :aria-describedby="describedBy('reply.enhanced')"
               >
             </div>
-            <div class="smtp-field smtp-field--grow">
+            <div class="rule-field rule-field--grow">
               <label
-                class="smtp-field__label"
+                class="rule-field__label"
                 :for="`${id}-msg`"
               >Message</label>
               <input
                 :id="`${id}-msg`"
                 v-model="draft.reply.message"
-                class="smtp-input"
-                :class="{ 'smtp-input--error': err('reply.message') }"
+                class="rule-input"
+                :class="{ 'rule-input--error': err('reply.message') }"
                 :aria-invalid="err('reply.message') ? 'true' : undefined"
                 :aria-describedby="describedBy('reply.message')"
               >
@@ -419,7 +425,7 @@ onMounted(() => {
             v-show="err(key)"
             :id="describedBy(key)"
             :key="key"
-            class="smtp-field__error"
+            class="rule-field__error"
           >
             ⚠ {{ err(key) }}
           </p>
@@ -433,7 +439,7 @@ onMounted(() => {
               v-for="q in tempCodes"
               :key="q.code"
               type="button"
-              class="smtp-chip"
+              class="rule-chip"
               :aria-pressed="draft.reply.code === q.code"
               :title="`${q.enhanced} ${q.message}`"
               @click="editor.pickCode(q.code)"
@@ -445,7 +451,7 @@ onMounted(() => {
               v-for="q in permCodes"
               :key="q.code"
               type="button"
-              class="smtp-chip"
+              class="rule-chip"
               :aria-pressed="draft.reply.code === q.code"
               :title="`${q.enhanced} ${q.message}`"
               @click="editor.pickCode(q.code)"
@@ -453,48 +459,48 @@ onMounted(() => {
               {{ q.code }}
             </button>
           </div>
-          <p class="smtp-field__hint">
+          <p class="rule-field__hint">
             {{ codeMeaning(draft.reply.code) }}
           </p>
         </template>
 
-        <div class="smtp-editor__row">
-          <div class="smtp-field">
+        <div class="rule-editor__row">
+          <div class="rule-field">
             <label
-              class="smtp-field__label"
+              class="rule-field__label"
               :for="`${id}-delay`"
             >Delay</label>
-            <span class="smtp-addon">
+            <span class="rule-addon">
               <input
                 :id="`${id}-delay`"
-                class="smtp-input smtp-input--mono smtp-input--short"
-                :class="{ 'smtp-input--error': err('delay_ms') }"
+                class="rule-input rule-input--mono rule-input--short"
+                :class="{ 'rule-input--error': err('delay_ms') }"
                 inputmode="numeric"
                 :value="shown(draft.delay_ms)"
                 :aria-invalid="err('delay_ms') ? 'true' : undefined"
                 :aria-describedby="describedBy('delay_ms')"
                 @input="setNumber('delay_ms', ($event.target as HTMLInputElement).value)"
               >
-              <span class="smtp-addon__text">ms</span>
+              <span class="rule-addon__text">ms</span>
             </span>
           </div>
-          <div class="smtp-field">
+          <div class="rule-field">
             <label
-              class="smtp-field__label"
+              class="rule-field__label"
               :for="`${id}-chance`"
             >Chance</label>
-            <span class="smtp-addon">
+            <span class="rule-addon">
               <input
                 :id="`${id}-chance`"
-                class="smtp-input smtp-input--mono smtp-input--short"
-                :class="{ 'smtp-input--error': err('probability') }"
+                class="rule-input rule-input--mono rule-input--short"
+                :class="{ 'rule-input--error': err('probability') }"
                 inputmode="numeric"
                 :value="shown(draft.probability)"
                 :aria-invalid="err('probability') ? 'true' : undefined"
                 :aria-describedby="describedBy('probability')"
                 @input="setNumber('probability', ($event.target as HTMLInputElement).value)"
               >
-              <span class="smtp-addon__text">%</span>
+              <span class="rule-addon__text">%</span>
             </span>
           </div>
         </div>
@@ -503,13 +509,13 @@ onMounted(() => {
           v-show="err(key)"
           :id="describedBy(key)"
           :key="key"
-          class="smtp-field__error"
+          class="rule-field__error"
         >
           ⚠ {{ err(key) }}
         </p>
 
-        <div class="smtp-field">
-          <span class="smtp-field__label">Client will see</span>
+        <div class="rule-field">
+          <span class="rule-field__label">Client will see</span>
           <SmtpTalk
             :lines="talk"
             label="What the client app will see"
@@ -523,20 +529,20 @@ onMounted(() => {
       />
     </div>
 
-    <div class="smtp-editor__foot">
+    <div class="rule-editor__foot">
       <button
         v-if="existing && !readOnly"
         type="button"
-        class="smtp-btn smtp-btn--danger"
+        class="rule-btn rule-btn--danger"
         @click="emit('remove')"
       >
         Delete
       </button>
-      <span class="smtp-editor__spacer" />
+      <span class="rule-editor__spacer" />
       <template v-if="readOnly">
         <button
           type="button"
-          class="smtp-btn smtp-btn--primary"
+          class="rule-btn rule-btn--primary"
           @click="emit('close')"
         >
           Close
@@ -545,14 +551,14 @@ onMounted(() => {
       <template v-else>
         <button
           type="button"
-          class="smtp-btn"
+          class="rule-btn"
           @click="emit('close')"
         >
           Cancel
         </button>
         <button
           type="submit"
-          class="smtp-btn smtp-btn--primary"
+          class="rule-btn rule-btn--primary"
           :disabled="!canSave"
           :aria-busy="saving"
           data-test="smtp-rule-save"
@@ -565,58 +571,8 @@ onMounted(() => {
 </template>
 
 <style lang="scss" scoped>
-@use '../smtp-rules-kit' as *;
-
-.smtp-editor {
-  @apply flex flex-col flex-1 min-h-0;
-}
-
-.smtp-editor__head {
-  @apply flex items-center gap-2 px-3 md:px-4 min-h-[44px] py-1.5 border-b border-gray-200 dark:border-gray-700;
-}
-
-.smtp-editor__title {
-  @apply text-xs font-semibold text-gray-900 dark:text-white;
-
-  // focused by script when the editor opens; not a control
-  &:focus {
-    outline: none;
-  }
-}
-
-.smtp-editor__spacer {
-  @apply flex-1;
-}
-
-.smtp-editor__scroll {
-  @apply flex flex-col gap-4 flex-1 min-h-0 overflow-auto p-4 md:p-5;
-}
-
-.smtp-editor__body {
-  @apply flex flex-col gap-4 min-w-0;
-}
-
-.smtp-editor__row {
-  @apply flex flex-wrap items-end gap-3;
-}
-
-.smtp-editor__section {
-  @apply text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300;
-}
-
-.smtp-editor__foot {
-  @apply flex flex-wrap items-center gap-2 px-4 py-2 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
-
-  @media (max-width: 639px) {
-    .smtp-btn {
-      @apply flex-1;
-    }
-
-    .smtp-editor__spacer {
-      @apply hidden;
-    }
-  }
-}
+@use 'src/shared/ui/rule-kit/rule-kit' as *;
+@use 'src/shared/ui/rule-kit/rule-editor' as *;
 
 .smtp-conds {
   @apply flex flex-col gap-2 min-w-0;
@@ -649,30 +605,5 @@ onMounted(() => {
 
 .smtp-codes__label {
   @apply text-2xs text-gray-500 dark:text-gray-400;
-}
-
-.smtp-switch {
-  @apply inline-flex items-center gap-2 h-9 text-sm text-gray-800 dark:text-gray-100;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 rounded;
-
-  @media (max-width: 639px) {
-    @apply h-11;
-  }
-}
-
-.smtp-switch__track {
-  @apply relative w-[30px] h-[18px] rounded-full border border-gray-500 bg-gray-200 dark:bg-gray-700;
-
-  [aria-checked='true'] & {
-    @apply bg-blue-600 border-blue-600;
-  }
-}
-
-.smtp-switch__knob {
-  @apply absolute top-px left-px w-3.5 h-3.5 rounded-full bg-white shadow transition-transform;
-
-  [aria-checked='true'] & {
-    @apply translate-x-3;
-  }
 }
 </style>

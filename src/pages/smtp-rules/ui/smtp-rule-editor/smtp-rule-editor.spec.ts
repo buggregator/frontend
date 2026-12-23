@@ -34,7 +34,7 @@ describe('SmtpRuleEditor', () => {
 
   it('a subject condition at RCPT: marked, explained, Save off; «Switch to DATA» fixes it', async () => {
     const { w, save } = mountEditor({ ...emptyRule(), stage: 'rcpt', conditions: [{ field: 'subject', op: 'contains', value: 'Invoice' }] })
-    const error = w.get('[role="alert"].smtp-field__error')
+    const error = w.get('[role="alert"].rule-field__error')
     expect(error.text()).toContain('Subject is known only at DATA')
     expect(w.get('select[aria-label="Condition 1: field"]').attributes('aria-invalid')).toBe('true')
     expect(w.get('[data-test="smtp-rule-save"]').attributes('disabled')).toBeDefined()
@@ -59,7 +59,7 @@ describe('SmtpRuleEditor', () => {
 
   it('quick codes fill the reply; the client sees it in the dialogue', async () => {
     const { w } = mountEditor({ ...emptyRule(), delay_ms: 2000 })
-    const chip = w.findAll('.smtp-chip').find((c) => c.text() === '550')!
+    const chip = w.findAll('.rule-chip').find((c) => c.text() === '550')!
     await chip.trigger('click')
     await vi.dynamicImportSettled()
     await flushPromises()
@@ -79,7 +79,7 @@ describe('SmtpRuleEditor', () => {
 
   it('a yaml rule: every field read-only, Duplicate offered, no Save', async () => {
     const { w } = mountEditor(emptyRule(), { readOnly: true })
-    expect(w.get('fieldset.smtp-editor__body').attributes('disabled')).toBeDefined()
+    expect(w.get('fieldset.rule-editor__body').attributes('disabled')).toBeDefined()
     expect(w.find('[data-test="smtp-rule-save"]').exists()).toBe(false)
     await w.findAll('button').find((b) => b.text() === 'Duplicate as new rule')!.trigger('click')
     expect(w.emitted('duplicate')).toHaveLength(1)

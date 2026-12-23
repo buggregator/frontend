@@ -6,12 +6,29 @@ export interface HttpDumpResponse {
   body: string,
 }
 
+// What a proxy rule did to the request (server #11558).
+export interface HttpDumpProxyRule {
+  rule_id: string,
+  rule_name: string,
+  action: ProxyRuleAction,
+  // The wait before the action, jitter included.
+  delay_ms: number,
+  // The rule's template failed: the app got a 500.
+  template_error?: string,
+}
+
 export interface HttpDumpServer {
   received_at: string,
   host: string,
   proxy?: boolean,
   // Proxied requests only (server #4524): "http" or "https".
   scheme?: string,
+  // The full URL with the query: proxied and replayed requests.
+  url?: string,
+  proxy_rule?: HttpDumpProxyRule,
+  // The dump this one repeats (a replay goes straight from the server).
+  replayed_from?: Uuid,
+  mock?: { forwarded?: { url?: string } },
   duration_ms?: number,
   error?: string,
   response?: HttpDumpResponse,
@@ -45,4 +62,70 @@ export interface HttpDump extends HttpDumpServer {
   request: Omit<HttpDumpServer['request'], 'files'> & {
     files?: Attachment[]
   }
+}
+
+// ---- HTTP proxy rules (/api/proxy/rules) ----------------------------------
+
+export type ProxyRuleAction = 'respond' | 'pass' | 'reset' | 'timeout'
+
+export type ProxyRuleMethod = 'ANY' | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
+
+// The same conditions as an HTTP mock's: a header or a JSON body field.
+export interface ProxyRuleCondition {
+  in: 'header' | 'body'
+  name: string
+  op: 'equals' | 'not_equals' | 'exists' | 'not_exists'
+  value?: string
+}
+
+export interface ProxyRuleInput {
+  name: string
+  // «*» is any text; empty = every host.
+  host: string
+  method: ProxyRuleMethod
+  path: string
+  conditions: ProxyRuleCondition[]
+  action: ProxyRuleAction
+  // The answer, only for «respond».
+  status: number
+  headers: Record<string, string>
+  body: string
+  template: boolean
+  seed: number
+  delay_ms: number
+  jitter_ms: number
+  // % of the matching requests.
+  probability: number
+  enabled: boolean
+}
+
+export interface ProxyRule extends ProxyRuleInput {
+  id: string
+  position: number
+  source: 'config' | 'api' | 'mcp'
+  read_only: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+// ---- Replay (POST /api/http-dump/{uuid}/replay) ---------------------------
+
+// What to change in the captured request; a field left out keeps it.
+export interface HttpReplayInput {
+  url?: string
+  method?: string
+  // null removes the header
+  headers?: Record<string, string | null>
+  body?: string
+}
+
+export interface HttpReplayResult {
+  // The new dump; empty when it could not be stored.
+  uuid: string
+  // 0 with `error`: no answer.
+  status_code: number
+  headers: Record<string, string[]>
+  body: string
+  duration_ms: number
+  error?: string
 }
