@@ -79,6 +79,18 @@ describe('turnText', () => {
     expect(textsOf(chat, ['b']).b?.asked).toEqual([])
   })
 
+  it('a tool call further back that is not loaded: its result waits for it', () => {
+    const chat = (says: GenAIPart[]) => genaiChatOf('a', [
+      { id: 'a', at: 0, link: 'first', says },
+      { id: 'b', at: 1, parent_id: 'a' },
+      { id: 'c', at: 2, parent_id: 'b', asks: sends(result('LATE', 't1')) }
+    ])
+    const made = chat([call('find', 't1')])
+    expect(brief(textsOf(made, ['b', 'c']).c?.asked)).toEqual([])
+    expect(brief(textsOf(made).a?.answer)).toEqual(['find:done "LATE"'])
+    expect(brief(textsOf(chat([])).c?.asked)).toEqual(['result'])
+  })
+
   it('old answers sent along are part of the text, with their tools', () => {
     const chat = genaiChatOf('c', [{
       id: 'a', at: 0, link: 'first', asks: [

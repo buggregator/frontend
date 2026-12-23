@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { toolIndex, turnsOf, turnText, type ChatBlock, type ChatTree } from '../../lib'
 import type { GenAITurn, GenAITurnMessages } from '../../types'
 import ChatFork from './chat-fork.vue'
@@ -23,10 +23,13 @@ const emit = defineEmits<{
   open: [id: string]
   pick: [fork: string, branch: string]
   expand: [id: string]
+  // Calls away from the screen that its text needs.
+  want: [ids: string[]]
 }>()
 
 const shownTurns = computed(() => props.blocks.flatMap(turnsOf))
 const tools = computed(() => toolIndex(props.turns, props.messages, shownTurns.value))
+watch(() => tools.value.wanted, (ids) => emit('want', ids), { immediate: true })
 const lastId = computed(() => props.turns.at(-1)?.id)
 const isAllLoaded = computed(() => props.turns.every((t) => props.messages.has(t.id)))
 const texts = computed(
