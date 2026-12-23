@@ -85,12 +85,9 @@ describe('SetupGuide', () => {
   })
 
   // A sample goes in only after it was run against a server, with its app.
-  // Left open: the server refuses a profile with an empty tag list until its
-  // fix lands; then these three are run and the list goes.
-  const NOT_RUN = ['profiler › laravel', 'profiler › symfony', 'profiler › php']
   it('every sample was run', () => {
     const open = content.sections.flatMap((s) => s.stacks.filter((st) => !st.checked).map((st) => `${s.id} › ${st.id}`))
-    expect(open).toEqual(NOT_RUN)
+    expect(open).toEqual([])
   })
 
   it('a feature that is off: no status line, no address rows, how to turn it on', () => {
