@@ -1,0 +1,71 @@
+// Colours of the SMS page and its feed card (design #11861). Plain CSS with
+// tokens, as in seg-tokens: dark variants would double every rule.
+@mixin tokens {
+  --sms-line: #e5e7eb;
+  --sms-card: #fff;
+  --sms-soft: #f3f4f6;
+  --sms-soft-hover: #e5e7eb;
+  --sms-text: #1f2937;
+  --sms-strong: #111827;
+  --sms-muted: #4b5563;
+  --sms-accent: #2563eb;
+  --sms-accent-bg: #dbeafe;
+  --sms-accent-text: #1d4ed8;
+  --sms-good: #047857;
+  --sms-warn: #92400e;
+  --sms-warn-bg: #fffbeb;
+  --sms-warn-line: #fde68a;
+  --sms-err: #be123c;
+  --sms-err-bg: #fff1f2;
+  --sms-err-line: #fecdd3;
+
+  .dark & {
+    --sms-line: #374151;
+    --sms-card: #1f2937;
+    --sms-soft: #374151;
+    --sms-soft-hover: #4b5563;
+    --sms-text: #f3f4f6;
+    --sms-strong: #f9fafb;
+    --sms-muted: #9ca3af;
+    --sms-accent: #60a5fa;
+    --sms-accent-bg: #172554;
+    --sms-accent-text: #93c5fd;
+    --sms-good: #6ee7b7;
+    --sms-warn: #fcd34d;
+    --sms-warn-bg: #3a2f1a;
+    --sms-warn-line: #92400e;
+    --sms-err: #fda4af;
+    --sms-err-bg: #3b1d2a;
+    --sms-err-line: #9f1239;
+  }
+}
+
+// A small button in a line of text; 44 px on a phone.
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--sms-soft);
+  color: var(--sms-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--sms-soft-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--sms-accent);
+    outline-offset: 1px;
+  }
+
+  @media (max-width: 767px) {
+    height: 44px;
+    padding: 0 12px;
+  }
+}

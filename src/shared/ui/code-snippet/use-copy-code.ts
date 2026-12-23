@@ -3,14 +3,14 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import { copyTextToClipboard } from '../../lib/clipboard'
 
 // Copy of a code block: «copied» for two seconds; when the browser refuses,
-// the shown code is selected, so Ctrl+C still works.
-export const useCopyCode = (text: Ref<string>, codeEl: Ref<HTMLElement | null>) => {
+// the shown code (when given) is selected, so Ctrl+C still works.
+export const useCopyCode = (text: Ref<string>, codeEl?: Ref<HTMLElement | null>) => {
   const state = ref<'idle' | 'copied' | 'failed'>('idle')
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const selectCode = () => {
     const selection = window.getSelection()
-    if (!selection || !codeEl.value) return
+    if (!selection || !codeEl?.value) return
     const range = document.createRange()
     range.selectNodeContents(codeEl.value)
     selection.removeAllRanges()

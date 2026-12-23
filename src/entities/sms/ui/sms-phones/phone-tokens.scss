@@ -1,0 +1,63 @@
+// Colours of the drawn phones only (design #11861). The phone has its own
+// theme: these follow its class, not the page's `.dark`.
+@mixin tokens {
+  --p-bg: #fff;
+  --p-text: #000;
+  --p-second: #66666b;
+  --p-bubble: #e9e9eb;
+  --p-link: #0060c7;
+  --p-line: #d8d8dc;
+  --p-field: #eeeef0;
+  --p-note: rgba(244, 245, 248, 0.95);
+  --p-note-text: #111;
+  --p-note-second: #55565c;
+  --p-avatar: #667085;
+  --p-avatar-text: #fff;
+  --p-wall: linear-gradient(168deg, #1c3557 0%, #2b5a78 45%, #5a8f94 78%, #a9b99a 100%);
+
+  &.phone-theme--dark {
+    --p-bg: #000;
+    --p-text: #fff;
+    --p-second: #9d9da5;
+    --p-bubble: #26262a;
+    --p-link: #5eb0ff;
+    --p-line: #2c2c30;
+    --p-field: #1c1c1f;
+    --p-note: rgba(40, 41, 48, 0.95);
+    --p-note-text: #fff;
+    --p-note-second: #b9bac2;
+    --p-wall: linear-gradient(168deg, #0b1526 0%, #14304a 50%, #24505a 80%, #46604f 100%);
+  }
+
+  &.phone-theme--android {
+    --p-bg: #f7f9fc;
+    --p-text: #1a1c1f;
+    --p-second: #45484e;
+    --p-bubble: #e1e5ec;
+    --p-link: #17529b;
+    --p-line: #dfe3ea;
+    --p-field: #e9edf4;
+    --p-note: #fbfcff;
+    --p-note-text: #1a1c1f;
+    --p-note-second: #45484e;
+    --p-avatar: #d5e3fb;
+    --p-avatar-text: #0b2f5e;
+    --p-wall: #c9d3e3;
+  }
+
+  &.phone-theme--android.phone-theme--dark {
+    --p-bg: #111418;
+    --p-text: #e3e5ea;
+    --p-second: #c0c4cc;
+    --p-bubble: #282c33;
+    --p-link: #a9c8fb;
+    --p-line: #2b2f36;
+    --p-field: #1e2229;
+    --p-note: #24282f;
+    --p-note-text: #e3e5ea;
+    --p-note-second: #c0c4cc;
+    --p-avatar: #27456f;
+    --p-avatar-text: #d5e3fb;
+    --p-wall: #0c0f14;
+  }
+}
