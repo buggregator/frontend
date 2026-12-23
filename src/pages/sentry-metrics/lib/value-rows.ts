@@ -63,7 +63,7 @@ export const toValueRows = (
       id: m.id,
       time: timeText(m.metric_ts, today),
       value: formatValue(m.value, m.unit),
-      change: isRunningTotal(item) && added != null ? `+${formatNumber(added)}` : null,
+      change: isRunningTotal(item) && added != null ? `+${formatValue(added, m.unit)}` : null,
       count: count == null ? null : formatNumber(Number(plain(count))),
       attributes: Object.entries(m.attributes ?? {})
         .filter(([k]) => isOwn(k))

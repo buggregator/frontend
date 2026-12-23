@@ -61,6 +61,15 @@ describe('toChartData', () => {
     expect(colorsOf(lines).error).toBe('var(--chart-error)')
   })
 
+  it('leaves the filling step out of a rate, unless it is the only one', () => {
+    const of = (rate: (number | null)[]) => {
+      const chart = metricChart({ partial: true, series: [line('', { rate })] })
+      return toChartData(metricItem(), chart, { show: 'rate', split: '' }).series[0].points
+    }
+    expect(of([1, 1, 0.1])).toEqual([1, 1, null])
+    expect(of([null, null, 0.1])).toEqual([null, null, 0.1])
+  })
+
   it('is empty when every value is missing, not when they are zero', () => {
     const item = metricItem()
     const of = (increase: (number | null)[]) =>

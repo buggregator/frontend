@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { onSentryEvent } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
-import { filterItems, hasNarrowing } from './catalog'
+import { filterItems, hasNarrowing, type MetricItem } from './catalog'
 import { toRange, type MetricRange } from './metric-range'
 import { useChartChoices } from './use-chart-choices'
 import { provideMetricCharts } from './use-chart-viewer'
@@ -26,13 +26,16 @@ export const useMetricsPage = () => {
   const isWide = useMediaQuery(WIDE)
 
   const range = shallowRef<MetricRange>(null)
+  // Up with new values, and with a new question: another period or project.
   const version = ref(0)
+  const question = ref(0)
   const picked = ref<PickedStep | null>(null)
 
   const read = (changed: boolean) => {
     range.value = toRange(period.value)
     charts.reload(range.value, changed)
-    version.value++
+    if (changed) question.value++
+    else version.value++
     return catalog.load(range.value, changed)
   }
   watch(
@@ -64,9 +67,14 @@ export const useMetricsPage = () => {
   const narrowed = computed(() => hasNarrowing(query.value))
   const openIndex = computed(() => shown.value.findIndex((m) => m.id === query.value.metric))
   // Also when a filter hides its card: a link must open what it names.
-  const openItem = computed(
-    () => catalog.items.value.find((m) => m.id === query.value.metric) ?? null
-  )
+  // It stays while the list of another period is read.
+  const openItem = computed<MetricItem | null>((previous) => {
+    const { metric } = query.value
+    const found = catalog.items.value.find((m) => m.id === metric)
+    if (found) return found
+    const isReading = catalog.state.value === 'loading'
+    return isReading && metric && previous?.id === metric ? previous : null
+  })
 
   const open = (id: string, step: PickedStep | null = null) => {
     picked.value = step
@@ -83,7 +91,7 @@ export const useMetricsPage = () => {
 
   return {
     catalog, choices, query, search, setState, clearFilters,
-    range, version, picked, paused, togglePause, read,
+    range, version, question, picked, paused, togglePause, read,
     shown, narrowed, openItem, openIndex, open, close, openNext, isWide
   }
 }

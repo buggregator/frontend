@@ -168,7 +168,7 @@ const emptyText = computed(() =>
   font-size: 13px;
 
   @media (max-width: 639px) {
-    min-height: 32px;
+    min-height: 44px;
   }
 }
 

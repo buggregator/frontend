@@ -20,7 +20,7 @@ provideChartHover()
 const { otlp } = useSetupValues()
 const {
   catalog, choices, query, search, setState, clearFilters,
-  range, version, picked, paused, togglePause, read,
+  range, version, question, picked, paused, togglePause, read,
   shown, narrowed, openItem, openIndex, open, close, openNext, isWide
 } = useMetricsPage()
 const { items, state, error } = catalog
@@ -47,6 +47,11 @@ const closePanel = async () => {
     .find((card) => card.dataset.metric === metric)
     ?.querySelector('button')
     ?.focus({ preventScroll: true })
+}
+// Escape on the wall: the picked step first, then the panel.
+const back = () => {
+  if (picked.value) picked.value = null
+  else closePanel()
 }
 </script>
 
@@ -129,7 +134,7 @@ const closePanel = async () => {
         <MetricsValues
           v-if="view === 'values'"
           :filters="query"
-          :version="version"
+          :version="version + question"
         />
         <StatusPanel
           v-else-if="!shown.length"
@@ -147,6 +152,7 @@ const closePanel = async () => {
           :selected-id="openItem?.id ?? ''"
           :picked="picked?.time ?? null"
           @open="open"
+          @keydown.esc="openItem && back()"
           @pick="(id, time, step) => open(id, { time, step })"
         />
       </template>
@@ -165,6 +171,7 @@ const closePanel = async () => {
         :choice="choices.choiceOf(openItem)"
         :range="range"
         :version="version"
+        :question="question"
         :picked="picked"
         :modal="!isWide"
         :has-previous="openIndex > 0"

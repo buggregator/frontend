@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { SentryMetricName } from '@/entities/sentry/types'
+import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { metricChart, metricName } from '../../mocks'
 import SentryMetricsPage from './sentry-metrics-page.vue'
@@ -120,6 +121,25 @@ describe('Metrics page', () => {
     await settle()
     expect(page.find('[data-test="metric-panel"]').exists()).toBe(false)
     expect(document.activeElement?.className).toContain('metric-card__name')
+    page.unmount()
+  })
+
+  it('closes the panel with Escape on a card too', async () => {
+    const { page } = await open({ metric: 'checkout/checkout.requests' })
+    await page.find('.metric-card__name').trigger('keydown', { key: 'Escape' })
+    await settle()
+    expect(page.find('[data-test="metric-panel"]').exists()).toBe(false)
+    page.unmount()
+  })
+
+  it('keeps the panel through a change of the project and reads its values again', async () => {
+    const { page } = await open({ metric: 'checkout/checkout.requests' })
+    const panel = page.find('[data-test="metric-panel"]').element
+    api.getMetrics.mockClear()
+    useEventsStore().setActiveProjectKey('billing')
+    await settle()
+    expect(page.find('[data-test="metric-panel"]').element).toBe(panel)
+    expect(api.getMetrics).toHaveBeenCalledTimes(1)
     page.unmount()
   })
 

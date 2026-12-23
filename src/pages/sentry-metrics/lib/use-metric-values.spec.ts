@@ -61,3 +61,22 @@ it('drops the traces of a step that is no longer picked', async () => {
   expect(ids(values)).toEqual([])
   expect(values.tracesLoading.value).toBe(false)
 })
+
+it('keeps an older page that was loading when new values came', async () => {
+  const rows = (from: number, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: `v${from + i}` }))
+  const page = (from: number) => ({ data: rows(from, 50), meta: { total: 200 } })
+  getMetrics.mockResolvedValueOnce(page(100))
+  const values = useMetricValues()
+  await values.load(metricItem(), null)
+
+  let older: (value: unknown) => void = () => {}
+  getMetrics.mockImplementationOnce(() => new Promise((resolve) => (older = resolve)))
+  values.loadMore(metricItem(), null)
+  getMetrics.mockResolvedValueOnce(page(98))
+  await values.load(metricItem(), null, { keep: true })
+  older(page(150))
+  await flushPromises()
+  expect(values.values.value.map((v) => v.id)).toEqual(rows(98, 102).map((v) => v.id))
+  expect(values.loading.value).toBe(false)
+})

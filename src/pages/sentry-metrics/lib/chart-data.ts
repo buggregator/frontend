@@ -56,9 +56,18 @@ export const drawnStat = (chart: SentryMetricChart, { show }: ChartChoice): Sent
   return chart.series.some((l) => hasValues(l.p95)) ? 'p95' : 'avg'
 }
 
+// The server divides a step still filling by its whole length: the rate would
+// always end in a drop. Kept when there is nothing else to show.
+const withoutFilling = (chart: SentryMetricChart, series: ChartSeries[]) =>
+  series.map((s) => {
+    const full = s.points.slice(0, -1)
+    return chart.partial && hasValues(full) ? { ...s, points: [...full, null] } : s
+  })
+
 const PERCENTILES = ['p99', 'p95', 'p50'] as const
 
 const seriesOf = (chart: SentryMetricChart, stat: SentryMetricStat): ChartSeries[] => {
+  if (stat === 'rate') return withoutFilling(chart, linesOf(chart, stat))
   if (stat !== 'p95' || chart.by) return linesOf(chart, stat)
   return PERCENTILES.map((p) => ({
     key: p,

@@ -49,7 +49,7 @@ export const useMetricCharts = () => {
     const settle = (id: string, patch: Partial<ChartEntry>) => {
       const entry = entries.get(id)
       if (!entry || requests.get(id) !== request) return
-      Object.assign(entry, { loading: false, stale: false, error: '', ...patch })
+      Object.assign(entry, { loading: false, ...patch })
     }
     try {
       const { metrics } = await getMetricCharts(
@@ -69,9 +69,10 @@ export const useMetricCharts = () => {
             m.unit === item.unit &&
             m.source === item.source
         )
-        settle(item.id, { chart: chart ?? null })
+        settle(item.id, { chart: chart ?? null, stale: false, error: '' })
       }
     } catch (e) {
+      // `stale` stays: what is drawn still answers the question before.
       const error = describeLoadError(e)
       for (const { item } of batch) settle(item.id, { error })
     }

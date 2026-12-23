@@ -22,6 +22,8 @@ type Props = {
   range: MetricRange
   // Changes when new values came.
   version: number
+  // Changes with the period or project.
+  question: number
   picked: { time: number; step: number } | null
   modal: boolean
   hasPrevious: boolean
@@ -55,9 +57,11 @@ const valuesRange = computed<MetricRange>(() =>
 )
 const read = (keep = false) =>
   load(props.item, valuesRange.value, { withTraces: !!props.picked, keep })
-watch([() => props.item.id, () => props.picked?.time, () => props.picked?.step], () => read(), {
-  immediate: true
-})
+watch(
+  [() => props.item.id, () => props.picked?.time, () => props.picked?.step, () => props.question],
+  () => read(),
+  { immediate: true }
+)
 watch(
   () => props.version,
   () => read(true)
