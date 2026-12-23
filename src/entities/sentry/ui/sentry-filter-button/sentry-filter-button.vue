@@ -91,6 +91,7 @@ watch(
       :id="`${uid}-panel`"
       :tab="tab"
       :name="name"
+      :anchor="root"
       @close="close()"
     />
   </div>

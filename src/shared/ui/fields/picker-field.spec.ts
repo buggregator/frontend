@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockPopoverGeometry, placedAt } from '../../mocks/popover-geometry'
 import { MultiSelect, SelectField } from './index'
 
 // The list of a field is a chunk of its own, fetched before the click.
@@ -25,6 +26,7 @@ const press = async (key: string, init: KeyboardEventInit = {}) => {
 
 beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
@@ -199,5 +201,22 @@ describe('MultiSelect', () => {
     await flushPromises()
     expect(list()).toBeNull()
     expect(document.activeElement).toBe(w.get('[data-test="picker-field"]').element)
+  })
+})
+
+describe('the place of the list', () => {
+  it.each([
+    ['by the right edge', { left: 900, top: 50 }, { left: 1000 - 8 - 280, top: 82 }],
+    ['low on the page', { left: 100, top: 700 }, { left: 100, top: 700 - 4 - 300 }]
+  ])('%s: whole inside the window', async (_, at, expected) => {
+    mockPopoverGeometry({
+      window: [1000, 800],
+      anchor: ['.picker-field', { ...at, width: 90, height: 28 }],
+      panel: ['.field-list', [280, 300]]
+    })
+    await multi()
+    // jsdom counts a fixed box from the field around it, not from the window.
+    const { left, top } = placedAt(list()!)
+    expect({ left: left + at.left, top: top + at.top }).toEqual(expected)
   })
 })

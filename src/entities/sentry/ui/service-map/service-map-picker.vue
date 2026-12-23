@@ -17,6 +17,7 @@ const query = ref('')
 const active = ref(0)
 const button = ref<HTMLButtonElement>()
 const input = ref<HTMLInputElement>()
+const pop = ref<HTMLElement>()
 
 type Option = { id: string | null; label: string; count: number | null }
 const options = computed<Option[]>(() => {
@@ -39,7 +40,9 @@ const show = async () => {
   query.value = ''
   active.value = Math.max(0, options.value.findIndex((o) => o.id === props.selected))
   await nextTick()
-  input.value?.focus()
+  input.value?.focus({ preventScroll: true })
+  // On a phone the list opens below the fold: bring all of it into view.
+  pop.value?.scrollIntoView?.({ block: 'nearest' })
 }
 const close = (focusButton = true) => {
   open.value = false
@@ -93,6 +96,7 @@ const onFocusOut = (e: FocusEvent) => {
 
     <div
       v-if="open"
+      ref="pop"
       class="svc-picker__pop"
     >
       <input

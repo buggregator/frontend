@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockPopoverGeometry, placedAt } from '@/shared/mocks/popover-geometry'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes, type PageEventTypes } from '@/shared/types'
 import FeedFilterBar from './feed-filter-bar.vue'
@@ -22,6 +23,12 @@ const mountBar = (props: Record<string, unknown> = {}) => mount(FeedFilterBar, {
   global: { stubs: { FeedFilterPopover, FeedFilterChips } },
 })
 
+const media = (matches: boolean) => () => ({
+  matches,
+  addEventListener: () => {},
+  removeEventListener: () => {}
+})
+
 const four = [
   { key: 'host', value: 'anna-mbp', not: false },
   { key: 'env', value: 'local', not: false },
@@ -31,7 +38,7 @@ const four = [
 
 describe('FeedFilterBar', () => {
   beforeEach(() => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('matchMedia', media(false))
     setActivePinia(createPinia())
     getFacets.mockReset().mockResolvedValue(counts)
   })
@@ -313,6 +320,26 @@ describe('FeedFilterBar', () => {
     expect(document.activeElement).toBe(add.element)
     bar.unmount()
   })
+
+  // #11892: with chips in the row the buttons stand near the right edge.
+  it.each([
+    ['.ffb__add', '.ffp', 340],
+    ['.ffb__more', '.ffc', 360]
+  ])('%s by the right edge: its popover stays inside the window', async (button, popover, width) => {
+    mockPopoverGeometry({
+      window: [700, 800],
+      anchor: [button, { left: 560, top: 50, width: 80, height: 26 }],
+      panel: [popover, [width, 300]]
+    })
+    useEventsStore().setFilters(four)
+    const bar = mountBar()
+    await bar.get(button).trigger('click')
+    await flushPromises()
+
+    expect(placedAt(bar.get(popover).element)).toEqual({ left: 700 - 8 - width, top: 82 })
+    bar.unmount()
+    vi.restoreAllMocks()
+  })
 })
 
 // The row's layout through a fake ResizeObserver and fixed element widths:
@@ -346,7 +373,7 @@ describe('FeedFilterBar: chips that do not fit go under «+N»', () => {
   }
 
   beforeEach(() => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('matchMedia', media(false))
     vi.stubGlobal('ResizeObserver', FakeObserver)
     observers.length = 0
     barWidth = 400
@@ -467,7 +494,7 @@ describe('FeedFilterBar with the page’s own fields', () => {
   }
 
   beforeEach(() => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('matchMedia', media(false))
     setActivePinia(createPinia())
     getFacets.mockReset()
   })

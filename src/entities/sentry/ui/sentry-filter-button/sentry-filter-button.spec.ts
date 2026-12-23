@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { mockPopoverGeometry, placedAt } from '@/shared/mocks/popover-geometry'
 import { reloadSentryFilters, useSentryFilters } from '../../lib/use-sentry-filters'
 import SentryFilterButton from './sentry-filter-button.vue'
 
@@ -21,6 +22,7 @@ describe('SentryFilterButton', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
 
@@ -92,5 +94,28 @@ describe('SentryFilterButton', () => {
 
     expect(wrapper.find('[data-test="sentry-filter-panel"]').exists()).toBe(false)
     expect(document.activeElement).toBe(btn.element)
+  })
+
+  // #11892: the button moved to the left of the page and the panel, pinned to
+  // its right side, went under the menu and out of the window.
+  it.each([
+    [768, 76],
+    [1024, 84],
+    [1280, 84],
+    [1280, 244],
+    [1280, 1240]
+  ])('at %i px, with the button at %i px, the panel is whole inside the window', async (width, left) => {
+    mockPopoverGeometry({
+      window: [width, 800],
+      anchor: ['.sentry-filter', { left, top: 57, width: 28, height: 28 }],
+      panel: ['.sentry-filter__panel', [288, 411]]
+    })
+    const wrapper = render('logs')
+    await openPanel(wrapper)
+
+    const at = placedAt(wrapper.get('[data-test="sentry-filter-panel"]').element)
+    expect(at.left).toBeGreaterThanOrEqual(0)
+    expect(at.left + 288).toBeLessThanOrEqual(width)
+    expect(at.top).toBeGreaterThanOrEqual(57 + 28)
   })
 })

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, toRef } from 'vue'
+import { usePopoverPlace } from '@/shared/lib/use-popover-place'
 import { IconSvg } from '@/shared/ui'
 import {
   activeSentryFilters,
@@ -11,7 +12,7 @@ import {
 } from '../../lib/use-sentry-filters'
 
 // The popover of the Sentry filter button (#5980), loaded on first open.
-const props = defineProps<{ tab: SentryTab; name: string; id: string }>()
+const props = defineProps<{ tab: SentryTab; name: string; id: string; anchor?: HTMLElement | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const LEVEL_COLORS: Record<string, string> = {
@@ -26,6 +27,7 @@ const LEVEL_COLORS: Record<string, string> = {
 const state = useSentryFilters()
 const uid = props.id
 const panel = ref<HTMLElement | null>(null)
+const place = usePopoverPlace(toRef(props, 'anchor'), panel, { gap: 8 })
 const groups = computed(() => SENTRY_FILTER_GROUPS[props.tab])
 const active = computed(() => activeSentryFilters(props.tab))
 
@@ -70,6 +72,7 @@ const reset = () => {
       :id="id"
       ref="panel"
       class="sentry-filter__panel"
+      :style="place"
       role="dialog"
       :aria-label="`Filters for ${name}`"
       data-test="sentry-filter-panel"
@@ -178,9 +181,10 @@ const reset = () => {
 }
 
 .sentry-filter__panel {
-  @apply absolute right-0 top-full mt-2 z-popover w-72 py-1;
+  @apply absolute left-0 top-full z-popover w-72 py-1 overflow-y-auto;
   @apply bg-white dark:bg-gray-800;
   @apply border border-gray-200 dark:border-gray-700 rounded-md;
+  max-height: var(--popover-room);
   box-shadow: 0 8px 24px rgb(17 24 39 / 12%);
 
   .dark & {
@@ -289,7 +293,7 @@ const reset = () => {
   }
 
   .sentry-filter__panel {
-    @apply fixed inset-x-0 bottom-0 top-auto mt-0 w-auto z-[calc(var(--z-overlay)+1)];
+    @apply fixed inset-x-0 bottom-0 top-auto w-auto z-[calc(var(--z-overlay)+1)];
     @apply rounded-b-none border-b-0 pb-4 overflow-auto;
     border-radius: 12px 12px 0 0;
     max-height: 80vh;
