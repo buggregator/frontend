@@ -42,8 +42,10 @@ const closePanel = async () => {
   const { metric } = query.value
   close()
   await nextTick()
-  document
-    .querySelector<HTMLElement>(`[data-metric="${CSS.escape(metric)}"] button`)
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-metric]')]
+  cards
+    .find((card) => card.dataset.metric === metric)
+    ?.querySelector('button')
     ?.focus({ preventScroll: true })
 }
 </script>

@@ -7,7 +7,9 @@ vi.mock('@/entities/sentry', () => ({ useSentryRequests: () => ({ getMetricNames
 
 const range = { from: 1, to: 2 }
 
-beforeEach(() => getMetricNames.mockReset())
+beforeEach(() => {
+  getMetricNames.mockReset()
+})
 
 it.each([
   ['quiet', [metricName()]],

@@ -19,4 +19,5 @@ export const provideChartHover = () => {
   return hover
 }
 
-export const useChartHover = () => inject(KEY, () => ref<ChartHover | null>(null), true)
+// A chart on its own shares it with its parts only.
+export const useChartHover = () => inject(KEY, null) ?? provideChartHover()

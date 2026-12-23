@@ -33,7 +33,7 @@ export const useMetricCharts = () => {
   // How many parts of the page show the metric: its card, the panel.
   const viewers = new Map<string, number>()
   const watched = new Map<string, Watched>()
-  const outdated = new Set<string>()
+  const outdated = reactive(new Set<string>())
   const queue = new Set<string>()
   // The last request of each metric: an older answer is dropped.
   const requests = new Map<string, number>()
@@ -143,8 +143,9 @@ export const useMetricCharts = () => {
   const domain = computed<ChartDomain>(() => {
     let from = range.value?.from ?? Infinity
     let to = range.value?.to ?? 0
-    for (const { chart, stale } of entries.values()) {
-      if (!chart || stale) continue
+    for (const [id, { chart, stale }] of entries) {
+      // Off the screen and not refreshed: its old start would stretch the axis.
+      if (!chart || stale || outdated.has(id)) continue
       from = Math.min(from, chart.from)
       to = Math.max(to, chart.from + chart.steps * chart.step)
     }
