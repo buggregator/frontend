@@ -111,24 +111,3 @@ export const changedNames = (before: Map<string, string> | null, after: Map<stri
   })
   return changed
 }
-
-export type PhpToken = { kind: '' | 'k' | 's' | 'v' | 'n' | 'c'; text: string }
-
-const PHP_TOKEN =
-  /(\/\/.*$|#.*$|\/\*.*?(?:\*\/|$))|('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(\$[A-Za-z_]\w*)|\b(abstract|array|as|bool|break|case|catch|class|clone|const|continue|declare|default|do|echo|else|elseif|enum|extends|false|final|finally|float|fn|for|foreach|function|global|if|implements|include|include_once|instanceof|int|interface|match|mixed|namespace|new|null|parent|private|protected|public|readonly|require|require_once|return|self|static|string|switch|throw|trait|true|try|use|void|while|yield)\b|\b(\d+(?:\.\d+)?)\b/g
-
-// Line-by-line PHP highlight for the code view. Rendered as text spans, so
-// source from the debugged app never reaches the page as HTML.
-export const highlightPhp = (line: string): PhpToken[] => {
-  const out: PhpToken[] = []
-  let last = 0
-  for (const m of line.matchAll(PHP_TOKEN)) {
-    const at = m.index ?? 0
-    if (at > last) out.push({ kind: '', text: line.slice(last, at) })
-    const kind = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'v' : m[4] ? 'k' : 'n'
-    out.push({ kind, text: m[0] })
-    last = at + m[0].length
-  }
-  if (last < line.length) out.push({ kind: '', text: line.slice(last) })
-  return out
-}

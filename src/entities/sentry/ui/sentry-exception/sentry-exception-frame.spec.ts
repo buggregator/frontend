@@ -40,3 +40,36 @@ describe('SentryExceptionFrame: keyboard', () => {
     expect(wrapper.find('button.frame__toggle').exists()).toBe(false)
   })
 })
+
+describe('SentryExceptionFrame: code', () => {
+  const open = (over: object) =>
+    mount(SentryExceptionFrame, { props: { frame: { ...frame, ...over }, isOpen: true } as never, attachTo: document.body })
+  const numbers = (w: ReturnType<typeof open>) => w.findAll('.code-lines__number').map((n) => n.text())
+
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+  })
+
+  it('highlights in the language of the file, with the line numbers around the active one', async () => {
+    const w = open({})
+    expect(numbers(w)).toEqual(['11', '12', '13'])
+    expect(w.get('.code-lines__line--active').text()).toBe('12return $a;')
+    await vi.waitFor(() => expect(w.find('.hljs-keyword').text()).toBe('return'))
+    w.unmount()
+  })
+
+  it('without the line itself the lines after it keep their numbers', () => {
+    const w = open({ context_line: undefined })
+    expect(numbers(w)).toEqual(['11', '13'])
+    expect(w.find('.code-lines__line--active').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('shows the value of a variable under the pointer', async () => {
+    const w = open({ vars: { a: 15 } })
+    await w.get('.code-lines__line--active .code-mark').trigger('mouseover')
+    expect(document.querySelector('.frame-tooltip')?.textContent).toBe('15')
+    w.unmount()
+  })
+})

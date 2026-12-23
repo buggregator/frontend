@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { CodeSnippet } from '@/shared/ui'
 import { xdebugSetup } from '../../lib'
 import type { XdebugConfig } from '../../types'
 
@@ -25,31 +26,28 @@ const callsIde = computed(() => props.config.mode !== 'standalone')
     <div class="xdebug-setup__cols">
       <section class="xdebug-setup__col">
         <h3>PHP on this machine</h3>
-        <pre
-          class="xdebug-setup__pre"
-          aria-label="php.ini for PHP on this machine"
-        >{{
-          setup.host
-        }}</pre>
+        <CodeSnippet
+          title="php.ini"
+          language="ini"
+          :code="setup.host"
+        />
       </section>
       <section class="xdebug-setup__col">
         <h3>PHP in Docker</h3>
-        <pre
-          class="xdebug-setup__pre"
-          aria-label="php.ini for PHP in Docker"
-        >{{
-          setup.docker
-        }}</pre>
+        <CodeSnippet
+          title="php.ini"
+          language="ini"
+          :code="setup.docker"
+        />
         <p class="xdebug-setup__hint">
           <code>buggregator</code> is Buggregator's service name in your Compose file. Its container
           needs:
         </p>
-        <pre
-          class="xdebug-setup__pre"
-          aria-label="Environment of the Buggregator container"
-        >{{
-          setup.dockerEnv
-        }}</pre>
+        <CodeSnippet
+          title="environment"
+          language="dotenv"
+          :code="setup.dockerEnv"
+        />
         <p
           v-if="callsIde"
           class="xdebug-setup__hint"
@@ -83,15 +81,11 @@ const callsIde = computed(() => props.config.mode !== 'standalone')
   }
 }
 
-.xdebug-setup__pre {
-  @apply w-full p-3 rounded text-left font-mono text-xs overflow-x-auto bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200;
-}
-
 .xdebug-setup__hint {
   @apply text-xs text-gray-500 dark:text-gray-400;
 }
 
-code {
+.xdebug-setup p code {
   @apply font-mono text-xs px-1 rounded bg-gray-100 dark:bg-gray-800;
 }
 </style>

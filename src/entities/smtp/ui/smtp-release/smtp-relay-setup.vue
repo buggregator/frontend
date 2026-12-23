@@ -47,7 +47,7 @@ const env = computed(() =>
     </p>
     <CodeSnippet
       :code="env"
-      language="bash"
+      language="dotenv"
     />
     <p class="relay-setup__text">
       Then restart Buggregator. Without auth, sending works only to the allowed addresses, and only

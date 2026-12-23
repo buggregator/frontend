@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
-import { IconSvg } from '@/shared/ui'
-import { delayText, formatJson, NEAR_REASON_TEXT, toCurl } from '../../lib/mock-format'
+import { bodyCode } from '@/shared/lib/highlight'
+import { CodeSnippet, IconSvg } from '@/shared/ui'
+import { delayText, NEAR_REASON_TEXT, toCurl } from '../../lib/mock-format'
 import { draftFromRequest, requestPath, withQuery } from '../../lib/mock-rule'
 import type { MockRequestEvent, MockRule, MockRuleInput } from '../../types'
 import { MockBadge } from '../mock-badge'
@@ -57,7 +58,11 @@ const query = computed(() =>
   )
 )
 
-const show = (body: string) => formatJson(body) ?? body
+// A body in the language its Content-Type names.
+const codeOf = (body: string, headers: Record<string, string | string[]>) =>
+  bodyCode(body, headerList(headers).find(([name]) => name.toLowerCase() === 'content-type')?.[1])
+const requestBody = computed(() => codeOf(req.value.body, req.value.headers))
+const responseBody = computed(() => codeOf(mock.value.body, mock.value.headers))
 
 const copied = ref(false)
 const copyCurl = async () => {
@@ -212,7 +217,12 @@ const copyCurl = async () => {
           <h4 class="mock-request-detail__label">
             Body
           </h4>
-          <pre class="mock-request-detail__code">{{ show(req.body) }}</pre>
+          <CodeSnippet
+            :code="requestBody.code"
+            :language="requestBody.language"
+            max-height="24rem"
+            wrap
+          />
         </template>
         <p
           v-else
@@ -249,10 +259,14 @@ const copyCurl = async () => {
         <h4 class="mock-request-detail__label">
           Body
         </h4>
-        <pre
+        <CodeSnippet
           v-if="mock.body"
-          class="mock-request-detail__code"
-        >{{ show(mock.body) }}</pre>
+          :code="responseBody.code"
+          :language="responseBody.language"
+          :copyable="!mock.body_truncated"
+          max-height="24rem"
+          wrap
+        />
         <p
           v-else
           class="mock-request-detail__hint"
@@ -401,12 +415,6 @@ const copyCurl = async () => {
 
 .mock-request-detail__added {
   @apply ml-1 px-1 rounded font-sans text-2xs bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
-}
-
-.mock-request-detail__code {
-  @apply p-3 rounded font-mono text-xs overflow-auto max-h-96 whitespace-pre-wrap;
-  @apply bg-gray-100 dark:bg-gray-900;
-  overflow-wrap: anywhere;
 }
 
 .mock-request-detail__hint {

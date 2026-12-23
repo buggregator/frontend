@@ -82,14 +82,30 @@ describe('SetupGuide', () => {
 
     expect(code.text()).toContain('2525')
     expect(code.text()).not.toContain('{smtp_port}')
-    expect(code.findAll('.setup-code__fill').map((f) => f.text())).toContain('2525')
+    expect(code.findAll('.code-mark').map((f) => f.text())).toContain('2525')
     expect(wrapper.find('[data-test="setup-ports-unknown"]').exists()).toBe(false)
+  })
+
+  it('highlights the code in its language and keeps the filled values marked', async () => {
+    useSetupStack().setStack('laravel')
+    const code = render('monolog').get('[data-test="setup-code"]')
+
+    expect(code.get('.code-snippet__title').text()).toBe('config/logging.php')
+    await vi.waitFor(() => expect(code.find('code.hljs.php .hljs-string').exists()).toBe(true))
+    expect(code.findAll('.code-mark').map((f) => f.text())).toContain('9913')
+  })
+
+  it('names a language the highlighter knows for every sample', async () => {
+    const { knows } = await import('@/shared/lib/highlight/highlighter')
+    const languages = new Set(content.sections.flatMap((s) => s.stacks.map((st) => st.lang)))
+
+    expect([...languages].filter((lang) => !knows(lang))).toEqual([])
   })
 
   it('an older server without ports: the defaults with the amber hint', () => {
     const wrapper = render('smtp')
 
-    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('1025')
+    expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('1025')
     expect(wrapper.get('[data-test="setup-ports-unknown"]').text()).toContain('(1025)')
   })
 
@@ -117,7 +133,7 @@ describe('SetupGuide', () => {
     const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
     expect(tabs.slice(0, 2)).toEqual(['OpenTelemetry SDK', 'OTel Collector'])
     expect(tabs).toContain('Laravel')
-    const code = wrapper.get('[data-test="setup-code"]').text()
+    const code = wrapper.get('[data-test="setup-code"] code').text()
     expect(code).toMatch(/^OTEL_EXPORTER_OTLP_ENDPOINT=http:\/\/localhost:\d+$/m)
     expect(code).toContain('OTEL_SERVICE_NAME=')
     expect(wrapper.get('.setup-guide__steps').text()).toContain('/v1/traces')
@@ -131,7 +147,7 @@ describe('SetupGuide', () => {
     const wrapper = render('traces')
     await flushPromises()
 
-    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('SENTRY_TRACES_SAMPLE_RATE=1.0')
+    expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('SENTRY_TRACES_SAMPLE_RATE=1.0')
     expect(wrapper.get('.setup-guide__steps').text()).toContain('turn tracing on')
   })
 
@@ -141,7 +157,7 @@ describe('SetupGuide', () => {
     const wrapper = render('sentry')
     await flushPromises()
 
-    const code = wrapper.get('[data-test="setup-code"]').text()
+    const code = wrapper.get('[data-test="setup-code"] code').text()
     expect(code).toContain('OTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project=iris-app')
     expect(code).not.toContain('{http_port}')
     const steps = wrapper.get('.setup-guide__steps').text()
@@ -155,8 +171,8 @@ describe('SetupGuide', () => {
     const wrapper = render('sentry')
     await flushPromises()
 
-    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('otlp_http/buggregator')
-    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('X-Buggregator-Project: iris-app')
+    expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('otlp_http/buggregator')
+    expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('X-Buggregator-Project: iris-app')
 
     useSetupStack().setStack('laravel')
     await flushPromises()
@@ -172,7 +188,7 @@ describe('SetupGuide', () => {
     atPage('http://bugs.example.test/')
     useSettingsStore().ports = { http: 8000 }
     const wrapper = render('sentry')
-    const fills = wrapper.get('[data-test="setup-code"]').findAll('.setup-code__fill').map((f) => f.text())
+    const fills = wrapper.get('[data-test="setup-code"]').findAll('.code-mark').map((f) => f.text())
 
     expect(fills).toContain('80')
     expect(fills).not.toContain('8000')
@@ -184,7 +200,7 @@ describe('SetupGuide', () => {
     useSettingsStore().ports = { http: 8000 }
     const wrapper = render('sentry')
 
-    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('bugs.example.test:443')
+    expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('bugs.example.test:443')
     expect(wrapper.get('[data-test="setup-https-note"]').text()).toContain('https://')
   })
 
@@ -192,7 +208,7 @@ describe('SetupGuide', () => {
     useSetupStack().setStack('javascript')
     const wrapper = render('sentry')
 
-    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('http://iris_app@')
+    expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('http://iris_app@')
   })
 
   it('stack tabs: arrows move and select, the choice is one for every section', async () => {
@@ -220,7 +236,7 @@ describe('SetupGuide', () => {
     await wrapper.get('input[aria-label="Host"]').setValue('buggregator')
     await wrapper.get('form').trigger('submit')
 
-    expect(wrapper.get('[data-test="setup-code"]').text()).toContain('MAIL_HOST=buggregator')
+    expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('MAIL_HOST=buggregator')
     expect(localStorage.getItem('setup_host')).toBe('buggregator')
 
     await wrapper.get('.setup-guide__link-btn').trigger('click')
@@ -242,20 +258,20 @@ describe('SetupGuide', () => {
     useSettingsStore().ports = { http: 8000, smtp: 2525 }
     const wrapper = render('smtp')
 
-    await wrapper.get('[data-test="setup-copy"]').trigger('click')
+    await wrapper.get('.code-snippet__copy').trigger('click')
     await flushPromises()
     expect(writeText.mock.calls[0][0]).toContain('2525')
     expect(writeText.mock.calls[0][0]).not.toContain('{')
-    expect(wrapper.get('[data-test="setup-copy"]').text()).toBe('Copied')
+    expect(wrapper.get('.code-snippet__copy').text()).toBe('Copied')
   })
 
   it('Copy refused: says so and tells how to copy by hand', async () => {
     vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } })
     const wrapper = render('smtp')
 
-    await wrapper.get('[data-test="setup-copy"]').trigger('click')
+    await wrapper.get('.code-snippet__copy').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-test="setup-copy"]').text()).toBe('Copy failed')
+    expect(wrapper.get('.code-snippet__copy').text()).toBe('Copy failed')
     expect(wrapper.text()).toContain('press Ctrl+C')
   })
 })
