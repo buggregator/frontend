@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { copyTextToClipboard } from '../../lib/clipboard'
+import { IconSvg } from '../icon-svg'
 
 type Props = {
   nodeKey: string | number | null
@@ -86,7 +87,11 @@ const copyPath = () => {
         class="json-node__toggle"
         @click="toggle"
       >
-        <span :class="isCollapsed ? 'json-node__arrow--right' : 'json-node__arrow--down'">▶</span>
+        <IconSvg
+          name="chevron-right"
+          size="xs"
+          :class="isCollapsed ? 'json-node__arrow--right' : 'json-node__arrow--down'"
+        />
       </button>
       <span
         v-else
@@ -181,16 +186,13 @@ const copyPath = () => {
 .json-node__toggle {
   @apply w-4 h-4 flex items-center justify-center cursor-pointer flex-shrink-0;
   @apply text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-300;
-  font-size: 8px;
 }
 
 .json-node__arrow--right {
-  display: inline-block;
   transition: transform 0.1s;
 }
 
 .json-node__arrow--down {
-  display: inline-block;
   transform: rotate(90deg);
   transition: transform 0.1s;
 }

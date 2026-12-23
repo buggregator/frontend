@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, ref, useId } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import {
   LOCAL_ONLY_TEXT,
   ReleaseError,
@@ -121,7 +122,10 @@ const send = async () => {
             aria-label="Close"
             @click="close"
           >
-            &times;
+            <IconSvg
+              name="times"
+              size="md"
+            />
           </button>
         </header>
 

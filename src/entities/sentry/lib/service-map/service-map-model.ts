@@ -90,6 +90,7 @@ export type ServiceMapModel = {
 }
 
 export const edgeId = (e: Pick<SentryServiceMapEdge, 'source' | 'target' | 'op_type'>) =>
+  // eslint-disable-next-line buggregator/no-text-icons -- a key of the map's lines, never shown
   `${e.source}→${e.target}${e.op_type ? `:${e.op_type}` : ''}`
 
 const rate = (errors: number, count: number) => (count > 0 ? errors / count : 0)
@@ -263,6 +264,7 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
       const y = n.y + n.h / 2
       const line = [{ x: PAD, y }, { x: n.x - 2, y }]
       return {
+        // eslint-disable-next-line buggregator/no-text-icons -- a key, never shown
         id: `entry→${n.id}`,
         nodeId: n.id,
         count: n.inCount,

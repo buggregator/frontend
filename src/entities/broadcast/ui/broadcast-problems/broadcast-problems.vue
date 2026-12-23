@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { broadcastProblems, PROBLEM_ICON } from '../../lib/payload'
 import type { BroadcastPayload } from '../../types'
 
@@ -21,10 +22,11 @@ const problems = computed(() => broadcastProblems(props.payload))
       class="bc-problems__item"
       :class="`bc-problems__item--${p.tone}`"
     >
-      <span
+      <IconSvg
         class="bc-problems__icon"
-        aria-hidden="true"
-      >{{ PROBLEM_ICON[p.tone] }}</span>
+        :name="PROBLEM_ICON[p.tone]"
+        size="sm"
+      />
       <span>
         <span class="sr-only">{{ p.tone }}: </span>{{ p.text }}
       </span>

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { Tabs, tabIdOf } from '@/shared/ui/tabs'
 import { SOURCE_LABEL, formatAttrValue, otelException, splitOtelAttributes } from '../../lib/otel'
 import type { SentrySpan } from '../../types'
@@ -124,19 +125,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         aria-label="Close span details"
         @click="emit('close')"
       >
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M10 3L5 8l5 5"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
+        <IconSvg
+          name="arrow-left"
+          size="md"
+        />
         <span>Spans</span>
       </button>
       <div class="span-details__heading">
@@ -507,10 +499,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   .span-details__close {
     @apply inline-flex items-center gap-1 min-h-[44px] pr-2 -ml-1 w-full;
     @apply text-sm text-blue-600 dark:text-blue-400;
-
-    svg {
-      @apply w-4 h-4;
-    }
   }
 }
 </style>

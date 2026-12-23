@@ -3,9 +3,11 @@ import moment from 'moment'
 import { computed, ref } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
-import { SOURCE_LABEL, servicesChain } from '../../lib/otel'
+import { IconSvg } from '@/shared/ui'
+import { SOURCE_LABEL } from '../../lib/otel'
 import { spansLabel, splitRequest, traceStatusTone } from '../../lib/trace-label'
 import type { SentryTrace } from '../../types'
+import { ServiceChain } from '../service-chain'
 
 // The trace list of the Traces section (#9245, design #9236 A): one row per
 // trace, read left to right — did it fail, what was asked, where it went,
@@ -51,7 +53,7 @@ const onListKeydown = (e: KeyboardEvent) => {
   if (trace) emit('select', trace)
 }
 
-const STATUS_ICON = { ok: '✓', error: '⊗', neutral: '·' } as const
+const STATUS_ICON = { ok: 'check', error: 'error', neutral: 'dot' } as const
 
 // The bars compare the traces on screen: the slowest fills the track.
 const maxMs = computed(() => Math.max(1, ...props.traces.map((t) => t.duration_ms ?? 0)))
@@ -70,7 +72,6 @@ const rows = computed(() =>
       method: request.method,
       route: request.route || trace.trace_id.slice(0, 12),
       op,
-      services: servicesChain(trace.services),
       sources: (trace.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s),
       spans: spansLabel(trace.span_count ?? 0),
       errors: trace.error_count ?? 0,
@@ -124,7 +125,10 @@ const rows = computed(() =>
             class="trace-table__status"
             :class="`trace-table__status--${row.tone}`"
             data-test="trace-row-status"
-          ><span aria-hidden="true">{{ row.statusIcon }}</span> {{ row.status }}</span>
+          ><IconSvg
+            :name="row.statusIcon"
+            size="xs"
+          /> {{ row.status }}</span>
 
           <span class="trace-table__request">
             <span
@@ -138,12 +142,15 @@ const rows = computed(() =>
             <span class="trace-table__route">{{ row.route }}</span>
           </span>
 
-          <span
+          <ServiceChain
+            v-if="row.trace.services?.length"
             class="trace-table__service"
-            :title="row.trace.services?.join(' → ')"
-          >{{
-            row.services || '—'
-          }}</span>
+            :services="row.trace.services"
+          />
+          <span
+            v-else
+            class="trace-table__service"
+          >—</span>
 
           <span class="trace-table__sources">
             <span
@@ -161,7 +168,10 @@ const rows = computed(() =>
             v-if="row.errors > 0"
             class="trace-table__errors"
             data-test="trace-row-errors"
-          ><span aria-hidden="true">⚠</span> {{ row.errors }}
+          ><IconSvg
+             name="alert"
+             size="xs"
+           /> {{ row.errors }}
             {{ row.errors === 1 ? 'error' : 'errors' }}</span>
           <span
             v-else

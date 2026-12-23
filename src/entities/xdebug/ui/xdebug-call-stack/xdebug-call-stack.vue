@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { foldFrames, shortFile } from '../../lib/xdebug-format'
 import type { XdebugFrame } from '../../types'
-import { XdebugIcon } from '../xdebug-icon'
 
 const props = defineProps<{ frames: XdebugFrame[]; selected: number; disabled?: boolean }>()
 const emit = defineEmits<{ select: [level: number] }>()
@@ -29,7 +29,10 @@ const open = (first: number) => { expanded.value = new Set([...expanded.value, f
         class="xdebug-stack__grp"
         @click="open(row.first)"
       >
-        <XdebugIcon name="layers" />
+        <IconSvg
+          name="layers"
+          size="xs"
+        />
         {{ row.count }} framework {{ row.count === 1 ? 'frame' : 'frames' }}
       </button>
       <button

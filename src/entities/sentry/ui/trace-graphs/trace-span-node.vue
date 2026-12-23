@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Handle, Position } from '@vue-flow/core'
 import { computed } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import type { TraceSpanNodeData } from '../../lib/vue-flow/map-to-trace-call-graph'
 
 // A span in the call graph (#6531): name, `op · total`, self time or the error.
@@ -47,7 +48,10 @@ const fmt = (ms: number) => (ms >= 10 ? Math.round(ms) : Math.round(ms * 10) / 1
       :class="{ 'tg-node__self--err': data.isError }"
     >
       <template v-if="data.isError">
-        ✕ error ·
+        <IconSvg
+          name="error"
+          size="xs"
+        /> error ·
       </template>
       self {{ fmt(data.selfMs) }} ms
     </div>

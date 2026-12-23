@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { IconSvg } from '../icon-svg'
 // One place for "this list could not load" and "nothing here, and why".
 // An error is announced (role="alert"); an empty state is not.
 type Props = {
@@ -6,6 +7,8 @@ type Props = {
   title: string
   text?: string
   actionLabel?: string
+  // An icon before the label, when the action adds something.
+  actionIcon?: string
   // Over other content (a list that is still shown): less room.
   compact?: boolean
 }
@@ -13,7 +16,8 @@ type Props = {
 const props = withDefaults(defineProps<Props>(), {
   tone: 'empty',
   text: '',
-  actionLabel: ''
+  actionLabel: '',
+  actionIcon: ''
 })
 
 const emit = defineEmits<{ action: [] }>()
@@ -41,6 +45,11 @@ const emit = defineEmits<{ action: [] }>()
       class="status-panel__action"
       @click="emit('action')"
     >
+      <IconSvg
+        v-if="props.actionIcon"
+        :name="props.actionIcon"
+        size="sm"
+      />
       {{ props.actionLabel }}
     </button>
   </section>
@@ -69,7 +78,7 @@ const emit = defineEmits<{ action: [] }>()
 }
 
 .status-panel__action {
-  @apply px-3 py-1.5 rounded-md text-sm font-medium;
+  @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium;
   @apply bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900;
   @apply hover:bg-gray-700 dark:hover:bg-white transition-colors;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;

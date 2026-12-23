@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { barGeometry, waterfallScale } from '../../lib/mini-waterfall'
 import type { SentrySpan } from '../../types'
 
@@ -189,20 +190,11 @@ const truncate = (text: string, max: number) => {
         @keydown.space.prevent="toggleExpand(span.span_id)"
       >
         <!-- Expand indicator -->
-        <svg
+        <IconSvg
           class="trace-wf__expand-icon"
           :class="{ 'trace-wf__expand-icon--open': expandedSpans.has(span.span_id) }"
-          viewBox="0 0 10 6"
-          fill="none"
-        >
-          <path
-            d="M1.5 1L5 4.5L8.5 1"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
+          name="chevron-down"
+        />
 
         <span
           class="trace-wf__op-badge"
@@ -345,7 +337,7 @@ const truncate = (text: string, max: number) => {
 }
 
 .trace-wf__expand-icon {
-  @apply w-2.5 h-2.5 flex-shrink-0 text-gray-500 dark:text-gray-400;
+  @apply w-3 h-3 flex-shrink-0 text-gray-500 dark:text-gray-400;
   transition: transform 0.15s ease;
 }
 

@@ -52,9 +52,11 @@ describe('SentryQueueTable', () => {
       job('b', { attempts: 2, failed_attempts: 1, retried: true })
     ])
     const [a, b] = w.findAll('[data-test="queue-row"]')
-    expect(a.get('[data-status]').text()).toBe('✕Failed')
+    expect(a.get('[data-status]').text()).toBe('Failed')
+    expect(a.find('[data-status] [data-icon="error"]').exists()).toBe(true)
     expect(a.get('.queue-table__attempts').text()).toBe('33 failed')
-    expect(b.get('[data-status]').text()).toBe('↻Retried')
+    expect(b.get('[data-status]').text()).toBe('Retried')
+    expect(b.find('[data-status] [data-icon="refresh"]').exists()).toBe(true)
     expect(b.get('.queue-table__attempts').text()).toBe('21 failed')
   })
 

@@ -98,7 +98,8 @@ describe('LogLineRow', () => {
 
   it('«trace →» to the trace page when the line has a trace id', () => {
     const link = render().get('[data-test="log-trace-link"]')
-    expect(link.text()).toBe('trace →')
+    expect(link.text()).toBe('trace')
+    expect(link.find('[data-icon="arrow-right"]').exists()).toBe(true)
     expect(JSON.parse(link.attributes('data-to')!)).toEqual({
       name: 'sentry-trace-detail',
       params: { traceId: 'aca37ea6' }

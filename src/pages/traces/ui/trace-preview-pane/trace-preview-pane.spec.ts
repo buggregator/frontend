@@ -56,9 +56,9 @@ describe('TracePreviewPane', () => {
     const wrapper = mountPane()
     await flushPromises()
 
-    expect(wrapper.get('.trace-preview__status').text()).toBe('⊗ internal_error')
+    expect(wrapper.get('.trace-preview__status').text()).toBe('internal_error')
     expect(wrapper.get('h2').text()).toBe('POST /checkout')
-    expect(wrapper.get('.trace-preview__meta').text()).toContain('1.8 s · 3 spans · checkout-api → inventory-svc')
+    expect(wrapper.get('.trace-preview__meta').text()).toContain('1.8 s · 3 spans · checkout-api to inventory-svc')
     expect(wrapper.text()).toContain('inventory.Reserve')
   })
 

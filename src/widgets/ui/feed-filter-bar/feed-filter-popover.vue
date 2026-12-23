@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import type { FeedFilter } from '@/shared/lib/feed-filters'
 import type { FacetCounts } from '@/shared/lib/io'
+import { IconSvg } from '@/shared/ui'
 import { useFacetPicker } from './use-facet-picker'
 
 // «Add filter»: pick a field, then a value. Enter includes the value,
@@ -128,10 +129,11 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
             >{{
               f.values ? `${f.values} ${f.values === 1 ? 'value' : 'values'}` : 'none yet'
             }}</span>
-            <span
+            <IconSvg
               class="ffp__chevron"
-              aria-hidden="true"
-            >›</span>
+              name="chevron-right"
+              size="sm"
+            />
           </button>
         </li>
       </ul>
@@ -167,7 +169,10 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
           class="ffp__link"
           @click="back"
         >
-          ← All fields
+          <IconSvg
+            name="arrow-left"
+            size="xs"
+          /> All fields
         </button>
       </div>
 

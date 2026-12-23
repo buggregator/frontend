@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { isFinished, isLive, sessionTitle, shortFile } from '../../lib/xdebug-format'
 import type { XdebugSession } from '../../types'
-import { XdebugIcon } from '../xdebug-icon'
 import { XdebugStateBadge } from '../xdebug-state-badge'
 
 const props = defineProps<{ session: XdebugSession; selected: boolean; stepping?: boolean; ideAddr: string }>()
@@ -60,17 +60,26 @@ const started = computed(() => {
           v-else-if="session.ide_connected"
           class="xdebug-sess__tag"
           :title="`IDE connected at ${ideAddr}`"
-        ><XdebugIcon name="check" />IDE</span>
+        ><IconSvg
+          name="check"
+          size="xs"
+        />IDE</span>
         <span
           v-else
           class="xdebug-sess__tag xdebug-sess__tag--bad"
           title="IDE not connected"
-        ><XdebugIcon name="x" />no IDE</span>
+        ><IconSvg
+          name="times"
+          size="xs"
+        />no IDE</span>
         <span
           v-if="session.agent_calls"
           class="xdebug-sess__tag xdebug-sess__tag--agent"
           :title="`${session.agent_calls} agent calls`"
-        ><XdebugIcon name="agent" />{{ session.agent_calls }}</span>
+        ><IconSvg
+          name="agent"
+          size="xs"
+        />{{ session.agent_calls }}</span>
         <span>#{{ session.id }}<template v-if="started"> · {{ started }}</template></span>
       </span>
     </button>
@@ -82,7 +91,10 @@ const started = computed(() => {
       title="Dismiss"
       @click="emit('dismiss')"
     >
-      <XdebugIcon name="x" />
+      <IconSvg
+        name="times"
+        size="xs"
+      />
     </button>
   </div>
 </template>
@@ -125,7 +137,7 @@ const started = computed(() => {
 .xdebug-sess__tag {
   @apply inline-flex items-center gap-0.5 px-1 rounded border border-gray-200 dark:border-gray-600;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-2.5 h-2.5;
   }
 }

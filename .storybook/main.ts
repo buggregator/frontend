@@ -1,10 +1,5 @@
 // This file has been automatically migrated to valid ESM format by Storybook.
-import fs from "node:fs";
-import path, { dirname } from 'node:path';
 import {fileURLToPath} from "url";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 //storybook-tailwind-dark-mode
 const config = {
@@ -27,23 +22,6 @@ const config = {
       name: '@storybook/builder-vite',
     },
   },
-
-  env: (config) => {
-    const iconComponentFolder = path.resolve(__dirname, '../src/shared/ui/icon-svg/icon-svg-originals');
-    const allIconNamesList = !fs.existsSync(iconComponentFolder)
-      ? []
-      : fs
-        .readdirSync(iconComponentFolder, { withFileTypes: true })
-        .filter(Boolean)
-        .filter((dirent) => dirent.isFile())
-        .map((dirent) => path.parse(dirent.name).name)
-        .filter((name) => !String(name).includes('IconSvg'))
-        .join();
-
-    return {
-      ...config,
-      STORYBOOK_ICON_SVG_NAMES: allIconNamesList,
-    }},
 
   viteFinal: async (config) => {
     config.resolve.alias = {

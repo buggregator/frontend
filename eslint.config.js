@@ -6,6 +6,7 @@ import importX from 'eslint-plugin-import-x'
 import storybook from 'eslint-plugin-storybook'
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
+import noTextIcons from './eslint-rules/no-text-icons.mjs'
 
 // Flat config of what .eslintrc.json had, in the same order: prettier first,
 // then Vue, eslint:recommended, TypeScript, Storybook and Feature-Sliced.
@@ -83,6 +84,14 @@ export default withVueTs(
         }
       ]
     }
+  },
+  {
+    // Icons are SVG from IconSvg, never a character.
+    name: 'buggregator/icons',
+    files: ['src/**/*.{vue,ts}'],
+    ignores: ['**/*.spec.ts', '**/*.stories.ts', '**/mocks/**', '**/mocks-*/**'],
+    plugins: { buggregator: { rules: { 'no-text-icons': noTextIcons } } },
+    rules: { 'buggregator/no-text-icons': 'error' }
   },
   {
     // Build and screenshot scripts run in Node and print their report.

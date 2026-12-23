@@ -5,7 +5,7 @@ import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
-import { CodeSnippet, EventDetailSection, TableBase, TableBaseRow } from '@/shared/ui'
+import { CodeSnippet, EventDetailSection, TableBase, TableBaseRow, IconSvg, type IconName } from '@/shared/ui'
 import { formatClock } from '../../lib/format'
 import { buildBroadcastCurl, dataBytes, hasJsonData, isDataCut } from '../../lib/payload'
 import { diffPayload, jsonShort, lostValuePaths } from '../../lib/payload-diff'
@@ -81,11 +81,12 @@ const lost = computed(() => lostValuePaths(changes.value))
 
 const name = computed(() => props.event.payload.name)
 
+const SIGNATURE_ICON: Record<string, IconName> = { valid: 'check', invalid: 'error' }
 const signature = computed(
   () =>
     ({
-      valid: '✓ valid',
-      invalid: '✕ does not match the configured secret',
+      valid: 'valid',
+      invalid: 'does not match the configured secret',
       not_checked: 'not checked (no secret for this key in broadcast.apps)'
     })[payload.value.signature] ?? payload.value.signature
 )
@@ -93,7 +94,7 @@ const signature = computed(
 const upstreamText = computed(() => {
   const u = payload.value.upstream
   if (!u) return ''
-  if (u.error) return `✕ ${u.url}: ${u.error}`
+  if (u.error) return `${u.url}: ${u.error}`
   return `${u.url}: ${u.status ?? '?'}, ${u.time_ms} ms`
 })
 
@@ -193,7 +194,10 @@ const copyCurl = () =>
             >{{ c.kind === 'changed' ? '~' : c.kind === 'added' ? '+' : '−' }}</span>
             <span class="bc-detail__change-path">{{ c.path || '(payload)' }}</span>:
             <template v-if="c.kind === 'changed'">
-              <span class="bc-detail__change-old">{{ jsonShort(c.before) }}</span> → {{ jsonShort(c.after) }}
+              <span class="bc-detail__change-old">{{ jsonShort(c.before) }}</span> <IconSvg
+                name="arrow-right"
+                size="xs"
+              /> <span class="sr-only">to</span> {{ jsonShort(c.after) }}
             </template>
             <template v-else-if="c.kind === 'added'">
               added {{ jsonShort(c.after) }}
@@ -207,10 +211,11 @@ const copyCurl = () =>
           v-if="lost.length"
           class="bc-detail__lost"
         >
-          <span
+          <IconSvg
+            name="alert"
+            size="sm"
             class="bc-detail__lost-icon"
-            aria-hidden="true"
-          >!</span>
+          />
           <span>A listener that reads
             <code
               v-for="(p, i) in lost"
@@ -261,7 +266,11 @@ const copyCurl = () =>
           one of {{ payload.batch_size }} events of one batch_events call
         </TableBaseRow>
         <TableBaseRow title="Signature">
-          <span :class="{ 'bc-detail__bad': payload.signature === 'invalid' }">{{ signature }}</span>
+          <span :class="{ 'bc-detail__bad': payload.signature === 'invalid' }"><IconSvg
+            v-if="SIGNATURE_ICON[payload.signature]"
+            :name="SIGNATURE_ICON[payload.signature]"
+            size="sm"
+          /> {{ signature }}</span>
         </TableBaseRow>
         <TableBaseRow title="App / key">
           {{ payload.app_id }} / {{ payload.auth_key || '—' }}

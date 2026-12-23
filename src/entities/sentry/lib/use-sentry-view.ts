@@ -1,22 +1,22 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import type { IconName } from '@/shared/ui'
 import { useSentryFilters } from './use-sentry-filters'
-import type { ViewIcon } from './view-icons'
 
 // The view of a Sentry list (#6543): in the URL (?view=…) so a link and
 // back/forward open the same view; without it, the last view of that tab.
 
 export type SentryViewTabName = 'traces' | 'exceptions'
-export type SentryViewOption = { id: string; label: string; icon: ViewIcon }
+export type SentryViewOption = { id: string; label: string; icon: IconName }
 
 export const SENTRY_VIEWS: Record<SentryViewTabName, SentryViewOption[]> = {
   traces: [
-    { id: 'list', label: 'List', icon: 'list' },
-    { id: 'map', label: 'Service map', icon: 'map' }
+    { id: 'list', label: 'List', icon: 'view-list' },
+    { id: 'map', label: 'Service map', icon: 'view-map' }
   ],
   exceptions: [
-    { id: 'timeline', label: 'Timeline', icon: 'timeline' },
-    { id: 'grouped', label: 'Grouped', icon: 'grouped' }
+    { id: 'timeline', label: 'Timeline', icon: 'view-timeline' },
+    { id: 'grouped', label: 'Grouped', icon: 'view-grouped' }
   ]
 }
 

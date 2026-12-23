@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import { nextTick, ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { type BreakpointRow, exceptionName, filePath } from '../../lib/xdebug-breakpoints'
 import { splitPath } from '../../lib/xdebug-format'
 import type { XdebugSavedBreakpoint } from '../../types'
-import { XdebugIcon } from '../xdebug-icon'
 
 type Props = {
   rows: BreakpointRow[]
@@ -77,7 +77,10 @@ const submitCondition = async (id: number, value = draft.value) => {
       class="xdebug-bp__err xdebug-bp__err--block"
       role="alert"
     >
-      <XdebugIcon name="warn" />Could not load the breakpoints.
+      <IconSvg
+        name="alert"
+        size="xs"
+      />Could not load the breakpoints.
       <button
         type="button"
         class="xdebug-bp__link"
@@ -120,7 +123,10 @@ const submitCondition = async (id: number, value = draft.value) => {
             <span
               class="xdebug-bp__ex"
               title="Pause when this exception is thrown"
-            ><XdebugIcon name="bolt" /></span>
+            ><IconSvg
+              name="bolt"
+              size="xs"
+            /></span>
             <span class="xdebug-bp__f">on {{ where(row.bp) }}</span>
           </template>
           <template v-else>
@@ -137,7 +143,10 @@ const submitCondition = async (id: number, value = draft.value) => {
             v-if="row.bp.source === 'mcp'"
             class="xdebug-bp__tag xdebug-bp__tag--agent"
             title="Set by an agent over MCP"
-          ><XdebugIcon name="agent" />agent</span>
+          ><IconSvg
+            name="agent"
+            size="xs"
+          />agent</span>
           <span
             v-if="showHits && row.hits"
             class="xdebug-bp__hits"
@@ -168,7 +177,10 @@ const submitCondition = async (id: number, value = draft.value) => {
             :aria-expanded="editing === row.bp.id"
             @click="editing === row.bp.id ? closeCondition() : openCondition(row.bp)"
           >
-            <XdebugIcon name="filter" />
+            <IconSvg
+              name="filter"
+              size="xs"
+            />
           </button>
           <button
             type="button"
@@ -178,7 +190,10 @@ const submitCondition = async (id: number, value = draft.value) => {
             :disabled="busy.has(row.bp.id)"
             @click="emit('remove', row.bp.id)"
           >
-            <XdebugIcon name="trash" />
+            <IconSvg
+              name="trash-bin"
+              size="xs"
+            />
           </button>
         </span>
 
@@ -191,27 +206,42 @@ const submitCondition = async (id: number, value = draft.value) => {
             v-if="!allowEval"
             class="xdebug-bp__tag"
             title="Saved while eval was on. Conditions run PHP and need xdebug.allow_eval; with it off this breakpoint is skipped (not sent)."
-          ><XdebugIcon name="lock" />skipped · eval off</span>
+          ><IconSvg
+            name="lock"
+            size="xs"
+          />skipped · eval off</span>
         </span>
         <span
           v-if="row.movedTo"
           class="xdebug-bp__warn"
         >
-          <XdebugIcon name="warn" />Xdebug moved it: no code on line {{ row.bp.line }} → {{ row.movedTo }}
+          <IconSvg
+            name="alert"
+            size="xs"
+          />Xdebug moved it: no code on line {{ row.bp.line }} <IconSvg
+            name="arrow-right"
+            size="xs"
+          /> <span class="sr-only">to</span> {{ row.movedTo }}
         </span>
         <span
           v-if="rowError[row.bp.id]"
           class="xdebug-bp__err"
           role="alert"
         >
-          <XdebugIcon name="warn" />{{ rowError[row.bp.id] }}
+          <IconSvg
+            name="alert"
+            size="xs"
+          />{{ rowError[row.bp.id] }}
         </span>
 
         <div
           v-if="editing === row.bp.id && !allowEval"
           class="xdebug-bp__lock"
         >
-          <XdebugIcon name="lock" />
+          <IconSvg
+            name="lock"
+            size="xs"
+          />
           <span>Conditions run PHP, so they need <code>xdebug.allow_eval: true</code>. Turn it on to add one.</span>
           <button
             v-if="row.bp.condition"
@@ -335,7 +365,7 @@ const submitCondition = async (id: number, value = draft.value) => {
 .xdebug-bp__ex {
   @apply flex-none inline-flex text-amber-700 dark:text-amber-300;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3 h-3;
   }
 }
@@ -344,7 +374,7 @@ const submitCondition = async (id: number, value = draft.value) => {
   @apply flex-none inline-flex items-center gap-1 px-1.5 rounded font-sans text-2xs font-semibold;
   @apply bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-2.5 h-2.5;
   }
 }
@@ -387,7 +417,7 @@ const submitCondition = async (id: number, value = draft.value) => {
   @apply hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3.5 h-3.5;
   }
 
@@ -417,7 +447,7 @@ const submitCondition = async (id: number, value = draft.value) => {
 
   grid-column: 2 / span 2;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply flex-none w-3 h-3;
   }
 }
@@ -439,7 +469,7 @@ const submitCondition = async (id: number, value = draft.value) => {
 
   grid-column: 2 / span 2;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply flex-none w-3 h-3;
   }
 

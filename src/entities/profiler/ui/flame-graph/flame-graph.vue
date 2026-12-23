@@ -4,7 +4,7 @@ import debounce from 'lodash.debounce'
 import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
-import { SegmentedControl, type SegmentedOption } from '@/shared/ui'
+import { SegmentedControl, type SegmentedOption, IconSvg } from '@/shared/ui'
 import {
   flameChartUnits,
   openingMetric,
@@ -428,9 +428,13 @@ onBeforeUnmount(() => {
             </h3>
             <button
               class="flame-sidebar__close"
+              aria-label="Close"
               @click="closeSandwich"
             >
-              &times;
+              <IconSvg
+                name="times"
+                size="md"
+              />
             </button>
           </div>
 

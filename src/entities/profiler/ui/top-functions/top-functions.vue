@@ -3,6 +3,7 @@ import { computed, ref, watchEffect } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import { type EventId } from '@/shared/types'
+import { IconSvg } from '@/shared/ui'
 import {
   measuredColumns,
   nextSort,
@@ -126,11 +127,12 @@ watchEffect(async () => {
                 @click="toggleSort(col.key)"
               >
                 {{ col.label }}
-                <span
+                <IconSvg
                   class="top-fn__sort-arrow"
                   :class="{ 'top-fn__sort-arrow--shown': sort.key === col.key }"
-                  aria-hidden="true"
-                >{{ sort.key === col.key && sort.order === 'asc' ? '▲' : '▼' }}</span>
+                  :name="sort.key === col.key && sort.order === 'asc' ? 'arrow-up' : 'arrow-down'"
+                  size="xs"
+                />
               </button>
               <template v-else>
                 {{ col.label }}
@@ -219,7 +221,6 @@ thead {
 }
 
 .top-fn__sort-arrow {
-  font-size: 9px;
   visibility: hidden;
 }
 

@@ -1,3 +1,4 @@
-import IconSvg from './icon-svg.vue';
+import IconSvg from './icon-svg.vue'
 
-export { IconSvg };
+export { IconSvg }
+export { ICONS, type IconName } from './icons'

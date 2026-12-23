@@ -85,11 +85,11 @@ export const otelException = (events: OtelEvent[]): OtelException | null => {
   }
 }
 
-// «shop-web → checkout-api → payments-worker»; long chains keep the ends.
-export const servicesChain = (services: string[] | undefined, max = 3): string => {
+// The services a trace went through, in order; long chains keep the ends.
+export const servicesChain = (services: string[] | undefined, max = 3): string[] => {
   const list = services ?? []
-  if (list.length <= max) return list.join(' → ')
-  return [...list.slice(0, max - 1), '…', list[list.length - 1]].join(' → ')
+  if (list.length <= max) return list
+  return [...list.slice(0, max - 1), '…', list[list.length - 1]]
 }
 
 // Sentry SDK logs send typed attributes ({type, value}): show the value.

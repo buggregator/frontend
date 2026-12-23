@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { formatMs, LANE_LABEL, type TimelineItem } from '../../lib/request-timeline'
 
 // The selected item: a span opens the waterfall's span details; a block of
@@ -56,7 +57,10 @@ const openSpan = (index: number) => {
         aria-label="Close details"
         @click="emit('close')"
       >
-        ✕
+        <IconSvg
+          name="times"
+          size="sm"
+        />
       </button>
     </header>
     <p
@@ -109,7 +113,10 @@ const openSpan = (index: number) => {
         :to="props.item.marker.to as never"
         class="tl-details__link"
       >
-        Open the event →
+        Open the event <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </RouterLink>
     </template>
   </section>

@@ -184,7 +184,7 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         aria-label="Open full event"
       >
         <IconSvg
-          name="window-maximize"
+          name="external"
           class="pc-header__action-icon"
         />
       </RouterLink>
@@ -233,8 +233,9 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         @click="stickEvent"
       >
         <IconSvg
-          :name="isSticky ? 'sticky' : 'sticky-off'"
+          name="sticky"
           class="pc-header__action-icon"
+          :class="{ 'pc-header__action-icon--off': !isSticky }"
         />
       </button>
 
@@ -249,8 +250,9 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         @click="lockEvent"
       >
         <IconSvg
-          :name="isLocked ? 'pin' : 'pin-off'"
+          name="pin"
           class="pc-header__action-icon"
+          :class="{ 'pc-header__action-icon--off': !isLocked }"
         />
       </button>
 
@@ -263,7 +265,7 @@ const isKvLabel = (label: unknown): label is { title: string; value: string; con
         @click="changeView"
       >
         <IconSvg
-          name="collapsed"
+          name="chevron-down"
           class="pc-header__action-icon pc-header__chevron"
           :class="{ 'pc-header__chevron--open': isOpen }"
         />
@@ -542,6 +544,11 @@ $labelColors: (
 
 .pc-header__action-icon {
   @apply w-3.5 h-3.5;
+}
+
+/* A switch that is off now */
+.pc-header__action-icon--off {
+  opacity: 0.4;
 }
 
 /* Chevron rotation */

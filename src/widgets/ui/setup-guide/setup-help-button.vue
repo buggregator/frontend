@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { defineAsyncComponent, ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 
 // «How to set up» in a section's header, when the section has events (#5941):
 // an icon button, last in the header, the words in its tooltip (#5999).
@@ -27,19 +28,10 @@ const isOpen = ref(false)
     @click="isOpen = true"
   >
     <!-- An open book (designer, #5999): the funnel's weight. -->
-    <svg
+    <IconSvg
       class="setup-help-btn__icon"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      aria-hidden="true"
-    >
-      <path
-        d="M2.5 3.5h4a1.5 1.5 0 0 1 1.5 1.5v8a1 1 0 0 0-1-1h-4.5zM13.5 3.5h-4A1.5 1.5 0 0 0 8 5v8a1 1 0 0 1 1-1h4.5z"
-        stroke-linejoin="round"
-      />
-    </svg>
+      name="book"
+    />
   </button>
   <SetupHelpPanel
     v-if="isOpen"

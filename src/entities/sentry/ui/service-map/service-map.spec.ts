@@ -96,7 +96,8 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
 
     const line = w.get('[data-test="svc-edge-checkout-api-payments-worker"]')
     expect(line.text()).toContain('30 · 100%')
-    expect(line.text()).toContain('✕ 33% err')
+    expect(line.text()).toContain('33% err')
+    expect(line.find('[data-icon="error"]').exists()).toBe(true)
     expect(line.text()).toContain('p95 303 ms')
     expect(line.classes()).toContain('svc-map__label--err')
     expect(w.find('.svc-map__entry').text()).toContain('30 in')
@@ -104,11 +105,11 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
 
   it('names the hot spots on the lines and in the table', async () => {
     const w = await render()
-    const rows = w.findAll('[data-test="svc-hot-spots"] .svc-map__hot-row').map((r) => r.text())
+    const rows = w.findAll('[data-test="svc-hot-spots"] .svc-map__hot-row').map((r) => r.text().replace(/\s+/g, ' '))
     expect(rows[0]).toContain('busiest')
-    expect(rows[0]).toContain('shop-web → checkout-api')
+    expect(rows[0]).toContain('shop-web to checkout-api')
     expect(rows.find((r) => r.includes('most errors'))).toContain('10 of 30 calls failed')
-    expect(rows.find((r) => r.includes('slowest'))).toContain('payments-worker → payments.example')
+    expect(rows.find((r) => r.includes('slowest'))).toContain('payments-worker to payments.example')
   })
 
   it('a service click opens its panel with Uses / Used and a Traces link; the rest dims; Esc clears', async () => {

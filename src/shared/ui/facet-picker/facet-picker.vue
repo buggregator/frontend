@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core'
 import { computed, nextTick, ref, useId } from 'vue'
+import { IconSvg } from '../icon-svg'
 import type { FacetOption } from './types'
 
 // «Channel: all 8 ▾»: picks values of one facet with their counts. None
@@ -81,17 +82,10 @@ const onFocusOut = (e: FocusEvent) => {
     >
       <span class="facet-picker__label">{{ label }}</span>
       <span class="facet-picker__value">{{ summary }}</span>
-      <svg
-        viewBox="0 0 16 16"
-        width="12"
-        height="12"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        aria-hidden="true"
-      >
-        <path d="m4 6 4 4 4-4" />
-      </svg>
+      <IconSvg
+        name="chevron-down"
+        size="xs"
+      />
     </button>
 
     <div

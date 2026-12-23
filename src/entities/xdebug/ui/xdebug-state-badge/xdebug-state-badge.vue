@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg, type IconName } from '@/shared/ui'
 import type { XdebugSessionState } from '../../types'
-import { XdebugIcon, type XdebugIconName } from '../xdebug-icon'
 
 const props = defineProps<{ state: XdebugSessionState | 'stepping' | 'stepping-here' | 'released' | 'finished' }>()
 
 // Always icon + word: the state never reads by colour alone.
-const view = computed((): { label: string; icon: XdebugIconName | null; tone: string; title: string } => {
+const view = computed((): { label: string; icon: IconName | null; tone: string; title: string } => {
   switch (props.state) {
     case 'break':
       return { label: 'Paused', icon: 'pause', tone: 'paused', title: 'Paused at a breakpoint' }
@@ -23,11 +23,11 @@ const view = computed((): { label: string; icon: XdebugIconName | null; tone: st
     case 'finished':
       return { label: 'Finished', icon: 'check', tone: 'off', title: 'The script ran to the end' }
     case 'stopping':
-      return { label: 'Stopping', icon: 'x', tone: 'off', title: 'The script is finishing' }
+      return { label: 'Stopping', icon: 'stop', tone: 'off', title: 'The script is finishing' }
     case 'stopped':
-      return { label: 'Stopped', icon: 'x', tone: 'off', title: 'The session has ended' }
+      return { label: 'Stopped', icon: 'stop', tone: 'off', title: 'The session has ended' }
     default:
-      return { label: 'Detached', icon: 'x', tone: 'off', title: 'The script ran on without debugging' }
+      return { label: 'Detached', icon: 'stop', tone: 'off', title: 'The script ran on without debugging' }
   }
 })
 </script>
@@ -43,9 +43,10 @@ const view = computed((): { label: string; icon: XdebugIconName | null; tone: st
       class="xdebug-state__spin"
       aria-hidden="true"
     />
-    <XdebugIcon
+    <IconSvg
       v-else
       :name="view.icon"
+      size="xs"
       class="xdebug-state__icon"
     />
     {{ view.label }}

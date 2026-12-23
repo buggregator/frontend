@@ -1,6 +1,6 @@
 <script lang="ts" setup>
+import { IconSvg } from '@/shared/ui'
 import type { StepState, StepView } from '../../lib/update-view'
-import { UpdateIcon } from '../update-icon'
 
 defineProps<{ steps: StepView[] }>()
 
@@ -30,14 +30,14 @@ const SR_STATE: Record<StepState, string> = {
         class="update-steps__mark"
         aria-hidden="true"
       >
-        <UpdateIcon
+        <IconSvg
           v-if="step.state === 'done'"
           name="check"
           class="update-steps__mark-icon"
         />
-        <UpdateIcon
+        <IconSvg
           v-else-if="step.state === 'failed'"
-          name="x"
+          name="times"
           class="update-steps__mark-icon"
         />
       </span>
@@ -65,7 +65,6 @@ const SR_STATE: Record<StepState, string> = {
 
 .update-steps__mark-icon {
   @apply w-3 h-3;
-  stroke-width: 2.5;
 }
 
 .update-steps__step--done {

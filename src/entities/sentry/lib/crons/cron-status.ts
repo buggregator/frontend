@@ -1,4 +1,5 @@
 import { formatDuration } from '@/shared/lib/formats/format-duration'
+import type { IconName } from '@/shared/ui'
 import type { CronCheckIn, CronMonitor, CronRunStatus } from '../../types'
 import { formatClock, formatRelative } from './cron-format'
 
@@ -19,22 +20,22 @@ export type CronDisplayStatus =
 export type CronTone = 'ok' | 'err' | 'miss' | 'run' | 'wait'
 
 // How a status shows: also the queue jobs' statuses (#6713) use it.
-export type CronStatusMeta = { icon: string; label: string; tone: CronTone; hint: string }
+export type CronStatusMeta = { icon: IconName; label: string; tone: CronTone; hint: string }
 
 export const CRON_STATUS: Record<CronDisplayStatus, CronStatusMeta> = {
-  ok: { icon: '✓', label: 'OK', tone: 'ok', hint: 'The run finished without an error' },
-  failed: { icon: '✕', label: 'Failed', tone: 'err', hint: 'The job reported a failure' },
-  timeout: { icon: '⏱', label: 'Timed out', tone: 'err', hint: 'Started and did not finish within its max runtime' },
-  missed: { icon: '!', label: 'Missed', tone: 'miss', hint: 'No check-in came within the margin' },
-  late: { icon: '!', label: 'Late', tone: 'miss', hint: 'The expected run is past its margin with no check-in yet' },
+  ok: { icon: 'check', label: 'OK', tone: 'ok', hint: 'The run finished without an error' },
+  failed: { icon: 'error', label: 'Failed', tone: 'err', hint: 'The job reported a failure' },
+  timeout: { icon: 'clock', label: 'Timed out', tone: 'err', hint: 'Started and did not finish within its max runtime' },
+  missed: { icon: 'alert', label: 'Missed', tone: 'miss', hint: 'No check-in came within the margin' },
+  late: { icon: 'alert', label: 'Late', tone: 'miss', hint: 'The expected run is past its margin with no check-in yet' },
   unknown: {
-    icon: '?',
+    icon: 'help',
     label: 'Missed?',
     tone: 'wait',
     hint: 'Buggregator was not running at that time, so this may not be a real miss'
   },
-  running: { icon: '◷', label: 'Running', tone: 'run', hint: 'Started, not finished yet' },
-  waiting: { icon: '○', label: 'Waiting', tone: 'wait', hint: 'No check-in yet' }
+  running: { icon: 'running', label: 'Running', tone: 'run', hint: 'Started, not finished yet' },
+  waiting: { icon: 'circle', label: 'Waiting', tone: 'wait', hint: 'No check-in yet' }
 }
 
 const RUN_STATUS: Record<CronRunStatus, CronDisplayStatus> = {

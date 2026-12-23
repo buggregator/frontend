@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import type { MapNode } from '../../lib/service-map/service-map-model'
 
 // «Service: All services ▾» (#6540, like Zipkin's picker): picking a service
@@ -84,15 +85,10 @@ const onFocusOut = (e: FocusEvent) => {
     >
       <span class="svc-picker__label">Service</span>
       <span class="svc-picker__value">{{ current }}</span>
-      <svg
-        viewBox="0 0 16 16"
-        width="14"
-        height="14"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        aria-hidden="true"
-      ><path d="m4 6 4 4 4-4" /></svg>
+      <IconSvg
+        name="chevron-down"
+        size="sm"
+      />
     </button>
 
     <div

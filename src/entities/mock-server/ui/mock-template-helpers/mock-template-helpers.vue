@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { fakeCategories, fakeSnippet, filterFakes } from '../../lib/mock-template'
 import { useMockHelpers } from '../../lib/use-mock-template'
 import type { MockHelperGroup } from '../../types'
@@ -129,7 +130,10 @@ const clearSearch = () => {
                 {{ h.description }}
               </p>
               <p class="mock-helpers__example">
-                <code>{{ h.example }}</code> <span aria-hidden="true">→</span><span class="sr-only">gives</span>
+                <code>{{ h.example }}</code> <IconSvg
+                  name="arrow-right"
+                  size="xs"
+                /><span class="sr-only">gives</span>
                 <code>{{ h.result }}</code>
               </p>
             </li>
@@ -219,7 +223,10 @@ const clearSearch = () => {
               ><code>{{ p.name }}</code> {{ p.type }}<template v-if="p.optional">, optional</template><template v-if="p.default">, default {{ p.default }}</template><template v-if="p.options?.length">: {{ p.options.join(' | ') }}</template></span>
             </p>
             <p class="mock-helpers__example">
-              <code>{{ fakeSnippet(f) }}</code> <span aria-hidden="true">→</span><span class="sr-only">gives, for example,</span>
+              <code>{{ fakeSnippet(f) }}</code> <IconSvg
+                name="arrow-right"
+                size="xs"
+              /><span class="sr-only">gives, for example,</span>
               <code class="mock-helpers__sample">{{ f.example }}</code>
             </p>
           </li>

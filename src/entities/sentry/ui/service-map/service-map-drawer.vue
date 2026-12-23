@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { RouteName } from '@/shared/types'
+import { IconSvg } from '@/shared/ui'
 import {
   formatMs,
   formatPercent,
@@ -115,7 +116,10 @@ const isErr = (rate: number) => rate >= ERROR_LINE
         v-else-if="edge"
         class="svc-drawer__title"
       >
-        {{ edge.source }} → {{ edge.target }}
+        {{ edge.source }} <IconSvg
+          name="arrow-right"
+          size="sm"
+        /> <span class="sr-only">to</span> {{ edge.target }}
       </h3>
       <button
         type="button"
@@ -123,7 +127,10 @@ const isErr = (rate: number) => rate >= ERROR_LINE
         aria-label="Close the panel"
         @click="emit('close')"
       >
-        ×
+        <IconSvg
+          name="times"
+          size="md"
+        />
       </button>
     </header>
 
@@ -176,7 +183,11 @@ const isErr = (rate: number) => rate >= ERROR_LINE
               </td>
               <td>{{ r.count }}</td>
               <td :class="{ 'svc-drawer__err': isErr(r.errorRate) }">
-                {{ r.errors ? `✕ ${r.errors}` : '0' }}
+                <IconSvg
+                  v-if="r.errors"
+                  name="error"
+                  size="xs"
+                /> {{ r.errors }}
               </td>
               <td>{{ formatMs(r.p95) }}</td>
             </tr>
@@ -226,7 +237,11 @@ const isErr = (rate: number) => rate >= ERROR_LINE
                 </td>
                 <td>{{ r.count }}</td>
                 <td :class="{ 'svc-drawer__err': isErr(r.errorRate) }">
-                  {{ r.errors ? `✕ ${r.errors}` : '0' }}
+                  <IconSvg
+                    v-if="r.errors"
+                    name="error"
+                    size="xs"
+                  /> {{ r.errors }}
                 </td>
                 <td>{{ formatMs(r.p95) }}</td>
               </tr>
@@ -251,7 +266,11 @@ const isErr = (rate: number) => rate >= ERROR_LINE
         <div>
           <dt>Errors</dt>
           <dd :class="{ 'svc-drawer__err': edge.isErr }">
-            {{ edge.errors ? `✕ ${edge.errors} · ${formatPercent(edge.errorRate)}` : 'none' }}
+            <IconSvg
+              v-if="edge.errors"
+              name="error"
+              size="xs"
+            /> {{ edge.errors ? `${edge.errors} · ${formatPercent(edge.errorRate)}` : 'none' }}
           </dd>
         </div>
         <div><dt>p95</dt><dd>{{ formatMs(edge.p95) }}</dd></div>
@@ -274,7 +293,10 @@ const isErr = (rate: number) => rate >= ERROR_LINE
               <span
                 class="svc-drawer__trace-id"
                 :class="{ 'svc-drawer__err': t.is_error }"
-              >{{ t.is_error ? '✕ ' : '' }}{{ t.trace_id.slice(0, 12) }}</span>
+              ><template v-if="t.is_error"><IconSvg
+                name="error"
+                size="xs"
+              /><span class="sr-only">failed</span> </template>{{ t.trace_id.slice(0, 12) }}</span>
               <span>{{ time(t.start_ts) }}</span>
               <span>{{ formatMs(t.duration_ms) }}</span>
             </RouterLink>

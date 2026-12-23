@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { exportDump, type ExportFormat } from '../../lib/export/export-dump'
 
 // The captured request as a file other tools open.
@@ -55,7 +56,10 @@ const save = async (format: ExportFormat) => {
       class="rule-field__error"
       role="alert"
     >
-      ⚠ {{ error }}
+      <span><IconSvg
+        name="alert"
+        size="sm"
+      /> {{ error }}</span>
     </p>
   </div>
 </template>

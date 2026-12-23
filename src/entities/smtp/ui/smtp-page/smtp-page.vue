@@ -12,7 +12,8 @@ import {
   EmailPreview,
   EventDetailLayout,
   EventTabs,
-  type TabItem
+  type TabItem,
+  IconSvg
 } from '@/shared/ui'
 import { listBadges, partTabId, partTabs } from '../../lib/smtp-parts'
 import { smtpRejectInfo } from '../../lib/smtp-reject'
@@ -180,7 +181,11 @@ onMounted(getAttachmentsRequest)
         <div class="smtp-header__meta">
           <span class="smtp-header__flow">
             <span class="smtp-header__from">{{ fromSummary }}</span>
-            <span class="smtp-header__arrow">&rarr;</span>
+            <IconSvg
+              name="arrow-right"
+              size="sm"
+              class="smtp-header__arrow"
+            /><span class="sr-only">to</span>
             <span class="smtp-header__to">{{ toSummary }}</span>
           </span>
           <span class="smtp-header__date">

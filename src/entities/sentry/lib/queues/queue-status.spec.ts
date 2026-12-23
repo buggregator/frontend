@@ -40,9 +40,9 @@ describe('jobStatus', () => {
   })
 
   it('each status has an icon and a tone, not colour alone', () => {
-    expect(QUEUE_STATUS.done).toMatchObject({ icon: '✓', tone: 'ok' })
-    expect(QUEUE_STATUS.failed).toMatchObject({ icon: '✕', tone: 'err' })
-    expect(QUEUE_STATUS.retried).toMatchObject({ icon: '↻', tone: 'miss' })
+    expect(QUEUE_STATUS.done).toMatchObject({ icon: 'check', tone: 'ok' })
+    expect(QUEUE_STATUS.failed).toMatchObject({ icon: 'error', tone: 'err' })
+    expect(QUEUE_STATUS.retried).toMatchObject({ icon: 'refresh', tone: 'miss' })
   })
 
   it('an attempt is done or failed', () => {

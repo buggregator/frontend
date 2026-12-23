@@ -95,7 +95,7 @@ describe('SentryPage: trace link in the header', () => {
     await flushPromises()
 
     const link = w.get('[data-test="sentry-header-trace"]')
-    expect(link.text()).toBe('Trace · 5 spans · 234 ms →')
+    expect(link.text()).toBe('Trace · 5 spans · 234 ms')
     expect(link.findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'sentry-trace-detail',
       params: { traceId: mockTraceDetail.trace_id }

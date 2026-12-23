@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core'
 import { computed, nextTick, ref, toRef } from 'vue'
-import { useXdebugRequests, useXdebugSettings, XdebugIcon, XdebugSettingsDialog } from '@/entities/xdebug'
+import { useXdebugRequests, useXdebugSettings, XdebugSettingsDialog } from '@/entities/xdebug'
 import type { XdebugConfig, XdebugSettings } from '@/entities/xdebug/types'
+import { IconSvg } from '@/shared/ui'
 
 // «Mode: Auto» tag and the gear in the page header; both open the settings
 // popover. Focus goes back to the button that opened it.
@@ -67,7 +68,10 @@ onClickOutside(root, () => {
       aria-haspopup="dialog"
       @click="show"
     >
-      <XdebugIcon name="settings" />
+      <IconSvg
+        name="settings"
+        size="xs"
+      />
     </button>
     <XdebugSettingsDialog
       v-if="open"
@@ -103,7 +107,7 @@ onClickOutside(root, () => {
   @apply inline-flex items-center justify-center w-7 h-7 rounded text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-4 h-4;
   }
 

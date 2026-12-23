@@ -57,7 +57,7 @@ const getPackageUrl = (name: string) => {
       <div class="mod__search-wrap">
         <IconSvg
           class="mod__search-icon"
-          name="inspector"
+          name="search"
         />
         <input
           v-model="search"
@@ -106,7 +106,7 @@ const getPackageUrl = (name: string) => {
               <span class="mod__vendor">{{ getVendor(mod.name) }}/</span>{{ getPackage(mod.name) }}
               <IconSvg
                 class="mod__link-icon"
-                name="newScreen"
+                name="external"
               />
             </a>
             <span v-else>

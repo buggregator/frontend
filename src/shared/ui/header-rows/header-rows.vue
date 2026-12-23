@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, ref } from 'vue'
+import { IconSvg } from '../icon-svg'
 
 // HTTP headers as rows of name and value: a proxy rule's answer, a replayed
 // request. The rows are a list, so a name can be typed in several steps.
@@ -90,7 +91,10 @@ const valueOf = (e: Event) => (e.target as HTMLInputElement).value
         :aria-label="`Remove header ${row.name || i + 1}`"
         @click="remove(i)"
       >
-        ✕
+        <IconSvg
+          name="times"
+          size="sm"
+        />
       </button>
     </div>
     <p
@@ -98,7 +102,10 @@ const valueOf = (e: Event) => (e.target as HTMLInputElement).value
       class="rule-field__error"
       role="alert"
     >
-      ⚠ {{ error }}
+      <span><IconSvg
+        name="alert"
+        size="sm"
+      /> {{ error }}</span>
     </p>
     <button
       v-if="!readOnly"
@@ -106,7 +113,10 @@ const valueOf = (e: Event) => (e.target as HTMLInputElement).value
       class="rule-link"
       @click="add"
     >
-      + Add header
+      <IconSvg
+        name="plus"
+        size="sm"
+      /> Add header
     </button>
   </div>
 </template>
