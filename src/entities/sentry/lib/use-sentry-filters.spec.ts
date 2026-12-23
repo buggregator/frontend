@@ -19,9 +19,7 @@ describe('useSentryFilters', () => {
       exceptionsLevel: '',
       tracesView: 'list',
       logsLevel: '',
-      source: '',
-      metricsType: '',
-      metricsName: ''
+      source: ''
     })
   })
 
@@ -61,11 +59,10 @@ describe('useSentryFilters', () => {
     expect(activeSentryFilters('exceptions')).toBe(0)
     f.exceptionsLevel = 'error'
     expect(activeSentryFilters('exceptions')).toBe(1)
-    f.metricsType = 'gauge'
-    f.metricsName = '  '
-    expect(activeSentryFilters('metrics')).toBe(1)
-    f.metricsName = 'order'
-    expect(activeSentryFilters('metrics')).toBe(2)
+    f.logsLevel = 'error'
+    f.source = 'otel'
+    expect(activeSentryFilters('logs')).toBe(2)
+    f.source = ''
     expect(activeSentryFilters('traces')).toBe(0)
   })
 

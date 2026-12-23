@@ -12,8 +12,6 @@ export type SentryFilterState = {
   logsLevel: string
   // Traces and logs: Sentry SDK, OpenTelemetry or both (#6523). One choice for both tabs.
   source: string
-  metricsType: string
-  metricsName: string
 }
 type Key = keyof SentryFilterState
 
@@ -30,9 +28,7 @@ const DEFAULTS: SentryFilterState = {
   exceptionsLevel: '',
   tracesView: 'list',
   logsLevel: '',
-  source: '',
-  metricsType: '',
-  metricsName: ''
+  source: ''
 }
 
 // The two view keys predate the header and keep their names and values.
@@ -41,9 +37,7 @@ const STORAGE: Record<Key, string> = {
   exceptionsLevel: 'sentry_exceptions_level',
   tracesView: 'sentry_traces_view_mode',
   logsLevel: 'sentry_logs_level',
-  source: 'sentry_source',
-  metricsType: 'sentry_metrics_type',
-  metricsName: 'sentry_metrics_name'
+  source: 'sentry_source'
 }
 
 const ALLOWED: Partial<Record<Key, string[]>> = {
@@ -95,19 +89,8 @@ export const SENTRY_FILTER_GROUPS: Record<SentryTab, SentryFilterGroup[]> = {
     },
     SOURCE_GROUP
   ],
-  metrics: [
-    {
-      key: 'metricsType',
-      title: 'Type',
-      options: [
-        { value: '', label: 'All types' },
-        { value: 'counter', label: 'Counter' },
-        { value: 'gauge', label: 'Gauge' },
-        { value: 'distribution', label: 'Distribution' }
-      ]
-    },
-    { key: 'metricsName', title: 'Name' }
-  ],
+  // On the page itself, in the URL.
+  metrics: [],
   // No filters: the header shows no filter button there.
   feedback: [],
   crons: [],
