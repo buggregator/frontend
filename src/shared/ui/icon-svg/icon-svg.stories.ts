@@ -7,7 +7,7 @@ import { ICONS } from "./icons";
 const iconNames = [
   ...Object.keys(ICONS),
   'broadcast', 'bug', 'discord', 'docs', 'events', 'github', 'host', 'http-dump', 'inspector', 'logo', 'logo-short',
-  'mock-server', 'monolog', 'profiler', 'ray', 'screen', 'sentry', 'settings', 'shield', 'sms', 'smtp', 'trace', 'var-dump'
+  'mock-server', 'monolog', 'profiler', 'ray', 'screen', 'sentry', 'shield', 'sms', 'smtp', 'trace', 'var-dump'
 ];
 
 export default {

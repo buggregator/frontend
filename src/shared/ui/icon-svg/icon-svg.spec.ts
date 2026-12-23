@@ -15,6 +15,12 @@ describe('IconSvg', () => {
     expect(svg.attributes()).toMatchObject({ viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '2' })
   })
 
+  it('settings is a gear of the shared set: an outline, no frame, no sliders', () => {
+    const svg = mount(IconSvg, { props: { name: 'settings' } }).get('svg')
+    expect(svg.attributes()).toMatchObject({ fill: 'none', stroke: 'currentColor', 'stroke-width': '2' })
+    expect(svg.findAll('path').map((path) => path.attributes('d'))).toEqual(ICONS.settings)
+  })
+
   it('a size for an icon in a line; without it the class sets the box', () => {
     expect(mount(IconSvg, { props: { name: 'plus', size: 'sm' } }).classes()).toContain('icon-svg--sm')
     expect(mount(IconSvg, { props: { name: 'plus' } }).classes()).toEqual(['icon-svg'])
