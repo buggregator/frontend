@@ -109,6 +109,28 @@ it('a new start ends the search for the end of the list', async () => {
   expect(v.values.value.map((m) => m.id)).toEqual(newestFirst().slice(0, 50))
 })
 
+// The far page went past the end of the list: the search has one more page to ask.
+it.each([true, false])('a search and a new start answered together: no hole (search first: %s)', async (first) => {
+  const v = useMetricValues()
+  await v.load(metricItem(), null)
+  stored += 100
+  const [newer, far] = [await api.getMetrics({ page: '2' }), await api.getMetrics({ page: '4' })]
+  const newest = await api.getMetrics({ page: '1' })
+  const send: (() => void)[] = []
+  const held = (answer: unknown) => () => new Promise((done) => send.push(() => done(answer)))
+  api.getMetrics.mockResolvedValueOnce(newer).mockImplementationOnce(held(far))
+  const more = v.loadMore(metricItem(), null)
+  await vi.waitFor(() => expect(send).toHaveLength(1))
+  api.getMetrics.mockImplementationOnce(held(newest))
+  const refresh = v.load(metricItem(), null, { keep: true })
+  if (!first) send.reverse()
+  send.forEach((answer) => answer())
+  await Promise.all([more, refresh])
+  expect(v.values.value.map((m) => m.id)).toEqual(newestFirst().slice(0, 50))
+  await v.loadMore(metricItem(), null)
+  expect(v.values.value.map((m) => m.id)).toEqual(newestFirst().slice(0, 100))
+})
+
 it('a failed older page is asked for again', async () => {
   const v = useMetricValues()
   await v.load(metricItem(), null)
@@ -311,4 +333,49 @@ it.each([1, 2, 3, 4])('new values come while the end is looked for (answer %i): 
   })
   for (let i = 0; i < 40 && v.hasMore.value; i++) await v.loadMore(metricItem(), null)
   expect(v.values.value.slice(50).map((m) => m.id)).toEqual(server.olderThan(time(3500)))
+})
+
+// Each answer finds the total changed: what is known of the far pages is moved, not dropped.
+it('values keep coming during the search: one click stays a few requests', async () => {
+  const server = lateServer(300)
+  const v = useMetricValues()
+  await v.load(metricItem(), null)
+  server.add([...times(100, 4000, 1), ...times(2400, 1000, 1)])
+  const answer = api.getMetrics.getMockImplementation()!
+  let now = 10000
+  api.getMetrics.mockImplementation(async (p: Record<string, string>) => {
+    const res = await answer(p)
+    server.add(times(7, (now += 7), 1))
+    return res
+  })
+  api.getMetrics.mockClear()
+  await v.loadMore(metricItem(), null)
+  expect(api.getMetrics.mock.calls.length).toBeLessThanOrEqual(10)
+  const shown = v.values.value.slice(50).map((m) => m.id)
+  expect(shown.length).toBeGreaterThan(0)
+  expect(shown).toEqual(server.olderThan(time(3500)).slice(0, shown.length))
+})
+
+// The far page was read before they came: its rows are not where they were.
+it.each([
+  ['many', 60, 200, 70],
+  ['exactly a page', 100, 100, 50]
+])('new values come once after the far pages were read (%s): no hole, the search ends', async (_, newer, late, came) => {
+  const server = lateServer(300)
+  const v = useMetricValues()
+  await v.load(metricItem(), null)
+  server.add([...times(newer, 4000, 1), ...times(late, 1000, 1)])
+  const answer = api.getMetrics.getMockImplementation()!
+  let asked = 0
+  api.getMetrics.mockImplementation(async (p: Record<string, string>) => {
+    if (++asked > 20) throw new Error('The search does not end')
+    const res = await answer(p)
+    if (asked === 3) server.add(times(came, 5000, 1))
+    return res
+  })
+  await v.loadMore(metricItem(), null)
+  expect(v.error.value).toBe('')
+  const shown = v.values.value.slice(50).map((m) => m.id)
+  expect(shown.length).toBeGreaterThan(0)
+  expect(shown).toEqual(server.olderThan(time(3500)).slice(0, shown.length))
 })
