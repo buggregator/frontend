@@ -1,10 +1,14 @@
 <script lang="ts" setup>
-import { ref, toRef } from 'vue'
+import { defineAsyncComponent, ref, toRef } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import type { NormalizedEvent } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
-import { useHttpDumpEvent } from '../../lib'
+import { proxyRulesOn, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
+import { HttpRuleNote } from '../http-rule-note'
+
+// Its own chunk: the feed does not need the form.
+const HttpReplay = defineAsyncComponent(() => import('../http-replay/http-replay.vue'))
 
 type Props = {
   event: NormalizedEvent<HttpDump>
@@ -16,6 +20,9 @@ const {
   isProxy,
   method,
   uri,
+  fullUrl,
+  proxyRule,
+  replayedFrom,
   contentType,
   statusCode,
   durationMs,
@@ -61,7 +68,7 @@ const copyCurl = () => {
 
 const copyUrl = () => {
   isUrlCopied.value = true
-  copyTextToClipboard(uri.value).catch(console.error)
+  copyTextToClipboard(fullUrl.value).catch(console.error)
   setTimeout(() => {
     isUrlCopied.value = false
   }, 1500)
@@ -111,6 +118,14 @@ const copyUrl = () => {
           />
           <span>{{ isUrlCopied ? 'Copied' : 'URL' }}</span>
         </button>
+
+        <!-- Came with the proxy rules: an older server has neither. -->
+        <HttpReplay
+          v-if="proxyRulesOn !== null"
+          :key="String(event.id)"
+          :event-id="String(event.id)"
+          :payload="event.payload"
+        />
       </div>
     </div>
 
@@ -127,7 +142,20 @@ const copyUrl = () => {
         v-if="contentType"
         class="http-dump-header__tag"
       >{{ contentType }}</span>
+      <RouterLink
+        v-if="replayedFrom"
+        :to="`/http-dump/${replayedFrom}`"
+        class="http-dump-header__origin"
+        data-test="http-replayed-from"
+      >
+        Replay of an earlier request
+      </RouterLink>
     </div>
+
+    <HttpRuleNote
+      v-if="proxyRule"
+      :rule="proxyRule"
+    />
 
     <div
       v-if="proxyError"
@@ -178,7 +206,7 @@ const copyUrl = () => {
 }
 
 .http-dump-header__meta {
-  @apply flex items-center gap-2;
+  @apply flex flex-wrap items-center gap-2;
 }
 
 .http-dump-header__tag {
@@ -189,6 +217,10 @@ const copyUrl = () => {
 
 .http-dump-header__tag--proxy {
   @apply bg-violet-100 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400;
+}
+
+.http-dump-header__origin {
+  @apply text-xs text-blue-700 dark:text-blue-300 hover:underline;
 }
 
 .http-dump-header__error {

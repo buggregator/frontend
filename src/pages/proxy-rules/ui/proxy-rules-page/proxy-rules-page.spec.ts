@@ -1,0 +1,188 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, h, ref, type Slots } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import type { ProxyRule } from '@/entities/http-dump'
+import { emptyProxyRule } from '../../lib'
+import ProxyRulesPage from './proxy-rules-page.vue'
+
+const dumps = [
+  {
+    uuid: 'd1', type: 'http-dump', project: null, timestamp: 1765300000,
+    payload: { host: 'api.test', request: { method: 'POST', uri: '/pay' }, response: { status_code: 429 }, proxy_rule: { rule_id: 'a', rule_name: 'Limit', action: 'respond', delay_ms: 0 } }
+  },
+  { uuid: 'd2', type: 'http-dump', project: null, timestamp: 1765300000, payload: { host: 'x', request: { method: 'GET', uri: '/' } } }
+]
+
+vi.mock('@/shared/lib/use-events', () => ({ useEvents: () => ({ events: { items: computed(() => dumps) } }) }))
+vi.mock('@/widgets/ui', () => ({
+  LayoutBase: { name: 'LayoutBase', setup: (_: unknown, { slots }: { slots: Slots }) => () => h('div', [slots.header?.(), slots.default?.()]) },
+  LayoutSidebar: { name: 'LayoutSidebar', render: () => h('nav') },
+  useSetupValues: () => ({ values: ref({ host: 'shop.local', proxy_port: '8080' }), resolved: ref({ off: new Set() }) })
+}))
+
+const rule = (id: string, over: Partial<ProxyRule> = {}): ProxyRule => ({
+  ...emptyProxyRule(), id, name: id, position: 0, source: 'api', read_only: false, ...over
+})
+const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
+const yaml = rule('config-1', { read_only: true, source: 'config', name: 'From file' })
+
+// A server that keeps the rules: what the page sends is what it lists next.
+const serve = (start: ProxyRule[]) => {
+  let rules = start
+  const mock = vi.fn((url: string, init: RequestInit = {}) => {
+    const id = decodeURIComponent(url.split('/').at(-1)!)
+    const body = init.body ? JSON.parse(String(init.body)) : null
+    if (url.endsWith('/order')) rules = [...rules.filter((r) => r.read_only), ...body.ids.map((x: string) => rules.find((r) => r.id === x))]
+    else if (init.method === 'POST') rules = [...rules, rule('new', body)]
+    else if (init.method === 'PUT') rules = rules.map((r) => (r.id === id ? { ...r, ...body } : r))
+    else if (init.method === 'DELETE') rules = rules.filter((r) => r.id !== id)
+    if (init.method === 'POST' || init.method === 'PUT') return url.endsWith('/order') ? json({ data: rules }) : json(rules.find((r) => r.id === (init.method === 'POST' ? 'new' : id)))
+    return json({ data: rules })
+  })
+  vi.stubGlobal('fetch', mock)
+  return mock
+}
+
+const mountAt = async (path = '/http-dump/rules') => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: { template: '<div/>' } },
+      { path: '/:type(http-dump)/rules', component: ProxyRulesPage },
+      { path: '/:p(.*)', component: { template: '<div/>' } }
+    ]
+  })
+  await router.push(path)
+  const w = mount(ProxyRulesPage, { global: { plugins: [router], stubs: { HttpSectionTabs: true, CodeSnippet: { props: ['code'], template: '<pre>{{ code }}</pre>' } } } })
+  await flushPromises()
+  return w
+}
+const rowNames = (w: Awaited<ReturnType<typeof mountAt>>) => w.findAll('.rule-row__name').map((x) => x.text())
+
+describe('ProxyRulesPage', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('no rules: how to send calls through the proxy, the certificate, and templates', async () => {
+    serve([])
+    const w = await mountAt()
+    const empty = w.get('[data-test="proxy-rules-empty"]')
+    expect(empty.text()).toContain('HTTP_PROXY=http://shop.local:8080')
+    expect(empty.text()).toContain('HTTPS_PROXY=http://shop.local:8080')
+    expect(empty.text()).toContain('buggregator proxy trust')
+    expect(empty.get('[data-test="proxy-ca"]').attributes('href')).toMatch(/\/api\/proxy\/ca\.crt$/)
+    await w.get('[data-test="proxy-template-limit"]').trigger('click')
+    expect((w.get('#proxy-f-status').element as HTMLInputElement).value).toBe('429')
+  })
+
+  it('an older server says so instead of failing; a broken one offers Retry', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('<!doctype html>'))))
+    expect((await mountAt()).find('[data-test="proxy-rules-unsupported"]').exists()).toBe(true)
+    vi.stubGlobal('fetch', vi.fn(() => json({ message: 'db' }, 500)))
+    const w = await mountAt()
+    serve([rule('a')])
+    await w.get('[data-test="proxy-rules-error"] button').trigger('click')
+    await flushPromises()
+    expect(rowNames(w)).toEqual(['a'])
+  })
+
+  it('yaml rules first, hits and the recent requests a rule acted on', async () => {
+    serve([yaml, rule('a')])
+    const w = await mountAt()
+    const rows = w.findAll('[data-test="proxy-rule-row"]')
+    expect(rows[0].text()).toContain('yaml')
+    expect(rows[1].text()).toContain('1 hit')
+    const recent = w.get('[data-test="proxy-recent"]')
+    expect(recent.findAll('a').map((a) => a.attributes('href'))).toEqual(['/http-dump/d1'])
+    expect(recent.text()).toMatch(/429.*POST api\.test\/pay.*Limit/s)
+  })
+
+  it('creates a rule: a wrong host stops it at the field, then it is sent and listed', async () => {
+    const fetchMock = serve([])
+    const w = await mountAt()
+    await w.get('[data-test="proxy-new-rule"]').trigger('click')
+    await w.get('#proxy-f-name').setValue('Bank')
+    await w.get('#proxy-f-host').setValue('https://bank.test')
+    await w.get('form').trigger('submit')
+    expect(w.get('#proxy-err-host').text()).toContain('without scheme')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await w.get('#proxy-f-host').setValue('bank.test')
+    await w.get('[data-test="proxy-action-reset"]').trigger('click')
+    expect(w.find('#proxy-f-status').exists()).toBe(false)
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]!.body))).toMatchObject({ name: 'Bank', host: 'bank.test', action: 'reset', status: 0, headers: {} })
+    expect(rowNames(w)).toEqual(['Bank'])
+    expect(w.find('[data-test="proxy-rule-editor"]').exists()).toBe(false)
+  })
+
+  it('a header set twice is not saved with one value lost', async () => {
+    const fetchMock = serve([rule('a')])
+    const w = await mountAt('/http-dump/rules?rule=a')
+    await w.findAll('.header-rows button').at(-1)!.trigger('click')
+    await w.get('[aria-label="Header 2 name"]').setValue('Content-Type')
+    await w.get('form').trigger('submit')
+    expect(w.get('.header-rows [role="alert"]').text()).toContain('set twice')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await w.get('[aria-label="Header 2 name"]').setValue('X-Other')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(fetchMock.mock.calls[1][1]!.method).toBe('PUT')
+  })
+
+  it('the server’s 422 is shown at its field and the form stays', async () => {
+    const w = await (serve([]), mountAt())
+    await w.get('[data-test="proxy-new-rule"]').trigger('click')
+    vi.stubGlobal('fetch', vi.fn(() => json({ message: 'bad', errors: { body: 'template: oops' } }, 422)))
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(w.get('#proxy-err-body').text()).toContain('template: oops')
+    expect(w.text()).toContain('changes are kept')
+  })
+
+  it('switches a rule off, reorders and deletes it', async () => {
+    const fetchMock = serve([yaml, rule('a'), rule('b')])
+    vi.stubGlobal('confirm', () => true)
+    const w = await mountAt()
+    await w.get('[aria-label="Enabled: a"]').trigger('click')
+    await flushPromises()
+    expect(w.get('[aria-label="Enabled: a"]').attributes('aria-checked')).toBe('false')
+    await w.get('[aria-label="Move b up"]').trigger('click')
+    await flushPromises()
+    expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1]!.body))).toEqual({ ids: ['b', 'a'] })
+    expect(rowNames(w)).toEqual(['From file', 'b', 'a'])
+    await w.findAll('.rule-row__main')[1].trigger('click')
+    await w.get('[data-test="proxy-rule-delete"]').trigger('click')
+    await flushPromises()
+    expect(rowNames(w)).toEqual(['From file', 'a'])
+  })
+
+  it('a yaml rule opens read-only and can be copied', async () => {
+    serve([yaml])
+    const w = await mountAt('/http-dump/rules?rule=config-1')
+    expect(w.get('fieldset').attributes('disabled')).toBeDefined()
+    expect(w.find('[data-test="proxy-rule-save"]').exists()).toBe(false)
+    await w.get('.rule-callout--yaml button').trigger('click')
+    expect((w.get('#proxy-f-name').element as HTMLInputElement).value).toBe('From file (copy)')
+    expect(w.find('[data-test="proxy-rule-save"]').exists()).toBe(true)
+  })
+
+  it('a link to a deleted rule says it is gone', async () => {
+    serve([rule('a')])
+    const w = await mountAt('/http-dump/rules?rule=gone')
+    expect(w.get('[data-test="proxy-rule-missing"]').text()).toContain('deleted')
+  })
+
+  it('Escape closes the editor', async () => {
+    serve([rule('a')])
+    const w = await mountAt('/http-dump/rules?rule=a')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(w.find('[data-test="proxy-rule-editor"]').exists()).toBe(false)
+  })
+})

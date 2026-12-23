@@ -1,5 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue'
-import { RuleApiError, type RuleApi } from './rule-api'
+import { ApiError } from '../api-request'
+import type { RuleApi } from './rule-api'
 
 export type ListedRule = { id: string; enabled: boolean; read_only: boolean }
 
@@ -66,7 +67,7 @@ export const useRuleList = <Rule extends ListedRule, Input extends { enabled: bo
       state.value = 'ready'
       on.value = enabledCount.value
     } catch (e) {
-      state.value = e instanceof RuleApiError && e.unsupported ? 'unsupported' : 'error'
+      state.value = e instanceof ApiError && e.unsupported ? 'unsupported' : 'error'
     }
   }
 

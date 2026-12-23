@@ -12,6 +12,7 @@ import {
   LayoutSidebar,
   useEmptyHome
 } from '@/widgets/ui'
+import { HttpSectionTabs } from '@/entities/http-dump'
 import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '@/shared/constants'
 import { useEvents } from '@/shared/lib/use-events'
@@ -33,7 +34,12 @@ const type = computed(() => (paramsType.value as EventTypes) || ALL_EVENT_TYPES)
 
 // SMTP (#531, design A): Inbox | Rules tabs and All · Accepted · Rejected.
 const isSmtp = computed(() => type.value === EventTypes.Smtp && !isFavorites.value)
+// HTTP dumps: Requests | Proxy rules tabs, on a server that has the rules.
+const isHttpDump = computed(() => type.value === EventTypes.HttpDump && !isFavorites.value)
 const { events } = useEvents()
+const httpDumps = computed(
+  () => events.items.value.filter((e) => e.type === EventTypes.HttpDump).length
+)
 const smtpStatus = useSmtpFeedStatus(events.items)
 const smtpStatusValue = smtpStatus.status
 const smtpFilter = computed(() => (isSmtp.value ? smtpStatus.filter.value : undefined))
@@ -77,6 +83,15 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
           <SmtpSectionTabs
             current="inbox"
             :mails="smtpStatus.options.value[0].count"
+          />
+        </template>
+        <template
+          v-else-if="isHttpDump"
+          #tabs
+        >
+          <HttpSectionTabs
+            current="requests"
+            :requests="httpDumps"
           />
         </template>
         <template #toolbar-lead>

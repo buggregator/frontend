@@ -6,8 +6,9 @@ import { useMockPreview } from '../../lib/use-mock-template'
 import { MOCK_METHODS, type MockRuleInput } from '../../types'
 import MockBadge from '../mock-badge/mock-badge.vue'
 
-type Props = { rule: MockRuleInput }
-const props = defineProps<Props>()
+// `prefix` stands before the sample path; a proxy rule has none.
+type Props = { rule: MockRuleInput; prefix?: string }
+const props = withDefaults(defineProps<Props>(), { prefix: '/mock' })
 
 const { sample, result, problem, problemField, pending, run } = useMockPreview(toRef(props, 'rule'))
 
@@ -20,7 +21,9 @@ const routeFits = computed(
 )
 
 const methods = MOCK_METHODS.filter((m) => m !== 'ANY')
-const shownBody = computed(() => (result.value ? formatJson(result.value.body) || result.value.body : ''))
+const shownBody = computed(() =>
+  result.value ? formatJson(result.value.body) || result.value.body : ''
+)
 const headerList = computed(() => Object.entries(result.value?.headers || {}))
 </script>
 
@@ -55,7 +58,10 @@ const headerList = computed(() => Object.entries(result.value?.headers || {}))
           </option>
         </select>
         <div class="mock-preview__addon">
-          <span class="mock-preview__addon-text">/mock</span>
+          <span
+            v-if="prefix"
+            class="mock-preview__addon-text"
+          >{{ prefix }}</span>
           <input
             v-model="sample.path"
             class="mock-preview__input"

@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { createRulesOn, RuleApiError, useRuleApi, useRuleDraft, useRuleList } from './index'
+import { ApiError } from '../api-request'
+import { createRulesOn, useRuleApi, useRuleDraft, useRuleList } from './index'
 
 type Rule = { id: string; enabled: boolean; read_only: boolean }
 
@@ -53,7 +54,7 @@ describe('shared rules (SMTP rules, HTTP proxy rules)', () => {
   })
 
   it('a read-only rule on save: says where it comes from', async () => {
-    const d = useRuleDraft<{ a: string }>({ save: () => Promise.reject(new RuleApiError('no', 409)), validate: () => ({}) })
+    const d = useRuleDraft<{ a: string }>({ save: () => Promise.reject(new ApiError('no', 409)), validate: () => ({}) })
     d.open({ a: '1' })
     expect(await d.submit()).toBe(false)
     expect(d.formError.value).toContain('buggregator.yaml')

@@ -93,4 +93,17 @@ describe('HTTP dump cURL command', () => {
       .curlCommand.value
     expect(cmd.split(' \\\n')[0]).toBe(`curl -X POST '${window.location.origin}/webhooks/orders'`)
   })
+
+  it('a proxied or replayed request goes to its full URL, with the body decoded and gzip left to curl', () => {
+    const headers = { 'Accept-Encoding': ['gzip'], 'Content-Encoding': ['gzip'], Connection: ['close'], Accept: ['*/*'] }
+    const cmd = curl(dump({ headers }, { replayed_from: 'u1', url: 'https://api.example.com/a?ids[]=1' }))
+    expect(cmd).toBe("curl -X POST --globoff 'https://api.example.com/a?ids[]=1' \\\n  --compressed \\\n  -H 'Accept: */*'")
+    const proxied = curl(dump({}, { proxy: true, host: 'api.example.com:443', url: 'https://api.example.com/a' }))
+    expect(proxied).toBe("curl -X POST 'https://api.example.com/a'")
+  })
+
+  it('takes no other scheme, and no URL of a dump sent to Buggregator', () => {
+    expect(curl(dump({}, { replayed_from: 'u1', url: 'file:///etc/passwd' }))).toContain(`'${UI}/webhooks/orders'`)
+    expect(curl(dump({}, { url: 'https://evil.example' }))).toContain(`'${UI}/webhooks/orders'`)
+  })
 })

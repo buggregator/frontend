@@ -1,9 +1,9 @@
 import { computed, ref, watch, type Ref } from 'vue'
-import { RuleApiError, type RuleErrors } from './rule-api'
+import { ApiError, type FieldErrors } from '../api-request'
 
 type Options<Input> = {
   save: (input: Input) => Promise<unknown>
-  validate: (input: Input) => RuleErrors
+  validate: (input: Input) => FieldErrors
 }
 
 /**
@@ -12,11 +12,11 @@ type Options<Input> = {
  */
 export const useRuleDraft = <Input>({ save, validate }: Options<Input>) => {
   const draft = ref(null) as Ref<Input | null>
-  const errors = ref<RuleErrors>({})
+  const errors = ref<FieldErrors>({})
   const formError = ref('')
   const saving = ref(false)
 
-  const liveErrors = computed<RuleErrors>(() => (draft.value ? validate(draft.value) : {}))
+  const liveErrors = computed<FieldErrors>(() => (draft.value ? validate(draft.value) : {}))
 
   const open = (input: Input | null) => {
     draft.value = input
@@ -34,10 +34,10 @@ export const useRuleDraft = <Input>({ save, validate }: Options<Input>) => {
   )
 
   const refused = (e: unknown) => {
-    if (e instanceof RuleApiError && e.status === 422) {
+    if (e instanceof ApiError && e.status === 422) {
       errors.value = e.fields
       formError.value = 'The server refused the rule. Fix the marked fields and save again: your changes are kept.'
-    } else if (e instanceof RuleApiError && e.status === 409) {
+    } else if (e instanceof ApiError && e.status === 409) {
       formError.value = 'This rule comes from buggregator.yaml and cannot be changed here.'
     } else {
       formError.value = `${e instanceof Error ? e.message : 'Request failed'}. Your changes are kept; try again.`

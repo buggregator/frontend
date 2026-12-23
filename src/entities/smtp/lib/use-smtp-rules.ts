@@ -1,5 +1,6 @@
+import { ApiError } from '@/shared/lib/api-request'
 import { REST_API_URL } from '@/shared/lib/io'
-import { createRulesOn, RuleApiError, useRuleApi, useRuleList, type RuleListState } from '@/shared/lib/rules'
+import { createRulesOn, useRuleApi, useRuleList, type RuleListState } from '@/shared/lib/rules'
 import type { ServerEvent } from '@/shared/types'
 import type { SMTP, SmtpRule, SmtpRuleInput } from '../types'
 import { cleanRule, toInput } from './smtp-rule'
@@ -9,7 +10,7 @@ import { cleanRule, toInput } from './smtp-rule'
 
 const BASE = `${REST_API_URL}/api/smtp/rules`
 
-export { RuleApiError as SmtpRuleApiError }
+export { ApiError as SmtpRuleApiError }
 
 export const useSmtpRulesApi = () => useRuleApi<SmtpRule, SmtpRuleInput>(BASE)
 
