@@ -45,3 +45,13 @@ export const PHPString = {
     language: 'php'
   }
 }
+
+export const FileWithFilledValues: StoryObj<typeof CodeSnippet> = {
+  args: {
+    title: '.env',
+    language: 'dotenv',
+    code: '# mail\nMAIL_HOST=localhost\nMAIL_PORT=1025',
+    marks: [{ start: 17, end: 26 }, { start: 37, end: 41 }],
+    wrap: true
+  }
+}

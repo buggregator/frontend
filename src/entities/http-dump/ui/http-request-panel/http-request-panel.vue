@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, toRef } from 'vue'
+import { languageOfType } from '@/shared/lib/highlight'
 import { useAttachments } from '@/shared/lib/io'
 import type { NormalizedEvent, Attachment } from '@/shared/types'
 import {
@@ -40,14 +41,7 @@ const {
   hasAttachments
 } = useHttpDumpEvent(toRef(props, 'event'))
 
-const requestBodyLanguage = computed(() => {
-  const ct = contentType.value
-  if (!ct) return 'plaintext'
-  if (ct.includes('json')) return 'json'
-  if (ct.includes('xml')) return 'xml'
-  if (ct.includes('html')) return 'html'
-  return 'plaintext'
-})
+const requestBodyLanguage = computed(() => languageOfType(contentType.value))
 
 const isFormUrlEncoded = computed(
   () => contentType.value?.includes('x-www-form-urlencoded') ?? false

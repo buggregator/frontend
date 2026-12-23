@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { GutterMark } from '../../lib/xdebug-breakpoints'
 import XdebugCodeView from './xdebug-code-view.vue'
 
@@ -23,5 +23,14 @@ describe('XdebugCodeView', () => {
 
     await buttons[1].trigger('click')
     expect(w.emitted('toggle')).toEqual([[41]])
+  })
+
+  it('highlights the source and never renders it as markup', async () => {
+    const lines = [{ line: 1, text: "echo '<img src=x>';" }, { line: 2, text: '' }]
+    const w = mount(XdebugCodeView, { props: { source: { file: 'a.php', begin: 1, lines }, line: 1 } })
+
+    await vi.waitFor(() => expect(w.find('.hljs-string').text()).toBe("'<img src=x>'"))
+    expect(w.find('img').exists()).toBe(false)
+    expect(w.findAll('.xdebug-code__text')).toHaveLength(2)
   })
 })

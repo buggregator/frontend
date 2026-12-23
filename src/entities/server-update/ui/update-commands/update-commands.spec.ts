@@ -49,11 +49,11 @@ describe('UpdateCommands', () => {
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     const wrapper = mount(UpdateCommands, { props: { commands } })
 
-    await wrapper.get('button[data-test="copy-command"]').trigger('click')
+    await wrapper.get('.code-snippet__copy').trigger('click')
     await flushPromises()
 
     expect(writeText).toHaveBeenCalledWith(commands[0].command)
-    expect(wrapper.get('button[data-test="copy-command"]').text()).toContain('Copied')
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Command copied')
+    expect(wrapper.get('.code-snippet__copy').text()).toContain('Copied')
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Copied to clipboard')
   })
 })

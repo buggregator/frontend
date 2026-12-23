@@ -1,4 +1,5 @@
 import { computed, type Ref } from 'vue'
+import { languageOfType } from '@/shared/lib/highlight'
 import type { NormalizedEvent } from '@/shared/types'
 import type { HttpDump } from '../../types'
 import { buildCurlCommand, sentUrl } from './build-curl-command'
@@ -122,16 +123,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
     return val?.split(';')[0]?.trim() || null
   })
 
-  const responseBodyLanguage = computed(() => {
-    const ct = responseContentType.value
-    if (!ct) return 'plaintext'
-    if (ct.includes('json')) return 'json'
-    if (ct.includes('xml') || ct.includes('svg')) return 'xml'
-    if (ct.includes('html')) return 'html'
-    if (ct.includes('css')) return 'css'
-    if (ct.includes('javascript')) return 'javascript'
-    return 'plaintext'
-  })
+  const responseBodyLanguage = computed(() => languageOfType(responseContentType.value))
 
   const responseBody = computed(() => {
     const body = response.value?.body

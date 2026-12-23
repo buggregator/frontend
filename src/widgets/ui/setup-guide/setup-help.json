@@ -96,7 +96,7 @@
           "id": "otel-sdk",
           "label": "OpenTelemetry SDK",
           "file": ".env (any OTel SDK)",
-          "lang": "bash",
+          "lang": "dotenv",
           "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
           "hint": "The project comes from the X-Buggregator-Project header or the path /api/{project}/integration/otlp/v1/traces; without either it lands in default.",
           "steps": [
@@ -141,7 +141,7 @@
           "id": "otel-sdk",
           "label": "OpenTelemetry SDK",
           "file": ".env (any OTel SDK)",
-          "lang": "bash",
+          "lang": "dotenv",
           "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
           "hint": "Without the header, use the project's own path: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://{host}:{http_port}/api/{project}/integration/otlp/v1/traces. Without either, traces land in default.",
           "steps": [
