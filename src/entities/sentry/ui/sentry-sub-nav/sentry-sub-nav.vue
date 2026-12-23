@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, watch } from 'vue'
+import { logger } from '@/shared/lib/logger'
 import { useEventsStore } from '@/shared/stores'
 import { Tabs, type TabItem } from '@/shared/ui'
 import { useSentryCounts } from '../../lib'
@@ -17,18 +18,16 @@ const props = defineProps<{ current?: SentryTab | '' }>()
 const { counts, fetchCounts } = useSentryCounts()
 const { activeProjectKey, period } = storeToRefs(useEventsStore())
 
-onMounted(() => {
-  fetchCounts()
-})
+// A failed count keeps the last numbers; the page's own list says what failed.
+const loadCounts = () =>
+  fetchCounts().catch((error) => logger(['UI: Failed to load Sentry counts', error]))
+
+onMounted(loadCounts)
 
 // The counts follow the same project and period as the lists they label.
-watch([activeProjectKey, period], () => {
-  fetchCounts()
-})
+watch([activeProjectKey, period], loadCounts)
 
-onSentryEvent(() => {
-  fetchCounts()
-})
+onSentryEvent(loadCounts)
 
 const TABS: { id: SentryTab; label: string; to: string }[] = [
   { id: 'exceptions', label: 'Exceptions', to: '/sentry/exceptions' },

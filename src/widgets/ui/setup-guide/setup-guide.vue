@@ -122,7 +122,7 @@ const what = computed(() => {
   if (props.sectionId === 'sentry-metrics') return 'metric'
   if (props.sectionId === 'sentry-feedback') return 'feedback'
   if (props.sectionId === 'mock-server') return 'request'
-  if (props.sectionId === 'xdebug') return 'session'
+  if (props.sectionId === 'xdebug' || props.sectionId === 'xdebug-standalone') return 'session'
   return 'event'
 })
 

@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar, SetupGuide } from '@/widgets/ui'
+import { LayoutBase, LayoutSidebar, SetupGuide, SetupHelpButton } from '@/widgets/ui'
 import {
   HttpSectionTabs,
   proxyRuleHits,
@@ -179,6 +179,11 @@ onBeforeUnmount(() => {
               size="sm"
             /> <span class="rules-page__hide-xs">New rule</span>
           </button>
+          <SetupHelpButton
+            v-if="state === 'ready' && !isSetupShown"
+            section-id="http-proxy"
+            section-title="HTTP proxy"
+          />
         </template>
       </AppHeader>
     </template>
@@ -355,10 +360,13 @@ onBeforeUnmount(() => {
                   <ProxySetup class="proxy-rules__trust" />
                 </template>
               </SetupGuide>
-              <ProxyRecent
-                v-else
-                :events="dumps"
-              />
+              <template v-else>
+                <ProxyRecent :events="dumps" />
+                <ProxySetup
+                  v-if="state === 'ready'"
+                  class="proxy-rules__setup"
+                />
+              </template>
             </div>
           </section>
         </div>
@@ -373,5 +381,9 @@ onBeforeUnmount(() => {
 
 .proxy-rules__trust {
   @apply mt-6;
+}
+
+.proxy-rules__setup {
+  @apply max-w-2xl p-4;
 }
 </style>

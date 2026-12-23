@@ -893,7 +893,49 @@
           "label": "Compose: Buggregator",
           "file": "docker-compose.yml",
           "lang": "yaml",
-          "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9003\n    extra_hosts:\n      - host.docker.internal:host-gateway",
+          "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9004\n    extra_hosts:\n      - host.docker.internal:host-gateway",
+          "hint": null,
+          "checked": false,
+          "note": "The env variables were checked on server master (proxy listens); no IDE or Xdebug was run."
+        }
+      ]
+    },
+    {
+      "id": "xdebug-standalone",
+      "title": "Debug PHP through Buggregator",
+      "lead": "Xdebug connects to Buggregator, and you set breakpoints and step here. No IDE is needed.",
+      "docs": "https://docs.buggregator.dev/config/xdebug.html",
+      "steps": [
+        "Point Xdebug at Buggregator: put the settings below in `php.ini`.",
+        "The request must carry `XDEBUG_TRIGGER`."
+      ],
+      "stacks": [
+        {
+          "id": "ini",
+          "label": "PHP on this machine",
+          "file": "php.ini",
+          "lang": "ini",
+          "code": "xdebug.mode=debug\nxdebug.client_host={host}\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
+          "hint": null,
+          "checked": false,
+          "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
+        },
+        {
+          "id": "docker-php",
+          "label": "PHP in Docker",
+          "file": "php.ini",
+          "lang": "ini",
+          "code": "xdebug.mode=debug\nxdebug.client_host=buggregator\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
+          "hint": "buggregator is Buggregator's service name in your Compose file.",
+          "checked": false,
+          "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
+        },
+        {
+          "id": "docker-compose",
+          "label": "Compose: Buggregator",
+          "file": "docker-compose.yml",
+          "lang": "yaml",
+          "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_MODE: standalone",
           "hint": null,
           "checked": false,
           "note": "The env variables were checked on server master (proxy listens); no IDE or Xdebug was run."
@@ -1265,7 +1307,7 @@
           "label": "Docker Compose",
           "file": "docker-compose.yml",
           "lang": "yaml",
-          "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9003\n    extra_hosts:\n      - host.docker.internal:host-gateway",
+          "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9004\n    extra_hosts:\n      - host.docker.internal:host-gateway",
           "hint": null,
           "checked": false,
           "note": "The env variables were checked on server master (proxy listens); no IDE or Xdebug was run."

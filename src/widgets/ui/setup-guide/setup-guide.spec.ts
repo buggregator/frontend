@@ -92,6 +92,17 @@ describe('SetupGuide', () => {
     expect(wrapper.find('.setup-guide__legend').exists()).toBe(false)
   })
 
+  it('Xdebug in standalone mode leaves the IDE out', () => {
+    const [relay, alone] = ['xdebug', 'xdebug-standalone'].map((id) => {
+      const { lead, steps, stacks } = content.sections.find((s) => s.id === id)!
+      return [lead, ...steps, ...stacks.map((st) => st.code)].join('\n')
+    })
+    expect(relay).toContain('XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9004')
+    expect(alone).not.toMatch(/your IDE|IDE_ADDR|extra_hosts|900[34]/)
+    expect(alone).toContain('XDEBUG_PROXY_MODE: standalone')
+    expect(render('xdebug-standalone').text()).toContain('XDEBUG_TRIGGER')
+  })
+
   it('text in backticks in a step is code', () => {
     expect(render('xdebug').findAll('.setup-guide__steps code').map((c) => c.text())).toContain('XDEBUG_TRIGGER')
   })

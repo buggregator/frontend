@@ -15,10 +15,11 @@ const captured = [
   { uuid: 'd2', type: 'http-dump', project: null, timestamp: 1765300000, payload: { host: 'x', request: { method: 'GET', uri: '/' } } }
 ]
 
-let dumps = captured
+let dumps: unknown[] = captured
 vi.mock('@/shared/lib/use-events', () => ({ useEvents: () => ({ events: { items: computed(() => dumps) } }) }))
 vi.mock('@/widgets/ui', async () => ({
   SetupGuide: (await import('@/widgets/ui/setup-guide')).SetupGuide,
+  SetupHelpButton: (await import('@/widgets/ui/setup-guide')).SetupHelpButton,
   LayoutBase: { name: 'LayoutBase', setup: (_: unknown, { slots }: { slots: Slots }) => () => h('div', [slots.header?.(), slots.default?.()]) },
   LayoutSidebar: { name: 'LayoutSidebar', render: () => h('nav') },
   useSetupValues: () => ({ values: ref({ host: 'shop.local', proxy_port: '8080' }), resolved: ref({ off: new Set() }) })
@@ -88,6 +89,20 @@ describe('ProxyRulesPage', () => {
     expect(guide.get('[data-test="proxy-ca"]').attributes('href')).toMatch(/\/api\/proxy\/ca\.crt$/)
     await w.get('[data-test="proxy-template-limit"]').trigger('click')
     expect((w.get('#proxy-f-status').element as HTMLInputElement).value).toBe('429')
+  })
+
+  it.each([
+    ['a captured request', captured, []],
+    ['a rule', [], [rule('a')]]
+  ])('%s: the certificate stays on the page, the guide behind the help button', async (_, items, stored) => {
+    serve(stored)
+    dumps = items
+    const w = await mountAt()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(w.find('[data-test="setup-guide"]').exists()).toBe(false)
+    expect(w.find('[data-test="proxy-ca"]').exists()).toBe(true)
+    expect(w.find('[data-test="setup-help-button"]').exists()).toBe(true)
   })
 
   it('an older server says so instead of failing; a broken one offers Retry', async () => {

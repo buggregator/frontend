@@ -136,6 +136,8 @@ const savedText = computed(() => {
   return `your ${n} saved ${n === 1 ? 'breakpoint' : 'breakpoints'}`
 })
 const modeText = computed(() => xdebugModeText(config.value?.mode, port(config.value?.ide_addr), savedText.value))
+// Standalone never calls the IDE: its guide leaves the IDE out.
+const setupSection = computed(() => (config.value?.mode === 'standalone' ? 'xdebug-standalone' : 'xdebug'))
 const settingsButton = useTemplateRef<InstanceType<typeof XdebugSettingsButton>>('settingsButton')
 
 const contextLabel = (name: string) => (name === 'User defined constants' ? 'User constants' : name)
@@ -249,7 +251,7 @@ watch(selectedId, (id) => {
           />
           <SetupHelpButton
             v-if="sessions.length"
-            section-id="xdebug"
+            :section-id="setupSection"
             section-title="Xdebug"
           />
         </template>
@@ -282,7 +284,7 @@ watch(selectedId, (id) => {
 
       <SetupGuide
         v-else-if="!sessions.length"
-        section-id="xdebug"
+        :section-id="setupSection"
         section-title="Xdebug"
       >
         <template #after>

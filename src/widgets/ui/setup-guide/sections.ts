@@ -19,6 +19,7 @@ export const SETUP_SECTION_IDS = [
   'html',
   'mock-server',
   'xdebug',
+  'xdebug-standalone',
   'http-proxy',
   'llm-calls',
   'logs',
