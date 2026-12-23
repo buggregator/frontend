@@ -1,14 +1,16 @@
 <script lang="ts" setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import type { FeedFilter } from '@/shared/lib/feed-filters'
-import type { FacetCounts } from '@/shared/lib/io'
 import { IconSvg } from '@/shared/ui'
+import type { OwnFields, OwnValues } from './types'
 import { useFacetPicker } from './use-facet-picker'
 
 // «Add filter»: pick a field, then a value. Enter includes the value,
 // Shift+Enter (or the ≠ button) excludes it. Counts come from the server.
 const props = defineProps<{
-  load: () => Promise<FacetCounts>
+  load: () => Promise<OwnValues>
+  // A page's own fields: include only, no note about the feed's types.
+  ownFields?: OwnFields['fields']
   // The «Add filter» button: a click on it is not a click outside.
   anchor?: HTMLElement | null
 }>()
@@ -18,7 +20,8 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const picker = useFacetPicker(props.load)
+const picker = useFacetPicker(props.load, props.ownFields)
+const canExclude = !props.ownFields
 const { status, fields, field, current, values, maxCount, query, active } = picker
 
 const root = ref<HTMLElement | null>(null)
@@ -65,7 +68,7 @@ const back = async () => {
 const onSearchKey = (e: KeyboardEvent) => {
   if (e.key === 'ArrowDown') moveActive(1)
   else if (e.key === 'ArrowUp') moveActive(-1)
-  else if (e.key === 'Enter') pickActive(e.shiftKey)
+  else if (e.key === 'Enter') pickActive(canExclude && e.shiftKey)
   else if (e.key === 'Backspace' && !query.value) back()
   else return
   e.preventDefault()
@@ -127,7 +130,7 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
               v-if="status === 'ready'"
               class="ffp__field-count"
             >{{
-              f.values ? `${f.values} ${f.values === 1 ? 'value' : 'values'}` : 'none yet'
+              f.values ? `${f.values} ${f.values === 1 ? 'value' : 'values'}` : canExclude ? 'none yet' : ''
             }}</span>
             <IconSvg
               class="ffp__chevron"
@@ -151,7 +154,10 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
           Try again
         </button>
       </p>
-      <p class="ffp__note">
+      <p
+        v-if="canExclude"
+        class="ffp__note"
+      >
         SMTP, SMS, CSP, broadcast and Xdebug function traces have no fields to filter by.
       </p>
     </template>
@@ -224,9 +230,10 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
           <span
             class="ffp__bar"
             aria-hidden="true"
-          ><i :style="{ width: `${(v.count / maxCount) * 100}%` }" /></span>
-          <span class="ffp__count">{{ formatCount(v.count) }}</span>
+          ><i :style="{ width: `${((v.count ?? 0) / maxCount) * 100}%` }" /></span>
+          <span class="ffp__count">{{ v.count === undefined ? '' : formatCount(v.count) }}</span>
           <button
+            v-if="canExclude"
             type="button"
             class="ffp__not"
             tabindex="-1"
@@ -249,12 +256,12 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
           @click="pick(typed, false)"
         >
           <span class="ffp__value-text">Use “{{ typed }}”</span>
-          <span class="ffp__count">no events yet</span>
+          <span class="ffp__count">{{ canExclude ? 'no events yet' : '' }}</span>
         </li>
       </ul>
 
       <p
-        v-if="status === 'ready' && !current.values && !typed"
+        v-if="status === 'ready' && canExclude && !current.values && !typed"
         class="ffp__note"
       >
         No event has sent this field yet. It comes from {{ current.sentBy }}.
@@ -265,7 +272,7 @@ const formatCount = (n: number) => n.toLocaleString('en-US')
         class="ffp__foot"
       >
         <span><kbd>Enter</kbd> include</span>
-        <span><kbd>⇧ Enter</kbd> exclude</span>
+        <span v-if="canExclude"><kbd>⇧ Enter</kbd> exclude</span>
       </div>
     </template>
   </div>
