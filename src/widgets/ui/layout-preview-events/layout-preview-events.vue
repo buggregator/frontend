@@ -8,7 +8,7 @@ import { copyTextToClipboard, copyBlobToClipboard } from '@/shared/lib/clipboard
 import { facetLabel, useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
-import { UNPINNED_STICKY, useStickyEvents } from '@/shared/lib/sticky-events'
+import { UNFAVORITED_STICKY, useStickyEvents } from '@/shared/lib/sticky-events'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
@@ -179,7 +179,7 @@ const { focusedId } = useKeyboardNav(navIds, {
   },
   onDelete: (id) => {
     if (lockedIds.items.value.includes(id)) {
-      showToast('Event is pinned')
+      showToast('Remove the event from favorites to delete it')
       return
     }
     events.removeById(id).then((ok) => ok && showToast('Event deleted'))
@@ -188,17 +188,17 @@ const { focusedId } = useKeyboardNav(navIds, {
     if (lockedIds.items.value.includes(id)) {
       lockedIds
         .remove(id)
-        .then((ok) => ok && showToast(sticky.isSticky(id) ? UNPINNED_STICKY : 'Event unpinned'))
+        .then((ok) => ok && showToast(sticky.isSticky(id) ? UNFAVORITED_STICKY : 'Removed from favorites'))
     } else {
-      lockedIds.add(id).then((ok) => ok && showToast('Event pinned'))
+      lockedIds.add(id).then((ok) => ok && showToast('Added to favorites'))
     }
   },
   onSticky: (id) => {
     if (sticky.isSticky(id)) {
       sticky.unstick(id)
-      showToast('Released from the top; the event is still pinned')
+      showToast('Released from the top; the event is still in favorites')
     } else if (sticky.stick(id)) {
-      showToast('Kept on top of the list, and pinned')
+      showToast('Kept on top of the list, and added to favorites')
     }
   },
   onCopyPayload: (id) => {
@@ -360,7 +360,7 @@ const clearSearch = () => {
       <StatusPanel
         v-else-if="emptyView === 'no-favorites'"
         title="No favorites yet"
-        text="The pin on an event keeps it here. Pinned events also survive Clear."
+        text="The star on an event keeps it here. Favorites also survive Clear."
         action-label="Open all events"
         @action="router.push({ name: RouteName.Home })"
       />

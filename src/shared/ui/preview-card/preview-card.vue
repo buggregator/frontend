@@ -5,7 +5,7 @@ import { copyBlobToClipboard } from '../../lib/clipboard'
 import { REST_API_URL } from '../../lib/io'
 import { logger } from '../../lib/logger'
 import { download, toBlob, toPng } from '../../lib/snapshot'
-import { UNPINNED_STICKY, useStickyEvents } from '../../lib/sticky-events'
+import { UNFAVORITED_STICKY, useStickyEvents } from '../../lib/sticky-events'
 import { useEvents } from '../../lib/use-events'
 import { screenshotingEventId, showToast } from '../../lib/use-keyboard-nav'
 import type { NormalizedEvent } from '../../types'
@@ -88,7 +88,7 @@ const toggleEventLock = () => {
   if (isLocked.value) {
     lockedIds
       ?.remove(props.event.id)
-      .then((ok) => ok && isSticky.value && showToast(UNPINNED_STICKY))
+      .then((ok) => ok && isSticky.value && showToast(UNFAVORITED_STICKY))
   } else {
     lockedIds?.add(props.event.id)
   }

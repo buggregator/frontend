@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
-import { reloadStickyEvents, UNPINNED_STICKY } from '@/shared/lib/sticky-events'
+import { reloadStickyEvents, UNFAVORITED_STICKY } from '@/shared/lib/sticky-events'
 import { toastMessage } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import LayoutPreviewEvents from './layout-preview-events.vue'
@@ -64,13 +64,14 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
     expect(wrapper.text()).not.toContain('No favorites yet')
   })
 
-  it('says how to pin on empty Favorites', async () => {
+  it('says how to add an event on empty Favorites', async () => {
     items.value = [event('a')]
     useEventsStore().setListState('ready')
 
     const wrapper = await render({ title: 'Favorites', favoritesOnly: true })
 
     expect(wrapper.text()).toContain('No favorites yet')
+    expect(wrapper.text()).toContain('The star on an event keeps it here.')
   })
 
   // #5989: the owner asked for no dot grid behind the setup help.
@@ -265,6 +266,6 @@ describe('LayoutPreviewEvents: sticky events', () => {
     await flushPromises()
 
     expect(pinned.value).toEqual([])
-    expect(toastMessage.value).toBe(UNPINNED_STICKY)
+    expect(toastMessage.value).toBe(UNFAVORITED_STICKY)
   })
 })

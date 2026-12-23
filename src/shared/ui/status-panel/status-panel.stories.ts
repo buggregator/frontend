@@ -18,6 +18,6 @@ export const LoadError: StoryObj<typeof StatusPanel> = {
 export const Empty: StoryObj<typeof StatusPanel> = {
   args: {
     title: 'No favorites yet',
-    text: 'Pin an event to keep it here.',
+    text: 'The star on an event keeps it here.',
   },
 }

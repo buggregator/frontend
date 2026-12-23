@@ -69,8 +69,8 @@ export const usePaletteCommands = () => {
       id: 'page-favorites',
       group: 'pages',
       label: 'Favorites',
-      keywords: ['pinned'],
-      icon: 'pin',
+      keywords: ['star', 'starred', 'pinned'],
+      icon: 'star',
       run: () => router.push({ name: RouteName.Favorites })
     },
     // Traces and the one Logs stream have their own pages (#9216); people look
@@ -189,9 +189,9 @@ export const usePaletteCommands = () => {
 
   // Clear cannot be undone: it asks first, like the Clear button.
   const clearAll = () => {
-    const pinned = lockedIds.items.value.length > 0 ? ' Pinned events stay.' : ''
+    const favorites = lockedIds.items.value.length > 0 ? ' Events in favorites stay.' : ''
     const where = activeProjectKey.value ? 'this project' : 'every project'
-    if (window.confirm(`Delete all events in ${where}? This cannot be undone.${pinned}`)) {
+    if (window.confirm(`Delete all events in ${where}? This cannot be undone.${favorites}`)) {
       events.removeAll()
     }
   }

@@ -28,3 +28,18 @@ describe('PreviewCardHeader: project name', () => {
     expect(plain.find('[data-test="project-name"]').exists()).toBe(false)
   })
 })
+
+describe('PreviewCardHeader: favorites', () => {
+  const buttonOf = (isLocked: boolean) =>
+    mount(PreviewCardHeader, { props: { ...props, isLocked } as never, global: { stubs: { RouterLink: true } } })
+      .get('button:has([data-icon="star"])')
+
+  it.each([
+    [false, 'Add to favorites', 'Add event to favorites', 'none'],
+    [true, 'Remove from favorites', 'Remove event from favorites', 'currentColor']
+  ])('in favorites: %s', (isLocked, title, name, fill) => {
+    const button = buttonOf(isLocked)
+    expect(button.attributes()).toMatchObject({ title, 'aria-label': name, 'aria-pressed': String(isLocked) })
+    expect(button.get('svg').attributes('fill')).toBe(fill)
+  })
+})

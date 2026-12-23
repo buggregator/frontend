@@ -105,7 +105,7 @@ describe('PageHeader: Clear', () => {
     sessionStorage.clear()
   })
 
-  it('says that pinned events stay', async () => {
+  it('says that events in favorites stay', async () => {
     pinnedIds.value = ['a']
     const confirm = vi.fn(() => true)
     vi.stubGlobal('confirm', confirm)
@@ -113,7 +113,7 @@ describe('PageHeader: Clear', () => {
     await clickClear(ALL_EVENT_TYPES)
 
     expect(confirm).toHaveBeenCalledWith(
-      'Delete all events in this project? This cannot be undone. Pinned events stay.',
+      'Delete all events in this project? This cannot be undone. Events in favorites stay.',
     )
     expect(removeAll).toHaveBeenCalledOnce()
   })
