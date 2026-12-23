@@ -22,11 +22,11 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
         Totals by model
       </caption>
       <colgroup>
-        <col style="width: 21%">
+        <col style="width: 18%">
         <col style="width: 11%">
-        <col style="width: 6%">
-        <col style="width: 6%">
-        <col style="width: 21%">
+        <col style="width: 8%">
+        <col style="width: 8%">
+        <col style="width: 20%">
         <col style="width: 20%">
         <col style="width: 15%">
       </colgroup>
@@ -96,7 +96,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
             class="model-table__number model-table__tokens"
             data-test="genai-model-tokens"
           >
-            <span>{{ formatTokenSums(m) }}</span>
+            <span class="whitespace-nowrap">{{ formatTokenSums(m) }}</span>{{ ' ' }}
             <small
               v-if="m.untokened_calls && m.untokened_calls < m.calls"
             >+ {{ m.untokened_calls }} not reported</small>
@@ -107,7 +107,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
               class="model-table__bar"
               :style="{ width: `${Math.round((40 * m.cost_usd) / maxCost)}px` }"
               aria-hidden="true"
-            />{{ formatCost(m.cost_usd) }}
+            /><span class="whitespace-nowrap">{{ formatCost(m.cost_usd) }}</span>{{ ' ' }}
             <small
               v-if="m.unpriced_calls && m.cost_usd !== null"
             >+ {{ m.unpriced_calls }} without price</small>
@@ -184,11 +184,11 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
   text-align: right;
 }
 
-.model-table .model-table__tokens {
-  // The note goes under the sums when the column is narrow.
+.model-table .model-table__tokens,
+.model-table .model-table__cost {
+  // The note goes under the number when the column is narrow.
   white-space: normal;
 
-  span,
   small {
     display: inline-block;
     white-space: nowrap;
