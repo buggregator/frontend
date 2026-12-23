@@ -5,13 +5,14 @@ import { EventTypes } from '../../types'
 // The one list of keyboard shortcuts. Handlers look keys up here, and the
 // «Keyboard shortcuts» dialog lists it, so the two cannot drift apart.
 
-export type ShortcutGroupId = 'everywhere' | 'event-list' | 'sentry-breadcrumbs' | 'search'
+export type ShortcutGroupId = 'everywhere' | 'event-list' | 'sentry-breadcrumbs' | 'search' | 'filters'
 
 export const SHORTCUT_GROUPS: { id: ShortcutGroupId, title: string }[] = [
   { id: 'everywhere', title: 'Everywhere' },
   { id: 'event-list', title: 'Event list' },
   { id: 'sentry-breadcrumbs', title: 'Sentry event: breadcrumbs' },
   { id: 'search', title: 'Search box' },
+  { id: 'filters', title: 'Filters of a list' },
 ]
 
 // Event types in the order of the digit keys 1–9 (the sidebar order).
@@ -68,6 +69,14 @@ export const SHORTCUTS: Shortcut[] = [
 
   { id: 'search-focus', group: 'search', keys: ['/'], label: 'Focus the search box', singleKey: true },
   { id: 'search-clear', group: 'search', keys: ['Escape'], caps: ['Esc'], label: 'Clear and leave the search box', singleKey: false },
+
+  { id: 'filters-first', group: 'filters', keys: ['F'], caps: ['Shift F'], label: 'Go to the first filter', singleKey: true },
+  { id: 'filters-reset', group: 'filters', keys: ['R'], caps: ['Shift R'], label: 'Reset all filters', singleKey: true },
+  // Of the focused filter: always on.
+  { id: 'filters-move', group: 'filters', keys: ['ArrowLeft', 'ArrowRight'], caps: ['←', '→'], label: 'Previous / next filter', singleKey: false },
+  { id: 'filters-open', group: 'filters', keys: ['ArrowDown'], caps: ['↓'], label: 'Open the list of the filter', singleKey: false },
+  { id: 'filters-exclude', group: 'filters', keys: [], caps: ['Shift Enter'], label: 'Hide the marked value (where a list has «not»)', singleKey: false },
+  { id: 'filters-clear', group: 'filters', keys: ['Delete'], label: 'Reset the focused filter', singleKey: false },
 ]
 
 // The shortcut a key triggers in a group, or null.

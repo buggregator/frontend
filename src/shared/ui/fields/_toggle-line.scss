@@ -1,0 +1,52 @@
+@use 'src/assets/field-tokens' as f;
+
+// CheckField, RadioField, SwitchField: the whole line is the target; the
+// native input is there for the keys and the reader, the mark is drawn.
+@mixin line {
+  @include f.tokens;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: var(--f-text);
+  font-size: 13px;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  &:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 639px) {
+    min-height: 44px;
+    font-size: 15px;
+  }
+}
+
+@mixin box {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--f-line);
+  background: var(--f-bg);
+}
+
+@mixin mark-focus {
+  input:focus-visible + & {
+    @include f.focus(2px);
+  }
+}

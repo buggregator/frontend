@@ -7,9 +7,14 @@ import PeriodSelect from './period-select.vue'
 describe('PeriodSelect', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
+  const pick = async (wrapper: ReturnType<typeof mount>, value: string) => {
+    await wrapper.get('button').trigger('click')
+    await wrapper.get(`[data-value="${value}"]`).trigger('click')
+  }
+
   it('sets the feed period without a model', async () => {
     const wrapper = mount(PeriodSelect)
-    await wrapper.get('select').setValue('3h')
+    await pick(wrapper, '3h')
     expect(useEventsStore().period).toBe('3h')
   })
 
@@ -17,9 +22,9 @@ describe('PeriodSelect', () => {
     const store = useEventsStore()
     const before = store.period
     const wrapper = mount(PeriodSelect, { props: { modelValue: '1h' } })
-    expect((wrapper.get('select').element as HTMLSelectElement).value).toBe('1h')
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Period: Last hour')
 
-    await wrapper.get('select').setValue('24h')
+    await pick(wrapper, '24h')
     expect(wrapper.emitted('update:modelValue')).toEqual([['24h']])
     expect(store.period).toBe(before)
   })

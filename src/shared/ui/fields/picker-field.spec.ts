@@ -1,0 +1,173 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MultiSelect, SelectField } from './index'
+
+const options = [
+  { value: 'app', count: 12 },
+  { value: 'payments', count: 1400 },
+  { value: 'mail' }
+]
+const many = Array.from({ length: 12 }, (_, i) => ({ value: `queue-${i}` }))
+
+const list = () => document.querySelector<HTMLElement>('[data-test="field-list"]')
+const rows = () => Array.from(list()?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])
+const marked = () => list()?.querySelector<HTMLElement>('[data-active="true"]')?.dataset.value
+const press = async (key: string, init: KeyboardEventInit = {}) => {
+  document.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+  )
+  await flushPromises()
+}
+
+beforeEach(() => setActivePinia(createPinia()))
+afterEach(() => {
+  vi.unstubAllGlobals()
+  document.body.innerHTML = ''
+})
+
+const multi = async (props: Record<string, unknown> = {}) => {
+  const w = mount(MultiSelect, { props: { label: 'Channel', options, ...props }, attachTo: document.body })
+  await w.get('[data-test="picker-field"]').trigger('click')
+  await flushPromises()
+  return w
+}
+
+describe('SelectField', () => {
+  it('opens on ↓ at the picked value, picks with Enter and gives the focus back', async () => {
+    const w = mount(SelectField, {
+      props: { label: 'Sort', options, modelValue: 'payments' },
+      attachTo: document.body
+    })
+    const button = w.get('[data-test="picker-field"]')
+    ;(button.element as HTMLElement).focus()
+    await press('ArrowDown')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(marked()).toBe('payments')
+
+    await press('ArrowDown')
+    await press('Enter')
+    expect(w.emitted('update:modelValue')).toEqual([['mail']])
+    expect(list()).toBeNull()
+    expect(document.activeElement).toBe(button.element)
+  })
+
+  it('a letter, Home, End and a turn round the end move the mark; Esc closes', async () => {
+    const w = mount(SelectField, { props: { label: 'Sort', options }, attachTo: document.body })
+    await w.get('button').trigger('click')
+    await flushPromises()
+    await press('m')
+    expect(marked()).toBe('mail')
+    await press('ArrowDown')
+    expect(marked()).toBe('app')
+    await press('End')
+    expect(marked()).toBe('mail')
+    await press('Home')
+    expect(marked()).toBe('app')
+    await press('Escape')
+    expect(list()).toBeNull()
+    expect(document.activeElement).toBe(w.get('button').element)
+  })
+
+  it('as a filter it is on with a value and × turns it off; as a sort it has no ×', async () => {
+    const props = { label: 'Slower than', options, modelValue: 'app', anyLabel: 'Any' }
+    const w = mount(SelectField, { props: { ...props, filter: true } })
+    await w.get('[data-test="picker-field-clear"]').trigger('click')
+    expect(w.emitted('update:modelValue')).toEqual([['']])
+    expect(mount(SelectField, { props }).find('[data-test="picker-field-clear"]').exists()).toBe(false)
+  })
+})
+
+describe('MultiSelect', () => {
+  it('stays open for several values and shows only real counts', async () => {
+    const w = await multi({ modelValue: ['app'] })
+    expect(rows().map((r) => r.querySelector('.field-list__count')?.textContent ?? '')).toEqual(['12', '1,400', ''])
+    rows()[1].click()
+    rows()[0].click()
+    await flushPromises()
+    expect(w.emitted('update:modelValue')).toEqual([[['app', 'payments']], [[]]])
+    expect(list()).not.toBeNull()
+  })
+
+  it('single: a new pick replaces the old one', async () => {
+    const w = await multi({ modelValue: ['app'], single: true })
+    rows()[2].click()
+    expect(w.emitted('update:modelValue')).toEqual([[['mail']]])
+  })
+
+  it('«not» excludes: with its button and with Shift+Enter, never both ways at once', async () => {
+    const w = await multi({ modelValue: ['app'], canExclude: true })
+    rows()[0].querySelector<HTMLElement>('.field-list__not')!.click()
+    expect(w.emitted('change')!.at(-1)).toEqual([{ value: [], not: ['app'] }])
+    await press('End')
+    await press('Enter', { shiftKey: true })
+    expect(w.emitted('change')!.at(-1)).toEqual([{ value: ['app'], not: ['mail'] }])
+  })
+
+  it('says on the button what is picked and excluded', async () => {
+    const w = await multi({ modelValue: ['app'], excluded: ['old'], canExclude: true })
+    expect(w.get('[data-test="picker-field"]').attributes('aria-label')).toBe('Channel: app, not old')
+    // A value the counts lost can still be unpicked.
+    expect(rows().map((r) => r.dataset.value)).toContain('old')
+  })
+
+  it('from 10 values there is a search box', async () => {
+    await multi({ options: many })
+    const search = list()!.querySelector<HTMLInputElement>('input')!
+    expect(document.activeElement).toBe(search)
+    search.value = 'queue-1'
+    search.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(rows().map((r) => r.dataset.value)).toEqual(['queue-1', 'queue-10', 'queue-11'])
+    search.value = 'nope'
+    search.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(list()!.textContent).toContain('Nothing found')
+  })
+
+  it('canType: a value nobody sent yet can be used', async () => {
+    const w = await multi({ canType: true })
+    const search = list()!.querySelector<HTMLInputElement>('input')!
+    search.value = 'web-9'
+    search.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await press('Enter')
+    expect(w.emitted('update:modelValue')).toEqual([[['web-9']]])
+  })
+
+  it('loading, failed with a retry, empty', async () => {
+    const w = await multi({ options: [], status: 'loading' })
+    expect(list()!.querySelector('[role="status"]')).not.toBeNull()
+    await w.setProps({ status: 'error' })
+    const alert = list()!.querySelector('[role="alert"]')!
+    expect(alert.textContent).toContain('Could not load the values')
+    alert.querySelector('button')!.click()
+    expect(w.emitted('load')).toHaveLength(2)
+    await w.setProps({ status: 'ready' })
+    expect(list()!.textContent).toContain('No values yet')
+  })
+
+  it('a click outside closes it and leaves the focus alone', async () => {
+    const w = await multi()
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await flushPromises()
+    expect(list()).toBeNull()
+    expect(document.activeElement).not.toBe(w.get('button').element)
+  })
+
+  it('phone: a modal sheet in the body, closed once by Esc', async () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: media.includes('max-width: 639px'),
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    }))
+    const w = await multi()
+    expect(list()!.parentElement).toBe(document.body)
+    expect(list()!.getAttribute('aria-modal')).toBe('true')
+    expect(list()!.contains(document.activeElement)).toBe(true)
+    await press('Escape')
+    expect(list()).toBeNull()
+    expect(document.activeElement).toBe(w.get('[data-test="picker-field"]').element)
+  })
+})

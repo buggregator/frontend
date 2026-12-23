@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, defineAsyncComponent, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ChannelPanel,
@@ -16,8 +16,11 @@ import { HttpSectionTabs } from '@/entities/http-dump'
 import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '@/shared/constants'
 import { useEvents } from '@/shared/lib/use-events'
-import { EventTypes, RouteName, type PageEventTypes } from '@/shared/types'
-import { SegmentedControl } from '@/shared/ui'
+import { EventTypes, RouteName, type PageEventTypes, type ServerEvent } from '@/shared/types'
+import { useQueryFilters, type BarFilter, type FilterState } from '@/shared/ui/fields/filter-bar'
+
+// Its own chunk: the first load does not grow with it.
+const FeedBar = defineAsyncComponent(() => import('@/widgets/ui/feed-bar').then((m) => m.FeedBar))
 
 const route = useRoute()
 
@@ -42,16 +45,64 @@ const httpDumps = computed(
 )
 const smtpStatus = useSmtpFeedStatus(events.items)
 const smtpStatusValue = smtpStatus.status
-const smtpFilter = computed(() => (isSmtp.value ? smtpStatus.filter.value : undefined))
-const smtpFilterEmpty = computed(() =>
-  smtpFilter.value
-    ? {
-        title: smtpStatusValue.value === 'rejected' ? 'No rejected mails' : 'No accepted mails',
-        text: 'Mails an SMTP rule answered are marked in the feed.',
-        action: 'Show all mails'
-      }
-    : undefined
+
+// The page's own filters, in the address: ?type=sentry&type=monolog on All
+// events, ?status=rejected on SMTP.
+const { values, setValues } = useQueryFilters(['type', 'status'])
+const isAll = computed(() => !paramsType.value && !isFavorites.value)
+watch(
+  () => (isSmtp.value ? values.value.status[0] : undefined),
+  (s) => (smtpStatusValue.value = s === 'accepted' || s === 'rejected' ? s : 'all'),
+  { immediate: true }
 )
+const typeTitle = (t: string) => PAGES_SETTINGS[t as EventTypes]?.title ?? t
+const ownFilters = computed<BarFilter[]>(() => {
+  if (isSmtp.value) {
+    return [
+      {
+        id: 'status',
+        label: 'Mails',
+        kind: 'source',
+        value: smtpStatusValue.value === 'all' ? [] : [smtpStatusValue.value],
+        options: smtpStatus.options.value.filter((o) => o.value !== 'all'),
+        testPrefix: 'smtp-status-'
+      }
+    ]
+  }
+  if (!isAll.value) return []
+  // No counts: the server does not count the types.
+  const present = [...new Set(events.items.value.map((e) => e.type))].sort()
+  return [
+    {
+      id: 'type',
+      label: 'Type',
+      kind: 'multi',
+      value: values.value.type,
+      options: present.map((value) => ({ value, label: typeTitle(value) }))
+    }
+  ]
+})
+const setOwn = (
+  changed: Record<string, FilterState>,
+  written: (done: Promise<unknown>) => void = () => {}
+) => written(setValues(Object.fromEntries(Object.entries(changed).map(([id, s]) => [id, s.value]))))
+
+const feedFilter = computed(() => {
+  if (isSmtp.value) return smtpStatus.filter.value
+  const types = isAll.value ? values.value.type : []
+  return types.length ? (e: ServerEvent<unknown>) => types.includes(e.type) : undefined
+})
+const feedFilterEmpty = computed(() => {
+  if (!feedFilter.value) return undefined
+  if (!isSmtp.value) {
+    return { title: 'No events of these types', action: 'Show every type' }
+  }
+  return {
+    title: smtpStatusValue.value === 'rejected' ? 'No rejected mails' : 'No accepted mails',
+    text: 'Mails an SMTP rule answered are marked in the feed.',
+    action: 'Show all mails'
+  }
+})
 
 // The section's own tabs: SMTP and HTTP dumps have rules beside the events.
 const sectionTabs = computed(() => {
@@ -88,6 +139,7 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
         :type="type"
         :title="title"
         :favorites-only="isFavorites"
+        has-bar
       >
         <template
           v-if="sectionTabs"
@@ -99,21 +151,6 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
             class="events-list-page__header-tabs"
           />
         </template>
-        <template #toolbar-lead>
-          <SegmentedControl
-            v-if="isSmtp"
-            v-model="smtpStatusValue"
-            :options="smtpStatus.options.value"
-            label="Mails"
-            size="sm"
-            test-prefix="smtp-status-"
-          />
-          <!-- Dumps: Ray · VarDumper, menu variant B (#9246). -->
-          <DumpSourceSwitch
-            v-else-if="!isFavorites"
-            :type="type"
-          />
-        </template>
       </PageHeader>
     </template>
 
@@ -121,6 +158,20 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
       v-if="showChannels"
       @open-list="openList"
     />
+    <FeedBar
+      v-if="!showChannels"
+      :type="type"
+      :own="ownFilters"
+      @own="setOwn"
+    >
+      <!-- Dumps: Ray · VarDumper, menu variant B (#9246). -->
+      <template #lead>
+        <DumpSourceSwitch
+          v-if="!isFavorites && !isSmtp"
+          :type="type"
+        />
+      </template>
+    </FeedBar>
     <!-- Errors · Traces · Logs on Home, menu variant A (#9245). -->
     <KindCountsRow v-if="isHome && !showChannels" />
     <!-- A card per data kind on Home, menu variant B (#9246). -->
@@ -134,12 +185,13 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
     />
     <LayoutPreviewEvents
       v-if="!showChannels"
+      class="events-list-page__feed"
       :type="type"
       :title="title"
       :favorites-only="isFavorites"
-      :filter="smtpFilter"
-      :filter-empty="smtpFilterEmpty"
-      @clear-filter="smtpStatusValue = 'all'"
+      :filter="feedFilter"
+      :filter-empty="feedFilterEmpty"
+      @clear-filter="setValues({ type: [], status: [] })"
     />
   </LayoutBase>
 </template>
@@ -147,6 +199,11 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
 <style lang="scss" scoped>
 .events-list-page {
   display: block;
+}
+
+// Only the cards scroll: the feed takes the height the rows above it leave.
+.events-list-page__feed {
+  min-height: 16rem;
 }
 
 .events-list-page__header-tabs {

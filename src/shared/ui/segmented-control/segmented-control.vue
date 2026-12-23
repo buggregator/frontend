@@ -97,8 +97,19 @@ const pick = (option: SegmentedOption<T>) => {
   }
 }
 
-.ui-seg--sm .ui-seg__opt {
-  @include seg.item-sm;
+// sm is 28 px outside, as every field of a bar (#11754).
+.ui-seg--sm {
+  border-radius: 6px;
+
+  .ui-seg__opt {
+    @include seg.item-sm;
+
+    border-radius: 4px;
+
+    @media (min-width: 640px) {
+      height: 22px;
+    }
+  }
 }
 
 // Outline: no track; options side by side in one bordered box.

@@ -1,11 +1,23 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
-import { formatJobMs, SentryQueueTable, useCronClock, useQueueJobs, useQueueSummary } from '@/entities/sentry'
+import {
+  formatJobMs,
+  SentryQueueTable,
+  useCronClock,
+  useQueueJobs,
+  useQueueSummary
+} from '@/entities/sentry'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
-import { SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import {
+  FilterBar,
+  useQueryFilters,
+  type BarFilter,
+  type BarPatch
+} from '@/shared/ui/fields/filter-bar'
 
 useTitle('Sentry Queues | Buggregator')
 
@@ -14,14 +26,17 @@ useTitle('Sentry Queues | Buggregator')
 const eventsStore = useEventsStore()
 const { period } = storeToRefs(eventsStore)
 
-const queue = ref('')
-const failedOnly = ref(false)
+// In the URL: ?queue=emails&status=failed.
+const { values, setValues } = useQueryFilters(['queue', 'status'])
+const queue = computed(() => values.value.queue[0] ?? '')
+const failedOnly = computed(() => values.value.status.includes('failed'))
 
 const { summary, unsupported, fetchSummary } = useQueueSummary()
-const { jobs, isInitialLoading, error, total, hasMore, loadingMore, loadMore, refresh } = useQueueJobs({
-  queue,
-  failedOnly
-})
+const { jobs, isInitialLoading, error, total, hasMore, loadingMore, loadMore, refresh } =
+  useQueueJobs({
+    queue,
+    failedOnly
+  })
 const now = useCronClock()
 
 const periodLabel = computed(
@@ -29,20 +44,34 @@ const periodLabel = computed(
 )
 const filtered = computed(() => queue.value !== '' || failedOnly.value)
 const queues = computed(() => summary.value?.queues ?? [])
-const QUEUE_ALL = { value: '', label: 'All' }
-const queueOptions = computed(() => [
-  QUEUE_ALL,
-  ...queues.value.map((q) => ({ value: q.queue, label: q.queue || 'default', count: q.jobs }))
+const barFilters = computed<BarFilter[]>(() => [
+  {
+    id: 'status',
+    label: 'Status',
+    kind: 'source',
+    value: failedOnly.value ? ['failed'] : [],
+    options: [{ value: 'failed', label: 'Failed only' }],
+    testPrefix: 'queues-status-'
+  },
+  // One queue on the server and no pick: nothing to choose from.
+  ...(queues.value.length > 1 || queue.value
+    ? [
+        {
+          id: 'queue',
+          label: 'Queue',
+          kind: 'multi' as const,
+          single: true,
+          value: queue.value ? [queue.value] : [],
+          options: queues.value
+            .filter((q) => q.queue)
+            .map((q) => ({ value: q.queue, count: q.jobs }))
+        }
+      ]
+    : [])
 ])
-const STATUS_OPTIONS = [
-  { value: false, label: 'All' },
-  { value: true, label: 'Failed only' }
-]
-
-const clearFilter = () => {
-  queue.value = ''
-  failedOnly.value = false
-}
+const apply = ({ filters }: BarPatch) =>
+  setValues(Object.fromEntries(Object.entries(filters).map(([id, state]) => [id, state.value])))
+const clearFilter = () => setValues({ queue: [], status: [] })
 const retry = () => {
   fetchSummary()
   refresh()
@@ -127,24 +156,12 @@ const showAllTime = () => eventsStore.setPeriod('all')
         </div>
       </dl>
 
-      <div class="queues-page__toolbar">
-        <SegmentedControl
-          v-if="queues.length > 1 || queue"
-          v-model="queue"
-          :options="queueOptions"
-          label="Queue"
-          size="sm"
-          test-prefix="queues-queue-"
-          data-test="queues-filter"
-        />
-        <SegmentedControl
-          v-model="failedOnly"
-          :options="STATUS_OPTIONS"
-          label="Status"
-          size="sm"
-          test-prefix="queues-failed-"
-        />
-      </div>
+      <FilterBar
+        label="queue jobs"
+        :filters="barFilters"
+        copy-link
+        @apply="apply"
+      />
 
       <StatusPanel
         v-if="error"
@@ -194,9 +211,10 @@ const showAllTime = () => eventsStore.setPeriod('all')
       </div>
 
       <p class="queues-page__faint">
-        A job appears when an attempt ends: running jobs are not shown. «Failed» is the last attempt's status;
-        whether the worker will try again is not sent by Sentry, and neither is the job payload. Retries are run by
-        your queue worker: Buggregator shows them, it does not retry jobs.
+        A job appears when an attempt ends: running jobs are not shown. «Failed» is the last
+        attempt's status; whether the worker will try again is not sent by Sentry, and neither is
+        the job payload. Retries are run by your queue worker: Buggregator shows them, it does not
+        retry jobs.
       </p>
     </div>
   </div>
@@ -238,13 +256,6 @@ const showAllTime = () => eventsStore.setPeriod('all')
   .dark & {
     color: #f87171;
   }
-}
-
-.queues-page__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
 }
 
 .queues-page__more-btn {

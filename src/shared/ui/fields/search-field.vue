@@ -6,6 +6,7 @@ import { useSettingsStore } from '../../stores'
 import { IconSvg } from '../icon-svg'
 import { KeyHints } from '../key-hints'
 
+// The search of a page or a panel: «/» goes to it, Esc clears and leaves.
 type Props = {
   placeholder?: string
   label?: string
@@ -60,11 +61,13 @@ onUnmounted(() => {
 })
 </script>
 
-<!--TODO: move svg to icon component-->
 <template>
-  <div class="search-bar">
+  <div
+    class="search-field"
+    :class="{ 'search-field--on': model }"
+  >
     <IconSvg
-      class="search-bar__icon"
+      class="search-field__icon"
       name="search"
     />
 
@@ -72,7 +75,7 @@ onUnmounted(() => {
       ref="inputRef"
       v-model="model"
       type="text"
-      class="search-bar__input"
+      class="search-field__input"
       :placeholder="placeholder"
       :aria-label="label"
       @keydown="onInputKeydown"
@@ -82,77 +85,97 @@ onUnmounted(() => {
 
     <KeyHints
       v-if="showInputHints && isFocused"
-      class="search-bar__hints"
+      class="search-field__hints"
       :hints="[{ caps: ['Esc'], label: model ? 'clear' : 'leave' }]"
     />
 
     <kbd
       v-if="shortcut && !model && !isFocused"
-      class="search-bar__shortcut"
+      class="search-field__shortcut"
       title="Press / to search"
     >/</kbd>
 
     <button
       v-else-if="model || isFocused"
-      class="search-bar__clear"
+      type="button"
+      class="search-field__clear"
       title="Clear search (Escape)"
       aria-label="Clear search"
       @click="clear"
     >
       <IconSvg
         name="times"
-        class="search-bar__clear-icon"
+        class="search-field__clear-icon"
       />
     </button>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.search-bar {
-  @apply flex items-center gap-2 px-2.5 h-7 rounded flex-1 min-w-0;
-  @apply bg-gray-100 dark:bg-gray-700/60;
-  @apply border border-transparent;
-  @apply transition-colors;
+@use 'src/assets/field-tokens' as f;
+
+.search-field {
+  @include f.tokens;
+  @include f.box;
+
+  flex: 1;
 
   &:focus-within {
-    @apply border-blue-400 dark:border-blue-500;
-    @apply bg-white dark:bg-gray-800;
+    @include f.focus;
   }
 }
 
-.search-bar__icon {
-  @apply w-3.5 h-3.5 flex-shrink-0;
-  @apply text-gray-500 dark:text-gray-400;
+.search-field--on {
+  @include f.box-on;
+
+  &:hover {
+    background: var(--f-on-bg);
+  }
 }
 
-.search-bar__input {
-  @apply bg-transparent outline-none text-xs flex-1 min-w-0;
-  @apply text-gray-800 dark:text-gray-200;
-  @apply placeholder-gray-400 dark:placeholder-gray-500;
+.search-field__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--f-label);
+
+  .search-field--on & {
+    color: inherit;
+  }
 }
 
-.search-bar__hints {
-  @apply flex-shrink-0 flex-nowrap;
+.search-field__input {
+  @include f.input;
 }
 
-.search-bar__shortcut {
-  @apply text-2xs px-1 rounded leading-none;
-  @apply bg-gray-200 dark:bg-gray-600;
-  @apply text-gray-600 dark:text-gray-400;
-  @apply font-mono;
-  padding-top: 1px;
-  padding-bottom: 1px;
-  font-size: 10px;
+.search-field__hints {
+  flex: none;
+  flex-wrap: nowrap;
 }
 
-.search-bar__clear {
-  @apply flex-shrink-0 cursor-pointer;
-  @apply text-gray-500 dark:text-gray-400;
-  @apply hover:text-gray-600 dark:hover:text-gray-300;
-  @apply transition-colors;
+.search-field__shortcut {
+  @include f.mono;
+
+  flex: none;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: rgb(128 128 128 / 0.24);
+  color: var(--f-label);
+  font-size: 11px;
+
+  @media (max-width: 639px) {
+    display: none;
+  }
 }
 
-.search-bar__clear-icon {
-  @apply w-3.5 h-3.5;
+.search-field__clear {
+  @include f.clear;
+
+  margin-right: -4px;
+}
+
+.search-field__clear-icon {
+  width: 14px;
+  height: 14px;
 }
 </style>

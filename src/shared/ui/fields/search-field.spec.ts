@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSettingsStore } from '../../stores'
-import { SearchBar } from './index'
+import { SearchField } from './index'
 
 const memoryStorage = () => {
   const items = new Map<string, string>()
@@ -17,7 +17,7 @@ const memoryStorage = () => {
 const press = (key: string, init: KeyboardEventInit = {}) =>
   document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
 
-describe('SearchBar keys', () => {
+describe('SearchField keys', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage())
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
@@ -29,7 +29,7 @@ describe('SearchBar keys', () => {
     document.body.innerHTML = ''
   })
 
-  const mountBar = (modelValue = '') => mount(SearchBar, { props: { modelValue }, attachTo: document.body })
+  const mountBar = (modelValue = '') => mount(SearchField, { props: { modelValue }, attachTo: document.body })
 
   it('focuses the box with /', () => {
     const wrapper = mountBar()
@@ -76,12 +76,12 @@ describe('SearchBar keys', () => {
   })
 
   it('a secondary box (shortcut off) leaves / to the main search and shows no / hint', () => {
-    const wrapper = mount(SearchBar, { props: { modelValue: '', shortcut: false }, attachTo: document.body })
+    const wrapper = mount(SearchField, { props: { modelValue: '', shortcut: false }, attachTo: document.body })
 
     press('/')
 
     expect(document.activeElement).not.toBe(wrapper.find('input').element)
-    expect(wrapper.find('.search-bar__shortcut').exists()).toBe(false)
+    expect(wrapper.find('.search-field__shortcut').exists()).toBe(false)
     wrapper.unmount()
   })
 })
