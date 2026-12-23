@@ -96,15 +96,21 @@ const cells = computed<Cell[]>(() => {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
+
+  // From a tablet on a second line, so that no number is out of sight.
+  @media (min-width: 640px) {
+    flex-wrap: wrap;
+    overflow: hidden;
+  }
 }
 
 .totals-strip__cell {
   flex: none;
   padding: 8px 14px;
 
-  & + & {
-    border-left: 1px solid var(--g-line);
-  }
+  // Every cell has a line on its left; the first of a row has it cut off.
+  margin-left: -1px;
+  border-left: 1px solid var(--g-line);
 
   dt {
     @include g.caps;

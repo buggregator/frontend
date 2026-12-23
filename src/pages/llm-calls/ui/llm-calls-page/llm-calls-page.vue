@@ -79,10 +79,12 @@ const toNewCalls = async () => {
 // ---- the open call ------------------------------------------------------------
 const isWide = useMediaQuery('(min-width: 1280px)')
 const isPhone = useMediaQuery('(max-width: 767px)')
+// The full table leaves no room for the prompt here.
+const isTablet = useMediaQuery('(max-width: 1023px)')
 const isBeside = computed(() => !!callId.value && isWide.value)
 const layout = computed(() => {
   if (isPhone.value) return 'phone'
-  return isBeside.value ? 'narrow' : 'full'
+  return isBeside.value || isTablet.value ? 'narrow' : 'full'
 })
 
 const row = computed(() => rows.value.find((c) => c.id === callId.value) ?? null)
