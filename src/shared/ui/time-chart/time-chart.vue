@@ -64,13 +64,18 @@ const lines = computed(() =>
 )
 
 const inDomain = (t: number) => t >= props.domain.from && t <= props.domain.to
-const restarts = computed(() =>
-  props.data.restarts.filter(inDomain).map((t) => {
+// Restarts close together share one word.
+const RESTART_ROOM = 60
+const restarts = computed(() => {
+  let named = -Infinity
+  return props.data.restarts.filter(inDomain).map((t) => {
     const at = x(t)
-    const late = at > box.value.right - 60
-    return { t, x: at, textX: late ? at - 5 : at + 5, anchor: late ? 'end' : 'start' }
+    const late = at > box.value.right - RESTART_ROOM
+    const hasName = props.large && at - named >= RESTART_ROOM
+    if (hasName) named = at
+    return { t, x: at, textX: late ? at - 5 : at + 5, anchor: late ? 'end' : 'start', hasName }
   })
-)
+})
 const markers = computed(() =>
   (props.data.markers ?? []).filter((m) => inDomain(m.t)).map((m) => ({
     ...m,
@@ -262,7 +267,7 @@ const onKeydown = (e: KeyboardEvent) => {
           :y2="box.bottom"
         />
         <text
-          v-if="large"
+          v-if="restart.hasName"
           :x="restart.textX"
           :y="box.top - 6"
           :text-anchor="restart.anchor"

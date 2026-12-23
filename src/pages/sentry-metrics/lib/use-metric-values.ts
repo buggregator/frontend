@@ -27,6 +27,8 @@ export const useMetricValues = () => {
   const error = ref('')
   const traces = ref<SentryTrace[]>([])
   const tracesTotal = ref(0)
+  const tracesLoading = ref(false)
+  let lastTraces = 0
   let last = 0
   let page = 1
 
@@ -40,24 +42,33 @@ export const useMetricValues = () => {
     page: String(at)
   })
 
-  const loadTraces = async (item: MetricItem, range: MetricRange, request: number) => {
+  // The two lists show as they come: the failed ones can take many seconds.
+  const loadTraces = async (item: MetricItem, range: MetricRange) => {
+    const request = ++lastTraces
     const scope = {
       ...(item.service && { service: item.service }),
       ...rangeParams(range),
       limit: String(TRACES)
     }
-    try {
-      const [failed, slowest] = await Promise.all([
-        getTraces({ ...scope, has_errors: '1', sort: 'duration' }),
-        getTraces({ ...scope, sort: 'duration' })
-      ])
-      if (request !== last) return
-      traces.value = pickTraces(failed.data, slowest.data)
-      tracesTotal.value = slowest.meta.total
-    } catch {
-      // Beside the values, not instead of them: no traces, no section.
-      if (request === last) traces.value = []
-    }
+    let failed: SentryTrace[] = []
+    let slowest: SentryTrace[] = []
+    const show = () => (traces.value = pickTraces(failed, slowest))
+    tracesLoading.value = true
+    // Beside the values, not instead of them: a failed list is left out.
+    await Promise.allSettled([
+      getTraces({ ...scope, has_errors: '1', sort: 'duration' }).then(({ data }) => {
+        if (request !== lastTraces) return
+        failed = data
+        show()
+      }),
+      getTraces({ ...scope, sort: 'duration' }).then(({ data, meta }) => {
+        if (request !== lastTraces) return
+        slowest = data
+        tracesTotal.value = meta.total
+        show()
+      })
+    ])
+    if (request === lastTraces) tracesLoading.value = false
   }
 
   // withTraces: for one step of the chart; over a long range they would not
@@ -72,10 +83,14 @@ export const useMetricValues = () => {
     loading.value = true
     if (!keep) {
       values.value = []
-      traces.value = []
       total.value = 0
+      traces.value = []
+      tracesTotal.value = 0
+      tracesLoading.value = false
+      lastTraces++
     }
-    if (withTraces) loadTraces(item, range, request)
+    // A refresh leaves a running search for traces alone, or it never ends.
+    if (withTraces && !tracesLoading.value) loadTraces(item, range)
     try {
       const res = await getMetrics(params(item, range, 1))
       if (request !== last) return
@@ -109,5 +124,5 @@ export const useMetricValues = () => {
 
   const hasMore = computed(() => values.value.length < total.value)
 
-  return { values, total, loading, error, traces, tracesTotal, hasMore, load, loadMore }
+  return { values, total, loading, error, traces, tracesTotal, tracesLoading, hasMore, load, loadMore }
 }

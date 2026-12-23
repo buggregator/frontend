@@ -47,6 +47,13 @@ describe('TimeChart', () => {
     expect(marks[0].text()).toBe('restart')
   })
 
+  it('writes the word once for restarts close together', () => {
+    const restarts = [1_800_000_070, 1_800_000_072]
+    const chart = mountChart({ large: true, data: data({ restarts }) })
+    const names = chart.findAll('[data-test="chart-restart"]').map((m) => m.text())
+    expect(names).toEqual(['restart', ''])
+  })
+
   it('tells screen readers the last and highest value', () => {
     expect(mountChart().attributes('aria-label')).toContain('count: last 3, highest 3')
   })

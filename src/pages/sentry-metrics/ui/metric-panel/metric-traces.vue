@@ -5,7 +5,7 @@ import { clockText, formatValue } from '@/shared/ui/time-chart'
 
 // Traces of the metric's service in the picked step. They match by time, not
 // by an exact link: the heading says «at this time».
-type Props = { traces: SentryTrace[]; total: number; service: string }
+type Props = { traces: SentryTrace[]; total: number; service: string; loading?: boolean }
 
 defineProps<Props>()
 
@@ -19,7 +19,7 @@ const time = (trace: SentryTrace) => clockText(Date.parse(trace.received_at) / 1
   >
     <h3 class="metric-traces__title">
       {{ service ? `Traces of ${service} at this time` : 'Traces at this time' }}
-      <small>{{ total }}, errors and slowest first</small>
+      <small v-if="traces.length">{{ total }}, errors and slowest first</small>
     </h3>
     <RouterLink
       v-for="trace in traces"
@@ -38,6 +38,13 @@ const time = (trace: SentryTrace) => clockText(Date.parse(trace.received_at) / 1
       <small>{{ time(trace) }}</small>
       <small class="metric-traces__id">{{ trace.trace_id.slice(0, 8) }}</small>
     </RouterLink>
+    <p
+      v-if="loading"
+      class="metric-traces__loading"
+      role="status"
+    >
+      {{ traces.length ? 'Looking for traces with errors…' : 'Loading traces…' }}
+    </p>
   </section>
 </template>
 
@@ -51,6 +58,10 @@ const time = (trace: SentryTrace) => clockText(Date.parse(trace.received_at) / 1
   small {
     @apply text-xs font-normal text-gray-600 dark:text-gray-400;
   }
+}
+
+.metric-traces__loading {
+  @apply py-1.5 text-xs text-gray-600 dark:text-gray-400;
 }
 
 .metric-traces__row {

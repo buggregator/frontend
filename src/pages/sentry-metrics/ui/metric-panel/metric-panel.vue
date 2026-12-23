@@ -44,8 +44,9 @@ const back = () => (props.picked ? emit('pick', null) : emit('close'))
 if (props.modal) useDialogFocus(root, back)
 onMounted(() => title.value?.focus({ preventScroll: true }))
 
-const { values, total, loading, error, traces, tracesTotal, hasMore, load, loadMore } =
-  useMetricValues()
+const {
+  values, total, loading, error, traces, tracesTotal, tracesLoading, hasMore, load, loadMore
+} = useMetricValues()
 
 const valuesRange = computed<MetricRange>(() =>
   props.picked
@@ -99,7 +100,10 @@ const pickStep = (time: number, step: number) => {
       >
         {{ item.name }}
       </h2>
-      <MetricTypeTag :type="item.type" />
+      <MetricTypeTag
+        class="metric-panel__type"
+        :type="item.type"
+      />
       <span class="metric-panel__service">{{ item.service }}</span>
       <button
         type="button"
@@ -187,9 +191,10 @@ const pickStep = (time: number, step: number) => {
       </div>
 
       <MetricTraces
-        v-if="picked && traces.length"
+        v-if="picked && (traces.length || tracesLoading)"
         :traces="traces"
         :total="tracesTotal"
+        :loading="tracesLoading"
         :service="item.service"
       />
 
@@ -271,8 +276,15 @@ const pickStep = (time: number, step: number) => {
   font-size: 15px;
 }
 
+// On a phone the name needs the room; the card names the type.
+.metric-panel__type {
+  @media (max-width: 639px) {
+    display: none;
+  }
+}
+
 .metric-panel__service {
-  @apply mr-auto text-xs whitespace-nowrap text-gray-600 dark:text-gray-400;
+  @apply mr-auto max-w-[6rem] truncate text-xs text-gray-600 dark:text-gray-400;
 }
 
 .metric-panel__button {
