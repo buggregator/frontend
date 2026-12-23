@@ -20,6 +20,7 @@ describe('formatTokens', () => {
     [4727, '4,727'],
     [61234, '61.2k'],
     [180400, '180k'],
+    [7_310_000, '7.31M'],
     [null, '—']
   ])('%s is %s', (value, text) => expect(formatTokens(value)).toBe(text))
 })
@@ -40,6 +41,7 @@ describe('formatMs', () => {
     [640, '640 ms'],
     [6420, '6.42 s'],
     [18400, '18.4 s'],
+    [203_000, '3 min 23 s'],
     [null, '—']
   ])('%s is %s', (value, text) => expect(formatMs(value)).toBe(text))
 })
@@ -66,11 +68,15 @@ describe('costReason', () => {
 })
 
 describe('callOutcome', () => {
+  const failed = { ...genaiCallMock, answer: '', tool_calls: 0 }
+  it('an error after a part of the answer: cut off', () => {
+    expect(callOutcome({ ...failed, error: 'closed', status_code: 200, answer: 'Of cour' })).toEqual({ failed: true, text: 'cut off' })
+  })
   it('names the HTTP status of a failed call', () => {
-    expect(callOutcome({ ...genaiCallMock, error: 'Overloaded', status_code: 529 })).toEqual({ failed: true, text: 'error 529' })
+    expect(callOutcome({ ...failed, error: 'Overloaded', status_code: 529 })).toEqual({ failed: true, text: 'error 529' })
   })
   it('status 0 with an error is no answer', () => {
-    expect(callOutcome({ ...genaiCallMock, error: 'refused', status_code: 0 })).toEqual({ failed: true, text: 'no answer' })
+    expect(callOutcome({ ...failed, error: 'refused', status_code: 0 })).toEqual({ failed: true, text: 'no answer' })
   })
   it('the finish reason otherwise', () => {
     expect(callOutcome({ ...genaiCallMock, finish_reason: 'stop' })).toEqual({ failed: false, text: 'stop' })

@@ -1,43 +1,43 @@
 <script lang="ts" setup>
 import { useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { LayoutBase, LayoutSidebar, SetupGuide } from '@/widgets/ui'
 import {
-  CallTable,
+  ChatTable,
+  countOf,
   ModelTable,
   onGenAIStored,
-  runRefOf,
   TotalsStrip,
-  useGenAIApi
+  useGenAIApi,
+  type GenAIChat
 } from '@/entities/genai'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
+import { RouteName } from '@/shared/types'
 import { IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import {
-  NO_FILTERS,
-  useCallDetail,
-  useLlmCalls,
-  useLlmQuery
-} from '../../lib'
-import { CallPanel } from '../call-panel'
+import { listVisit, NO_FILTERS, takeVisit, toLlmQuery, useLlmChats, useLlmQuery } from '../../lib'
 import LlmCallsBar from './llm-calls-bar.vue'
 import LlmCallsHeader from './llm-calls-header.vue'
 
-// Calls to language models (#11708, design #11706 A): a table with totals, a
-// call opens beside it. Filters, the open call and its tab are in the URL.
+// Chats with language models (#11947, design #11945): a table with totals; a
+// row opens the whole chat on its page. The filters are in the URL.
 useTitle('LLM calls | Buggregator')
 
+const router = useRouter()
 const { activeProjectKey } = storeToRefs(useEventsStore())
 
-const { filters, search, setFilters, callId, tab, openCall, setTab } = useLlmQuery()
+const { filters, search, setFilters } = useLlmQuery()
+const visitKey = () => JSON.stringify([activeProjectKey.value, toLlmQuery(filters.value)])
+const visit = takeVisit(visitKey())
 const {
   state,
   error,
   rows,
   total,
   totals,
-  newIds,
+  marks,
   pendingCount,
   hasMore,
   isLoadingMore,
@@ -45,68 +45,60 @@ const {
   refresh,
   showPending,
   loadMore
-} = useLlmCalls(filters, activeProjectKey)
-const {
-  state: callState,
-  error: callError,
-  detail,
-  run,
-  isDeleted,
-  reload: reloadCall,
-  refresh: refreshCall
-} = useCallDetail(callId)
+} = useLlmChats(filters, activeProjectKey, visit?.chatIds.length)
 
 const showEverything = () => setFilters({ ...NO_FILTERS, window: 'all' })
 
-// ---- live ---------------------------------------------------------------------
-const body = ref<HTMLElement | null>(null)
-const scroller = () => body.value?.closest('main')
-// Reading further down: new rows on top would push the page away.
-onGenAIStored(
-  () => {
-    refresh((scroller()?.scrollTop ?? 0) > 40)
-    refreshCall()
-  },
-  () => activeProjectKey.value
-)
-const toNewCalls = async () => {
-  showPending()
-  await nextTick()
-  scroller()?.scrollTo({ top: 0 })
-  body.value?.querySelector<HTMLElement>('[data-call-id] button')?.focus({ preventScroll: true })
-}
-
-// ---- the open call ------------------------------------------------------------
-const isWide = useMediaQuery('(min-width: 1280px)')
 const isPhone = useMediaQuery('(max-width: 767px)')
 // The full table leaves no room for the prompt here.
 const isTablet = useMediaQuery('(max-width: 1023px)')
-const isBeside = computed(() => !!callId.value && isWide.value)
 const layout = computed(() => {
   if (isPhone.value) return 'phone'
-  return isBeside.value || isTablet.value ? 'narrow' : 'full'
+  return isTablet.value ? 'narrow' : 'full'
 })
 
-const row = computed(() => rows.value.find((c) => c.id === callId.value) ?? null)
-const index = computed(() => (row.value ? rows.value.indexOf(row.value) : -1))
-const step = (delta: 1 | -1) => openCall(rows.value[index.value + delta].id)
-const runIds = computed(() =>
-  callId.value && tab.value === 'run' ? (run.value?.calls.map((c) => c.id) ?? []) : []
-)
+// ---- to a chat and back -------------------------------------------------------
+const body = ref<HTMLElement | null>(null)
+const scroller = () => body.value?.closest('main')
 
-const closeCall = async () => {
-  const id = callId.value
-  await openCall('')
-  await nextTick()
-  // Back to the row the panel was opened from.
-  Array.from(body.value?.querySelectorAll<HTMLElement>('[data-call-id]') ?? [])
-    .find((el) => el.dataset.callId === id)
-    ?.querySelector('button')
-    ?.focus()
+const openChat = (chat: GenAIChat) => {
+  listVisit.value = {
+    key: visitKey(),
+    chatIds: rows.value.map((c) => c.id),
+    chatId: chat.id,
+    scrollTop: scroller()?.scrollTop ?? 0,
+    isReturning: false
+  }
+  router.push({
+    name: RouteName.LlmChat,
+    params: { chatId: chat.id },
+    query: toLlmQuery(filters.value)
+  })
 }
-const showOnlyRun = () => {
-  const only = detail.value && runRefOf(detail.value)
-  if (only) setFilters({ ...NO_FILTERS, window: 'all', [only.kind]: only.id })
+if (visit) {
+  const stop = watch(state, async () => {
+    if (state.value === 'loading') return
+    stop()
+    await nextTick()
+    scroller()?.scrollTo({ top: visit.scrollTop })
+    Array.from(body.value?.querySelectorAll<HTMLElement>('[data-chat-id]') ?? [])
+      .find((el) => el.dataset.chatId === visit.chatId)
+      ?.querySelector('button')
+      ?.focus({ preventScroll: true })
+  })
+}
+
+// ---- live ---------------------------------------------------------------------
+// Reading further down: new rows on top would push the page away.
+onGenAIStored(
+  () => refresh((scroller()?.scrollTop ?? 0) > 40),
+  () => activeProjectKey.value
+)
+const toNewChats = async () => {
+  showPending()
+  await nextTick()
+  scroller()?.scrollTo({ top: 0 })
+  body.value?.querySelector<HTMLElement>('[data-chat-id] button')?.focus({ preventScroll: true })
 }
 
 // ---- totals and clear ---------------------------------------------------------
@@ -119,7 +111,6 @@ const clearCalls = async () => {
   if (!window.confirm(question)) return
   try {
     await clear(activeProjectKey.value)
-    if (callId.value) await openCall('')
     // The server sends no notice of it.
     await load()
   } catch (e) {
@@ -149,10 +140,7 @@ const clearCalls = async () => {
       :totals="totals"
       @change="setFilters"
     />
-    <div
-      class="llm-calls"
-      :class="{ 'llm-calls--beside': isBeside }"
-    >
+    <div class="llm-calls">
       <div
         ref="body"
         class="llm-calls__main"
@@ -179,9 +167,9 @@ const clearCalls = async () => {
         />
         <StatusPanel
           v-else-if="state === 'no-match'"
-          title="No calls match"
+          title="No chats match"
           text="No call fits this period and these filters."
-          action-label="Show all calls"
+          action-label="Show all chats"
           @action="showEverything"
         />
 
@@ -189,10 +177,9 @@ const clearCalls = async () => {
           <TotalsStrip
             v-if="totals"
             :total="totals.total"
-            :compact="isBeside"
           >
             <button
-              v-if="!isBeside && !isPhone"
+              v-if="!isPhone"
               type="button"
               class="llm-calls__by-model"
               :aria-expanded="isByModel"
@@ -206,7 +193,7 @@ const clearCalls = async () => {
             </button>
           </TotalsStrip>
           <ModelTable
-            v-if="totals && isByModel && !isBeside && !isPhone"
+            v-if="totals && isByModel && !isPhone"
             :models="totals.models"
             @pick="setFilters({ model: $event })"
           />
@@ -219,21 +206,19 @@ const clearCalls = async () => {
               v-if="pendingCount"
               type="button"
               data-test="genai-pending"
-              @click="toNewCalls"
+              @click="toNewChats"
             >
-              {{ pendingCount }} new {{ pendingCount === 1 ? 'call' : 'calls' }}
+              {{ countOf(pendingCount, 'chat') }} with new calls
             </button>
           </div>
-          <CallTable
-            :calls="rows"
+          <ChatTable
+            :chats="rows"
             :layout="layout"
-            :selected-id="callId"
-            :new-ids="newIds"
-            :run-ids="runIds"
-            @select="openCall($event.id)"
+            :marks="marks"
+            @select="openChat"
           />
           <p class="llm-calls__footer">
-            {{ rows.length }} of {{ total }} {{ total === 1 ? 'call' : 'calls' }}
+            {{ rows.length }} of {{ total }} {{ total === 1 ? 'chat' : 'chats' }}
             <button
               v-if="hasMore"
               type="button"
@@ -249,34 +234,6 @@ const clearCalls = async () => {
           </p>
         </template>
       </div>
-
-      <template v-if="callId">
-        <div
-          v-if="!isWide"
-          class="llm-calls__scrim"
-          @click="closeCall"
-        />
-        <CallPanel
-          :key="String(isWide)"
-          class="llm-calls__panel"
-          :call="row"
-          :detail="detail?.id === callId ? detail : null"
-          :run="run"
-          :state="callState"
-          :error="callError"
-          :deleted="isDeleted"
-          :tab="tab"
-          :modal="!isWide"
-          :has-previous="index > 0"
-          :has-next="index >= 0 && index < rows.length - 1"
-          @close="closeCall"
-          @retry="reloadCall"
-          @step="step"
-          @open="openCall"
-          @update:tab="setTab"
-          @only-run="showOnlyRun"
-        />
-      </template>
     </div>
   </LayoutBase>
 </template>
@@ -298,40 +255,14 @@ const clearCalls = async () => {
   @media (max-width: 767px) {
     padding: 10px 0 20px;
 
-    > :not(.call-table) {
+    > :not(.chat-table) {
       margin-inline: 12px;
     }
   }
 }
 
-.llm-calls--beside {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(480px, 600px);
-  align-items: start;
-
-  .llm-calls__panel {
-    position: sticky;
-    top: 45px;
-    height: calc(100vh - var(--hdr-row, 3rem) - 45px);
-  }
-}
-
 .llm-calls__by-model {
-  @include g.focus;
-
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--g-line-2);
-  border-radius: 4px;
-  font-size: 12px;
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--g-hover);
-  }
+  @include g.button;
 }
 
 .llm-calls__pending {
@@ -368,12 +299,5 @@ const clearCalls = async () => {
     margin-left: 8px;
     color: var(--g-accent);
   }
-}
-
-.llm-calls__scrim {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  background: rgb(3 7 18 / 50%);
 }
 </style>

@@ -1,13 +1,5 @@
 import type { GenAICall } from '../types'
 
-// A run: the calls of one conversation or one trace, on one time line.
-export type RunRef = { kind: 'conversation' | 'trace'; id: string }
-
-export const runRefOf = (call: Pick<GenAICall, 'conversation_id' | 'trace_id'>): RunRef | null => {
-  if (call.conversation_id) return { kind: 'conversation', id: call.conversation_id }
-  return call.trace_id ? { kind: 'trace', id: call.trace_id } : null
-}
-
 export type ToolSpan = { id: string; name: string; startedAt: number; durationMs: number }
 
 // GET /api/traces/{id}, what is needed of it.
@@ -54,6 +46,7 @@ export type CallStep = OnLine & {
   costSoFar: number | null
 }
 export type ToolStep = OnLine & { kind: 'tool'; id: string; name: string }
+// The calls of one trace and the tools between them, on one time line.
 export type Run = { calls: GenAICall[]; steps: (CallStep | ToolStep)[]; wallMs: number }
 
 export const buildRun = (unordered: GenAICall[], tools: ToolSpan[]): Run => {

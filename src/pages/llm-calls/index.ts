@@ -1,1 +1,1 @@
-export { LlmCallsPage } from './ui'
+export { LlmCallsPage, LlmChatPage } from './ui'

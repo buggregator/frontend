@@ -15,6 +15,7 @@ export enum RouteName {
   Logs = 'logs',
   Traces = 'traces',
   LlmCalls = 'llm-calls',
+  LlmChat = 'llm-chat',
   Audit = 'audit',
   NotFound = 'not-found',
   SentryExceptions = 'sentry-exceptions',

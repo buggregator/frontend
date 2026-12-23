@@ -24,6 +24,7 @@ const LogsPage = () => import('@/pages/logs').then((m) => m.LogsPage)
 const TracesPage = () => import('@/pages/traces').then((m) => m.TracesPage)
 // Calls to language models (server module genai): its own chunk.
 const LlmCallsPage = () => import('@/pages/llm-calls').then((m) => m.LlmCallsPage)
+const LlmChatPage = () => import('@/pages/llm-calls').then((m) => m.LlmChatPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
 const sentryPages = () => import('@/pages/sentry')
@@ -136,6 +137,19 @@ export const routes = [
     path: '/llm-calls',
     name: RouteName.LlmCalls,
     component: LlmCallsPage,
+    // A link to one call from before there were chats: any of its calls names a chat.
+    beforeEnter: (to: RouteLocation) =>
+      typeof to.query.call === 'string' && to.query.call
+        ? { name: RouteName.LlmChat, params: { chatId: to.query.call }, query: to.query }
+        : true,
+    meta: {
+      middleware: [auth]
+    }
+  },
+  {
+    path: '/llm-calls/chat/:chatId',
+    name: RouteName.LlmChat,
+    component: LlmChatPage,
     meta: {
       middleware: [auth]
     }

@@ -21,11 +21,13 @@ import CallRequest from './call-request.vue'
 import CallRun from './call-run.vue'
 import CallTools from './call-tools.vue'
 
-// One call beside the table: its conversation, tools, request and run.
-// `modal`: over the page (no room beside the table), focus stays inside.
+// One call beside its chat: tokens, cost and settings, what it sent whole, its
+// tools and its run. `modal`: over the page (no room beside the text), focus
+// stays inside.
 type Props = {
-  // The table's row: shown at once, before the details are in.
-  call: GenAICall | null
+  // As in the chat: shown at once, before the details are in.
+  call: GenAICall
+  number: number
   detail: GenAICallDetail | null
   run: Run | null
   state: 'loading' | 'ready' | 'error'
@@ -33,17 +35,21 @@ type Props = {
   // Gone from the server: no «Try again».
   deleted?: boolean
   tab: CallTab
-  hasPrevious: boolean
-  hasNext: boolean
+  hasPrevious?: boolean
+  hasNext?: boolean
+  // The only call of its chat: no list to go back to, nowhere to step.
+  single?: boolean
   modal?: boolean
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
   close: []
+  // To the list of calls.
+  back: []
   retry: []
   step: [delta: 1 | -1]
-  open: [id: string]
+  open: [call: GenAICall]
   'update:tab': [tab: CallTab]
   'only-run': []
 }>()
@@ -52,33 +58,29 @@ const root = ref<HTMLElement | null>(null)
 const uid = useId()
 
 if (props.modal) useDialogFocus(root, () => emit('close'))
-else onMounted(() => root.value?.focus())
+// A single call is there from the start: nobody opened it.
+else if (!props.single) onMounted(() => root.value?.focus({ preventScroll: true }))
 
-const shown = computed(() => props.detail ?? props.call)
-const outcome = computed(() => (shown.value ? callOutcome(shown.value) : null))
+const outcome = computed(() => callOutcome(props.call))
+const clock = computed(() => formatClock(props.call.started_at))
 const timing = computed(() => {
-  const call = shown.value
-  if (!call) return ''
-  const first = call.stream && call.ttft_ms !== null ? ` · first token ${formatMs(call.ttft_ms)}` : ''
-  return `${formatMs(call.duration_ms)}${first}`
-})
-const step = computed(() => {
-  const at = props.run?.calls.findIndex((c) => c.id === shown.value?.id) ?? -1
-  return at < 0 ? '' : `step ${at + 1} of ${props.run!.calls.length}`
+  const { stream, ttft_ms: first, duration_ms: ms } = props.call
+  return `${formatMs(ms)}${stream && first !== null ? ` · first token ${formatMs(first)}` : ''}`
 })
 
-const tabs = computed(() => [
-  { id: 'conversation', label: 'Conversation' },
-  { id: 'tools', label: 'Tools', count: props.detail?.tools.length },
-  { id: 'request', label: 'Request' },
-  ...(props.run ? [{ id: 'run', label: 'Run', count: props.run.calls.length }] : [])
-])
-const current = computed(() =>
-  tabs.value.some((t) => t.id === props.tab) ? props.tab : 'conversation'
-)
+const tabs = computed(() => {
+  const { detail, run } = props
+  return [
+    { id: 'request', label: 'Call' },
+    { id: 'conversation', label: 'Messages', count: detail ? detail.messages.length + detail.omitted_messages : undefined },
+    { id: 'tools', label: 'Tools', count: detail?.tools.length },
+    ...(run ? [{ id: 'run', label: 'Run', count: run.calls.length }] : [])
+  ]
+})
+const current = computed(() => (tabs.value.some((t) => t.id === props.tab) ? props.tab : 'request'))
 const onEscape = (e: KeyboardEvent) => {
   // The dialog's focus trap has its own Escape.
-  if (props.modal) return
+  if (props.modal || props.single) return
   e.stopPropagation()
   emit('close')
 }
@@ -98,65 +100,82 @@ const onEscape = (e: KeyboardEvent) => {
   >
     <header class="call-panel__head">
       <div class="call-panel__title">
-        <template v-if="shown">
-          <ProviderGlyph :provider="shown.provider" />
-          <h2>{{ modelName(shown) }}</h2>
-          <span>{{ shown.provider }}</span>
-        </template>
-        <h2 v-else>
-          Call
-        </h2>
+        <button
+          v-if="!single"
+          type="button"
+          class="call-panel__back"
+          title="Back to the calls (Esc)"
+          data-test="genai-panel-back"
+          @click="emit('back')"
+        >
+          <IconSvg
+            name="arrow-left"
+            size="xs"
+          />
+          Calls
+        </button>
+        <span class="call-panel__number">#{{ number }}</span>
+        <ProviderGlyph :provider="call.provider" />
+        <h2>{{ modelName(call) }}</h2>
         <div class="call-panel__buttons">
+          <template v-if="!single">
+            <button
+              type="button"
+              aria-label="Previous call"
+              title="Previous call"
+              :disabled="!hasPrevious"
+              @click="emit('step', -1)"
+            >
+              <IconSvg
+                name="chevron-up"
+                size="xs"
+              />
+            </button>
+            <button
+              type="button"
+              aria-label="Next call"
+              title="Next call"
+              :disabled="!hasNext"
+              @click="emit('step', 1)"
+            >
+              <IconSvg
+                name="chevron-down"
+                size="xs"
+              />
+            </button>
+          </template>
           <button
-            type="button"
-            aria-label="Previous call"
-            title="Previous call"
-            :disabled="!hasPrevious"
-            @click="emit('step', -1)"
-          >
-            <IconSvg name="chevron-up" />
-          </button>
-          <button
-            type="button"
-            aria-label="Next call"
-            title="Next call"
-            :disabled="!hasNext"
-            @click="emit('step', 1)"
-          >
-            <IconSvg name="chevron-down" />
-          </button>
-          <button
+            v-if="modal"
             type="button"
             aria-label="Close the call"
             title="Close (Esc)"
             @click="emit('close')"
           >
-            <IconSvg name="times" />
+            <IconSvg
+              name="times"
+              size="xs"
+            />
           </button>
         </div>
       </div>
-      <div
-        v-if="shown"
-        class="call-panel__meta"
-      >
-        <span>{{ formatClock(shown.started_at).day }} {{ formatClock(shown.started_at).time }}</span>
+      <div class="call-panel__meta">
+        <span>{{ clock.day }} {{ clock.time }}</span>
         <span>{{ timing }}</span>
         <GenaiLabel
-          v-if="outcome?.text"
+          v-if="outcome.text"
           :tone="outcome.failed ? 'error' : 'plain'"
         >
           {{ outcome.text }}
         </GenaiLabel>
-        <span v-if="step">{{ step }}</span>
         <span class="call-panel__links">
           <RouterLink
-            v-if="shown.event_uuid"
-            :to="{ name: RouteName.EventPage, params: { type: EventTypes.HttpDump, id: shown.event_uuid } }"
+            v-if="call.event_uuid"
+            :to="{ name: RouteName.EventPage, params: { type: EventTypes.HttpDump, id: call.event_uuid } }"
           >HTTP dump</RouterLink>
           <GenaiLabel v-else>no HTTP dump · span</GenaiLabel>
           <RouterLink
-            v-if="shown.trace_id"
-            :to="{ name: RouteName.SentryTraceDetail, params: { traceId: shown.trace_id } }"
+            v-if="call.trace_id"
+            :to="{ name: RouteName.SentryTraceDetail, params: { traceId: call.trace_id } }"
           >Trace</RouterLink>
         </span>
       </div>
@@ -194,20 +213,24 @@ const onEscape = (e: KeyboardEvent) => {
         variant="card"
         aria-label="Loading the call"
       />
-      <template v-else-if="current === 'conversation'">
+      <template v-else-if="current === 'request'">
+        <p
+          v-if="detail.error"
+          class="call-panel__error"
+        >
+          {{ detail.error }}
+        </p>
         <TokenBreakdown :call="detail" />
-        <CallConversation
-          :key="detail.id"
-          :call="detail"
-        />
+        <CallRequest :call="detail" />
       </template>
+      <CallConversation
+        v-else-if="current === 'conversation'"
+        :key="detail.id"
+        :call="detail"
+      />
       <CallTools
         v-else-if="current === 'tools'"
         :tools="detail.tools"
-      />
-      <CallRequest
-        v-else-if="current === 'request'"
-        :call="detail"
       />
       <CallRun
         v-else-if="run"
@@ -238,11 +261,7 @@ const onEscape = (e: KeyboardEvent) => {
 }
 
 .call-panel--modal {
-  position: fixed;
-  inset: 0 0 0 auto;
-  z-index: calc(var(--z-overlay) + 1);
-  width: min(640px, 100vw);
-  box-shadow: 0 0 32px rgb(0 0 0 / 30%);
+  @include g.drawer;
 }
 
 .call-panel__head {
@@ -266,40 +285,28 @@ const onEscape = (e: KeyboardEvent) => {
   }
 }
 
+.call-panel__back {
+  @include g.button;
+}
+
+.call-panel__number {
+  @include g.mono(13px);
+
+  font-weight: 600;
+  color: var(--g-strong);
+}
+
+.call-panel__error {
+  @include g.error-box;
+}
+
 .call-panel__buttons {
   display: flex;
   gap: 4px;
   margin-left: auto;
 
   button {
-    @include g.focus;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border: 1px solid var(--g-line-2);
-    border-radius: 4px;
-    color: var(--g-text);
-
-    &:hover:not(:disabled) {
-      background: var(--g-hover);
-    }
-
-    &:disabled {
-      opacity: 0.4;
-    }
-
-    @media (max-width: 767px) {
-      width: 44px;
-      height: 44px;
-    }
-  }
-
-  :deep(svg) {
-    width: 12px;
-    height: 12px;
+    @include g.icon-button;
   }
 }
 

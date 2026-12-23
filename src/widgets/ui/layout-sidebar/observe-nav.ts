@@ -42,5 +42,5 @@ export const OBSERVE_ROUTES: Record<ObserveItem['id'], RouteName[]> = {
   errors: [RouteName.SentryExceptions, RouteName.SentryExceptionDetail],
   traces: [RouteName.Traces, RouteName.SentryTraceDetail],
   logs: [RouteName.Logs],
-  'llm-calls': [RouteName.LlmCalls]
+  'llm-calls': [RouteName.LlmCalls, RouteName.LlmChat]
 }

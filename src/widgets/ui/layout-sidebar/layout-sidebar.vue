@@ -727,7 +727,7 @@ const kindNewBadge = (item: KindNavItem) => {
             title="LLM calls"
             aria-label="LLM calls"
             class="layout-sidebar__link"
-            :class="{ 'layout-sidebar__link--active': isRouteActive(RouteName.LlmCalls) }"
+            :class="{ 'layout-sidebar__link--active': isRouteActive(RouteName.LlmCalls) || isRouteActive(RouteName.LlmChat) }"
           >
             <span class="layout-sidebar__link-icon-wrap">
               <IconSvg
@@ -982,7 +982,6 @@ const kindNewBadge = (item: KindNavItem) => {
 
         <hr class="layout-sidebar__sep layout-sidebar__sep--full">
       </template>
-
     </div>
 
     <LiveControl :collapsed="isVisuallyCollapsed" />

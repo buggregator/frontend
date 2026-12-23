@@ -41,7 +41,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
 const NOT_LISTS = [
   RouteName.Login, RouteName.Settings, RouteName.Home, RouteName.EventPage, RouteName.ProfilerCompare,
   RouteName.NotFound, RouteName.SentryExceptionDetail, RouteName.SentryTraceDetail,
-  RouteName.SentryCronJob, RouteName.SentryQueueJob
+  RouteName.SentryCronJob, RouteName.SentryQueueJob, RouteName.LlmChat
 ]
 
 type Answer = 'none' | 'error' | 'empty'

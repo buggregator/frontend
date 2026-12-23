@@ -66,7 +66,7 @@ const LLM_CALLS: KindNavItem = {
   icon: 'llm',
   to: { name: RouteName.LlmCalls },
   types: [],
-  routes: [RouteName.LlmCalls],
+  routes: [RouteName.LlmCalls, RouteName.LlmChat],
   count: null,
   empty: false
 }
