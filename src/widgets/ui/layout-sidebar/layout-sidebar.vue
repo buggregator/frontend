@@ -564,7 +564,7 @@ const kindNewBadge = (item: KindNavItem) => {
           <span class="layout-sidebar__link-icon-wrap">
             <IconSvg
               class="layout-sidebar__link-icon"
-              name="trace"
+              name="observe"
             />
           </span>
           <span class="layout-sidebar__link-label">Observability</span>
@@ -735,7 +735,7 @@ const kindNewBadge = (item: KindNavItem) => {
             <span class="layout-sidebar__link-icon-wrap">
               <IconSvg
                 class="layout-sidebar__link-icon"
-                name="monolog"
+                name="logs"
               />
             </span>
             <span class="layout-sidebar__link-label">Logs</span>
@@ -1147,7 +1147,7 @@ const kindNewBadge = (item: KindNavItem) => {
   @apply relative cursor-pointer;
   @apply flex items-center justify-center w-full;
   @apply px-3 py-2;
-  @apply text-gray-500 dark:text-gray-400;
+  @apply text-gray-600 dark:text-gray-400;
   @apply hover:text-gray-800 dark:hover:text-gray-200;
   @apply transition-colors duration-100;
 
@@ -1290,9 +1290,9 @@ const kindNewBadge = (item: KindNavItem) => {
   }
 }
 
-/* A type with no events: the icon steps back; the name keeps its contrast. */
-.layout-sidebar__link--empty:not(.layout-sidebar__link--active) .layout-sidebar__link-icon {
-  @apply opacity-40;
+/* A type with no events: the icon steps back, still over 3:1; the name keeps its contrast. */
+.layout-sidebar__link--empty:not(.layout-sidebar__link--active):not(:hover) .layout-sidebar__link-icon {
+  @apply text-gray-500;
 }
 
 .layout-sidebar__link--active {

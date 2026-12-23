@@ -97,7 +97,7 @@ export const usePaletteCommands = () => {
             group: 'pages',
             label: 'Logs',
             keywords: ['monolog', 'search', 'lines', 'otel', 'opentelemetry', 'sentry', 'trace'],
-            icon: 'monolog',
+            icon: 'logs',
             run: () => router.push({ name: RouteName.Logs })
           } satisfies Command
         ]

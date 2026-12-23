@@ -22,14 +22,14 @@ export const observeItems = (
   const items: ObserveItem[] = []
   if (enabled.sentry) {
     items.push(
-      { id: 'errors', label: 'Errors', icon: 'sentry', to: { name: RouteName.SentryExceptions }, count: shown(counts?.errors) },
+      { id: 'errors', label: 'Errors', icon: 'alert', to: { name: RouteName.SentryExceptions }, count: shown(counts?.errors) },
       { id: 'traces', label: 'Traces', icon: 'trace', to: { name: RouteName.Traces }, count: shown(counts?.traces) }
     )
   }
   // The Logs page is one stream of Monolog, Sentry and OTel logs (#9258): there
   // with either module on (OTel logs come in through the Sentry module).
   if (enabled.monolog || enabled.sentry) {
-    items.push({ id: 'logs', label: 'Logs', icon: 'monolog', to: { name: RouteName.Logs }, count: shown(counts?.logs) })
+    items.push({ id: 'logs', label: 'Logs', icon: 'logs', to: { name: RouteName.Logs }, count: shown(counts?.logs) })
   }
   if (enabled.genai) {
     items.push({ id: 'llm-calls', label: 'LLM calls', icon: 'llm', to: { name: RouteName.LlmCalls }, count: null })

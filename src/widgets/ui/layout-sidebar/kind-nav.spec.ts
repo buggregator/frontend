@@ -1,5 +1,7 @@
+import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { EventTypes, RouteName, type EventType } from '@/shared/types'
+import { IconSvg } from '@/shared/ui'
 import { kindLinkLabel, kindNav, isKindActive, type KindNavInput } from './kind-nav'
 
 const ALL: EventType[] = Object.values(EventTypes)
@@ -26,6 +28,14 @@ describe('kindNav', () => {
       ['sentry-extras', ['sentry-extras']],
       ['tools', ['mock-server', 'xdebug']]
     ])
+  })
+
+  it('every entry has its own drawn icon', () => {
+    const icons = kindNav(input({ available: [...ALL, 'genai'] })).flatMap((g) => g.items.map((i) => i.icon))
+    icons.forEach((name) => {
+      expect(mount(IconSvg, { props: { name } }).find('svg').exists(), name).toBe(true)
+    })
+    expect(new Set(icons).size).toBe(icons.length)
   })
 
   it('LLM calls after Logs, only while the server collects them and the menu shows them', () => {

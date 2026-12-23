@@ -93,7 +93,7 @@ const cardLabel = (card: { label: string; value: string }) =>
 
 .kind-cards__card--empty {
   .kind-cards__icon {
-    @apply opacity-40;
+    @apply text-gray-500 dark:text-gray-500;
   }
 
   .kind-cards__value {

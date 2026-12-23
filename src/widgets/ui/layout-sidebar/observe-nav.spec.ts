@@ -8,9 +8,9 @@ const counts = { errors: 3, traces: 16, logs: 1234 }
 describe('observeItems', () => {
   it('Errors, Traces, Logs with their counts and pages', () => {
     expect(observeItems(counts, { sentry: true, monolog: true })).toEqual([
-      { id: 'errors', label: 'Errors', icon: 'sentry', to: { name: RouteName.SentryExceptions }, count: '3' },
+      { id: 'errors', label: 'Errors', icon: 'alert', to: { name: RouteName.SentryExceptions }, count: '3' },
       { id: 'traces', label: 'Traces', icon: 'trace', to: { name: RouteName.Traces }, count: '16' },
-      { id: 'logs', label: 'Logs', icon: 'monolog', to: { name: RouteName.Logs }, count: '999+' }
+      { id: 'logs', label: 'Logs', icon: 'logs', to: { name: RouteName.Logs }, count: '999+' }
     ])
   })
 
