@@ -12,11 +12,15 @@ export const useSentryMetrics = () => {
     search: string | null
     type: string | null
     traceId: string | null
+    source: string | null
+    service: string | null
   }>({
     name: null,
     search: null,
     type: null,
     traceId: null,
+    source: null,
+    service: null,
   })
 
   const list = useSentryPagedList(
@@ -26,6 +30,8 @@ export const useSentryMetrics = () => {
       if (filters.search) params.search = filters.search
       if (filters.type) params.type = filters.type
       if (filters.traceId) params.trace_id = filters.traceId
+      if (filters.source) params.source = filters.source
+      if (filters.service) params.service = filters.service
       return getMetrics(params)
     },
     (res) => { metrics.value = res.data },
