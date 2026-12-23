@@ -68,6 +68,7 @@ const getPackageUrl = (name: string) => {
         <button
           v-if="search"
           class="mod__search-clear"
+          aria-label="Clear search"
           @click="clearSearch"
         >
           <IconSvg

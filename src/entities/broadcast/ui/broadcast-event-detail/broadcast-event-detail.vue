@@ -191,7 +191,8 @@ const copyCurl = () =>
             <span
               class="bc-detail__change-mark"
               aria-hidden="true"
-            >{{ c.kind === 'changed' ? '~' : c.kind === 'added' ? '+' : '−' }}</span>
+            ><!-- eslint-disable-next-line buggregator/no-text-icons -- diff notation, as in `git diff` -->
+              {{ c.kind === 'changed' ? '~' : c.kind === 'added' ? '+' : '−' }}</span>
             <span class="bc-detail__change-path">{{ c.path || '(payload)' }}</span>:
             <template v-if="c.kind === 'changed'">
               <span class="bc-detail__change-old">{{ jsonShort(c.before) }}</span> <IconSvg

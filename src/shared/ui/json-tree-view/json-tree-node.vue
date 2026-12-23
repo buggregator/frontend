@@ -85,6 +85,8 @@ const copyPath = () => {
       <button
         v-if="isExpandable"
         class="json-node__toggle"
+        :aria-label="`Toggle ${nodeKey ?? 'all'}`"
+        :aria-expanded="!isCollapsed"
         @click="toggle"
       >
         <IconSvg

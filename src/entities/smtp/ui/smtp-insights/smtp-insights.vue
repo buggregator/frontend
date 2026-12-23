@@ -77,7 +77,7 @@ const issueCount = (findings: SmtpFinding[]): number =>
             size="sm"
           />
           <div class="insights__finding-body">
-            <span class="insights__finding-title">{{ finding.title }}</span>
+            <span class="insights__finding-title"><span class="sr-only">{{ finding.severity }}:</span> {{ finding.title }}</span>
             <span
               v-if="finding.detail"
               class="insights__finding-detail"

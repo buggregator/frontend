@@ -300,6 +300,7 @@ const hasMiddle = computed(() => {
       >
         <IconSvg
           name="alert"
+          size="md"
           class="upd__callout-icon"
         />
         <span>{{ actionError }}</span>
@@ -312,6 +313,7 @@ const hasMiddle = computed(() => {
       >
         <IconSvg
           name="alert"
+          size="md"
           class="upd__callout-icon"
         />
         <span><b>Updating deletes all events.</b> The database is in memory (<code>:memory:</code>) and
@@ -364,6 +366,7 @@ const hasMiddle = computed(() => {
       >
         <IconSvg
           name="lock"
+          size="md"
           class="upd__callout-icon"
         />
         <span><template
@@ -400,6 +403,7 @@ const hasMiddle = computed(() => {
           >
             <IconSvg
               name="alert"
+              size="md"
               class="upd__callout-icon"
             />
             <span class="upd__callout-body">
@@ -424,6 +428,7 @@ const hasMiddle = computed(() => {
           >
             <IconSvg
               name="plug"
+              size="md"
               class="upd__callout-icon"
             />
             <span>The server is away for a few seconds; events sent now are not received. This page
@@ -449,7 +454,8 @@ const hasMiddle = computed(() => {
           data-test="update-failure"
         >
           <IconSvg
-            name="times"
+            name="error"
+            size="md"
             class="upd__callout-icon"
           />
           <span><b>{{ view.failure.step || 'The update' }} failed.</b>
@@ -471,6 +477,7 @@ const hasMiddle = computed(() => {
         >
           <IconSvg
             name="undo"
+            size="md"
             class="upd__callout-icon"
           />
           <span><b>{{ view.rollback.target }} did not start, {{ view.rollback.previous }} is back.</b>
@@ -494,6 +501,7 @@ const hasMiddle = computed(() => {
       >
         <IconSvg
           name="terminal"
+          size="md"
           class="upd__callout-icon"
         />
         <div>
@@ -518,6 +526,7 @@ const hasMiddle = computed(() => {
       >
         <IconSvg
           name="check"
+          size="md"
           class="upd__callout-icon"
         />
         <span><b>Updated to {{ view.version }}.</b> {{ view.previous }} is kept as a backup until the

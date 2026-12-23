@@ -32,6 +32,7 @@ describe('TraceTable', () => {
     const status = row.get('[data-test="trace-row-status"]')
     expect(status.text()).toBe('internal_error')
     expect(status.find('[data-icon="error"]').exists()).toBe(true)
+    expect(row.get('[data-test="trace-row-errors"]').find('[data-icon="error"]').exists()).toBe(true)
     expect(status.classes()).toContain('trace-table__status--error')
     expect(row.get('[data-test="trace-row-errors"]').text()).toBe('3 errors')
     expect(row.get('.trace-table__method').text()).toBe('POST')

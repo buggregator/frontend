@@ -12,7 +12,7 @@ export type StepState = 'waiting' | 'now' | 'done' | 'failed'
 export type StepView = { id: StepId; label: string; aux: string; state: StepState }
 
 export type BadgeTone = 'ok' | 'new' | 'bad' | 'warn' | 'muted'
-export type BadgeIcon = 'check' | 'up' | 'spinner' | 'alert' | 'undo' | 'terminal' | 'info'
+export type BadgeIcon = 'check' | 'up' | 'spinner' | 'error' | 'undo' | 'terminal' | 'info'
 
 export type UpdateAction =
   | { kind: 'release-notes'; href: string }
@@ -286,7 +286,7 @@ export const toUpdateView = ({ status, loadedVersion, checking, now, fallbackVer
 
     case 'failed': {
       const step = toStepId(state.failed_step)
-      view.badge = { tone: 'bad', icon: 'alert', text: 'Update failed' }
+      view.badge = { tone: 'bad', icon: 'error', text: 'Update failed' }
       view.failure = { step: step ? STEP_NAMES[step] : '', error: state.error, previous }
       view.memoryWarning = isSelf && status.memory_db
       view.actions = isSelf ? [{ kind: 'retry', version: target, danger: status.memory_db }] : []

@@ -37,7 +37,7 @@ const SR_STATE: Record<StepState, string> = {
         />
         <IconSvg
           v-else-if="step.state === 'failed'"
-          name="times"
+          name="error"
           class="update-steps__mark-icon"
         />
       </span>

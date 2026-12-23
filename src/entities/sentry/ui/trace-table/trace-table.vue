@@ -169,7 +169,7 @@ const rows = computed(() =>
             class="trace-table__errors"
             data-test="trace-row-errors"
           ><IconSvg
-             name="alert"
+             name="error"
              size="xs"
            /> {{ row.errors }}
             {{ row.errors === 1 ? 'error' : 'errors' }}</span>
