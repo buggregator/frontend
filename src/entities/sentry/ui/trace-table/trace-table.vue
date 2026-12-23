@@ -245,7 +245,9 @@ const rows = computed(() =>
 
 <style lang="scss" scoped>
 // Columns: status, request, service, source, spans, errors, duration, when.
-$cols: 9.5rem minmax(12rem, 2fr) minmax(8rem, 1.2fr) 6rem 5rem 7rem 10rem 4.5rem;
+// Fits 960 px (a 1024 px window beside the menu): the last heads sort.
+$cols: minmax(7.5rem, 9.5rem) minmax(9rem, 2fr) minmax(7rem, 1.2fr) minmax(4.5rem, 6rem)
+  minmax(4rem, 5rem) minmax(6rem, 7rem) minmax(7rem, 10rem) 6rem;
 
 .trace-table {
   @apply text-xs;
