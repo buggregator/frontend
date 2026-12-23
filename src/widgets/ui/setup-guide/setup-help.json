@@ -59,7 +59,7 @@
           "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  tracesSampleRate: 1.0,\n  enableLogs: true,\n});",
           "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. It also refuses «-» in the key, so the key is written with «_»: iris_app finds the project iris-app. A key with no such project lands in default.",
           "checked": true,
-          "note": "Checked with @sentry/node on master before #449; the lookup of «_» as «-» is from code and tests of server #449 (d26b6b4), not run live."
+          "note": "Run 2026-12-23, server master 08c1ff1: @sentry/node 11.29, Node 25; iris_app in the DSN lands in the project iris-app."
         },
         {
           "id": "python",
@@ -185,7 +185,7 @@
           "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  tracesSampleRate: 1.0,\n  enableLogs: true,\n});",
           "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. It also refuses «-» in the key, so the key is written with «_»: iris_app finds the project iris-app. A key with no such project lands in default.",
           "checked": true,
-          "note": "Checked with @sentry/node on master before #449; the lookup of «_» as «-» is from code and tests of server #449 (d26b6b4), not run live.",
+          "note": "Run 2026-12-23, server master 08c1ff1: @sentry/node 11.29, Node 25; iris_app in the DSN lands in the project iris-app.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
             "Set the DSN below."
@@ -530,7 +530,7 @@
           "code": "VAR_DUMPER_FORMAT=server\nVAR_DUMPER_SERVER={host}:{vardumper_port}",
           "hint": null,
           "checked": true,
-          "note": "Checked with plain PHP; the Laravel app was not run."
+          "note": "Run 2026-12-23, server master 08c1ff1: symfony/var-dumper 8.2, Laravel 13.49."
         },
         {
           "id": "symfony",
