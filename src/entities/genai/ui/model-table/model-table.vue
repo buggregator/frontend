@@ -93,10 +93,10 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
             {{ m.errors }}
           </td>
           <td
-            class="model-table__number"
+            class="model-table__number model-table__tokens"
             data-test="genai-model-tokens"
           >
-            {{ formatTokenSums(m) }}
+            <span>{{ formatTokenSums(m) }}</span>
             <small
               v-if="m.untokened_calls && m.untokened_calls < m.calls"
             >+ {{ m.untokened_calls }} not reported</small>
@@ -182,6 +182,17 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
 
 .model-table .model-table__number {
   text-align: right;
+}
+
+.model-table .model-table__tokens {
+  // The note goes under the sums when the column is narrow.
+  white-space: normal;
+
+  span,
+  small {
+    display: inline-block;
+    white-space: nowrap;
+  }
 }
 
 .model-table__number small,
