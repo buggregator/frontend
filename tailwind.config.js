@@ -53,7 +53,10 @@ export default {
     '!./src/entities/sms/ui/sms-phones/**',
     '!./src/entities/sms/ui/sms-facts/**',
     '!./src/entities/sms/ui/sms-text/**',
-    '!./src/entities/sms/ui/sms-page/**'
+    '!./src/entities/sms/ui/sms-page/**',
+    // The metric charts (#11823), the same way.
+    '!./src/pages/sentry-metrics/**',
+    '!./src/shared/ui/time-chart/**'
   ],
   variants: {
     extend: {

@@ -219,6 +219,52 @@ export interface SentryMetric {
   source?: TelemetrySource
   service_name?: string | null
   attributes: Record<string, SentryMetricAttribute | unknown> | null
+  // Single measurements behind the point, with their trace (OpenTelemetry).
+  exemplars?: { value: number; ts: string; trace_id: string; span_id: string }[]
+}
+
+// One metric of the period: GET /api/sentry/metrics/names (server#566).
+export interface SentryMetricName {
+  name: string
+  type: SentryMetricType
+  unit: string
+  source: TelemetrySource
+  services: string[]
+  points: number
+  // Distinct attribute sets.
+  series: number
+  last_value: number
+  last_ts: string
+  // «cumulative», «delta» or empty; set on a gauge, it is an up-down counter.
+  temporality: string
+  has_buckets: boolean
+  has_traces: boolean
+  attributes: Record<string, string[]>
+}
+
+export type SentryMetricStat =
+  | 'increase' | 'rate' | 'avg' | 'min' | 'max' | 'last' | 'p50' | 'p95' | 'p99'
+
+// A line of a metric's chart: an array per statistic, null where nothing came.
+export type SentryMetricLine = { label: string; other: boolean } & Partial<
+  Record<SentryMetricStat, (number | null)[]>
+>
+
+// GET /api/sentry/metrics/series: step i starts at `from + i * step`, Unix seconds.
+export interface SentryMetricChart {
+  name: string
+  type: SentryMetricType
+  unit: string
+  source: TelemetrySource
+  from: number
+  step: number
+  steps: number
+  partial: boolean
+  by: string
+  series_total: number
+  series: SentryMetricLine[]
+  resets: number[]
+  exemplars: { t: number; value: number; trace_id: string; span_id: string; label: string }[]
 }
 
 // Calls per time bucket of the period (service map and flow).
