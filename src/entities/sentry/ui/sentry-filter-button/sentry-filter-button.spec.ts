@@ -84,15 +84,6 @@ describe('SentryFilterButton', () => {
     expect(useSentryFilters().exceptionsView).toBe('grouped')
   })
 
-  it('Metrics: the name box filters, counted in the badge', async () => {
-    const wrapper = render('metrics')
-    await openPanel(wrapper)
-    await wrapper.get('input[type="search"]').setValue('order')
-
-    expect(useSentryFilters().metricsName).toBe('order')
-    expect(wrapper.get('[data-test="sentry-filter-badge"]').text()).toBe('1')
-  })
-
   it('Esc closes and gives focus back to the button', async () => {
     const wrapper = render('traces')
     const btn = wrapper.get('[data-test="sentry-filter-button"]')

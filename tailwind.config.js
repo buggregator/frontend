@@ -47,7 +47,10 @@ export default {
     '!./src/pages/logs/**',
     '!./src/entities/monolog/ui/monolog-log-row/**',
     '!./src/shared/ui/bar-histogram/**',
-    '!./src/shared/ui/facet-picker/**'
+    '!./src/shared/ui/facet-picker/**',
+    // The metric charts (#11823), the same way.
+    '!./src/pages/sentry-metrics/**',
+    '!./src/shared/ui/time-chart/**'
   ],
   variants: {
     extend: {

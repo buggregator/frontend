@@ -30,7 +30,8 @@ const SentryExceptionsPage = () => sentryPages().then((m) => m.SentryExceptionsP
 const SentryTracesPage = () => sentryPages().then((m) => m.SentryTracesPage)
 const SentryTraceDetailPage = () => sentryPages().then((m) => m.SentryTraceDetailPage)
 const SentryLogsPage = () => sentryPages().then((m) => m.SentryLogsPage)
-const SentryMetricsPage = () => sentryPages().then((m) => m.SentryMetricsPage)
+// The metric charts: their own chunk, not part of the other Sentry pages.
+const SentryMetricsPage = () => import('@/pages/sentry-metrics').then((m) => m.SentryMetricsPage)
 const SentryFeedbackPage = () => sentryPages().then((m) => m.SentryFeedbackPage)
 const SentryCronsPage = () => sentryPages().then((m) => m.SentryCronsPage)
 const SentryCronJobPage = () => sentryPages().then((m) => m.SentryCronJobPage)
