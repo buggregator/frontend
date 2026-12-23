@@ -59,7 +59,7 @@ export const useKindCounts = (enabled: MaybeRefOrGetter<boolean> = true) => {
     }
   )
   watch([activeProjectKey, period], refresh)
-  onSentryEvent(refresh, ['error', 'trace', 'log'])
+  onSentryEvent(refresh, ['error', 'trace', 'log'], { whilePaused: true })
 
   // null until the first good answer: no «0» flash in the menu.
   const counts = computed<KindCounts | null>(() => {

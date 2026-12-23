@@ -14,7 +14,16 @@ vi.mock('@/shared/lib/io', () => ({
   }),
 }))
 
-vi.mock('vue', () => ({ onUnmounted: () => {} }))
+vi.mock('vue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue')>()),
+  onUnmounted: () => {}
+}))
+
+const store = vi.hoisted(() => ({ current: { isPaused: false } }))
+vi.mock('@/shared/stores', async () => {
+  const { reactive } = await import('vue')
+  return { useEventsStore: () => (store.current = reactive(store.current)) }
+})
 
 const sentryEvent = () => publish({ data: { event: 'event.received', data: { type: 'sentry' } } })
 const stored = (...kinds: string[]) =>
@@ -24,6 +33,7 @@ describe('onSentryEvent', () => {
   let onSentryEvent: typeof import('./use-sentry-events-bus').onSentryEvent
 
   beforeEach(async () => {
+    store.current = { isPaused: false }
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-11-06T12:00:00Z'))
     vi.resetModules()
@@ -42,6 +52,26 @@ describe('onSentryEvent', () => {
     vi.advanceTimersByTime(999)
     expect(cb).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
+    expect(cb).toHaveBeenCalledTimes(1)
+  })
+
+  // #11898: one pause for every Sentry page.
+  it('paused: one call waits for the resume; the menu’s numbers go on', async () => {
+    const cb = vi.fn()
+    const menu = vi.fn()
+    onSentryEvent(cb)
+    onSentryEvent(menu, undefined, { whilePaused: true })
+    store.current.isPaused = true
+    await Promise.resolve()
+    for (let i = 0; i < 3; i++) {
+      sentryEvent()
+      vi.advanceTimersByTime(11000)
+    }
+    expect(cb).not.toHaveBeenCalled()
+    expect(menu).toHaveBeenCalledTimes(3)
+
+    store.current.isPaused = false
+    await Promise.resolve()
     expect(cb).toHaveBeenCalledTimes(1)
   })
 

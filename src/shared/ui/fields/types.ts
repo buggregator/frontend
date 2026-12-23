@@ -5,6 +5,12 @@ export type FieldOption = {
   label?: string
   count?: number | null
   hint?: string
+  // A tooltip with more than the label says.
+  title?: string
+  // The heading over it, said once per run of rows.
+  group?: string
+  // × at the end of the row (a filter that is on, inside «+ Filter»).
+  canRemove?: boolean
 }
 
 // sm: bars, panels, popovers (28 px); md: forms (36 px). Phones: 44 px both.

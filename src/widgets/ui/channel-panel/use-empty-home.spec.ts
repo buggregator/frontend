@@ -44,6 +44,15 @@ describe('useEmptyHome', () => {
     expect(show.value).toBe(false)
   })
 
+  // #11898: the panel hid the bar, and with it the way to take the filter off.
+  it('not while a filter hides events', async () => {
+    const { show } = useEmptyHome(ref(true), vi.fn())
+    useEventsStore().filters = [{ key: 'host', value: 'web-9', not: false }]
+    ready()
+    await flushPromises()
+    expect(show.value).toBe(false)
+  })
+
   it('stays after the first event until the person opens the list', async () => {
     const { show, openList } = useEmptyHome(ref(true), vi.fn())
     ready()

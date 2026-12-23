@@ -109,9 +109,9 @@ describe('LayoutSidebar: server update', () => {
     useServerUpdateStore().setStatus(restartingStatus)
     const wrapper = render()
 
-    expect(wrapper.find('.layout-sidebar__connection-dot--restarting').exists()).toBe(true)
-    expect(wrapper.get('.layout-sidebar__connection').attributes('title')).toBe('The server is restarting')
-    expect(wrapper.get('.layout-sidebar__connection-label').text()).toBe('Reconnecting')
+    const control = wrapper.get('[data-test="live-control"]')
+    expect(control.attributes('title')).toBe('Reconnecting: the server is restarting')
+    expect(control.classes()).toContain('live-control--reconnecting')
   })
 })
 

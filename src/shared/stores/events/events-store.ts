@@ -16,13 +16,10 @@ import {
 import {useSettingsStore} from "../settings";
 import {
   getStoredLockedIds,
-  setStoredCachedIds,
   setStoredLockedIds,
-  getStoredCachedIds,
   setStoredProject, removeStoredProject, getStoredProject,
   getStoredPeriod, setStoredPeriod
 } from "./local-storage-actions";
-import type {TEventsCachedIdsMap} from "./types";
 
 const MAX_EVENTS_COUNT = 500;
 
@@ -60,27 +57,6 @@ export const PERIOD_OPTIONS = [
 // unless the person narrows the period themselves.
 export const DEFAULT_PERIOD = 'all';
 
-// A fresh map every time: pausing pushes into these arrays, so a shared
-// object would bring old ids back after every reset.
-const createInitialCachedIds = (): TEventsCachedIdsMap => ({
-  [PAGE_TYPES.Sentry]: [] as EventId[],
-  [PAGE_TYPES.Inspector]: [] as EventId[],
-  [PAGE_TYPES.Profiler]: [] as EventId[],
-  [PAGE_TYPES.Smtp]: [] as EventId[],
-  [PAGE_TYPES.Sms]: [] as EventId[],
-  [PAGE_TYPES.Broadcast]: [] as EventId[],
-  [PAGE_TYPES.RayDump]: [] as EventId[],
-  [PAGE_TYPES.VarDump]: [] as EventId[],
-  [PAGE_TYPES.HttpDump]: [] as EventId[],
-  [PAGE_TYPES.Monolog]: [] as EventId[],
-  [PAGE_TYPES.SentryTrace]: [] as EventId[],
-  [PAGE_TYPES.SentryLog]: [] as EventId[],
-  [PAGE_TYPES.XdebugTrace]: [] as EventId[],
-  [PAGE_TYPES.Csp]: [] as EventId[],
-  [PAGE_TYPES.Html]: [] as EventId[],
-  [PAGE_TYPES.ALL_EVENT_TYPES]: [] as EventId[],
-});
-
 // What the feed holds: every type this UI knows, and a newer type the server
 // lists (#320). The server's list is its enabled modules, not a filter: proxy
 // calls are stored as http-dump with that module off, and events stored before
@@ -95,8 +71,14 @@ export const useEventsStore = defineStore("eventsStore", {
     events: [] as ServerEvent<unknown>[],
     searchQuery: '' as string,
     countsMap: new Map<string, number>(),
-    // Over the defaults: a map saved by an older version lacks the newer types (csp).
-    cachedIds: { ...createInitialCachedIds(), ...getStoredCachedIds() },
+    // The one pause of the app (#11898): the events on screen when it began;
+    // null: live. An empty list can be paused too. Not kept over a reload.
+    keptIds: null as EventId[] | null,
+    // What the kept list was asked with: another project, period or filter
+    // loads the list again, and that list is kept instead.
+    keptFor: '',
+    // Traces, logs and model calls stored while paused: they make no feed event.
+    storedWhilePaused: 0,
     lockedIds: getStoredLockedIds() || [],
     projects: {
       available: [] as TProjects['data'],
@@ -142,8 +124,12 @@ export const useEventsStore = defineStore("eventsStore", {
       }
       return countsMap.get(eventType) ?? 0;
     },
-    cachedIdsTypesList({ cachedIds }) {
-      return Object.entries(cachedIds).filter(([_, value]) => value.length > 0).map(([key]) => key as PageEventTypes)
+    isPaused: ({ keptIds }) => keptIds !== null,
+    // The «N new» of the pause: one number for the whole app.
+    newWhilePaused: ({ events, keptIds, storedWhilePaused }): number => {
+      if (!keptIds) return 0
+      const kept = new Set(keptIds)
+      return events.filter(({ uuid }) => !kept.has(uuid)).length + storedWhilePaused
     },
     isAllProjects: ({ projects }) => projects.activeKey === ALL_PROJECTS,
     // The project requests are limited to; undefined: every project.
@@ -214,7 +200,6 @@ export const useEventsStore = defineStore("eventsStore", {
         .slice(0, MAX_EVENTS_COUNT);
 
       this.rebuildCountsMap();
-      this.syncCachedWithActive(events.map(({ uuid }) => uuid));
       this.initActiveProjectKey();
     },
     addList(events: ServerEvent<unknown>[]): void {
@@ -254,7 +239,7 @@ export const useEventsStore = defineStore("eventsStore", {
       });
     },
     // Clear keeps pinned events (the server keeps them too) and always ends
-    // the pause: the paused snapshot no longer exists.
+    // the pause: what was kept on screen no longer exists.
     removeAll() {
       const lockedSet = new Set(this.lockedIds);
       this.listLoad?.removed.push(...this.events.filter(({ uuid }) => !lockedSet.has(uuid)).map(({ uuid }) => uuid));
@@ -263,7 +248,7 @@ export const useEventsStore = defineStore("eventsStore", {
       // The server cleared the hidden ones too.
       this.hiddenNew = {};
 
-      this.removeCachedAll();
+      this.resume();
     },
     removeByIds(eventUuids: EventId[]) {
       const lockedSet = new Set(this.lockedIds);
@@ -272,8 +257,6 @@ export const useEventsStore = defineStore("eventsStore", {
 
       this.events = this.events.filter(({ uuid }) => !removed.has(uuid));
       this.rebuildCountsMap();
-
-      this.removeCachedByIds([...removed]);
     },
     removeById(eventUuid: EventId) {
       this.removeByIds([eventUuid]);
@@ -285,6 +268,7 @@ export const useEventsStore = defineStore("eventsStore", {
         .map(({ uuid }) => uuid);
 
       this.removeByIds(removed);
+      this.resume();
     },
     // The server deleted these events (in this tab or another one): they go
     // whether pinned or not.
@@ -311,7 +295,6 @@ export const useEventsStore = defineStore("eventsStore", {
       if (!events.length) {
         this.events = [];
         this.countsMap.clear();
-        this.removeCachedAll();
 
         return;
       }
@@ -358,6 +341,7 @@ export const useEventsStore = defineStore("eventsStore", {
       Object.entries(load.pins).forEach(([uuid, pinned]) => (pinned ? locked.add(uuid) : locked.delete(uuid)));
 
       this.syncFromServer(merged, [...locked]);
+      if (this.isPaused && this.keptFor !== this.listQuestion()) this.keepList();
 
       return true;
     },
@@ -375,54 +359,33 @@ export const useEventsStore = defineStore("eventsStore", {
         this.listLoad.pins[uuid] = pinned;
       }
     },
-    // cached ids
-    addCachedByType(cachedType: PageEventTypes) {
-      this.events
-        .filter(({ type }) =>
-          type === cachedType || cachedType === PAGE_TYPES.ALL_EVENT_TYPES
-        )
-        .forEach((event) => {
-          if (!this.cachedIds[cachedType].includes(event.uuid)) {
-            this.cachedIds[cachedType].push(event.uuid);
-          }
-        });
-
-      setStoredCachedIds(this.cachedIds);
+    // pause
+    listQuestion(): string {
+      return `${this.activeProjectKey ?? ''}|${this.period}|${filtersKey(this.filters)}`;
     },
-    removeCachedByType(type: PageEventTypes) {
-      this.cachedIds[type].length = 0;
-      setStoredCachedIds(this.cachedIds);
+    // Also while paused, when a page loads its list again: what came until now
+    // is in that list, and the number starts from 0.
+    keepList() {
+      this.keptIds = this.events.map(({ uuid }) => uuid);
+      this.keptFor = this.listQuestion();
+      this.storedWhilePaused = 0;
     },
-    removeCachedByIds(uuids: EventId[]) {
-      this.cachedIdsTypesList.forEach((type) => {
-        this.cachedIds[type] = this.cachedIds[type].filter(
-          (uuid: EventId) => !uuids.includes(uuid)
-        );
-      });
-
-      setStoredCachedIds(this.cachedIds);
+    pause() {
+      if (!this.isPaused) this.keepList();
     },
-    removeCachedById(eventUuid: EventId) {
-      this.removeCachedByIds([eventUuid]);
+    resume() {
+      this.keptIds = null;
+      this.storedWhilePaused = 0;
     },
-    removeCachedAll() {
-      this.cachedIds = createInitialCachedIds();
-      setStoredCachedIds(this.cachedIds);
+    togglePause() {
+      if (this.isPaused) this.resume();
+      else this.pause();
     },
-    syncCachedWithActive(activeIds: EventId[]) {
-      if (!activeIds.length) {
-        this.removeCachedAll();
-
-        return;
-      }
-
-      this.cachedIdsTypesList.forEach((type) => {
-        this.cachedIds[type] = this.cachedIds[type].filter(
-          (uuid: EventId) => activeIds.includes(uuid)
-        );
-      });
-
-      setStoredCachedIds(this.cachedIds);
+    restartPause() {
+      if (this.isPaused) this.keepList();
+    },
+    noteStored(project: string | null | undefined) {
+      if (this.isPaused && (!project || this.isOnScreen(project))) this.storedWhilePaused += 1;
     },
     // locked ids
     removeLockedIds(eventUuid: EventId) {

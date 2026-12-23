@@ -14,7 +14,7 @@ import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import {
   AppHeader,
-  PauseButton,
+  HeaderCount,
   PeriodSelect,
   SelectField,
   SkeletonLoader,
@@ -32,7 +32,7 @@ import { TracePreviewPane } from '../trace-preview-pane'
 
 // Traces from every source in one list (#9245, design #9236 A): Sentry SDK
 // and OpenTelemetry, filtered by source, route, duration and service, the
-// filters in the URL, new traces live with a pause.
+// filters in the URL, new traces live.
 
 useTitle('Traces | Buggregator')
 
@@ -65,31 +65,19 @@ applyFilters()
 // A filter change is a user action: show the loading state.
 const reload = () => {
   hasLoaded.value = false
-  newCount.value = 0
   fetchList()
 }
 watch(filters, () => {
+  eventsStore.restartPause()
   applyFilters()
   reload()
 })
 // The project and the period are mixed into the request, not reactive on their own.
-const { activeProjectKey, period } = storeToRefs(useEventsStore())
+const eventsStore = useEventsStore()
+const { activeProjectKey, period } = storeToRefs(eventsStore)
 watch([activeProjectKey, period], reload)
 
-// ---- live, with a pause -------------------------------------------------------
-const paused = ref(false)
-const newCount = ref(0)
-onSentryEvent(() => {
-  if (paused.value) newCount.value++
-  else fetchList()
-}, ['trace'])
-const togglePause = () => {
-  paused.value = !paused.value
-  if (!paused.value && newCount.value) {
-    newCount.value = 0
-    fetchList()
-  }
-}
+onSentryEvent(fetchList, ['trace'])
 
 onMounted(fetchList)
 
@@ -167,6 +155,8 @@ const narrowed = computed(
       filters.value.errors
     )
 )
+// Below 1024 px the table has no head to sort by.
+const hasHead = useMediaQuery('(min-width: 1024px)')
 // The order stays: it hides nothing.
 const clearFilters = () => {
   search.value = ''
@@ -231,6 +221,11 @@ const view = computed(() => {
           >/</span>
           <span class="traces-page__current">Traces</span>
         </template>
+        <HeaderCount
+          v-if="view === 'list' || view === 'no-match'"
+          :shown="total"
+          data-test="traces-total"
+        />
         <template
           v-if="isObservability && !isPhone"
           #tabs
@@ -253,33 +248,21 @@ const view = computed(() => {
         copy-link
         @apply="applyPatch"
       >
-        <template #end>
-          <PeriodSelect />
-          <PauseButton
-            :disabled-pause="false"
-            :is-paused="paused"
-            :total-new-events-count="newCount"
-            @toggle-update="togglePause"
+        <template
+          v-if="!hasHead"
+          #view
+        >
+          <SelectField
+            v-model="sort"
+            label="Sort"
+            :options="SORT_OPTIONS"
+            data-test="traces-sort"
           />
         </template>
+        <template #end>
+          <PeriodSelect />
+        </template>
       </FilterBar>
-
-      <div class="traces-page__count">
-        <span
-          v-if="view === 'list'"
-          data-test="traces-total"
-        >
-          <b>{{ total }}</b> trace{{ total !== 1 ? 's' : ''
-          }}{{ narrowed ? (total !== 1 ? ' match' : ' matches') : '' }}
-        </span>
-        <SelectField
-          v-model="sort"
-          class="traces-page__sort"
-          label="Sort"
-          :options="SORT_OPTIONS"
-          data-test="traces-sort"
-        />
-      </div>
 
       <SkeletonLoader
         v-if="view === 'loading'"
@@ -308,7 +291,6 @@ const view = computed(() => {
 
       <SetupGuide
         v-else-if="view === 'empty'"
-        class="traces-page__guide"
         section-id="traces"
         section-title="Tracing"
         data-test="traces-empty"
@@ -326,6 +308,8 @@ const view = computed(() => {
             :selectable="hasPane"
             :selected-id="selected?.trace_id ?? null"
             :compact="!!selected"
+            :sort="filters.sort"
+            @sort="sort = $event"
             @select="selectedId = $event.trace_id"
           />
         </div>
@@ -343,7 +327,7 @@ const view = computed(() => {
 
 <style lang="scss" scoped>
 .traces-page {
-  @apply flex flex-col gap-3 p-4;
+  @apply flex flex-col;
 }
 
 .traces-page__crumb {
@@ -359,17 +343,6 @@ a.traces-page__crumb:hover {
   @apply font-semibold text-gray-900 dark:text-gray-100;
 }
 
-.traces-page__count {
-  @apply flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300;
-
-  b {
-    @apply font-semibold text-gray-900 dark:text-gray-100;
-  }
-}
-.traces-page__sort {
-  @apply ml-auto;
-}
-
 .traces-page__body--pane {
   @apply grid gap-0 items-start;
   grid-template-columns: minmax(0, 1fr) 24rem;
@@ -379,13 +352,5 @@ a.traces-page__crumb:hover {
 }
 .traces-page__pane {
   @apply sticky top-0 max-h-[calc(100vh-7rem)];
-}
-
-/* On a phone the guide has its own side padding: the page's comes off. */
-@media (max-width: 639px) {
-  .traces-page .traces-page__guide {
-    width: calc(100% + 2 * 1rem);
-    margin-inline: -1rem;
-  }
 }
 </style>

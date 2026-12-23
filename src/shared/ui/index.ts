@@ -9,7 +9,6 @@ export * from './code-lines';
 export * from './code-snippet';
 export * from './md-text';
 export * from './file-attachment';
-export * from './pause-button';
 export * from './badge-number';
 export * from './app-header';
 export * from './event-detail-layout';

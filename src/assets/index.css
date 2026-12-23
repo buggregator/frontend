@@ -33,6 +33,9 @@
   --f-err: #be123c;
   --f-dis-text: #6b7280;
   --pop: #fff;
+  --pause-text: #92400e;
+  --pause-bg: #fef3c7;
+  --pause-line: #b45309;
   --pop-line: #d1d5db;
   --pop-hover: #f3f4f6;
 }
@@ -49,6 +52,9 @@
   --f-err: #fda4af;
   --f-dis-text: #9ca3af;
   --pop: #1f2937;
+  --pause-text: #fcd34d;
+  --pause-bg: #3a2f1a;
+  --pause-line: #f59e0b;
   --pop-line: #4b5563;
   --pop-hover: #374151;
 }

@@ -1,8 +1,9 @@
 import { reactive, watch } from 'vue'
+import type { BarFilter, FilterState } from '@/shared/ui/fields/filter-bar'
 
-// What each Sentry tab shows, set from the filter button in the header
-// (#5980) and read by the tab's page. One state for the whole app, kept in
-// this browser. The view keys are set by the view tabs (#6543), not the panel.
+// What each Sentry tab shows, set from the filter bar above the tab's page and
+// read by the page (#5980). One state for the whole app, kept in this browser.
+// The view keys are set by the view tabs (#6543), not the bar.
 export type SentryTab = 'exceptions' | 'traces' | 'logs' | 'metrics' | 'feedback' | 'crons' | 'queues'
 
 export type SentryFilterState = {
@@ -14,14 +15,6 @@ export type SentryFilterState = {
   source: string
 }
 type Key = keyof SentryFilterState
-
-export type SentryFilterOption = { value: string; label: string; hint?: string; level?: string }
-export type SentryFilterGroup = {
-  key: Key
-  title: string
-  // No options: a text box.
-  options?: SentryFilterOption[]
-}
 
 const DEFAULTS: SentryFilterState = {
   exceptionsView: 'timeline',
@@ -46,56 +39,38 @@ const ALLOWED: Partial<Record<Key, string[]>> = {
   source: ['', 'sentry', 'otel']
 }
 
-const level = (value: string, label: string): SentryFilterOption => ({ value, label, level: value })
-
-const SOURCE_GROUP: SentryFilterGroup = {
-  key: 'source',
-  title: 'Source',
+const LEVELS = [
+  { value: 'fatal', label: 'Fatal' },
+  { value: 'error', label: 'Error' },
+  { value: 'warning', label: 'Warning' },
+  { value: 'info', label: 'Info' },
+  { value: 'debug', label: 'Debug' }
+]
+const LEVEL = { label: 'Level', testPrefix: 'sentry-level-', options: LEVELS }
+const SOURCE = {
+  key: 'source' as const,
+  label: 'Source',
+  testPrefix: 'sentry-source-',
   options: [
-    { value: '', label: 'All sources' },
     { value: 'sentry', label: 'Sentry SDK' },
-    { value: 'otel', label: 'OpenTelemetry', hint: 'OTLP' }
+    { value: 'otel', label: 'OpenTelemetry' }
   ]
 }
+type SentryFilter = Pick<BarFilter, 'label' | 'options' | 'testPrefix'> & { key: Key }
 
-export const SENTRY_FILTER_GROUPS: Record<SentryTab, SentryFilterGroup[]> = {
-  exceptions: [
-    {
-      key: 'exceptionsLevel',
-      title: 'Level',
-      options: [
-        { value: '', label: 'All levels' },
-        level('fatal', 'Fatal'),
-        level('error', 'Error'),
-        level('warning', 'Warning'),
-        level('info', 'Info'),
-        level('debug', 'Debug')
-      ]
-    }
-  ],
-  traces: [SOURCE_GROUP],
+// The other tabs have none, or keep them on their page, in the URL.
+const TAB_FILTERS: Partial<Record<SentryTab, SentryFilter[]>> = {
+  exceptions: [{ key: 'exceptionsLevel', ...LEVEL }],
+  traces: [SOURCE],
   logs: [
+    SOURCE,
     {
       key: 'logsLevel',
-      title: 'Level',
-      options: [
-        { value: '', label: 'All levels' },
-        level('fatal', 'Fatal'),
-        level('error', 'Error'),
-        level('warn', 'Warn'),
-        level('info', 'Info'),
-        level('debug', 'Debug')
-      ]
-    },
-    SOURCE_GROUP
-  ],
-  // On the page itself, in the URL.
-  metrics: [],
-  // No filters: the header shows no filter button there.
-  feedback: [],
-  crons: [],
-  // Queue and «Failed only» are on the page itself, by the summary.
-  queues: []
+      ...LEVEL,
+      // Sentry logs say «warn».
+      options: LEVELS.map((l) => (l.value === 'warning' ? { value: 'warn', label: 'Warn' } : l))
+    }
+  ]
 }
 
 const read = (key: Key): string => {
@@ -130,30 +105,21 @@ for (const key of Object.keys(DEFAULTS) as Key[]) {
   )
 }
 
-const narrowing = (tab: SentryTab) => SENTRY_FILTER_GROUPS[tab]
+// The tab's own filters for its bar; the id is the state key. The server takes
+// one value of each. No counts: nobody counts them.
+export const sentryBarFilters = (tab: SentryTab): BarFilter[] =>
+  (TAB_FILTERS[tab] ?? []).map(({ key, ...filter }) => ({
+    ...filter,
+    id: key,
+    kind: 'source',
+    value: state[key] ? [state[key]] : []
+  }))
 
-// How many filters of the tab narrow what is shown (the button's badge).
-export const activeSentryFilters = (tab: SentryTab) =>
-  narrowing(tab).filter((g) => state[g.key].trim() !== DEFAULTS[g.key]).length
-
-// The tab's filters that are on, as chips of the header's filter bar (#6742):
-// «source = OpenTelemetry». The id is the state key.
-export const sentryFilterChips = (tab: SentryTab) =>
-  narrowing(tab)
-    .filter((g) => state[g.key].trim() !== DEFAULTS[g.key])
-    .map((g) => ({
-      id: g.key,
-      name: g.title.toLowerCase(),
-      value: g.options?.find((o) => o.value === state[g.key])?.label ?? state[g.key]
-    }))
-
-// ✕ of a chip: the filter back to «all».
-export const resetSentryFilter = (key: string) => {
-  if (key in DEFAULTS) state[key as Key] = DEFAULTS[key as Key]
-}
-
-export const resetSentryFilters = (tab: SentryTab) => {
-  for (const g of narrowing(tab)) state[g.key] = DEFAULTS[g.key]
+// What the bar changed; keys of other filters are left to their owners.
+export const setSentryFilters = (changed: Record<string, FilterState>) => {
+  for (const [key, { value }] of Object.entries(changed)) {
+    if (key in DEFAULTS) state[key as Key] = value[0] ?? DEFAULTS[key as Key]
+  }
 }
 
 // For tests: the state as a fresh page would read it.

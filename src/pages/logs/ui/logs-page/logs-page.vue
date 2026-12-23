@@ -14,7 +14,7 @@ import {
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { AppHeader, PauseButton, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppHeader, HeaderCount, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { BarHistogram } from '@/shared/ui/bar-histogram'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import {
@@ -26,7 +26,6 @@ import {
   hasNarrowing,
   logKey,
   logLevelLabel,
-  matchesLog,
   searchWords,
   toLogBars,
   useLogsData,
@@ -42,11 +41,12 @@ import {
 // Every log as one searchable, filterable stream (#6701 variant A; #9258):
 // Monolog records, Sentry logs and OpenTelemetry logs. Search and filters in
 // the URL, counts per source and level, lines per minute, the lines
-// themselves live with a pause.
+// themselves live.
 
 useTitle('Logs | Buggregator')
 
-const { activeProjectKey } = storeToRefs(useEventsStore())
+const eventsStore = useEventsStore()
+const { activeProjectKey } = storeToRefs(eventsStore)
 // Menu variant C (#9246): the page is the Logs tab of «Observability».
 const { navVariant } = storeToRefs(useSettingsStore())
 const isObservability = computed(() => navVariant.value === 'c')
@@ -67,16 +67,14 @@ const {
 } = data
 
 const stream = useLogsStream({
-  matches: (line) => matchesLog(line, filters.value),
   onLines: data.addLines,
   fetchFresh: data.fetchFresh
 })
-const { paused, bufferedCount, bufferedMatchCount } = stream
-// A new list is the newest anyway: what waited in the buffer is in it.
+// A new list is the newest anyway: what waited while paused is in it.
 watch(state, (s) => s === 'loading' && stream.clearBuffer())
+watch(filters, () => eventsStore.restartPause())
 
 const words = computed(() => searchWords(filters.value.q))
-const fmt = (n: number) => n.toLocaleString('en-US')
 
 // ---- filters ------------------------------------------------------------------
 const period = computed({
@@ -148,22 +146,36 @@ const barFilters = computed<BarFilter[]>(() => [
     single: true,
     value: origin.value,
     options: originOptions.value
-  }
+  },
+  // The lines of one request, opened from its trace.
+  ...(filters.value.trace
+    ? [
+        {
+          id: 'trace',
+          label: 'Trace',
+          kind: 'multi' as const,
+          single: true,
+          value: [filters.value.trace],
+          options: [{ value: filters.value.trace, label: `${filters.value.trace.slice(0, 8)}…` }]
+        }
+      ]
+    : [])
 ])
 const applyFilters = (patch: BarPatch) => {
-  const { source, level, origin: from } = patch.filters
+  const { source, level, origin: from, trace } = patch.filters
   if (patch.search !== undefined) search.value = patch.search
   setFilters({
     ...(patch.search !== undefined && { q: patch.search.trim() }),
     ...(source && { sources: source.value as LogSource[] }),
     ...(level && { levels: level.value as LogLevel[] }),
-    ...(from && originPatch(from.value[0]))
+    ...(from && originPatch(from.value[0])),
+    ...(trace && { trace: trace.value[0] ?? '' })
   })
 }
 const narrowed = computed(() => hasNarrowing(filters.value))
 const clearFilters = () => {
   search.value = ''
-  setFilters({ q: '', sources: [], levels: [], channel: '', service: '' })
+  setFilters({ q: '', sources: [], levels: [], channel: '', service: '', trace: '' })
 }
 
 // ---- what the page shows ------------------------------------------------------
@@ -188,14 +200,6 @@ const noMatchText = computed(() =>
 
 // ---- the chart ----------------------------------------------------------------
 const bars = computed(() => toLogBars(histogram.value, filters.value.window, data.countedAt.value))
-
-// ---- live ---------------------------------------------------------------------
-const togglePause = () => stream.setPaused(!paused.value)
-const pausedNote = computed(() => {
-  const n = bufferedCount.value
-  const m = bufferedMatchCount.value
-  return `${fmt(n)} new line${n === 1 ? '' : 's'} while paused (${m ? `${fmt(m)} match` : 'none match'})`
-})
 
 // ---- rows ---------------------------------------------------------------------
 const rowKey = (line: LogLine) => `log-${line.source}-${line.id}`
@@ -233,6 +237,12 @@ const setExpanded = (line: LogLine, open: boolean) => {
         >/</span>
         <span class="logs-page__current">{{ isObservability ? 'Observability' : 'Logs' }}</span>
 
+        <HeaderCount
+          v-if="view === 'list' || view === 'no-match'"
+          :shown="matchCount"
+          :total="totalCount"
+        />
+
         <template
           v-if="isObservability && !isPhone"
           #tabs
@@ -264,30 +274,8 @@ const setExpanded = (line: LogLine, open: boolean) => {
       >
         <template #end>
           <PeriodSelect v-model="period" />
-          <PauseButton
-            :disabled-pause="false"
-            :is-paused="paused"
-            :total-new-events-count="bufferedCount"
-            @toggle-update="togglePause"
-          />
         </template>
       </FilterBar>
-
-      <p
-        v-if="filters.trace"
-        class="logs-page__trace"
-        data-test="logs-trace-filter"
-      >
-        <span>Lines of one request</span>
-        <code class="logs-page__trace-id">{{ filters.trace }}</code>
-        <button
-          type="button"
-          class="logs-page__link-btn"
-          @click="setFilters({ trace: '' })"
-        >
-          Show all lines
-        </button>
-      </p>
 
       <SkeletonLoader
         v-if="view === 'loading'"
@@ -307,7 +295,6 @@ const setExpanded = (line: LogLine, open: boolean) => {
 
       <SetupGuide
         v-else-if="view === 'empty'"
-        class="logs-page__guide"
         section-id="logs"
         section-title="Logs"
         data-test="logs-empty"
@@ -320,46 +307,8 @@ const setExpanded = (line: LogLine, open: boolean) => {
           :series="LOG_SERIES"
           :label="barsLabel(bars)"
           :end-label="windowSeconds(filters.window) ? 'now' : ''"
-        >
-          <span
-            class="logs-page__summary"
-            data-test="logs-summary"
-          >
-            <template v-if="narrowed">
-              <strong>{{ fmt(matchCount) }}</strong> {{ matchCount === 1 ? 'match' : 'matches' }}
-              <template v-if="filters.q">
-                for <mark class="logs-page__q">{{ filters.q }}</mark>
-              </template>
-              {{ windowPhrase }}
-              <span
-                v-if="totalCount != null"
-                class="logs-page__of"
-              >· of {{ fmt(totalCount) }} lines</span>
-            </template>
-            <template v-else>
-              <strong>{{ fmt(matchCount) }}</strong> {{ matchCount === 1 ? 'line' : 'lines' }}
-              {{ windowPhrase }}
-            </template>
-          </span>
-        </BarHistogram>
-
-        <p
-          class="logs-page__paused"
-          :class="{ 'logs-page__paused--on': paused && bufferedCount > 0 }"
-          aria-live="polite"
-          data-test="logs-paused"
-        >
-          <template v-if="paused && bufferedCount > 0">
-            {{ pausedNote }} ·
-            <button
-              type="button"
-              class="logs-page__link-btn"
-              @click="stream.showBuffered()"
-            >
-              Show them
-            </button>
-          </template>
-        </p>
+          bare
+        />
 
         <StatusPanel
           v-if="view === 'no-match'"
@@ -426,54 +375,15 @@ const setExpanded = (line: LogLine, open: boolean) => {
 }
 
 .logs-page {
-  @apply flex flex-col h-full min-h-0 gap-2 px-3 pt-3 md:px-4;
+  @apply flex flex-col h-full min-h-0;
 }
 
-.logs-page__trace {
-  @apply flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300;
-}
-
-.logs-page__trace-id {
-  @apply font-mono px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 break-all;
-}
-
-.logs-page__link-btn {
-  @apply text-blue-700 dark:text-blue-300 underline underline-offset-2 rounded-sm;
-  @apply hover:text-blue-900 dark:hover:text-blue-200;
-
-  &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
-  }
-}
-
-.logs-page__summary {
-  @apply text-gray-600 dark:text-gray-300;
-
-  strong {
-    @apply font-semibold text-gray-900 dark:text-gray-100;
-  }
-}
-
-.logs-page__q {
-  @apply font-mono px-1 rounded-sm bg-yellow-200 dark:bg-yellow-500/30 text-inherit;
-}
-
-.logs-page__of {
-  @apply text-gray-500 dark:text-gray-400;
-}
-
-.logs-page__paused {
-  @apply hidden;
-}
-
-.logs-page__paused--on {
-  @apply block py-1.5 text-center text-xs rounded;
-  @apply bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300;
+.logs-page__chart {
+  @apply flex-none px-4 pt-2 pb-1 border-b border-gray-200 dark:border-gray-700;
 }
 
 .logs-page__list {
-  @apply flex-1 min-h-0 overflow-y-auto -mx-3 md:-mx-4;
-  @apply border-t border-gray-200 dark:border-gray-700;
+  @apply flex-1 min-h-0 overflow-y-auto;
   // useVirtualFeed keeps the first visible line in place itself.
   overflow-anchor: none;
 }
@@ -489,14 +399,6 @@ const setExpanded = (line: LogLine, open: boolean) => {
 
   &:focus-visible {
     @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
-  }
-}
-
-/* On a phone the guide has its own side padding: the page's comes off. */
-@media (max-width: 639px) {
-  .logs-page .logs-page__guide {
-    width: calc(100% + 2 * 0.75rem);
-    margin-inline: -0.75rem;
   }
 }
 </style>

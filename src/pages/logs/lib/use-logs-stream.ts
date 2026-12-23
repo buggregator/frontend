@@ -1,5 +1,5 @@
 import { storeToRefs } from 'pinia'
-import { computed, getCurrentScope, onScopeDispose, ref, shallowRef } from 'vue'
+import { getCurrentScope, onScopeDispose, watch } from 'vue'
 import type { Monolog } from '@/entities/monolog'
 import { onSentryEvent } from '@/entities/sentry/lib'
 import { useEventsStore } from '@/shared/stores'
@@ -7,8 +7,6 @@ import { EventTypes, type ServerEvent } from '@/shared/types'
 import { fromMonologEvent, logKey, type LogLine } from './log-line'
 
 type Options = {
-  // Whether a line belongs on screen under the current filters.
-  matches: (line: LogLine) => boolean
   // New lines of the project to show, oldest first (the page keeps those
   // that match and refreshes its counts).
   onLines: (lines: LogLine[]) => void
@@ -19,31 +17,26 @@ type Options = {
 
 // Live lines of every source: Monolog records over the WebSocket (the events
 // store's `addList`), Sentry and OTel logs fetched on their notice. Live,
-// they go straight to the page; paused, they wait in a buffer the page sums
-// up as «14 new lines while paused (2 match)» until shown.
-export const useLogsStream = ({ matches, onLines, fetchFresh }: Options) => {
+// they go straight to the page; while the app is paused, they wait here.
+export const useLogsStream = ({ onLines, fetchFresh }: Options) => {
   const eventsStore = useEventsStore()
-  const { activeProjectKey } = storeToRefs(eventsStore)
+  const { activeProjectKey, isPaused } = storeToRefs(eventsStore)
 
-  const paused = ref(false)
   // Newest first.
-  const buffer = shallowRef<LogLine[]>([])
-
-  const bufferedCount = computed(() => buffer.value.length)
-  const bufferedMatchCount = computed(() => buffer.value.filter((l) => matches(l)).length)
+  let buffer: LogLine[] = []
 
   // Lines oldest first.
   const receive = (lines: LogLine[]) => {
     if (!lines.length) return
-    if (paused.value) {
-      const known = new Set(buffer.value.map(logKey))
+    if (isPaused.value) {
+      const known = new Set(buffer.map(logKey))
       const fresh = lines.filter((l) => {
         const key = logKey(l)
         if (known.has(key)) return false
         known.add(key)
         return true
       })
-      buffer.value = [...fresh.reverse(), ...buffer.value]
+      buffer = [...fresh.reverse(), ...buffer]
     } else {
       onLines(lines)
     }
@@ -87,26 +80,15 @@ export const useLogsStream = ({ matches, onLines, fetchFresh }: Options) => {
   }
 
   // Resume: what waited goes on screen first.
-  const showBuffered = () => {
-    const waiting = buffer.value
-    buffer.value = []
-    paused.value = false
+  watch(isPaused, (paused) => {
+    if (paused) return
+    const waiting = buffer
+    buffer = []
     if (waiting.length) onLines([...waiting].reverse())
-  }
-
-  const setPaused = (value: boolean) => (value ? (paused.value = true) : showBuffered())
+  })
 
   // A new list replaces the screen (filters, project): the buffer goes too.
-  const clearBuffer = () => (buffer.value = [])
+  const clearBuffer = () => (buffer = [])
 
-  return {
-    paused,
-    buffer,
-    bufferedCount,
-    bufferedMatchCount,
-    setPaused,
-    showBuffered,
-    clearBuffer,
-    stop
-  }
+  return { clearBuffer, stop }
 }

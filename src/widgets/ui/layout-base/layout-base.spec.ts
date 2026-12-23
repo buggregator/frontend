@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { downloadingStatus, restartingStatus } from '@/entities/server-update/mocks'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
+import { useConnectionStore, useEventsStore } from '@/shared/stores'
 import { useSidebarDrawer } from '../layout-sidebar'
 import LayoutBase from './layout-base.vue'
 
@@ -71,6 +72,7 @@ describe('LayoutBase', () => {
   })
 
   it('has a burger in the header that opens the main menu (shown on phones only, by CSS)', async () => {
+    useConnectionStore().addWSConnection()
     const wrapper = render()
     const burger = wrapper.get('[data-test="sidebar-burger"]')
     expect(burger.attributes('aria-label')).toBe('Open menu')
@@ -80,6 +82,19 @@ describe('LayoutBase', () => {
     expect(useSidebarDrawer().isOpen.value).toBe(true)
     expect(burger.attributes('aria-expanded')).toBe('true')
     useSidebarDrawer().close()
+    wrapper.unmount()
+  })
+
+  // #11898: on a phone the live control is in the closed menu.
+  it('the burger has a dot while paused or without a connection', async () => {
+    useConnectionStore().addWSConnection()
+    const wrapper = render()
+    const dot = () => wrapper.find('[data-test="burger-dot"]').exists()
+    expect(dot()).toBe(false)
+    useEventsStore().pause()
+    await nextTick()
+    expect(dot()).toBe(true)
+    expect(wrapper.get('[data-test="sidebar-burger"]').attributes('aria-label')).toBe('Open menu, paused')
     wrapper.unmount()
   })
 
@@ -138,6 +153,7 @@ describe('LayoutBase: server update', () => {
   it('while the server restarts shows the restart strip, not the lost-connection banner', async () => {
     useServerUpdateStore().setStatus(restartingStatus)
     const wrapper = render()
+    useConnectionStore().removeWSConnection()
 
     vi.advanceTimersByTime(4000)
     await vi.dynamicImportSettled()
@@ -150,6 +166,7 @@ describe('LayoutBase: server update', () => {
 
   it('without an update the lost-connection banner still comes', async () => {
     const wrapper = render()
+    useConnectionStore().removeWSConnection()
 
     vi.advanceTimersByTime(4000)
     await nextTick()

@@ -65,13 +65,15 @@ describe('useMockTraffic', () => {
   it('holds new requests while paused', async () => {
     const t = useMockTraffic()
     await t.load()
-    t.setPaused(true)
+    useEventsStore().pause()
+    await flushPromises()
 
     useEventsStore().addList([mockEvent('c', 'r1')])
     expect(t.requests.value).toHaveLength(2)
     expect(t.pending.value).toHaveLength(1)
 
-    t.setPaused(false)
+    useEventsStore().resume()
+    await flushPromises()
     expect(t.requests.value.map((e) => e.uuid)).toEqual(['c', 'a', 'b'])
   })
 

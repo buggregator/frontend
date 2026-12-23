@@ -30,6 +30,8 @@ type Props = {
   run: Run | null
   state: 'loading' | 'ready' | 'error'
   error: string
+  // Gone from the server: no «Try again».
+  deleted?: boolean
   tab: CallTab
   hasPrevious: boolean
   hasNext: boolean
@@ -181,9 +183,9 @@ const onEscape = (e: KeyboardEvent) => {
       <StatusPanel
         v-if="state === 'error'"
         tone="error"
-        title="Could not load the call"
+        :title="deleted ? 'No such call' : 'Could not load the call'"
         :text="error"
-        action-label="Try again"
+        :action-label="deleted ? '' : 'Try again'"
         compact
         @action="emit('retry')"
       />

@@ -9,16 +9,17 @@ import {
   onSentryEvent,
   ServiceMap,
   TracePreviewCard,
-  useSentryFilters
+  useSentryFilters,
+  useSentryShown
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
-import { FilterChip, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 useTitle('Sentry Traces | Buggregator')
 
 const { traces, hasLoaded, error, isInitialLoading, total, filters, fetchList } = useSentryTraces()
 
-// List or service map: the view tabs under the header (#6543).
+// List or service map, the source, the service: from the bar above (#6543).
 const sentryFilters = useSentryFilters()
 
 // ?service=: traces through one service, from the map's «Traces» button (#6544).
@@ -37,7 +38,7 @@ const clearService = () => {
   delete query.service
   router.push({ query })
 }
-// Sentry SDK / OpenTelemetry / both: the same filter button (#6523).
+// Sentry SDK / OpenTelemetry / both (#6523).
 filters.source = sentryFilters.source || null
 watch(
   () => sentryFilters.source,
@@ -58,6 +59,10 @@ watch([activeProjectKey, period], () => {
   fetchList()
 })
 
+useSentryShown('traces', () =>
+  hasLoaded.value && (filters.service || sentryFilters.source) ? total.value : undefined
+)
+
 onMounted(() => {
   fetchList()
 })
@@ -73,18 +78,6 @@ onSentryEvent(() => {
       v-if="sentryFilters.tracesView !== 'map'"
       class="sentry-traces-page__list"
     >
-      <div
-        v-if="filters.service"
-        class="sentry-traces-page__chip-row"
-      >
-        <FilterChip
-          name="Service"
-          :value="filters.service"
-          :remove-label="`Show traces of all services, not only ${filters.service}`"
-          data-test="traces-service-filter"
-          @remove="clearService"
-        />
-      </div>
       <SkeletonLoader
         v-if="isInitialLoading"
         variant="card"
@@ -160,9 +153,6 @@ onSentryEvent(() => {
 }
 .sentry-traces-page__map {
   @apply flex-1;
-}
-.sentry-traces-page__chip-row {
-  @apply flex px-4 py-2;
 }
 .sentry-traces-page__footer {
   @apply text-center py-3 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700;

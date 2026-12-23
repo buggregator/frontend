@@ -22,8 +22,8 @@ import { SetupGuide, hasSetupHelp } from '../setup-guide'
 
 // Its own chunk: the first load does not grow with it. The filters
 // themselves are in the page header (row 2).
-const FeedFilterHiddenNote = defineAsyncComponent(() =>
-  import('../feed-filter-bar').then((m) => m.FeedFilterHiddenNote)
+const FeedFilterHiddenNote = defineAsyncComponent(
+  () => import('../feed-bar/feed-filter-hidden-note.vue')
 )
 
 type Props = {
@@ -44,11 +44,20 @@ const props = withDefaults(defineProps<Props>(), {
   filterEmpty: undefined
 })
 
-const emit = defineEmits<{ 'clear-filter': [] }>()
+// count: the cards on the page, and how many there are without the search and
+// the page's filter.
+const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: number] }>()
 
-const { events, cachedEvents, lockedIds } = useEvents()
-
-const isEventsPaused = computed(() => cachedEvents.idsByType.value[props.type]?.length > 0)
+const { events, lockedIds } = useEvents()
+const eventsStore = useEventsStore()
+const settingsStore = useSettingsStore()
+const {
+  searchQuery,
+  listState,
+  listError,
+  keptIds,
+  filters: feedFilters
+} = storeToRefs(eventsStore)
 
 const allEvents = computed(() => {
   if (props.type === PAGE_TYPES.ALL_EVENT_TYPES) {
@@ -71,16 +80,14 @@ const stickyIdSet = computed(() => new Set(stickyEvents.value.map(({ uuid }) => 
 
 const pauseFilteredEvents = computed(() => {
   const feed = allEvents.value.filter(({ uuid }) => !stickyIdSet.value.has(uuid))
-  if (!isEventsPaused.value) {
+  if (!keptIds.value) {
     return feed
   }
 
-  return feed.filter(({ uuid }) => cachedEvents.idsByType.value[props.type]?.includes(uuid))
+  const kept = new Set(keptIds.value)
+  return feed.filter(({ uuid }) => kept.has(uuid))
 })
 
-const eventsStore = useEventsStore()
-const settingsStore = useSettingsStore()
-const { searchQuery, listState, listError, filters: feedFilters } = storeToRefs(eventsStore)
 
 // Feed filters (frontend#225) are mirrored in the page address.
 useFeedFiltersRoute()
@@ -118,6 +125,17 @@ const visibleEvents = computed(() => {
   })
 })
 
+const total = computed(() =>
+  props.favoritesOnly
+    ? events.items.value.filter(({ uuid }) => lockedIds.items.value.includes(uuid)).length
+    : pauseFilteredEvents.value.length + stickyEvents.value.length
+)
+watch(
+  () => [visibleEvents.value.length + stickyEvents.value.length, total.value] as const,
+  ([shown, all]) => emit('count', shown, Math.max(shown, all)),
+  { immediate: true }
+)
+
 const { showHintBar } = useKeyHints()
 
 const recentEventIds = ref(new Set<string>())
@@ -132,7 +150,7 @@ watch(
       const newIds = events.items.value.slice(0, newLen - oldLen).map((e) => e.uuid)
       newIds.forEach((id) => recentEventIds.value.add(id))
       // the first list load is not news
-      if (oldLen > 0 || newIds.length === 1) {
+      if (!keptIds.value && (oldLen > 0 || newIds.length === 1)) {
         newEventsNote.value = `${newIds.length} new ${newIds.length === 1 ? 'event' : 'events'}`
       }
 

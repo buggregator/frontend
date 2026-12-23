@@ -39,7 +39,7 @@ const render = async (path = '/llm-calls') => {
   await r.push(path)
   const wrapper = mount(LlmCallsPage, {
     attachTo: document.body,
-    global: { plugins: [r], stubs: { FeedFilterBar: true } }
+    global: { plugins: [r] }
   })
   await flushPromises()
   return { wrapper, r }

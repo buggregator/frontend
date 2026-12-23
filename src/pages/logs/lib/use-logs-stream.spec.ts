@@ -18,7 +18,6 @@ describe('useLogsStream', () => {
   let store: ReturnType<typeof useEventsStore>
   const onLines = vi.fn()
   const fetchFresh = vi.fn(() => Promise.resolve([] as LogLine[]))
-  const matches = (l: LogLine) => l.level === 'error' || l.level === 'fatal'
 
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -31,7 +30,7 @@ describe('useLogsStream', () => {
     notices.length = 0
   })
 
-  const start = () => effectScope().run(() => useLogsStream({ matches, onLines, fetchFresh }))!
+  const start = () => effectScope().run(() => useLogsStream({ onLines, fetchFresh }))!
   const notice = async () => {
     notices.forEach((n) => n.fn())
     await flushPromises()
@@ -69,40 +68,34 @@ describe('useLogsStream', () => {
     expect(onLines).not.toHaveBeenCalled()
   })
 
-  it('paused: buffers WebSocket and notice lines once each and counts the ones that match', async () => {
-    const s = start()
-    s.setPaused(true)
-    store.addList([monologEvent('a', { level: 400 }), monologEvent('b'), monologEvent('c')])
-    store.addList([monologEvent('c'), monologEvent('d', { level: 500 })])
-    fetchFresh.mockImplementation(() =>
-      Promise.resolve([
-        logLine('s1', { source: 'sentry', level: 'error' }),
-        logLine('o1', { source: 'otel' })
-      ])
-    )
-    await notice()
-    // The same lines again on the next notice: not counted twice.
-    await notice()
+  it('paused: Monolog lines wait once each, and go on screen oldest first on resume', async () => {
+    start()
+    store.pause()
+    await flushPromises()
+    store.addList([monologEvent('a'), monologEvent('b')])
+    store.addList([monologEvent('b'), monologEvent('c')])
     expect(onLines).not.toHaveBeenCalled()
-    expect(s.bufferedCount.value).toBe(6)
-    expect(s.bufferedMatchCount.value).toBe(3)
+
+    store.resume()
+    await flushPromises()
+    expect(onLines).toHaveBeenCalledTimes(1)
+    expect((onLines.mock.calls[0][0] as LogLine[]).map((l) => l.id)).toEqual(['a', 'b', 'c'])
   })
 
-  it('show them: the buffer goes on screen oldest first and the stream is live again', async () => {
+  it('a new list drops what waited: it has those lines', async () => {
     const s = start()
-    s.setPaused(true)
-    store.addList([monologEvent('a'), monologEvent('b')])
-    fetchFresh.mockImplementationOnce(() => Promise.resolve([logLine('s1', { source: 'sentry' })]))
-    await notice()
-    s.showBuffered()
-    expect((onLines.mock.calls[0][0] as LogLine[]).map((l) => l.id)).toEqual(['a', 'b', 's1'])
-    expect(s.paused.value).toBe(false)
-    expect(s.bufferedCount.value).toBe(0)
+    store.pause()
+    await flushPromises()
+    store.addList([monologEvent('a')])
+    s.clearBuffer()
+    store.resume()
+    await flushPromises()
+    expect(onLines).not.toHaveBeenCalled()
   })
 
   it('stops listening with its scope', async () => {
     const scope = effectScope()
-    scope.run(() => useLogsStream({ matches, onLines, fetchFresh }))
+    scope.run(() => useLogsStream({ onLines, fetchFresh }))
     scope.stop()
     store.addList([monologEvent('a')])
     fetchFresh.mockImplementationOnce(() => Promise.resolve([logLine('s1', { source: 'sentry' })]))

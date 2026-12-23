@@ -61,6 +61,14 @@ describe('TracesPage (#9245)', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  const screen = (width: number) =>
+    vi.stubGlobal('matchMedia', (query: string) => {
+      const min = /min-width:\s*(\d+)px/.exec(query)
+      const max = /max-width:\s*(\d+)px/.exec(query)
+      const matches = (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]))
+      return { matches, media: query, addEventListener: () => {}, removeEventListener: () => {} }
+    })
+
   const render = async (path = '/traces') => {
     const page = { template: '<div/>' }
     const router = createRouter({
@@ -103,7 +111,7 @@ describe('TracesPage (#9245)', () => {
     const { w } = await render()
 
     expect(w.findAll('[data-test="trace-row"]')).toHaveLength(2)
-    expect(w.get('[data-test="traces-total"]').text()).toBe('2 traces')
+    expect(w.get('[data-test="traces-total"]').text()).toBe('2')
   })
 
   // Its own guide: OTLP and Sentry SDKs with tracing on (#9320).
@@ -124,14 +132,16 @@ describe('TracesPage (#9245)', () => {
   })
 
   // #9237: the server's has_errors and sort.
-  it('«With errors» and the order go to the URL and the request', async () => {
+  it('«With errors» and the order (the table head) go to the URL and the request', async () => {
+    list = [trace('t1')]
+    screen(1440)
     const { w, router } = await render()
     const errors = w.get('[data-test="traces-errors"]')
     expect(errors.attributes('aria-pressed')).toBe('false')
 
     await errors.trigger('click')
     await flushPromises()
-    await pick(w, 'traces-sort', 'duration')
+    await w.get('[data-test="trace-sort-duration"]').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toMatchObject({ errors: '1', sort: 'duration' })
@@ -156,30 +166,17 @@ describe('TracesPage (#9245)', () => {
     expect(router.currentRoute.value.query.slower).toBe('1000')
   })
 
-  it('paused: new traces wait, resume loads them', async () => {
+  it('a narrow page, where the table has no head, has the order as a field', async () => {
     list = [trace('t1')]
-    const { w } = await render()
-    const before = traceCalls().length
-
-    await w.getComponent({ name: 'PauseButton' }).vm.$emit('toggle-update')
-    sentryHandlers.forEach((fn) => fn())
+    screen(768)
+    const { w, router } = await render()
+    await pick(w, 'traces-sort', 'duration')
     await flushPromises()
-    expect(traceCalls().length).toBe(before)
-
-    await w.getComponent({ name: 'PauseButton' }).vm.$emit('toggle-update')
-    await flushPromises()
-    expect(traceCalls().length).toBe(before + 1)
+    expect(router.currentRoute.value.query.sort).toBe('duration')
   })
 
   // Menu variant C (#9246): the Traces tab of «Observability», a trace panel from 1280 px.
   describe('variant C', () => {
-    const screen = (width: number) =>
-      vi.stubGlobal('matchMedia', (query: string) => {
-        const min = /min-width:\s*(\d+)px/.exec(query)
-        const max = /max-width:\s*(\d+)px/.exec(query)
-        const matches = (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]))
-        return { matches, media: query, addEventListener: () => {}, removeEventListener: () => {} }
-      })
     beforeEach(() => {
       useSettingsStore().navVariant = 'c'
       list = [trace('t1'), trace('t2')]

@@ -16,7 +16,6 @@ vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({
     events: { items: computed(() => items.value), getAll: vi.fn() },
     lockedIds: { items: pinned, add: vi.fn((id: string) => { pinned.value.push(id); return Promise.resolve(true) }), remove: vi.fn((id: string) => { pinned.value = pinned.value.filter((p) => p !== id); return Promise.resolve(true) }) },
-    cachedEvents: { idsByType: ref({}), stopUpdatesByType: vi.fn(), runUpdatesByType: vi.fn() },
   }),
 }))
 

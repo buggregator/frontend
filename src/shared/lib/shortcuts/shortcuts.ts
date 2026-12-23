@@ -52,6 +52,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'go-home', group: 'everywhere', keys: ['0'], label: 'All events', singleKey: true },
   { id: 'go-favorites', group: 'everywhere', keys: ['f'], label: 'Favorites', singleKey: true },
   ...navShortcuts,
+  { id: 'pause', group: 'everywhere', keys: ['p'], label: 'Pause / resume live updates', singleKey: true },
 
   { id: 'list-next', group: 'event-list', keys: ['j', 'ArrowDown'], caps: ['j', '↓'], label: 'Next event', singleKey: true },
   { id: 'list-prev', group: 'event-list', keys: ['k', 'ArrowUp'], caps: ['k', '↑'], label: 'Previous event', singleKey: true },

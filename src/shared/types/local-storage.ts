@@ -26,6 +26,5 @@ export enum LocalStorageKeys {
 
 export enum SessionStorageKeys {
   Project = "project",
-  CachedEvents = "cached_events",
   LockedEvents = "locked_events",
 }

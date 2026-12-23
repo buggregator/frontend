@@ -1,11 +1,11 @@
 import { storeToRefs } from 'pinia'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useSettingsStore } from '../../stores'
+import { useConnectionStore, useEventsStore, useSettingsStore } from '../../stores'
 import { RouteName } from '../../types'
 import { isCommandPaletteOpen } from '../command-palette'
 import { NAV_TYPES, shortcutFor } from '../shortcuts'
-import { hasCommandModifier, isTextFieldFocused } from '../use-keyboard-nav'
+import { hasCommandModifier, isTextFieldFocused, showToast } from '../use-keyboard-nav'
 
 
 export const isShortcutsOverlayOpen = ref(false)
@@ -13,6 +13,8 @@ export const isShortcutsOverlayOpen = ref(false)
 export function useGlobalShortcuts() {
   const router = useRouter()
   const settingsStore = useSettingsStore()
+  const eventsStore = useEventsStore()
+  const connectionStore = useConnectionStore()
   const { isSingleKeyShortcutsEnabled } = storeToRefs(settingsStore)
 
   const handleKeydown = (e: KeyboardEvent) => {
@@ -56,6 +58,16 @@ export function useGlobalShortcuts() {
     if (id === 'go-favorites') {
       e.preventDefault()
       router.push({ name: RouteName.Favorites })
+      return
+    }
+
+    // The live control at the bottom of the menu, which does nothing either
+    // while the connection is down.
+    if (id === 'pause') {
+      if (!connectionStore.isConnectedWS || e.repeat) return
+      e.preventDefault()
+      eventsStore.togglePause()
+      showToast(eventsStore.isPaused ? 'Paused. P resumes' : 'Live')
       return
     }
 

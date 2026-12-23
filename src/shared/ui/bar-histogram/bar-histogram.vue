@@ -14,6 +14,8 @@ type Props = {
   label: string
   // The last tick reads this instead of a time (the window ends now).
   endLabel?: string
+  // No line over the plot: the colours are named in the tooltips.
+  bare?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), { endLabel: '' })
@@ -80,8 +82,14 @@ const summary = computed(() => {
 </script>
 
 <template>
-  <figure class="bar-histogram">
-    <figcaption class="bar-histogram__head">
+  <figure
+    class="bar-histogram"
+    :class="{ 'bar-histogram--bare': bare }"
+  >
+    <figcaption
+      v-if="!bare"
+      class="bar-histogram__head"
+    >
       <span class="bar-histogram__caption"><slot /></span>
       <span
         class="bar-histogram__legend"
@@ -178,6 +186,10 @@ const summary = computed(() => {
 
 .bar-histogram__plot {
   @apply block w-full h-10;
+}
+
+.bar-histogram--bare .bar-histogram__plot {
+  @apply h-9;
 }
 
 .bar-histogram__ticks {

@@ -7,7 +7,8 @@ import {
   useSentryLogs,
   onSentryEvent,
   SentryLogsList,
-  useSentryFilters
+  useSentryFilters,
+  useSentryShown
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -63,6 +64,10 @@ watch([activeProjectKey, period], () => {
   hasLoaded.value = false // a filter change is a user action: show the loading state
   fetchList()
 })
+
+useSentryShown('logs', () =>
+  hasLoaded.value && (sentryFilters.logsLevel || sentryFilters.source) ? total.value : undefined
+)
 
 onMounted(() => {
   fetchList()

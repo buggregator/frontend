@@ -13,10 +13,15 @@ export const useEmptyHome = (
   isHome: Ref<boolean>,
   hasAny: () => Promise<boolean> = () => useEventsRequests().hasAny()
 ) => {
-  const { events, listState, searchQuery, period, activeProjectKey } = storeToRefs(useEventsStore())
+  const { events, listState, searchQuery, filters, period, activeProjectKey } =
+    storeToRefs(useEventsStore())
 
   const listEmpty = computed(
-    () => listState.value === 'ready' && events.value.length === 0 && !searchQuery.value.trim()
+    () =>
+      listState.value === 'ready' &&
+      events.value.length === 0 &&
+      !searchQuery.value.trim() &&
+      !filters.value.length
   )
 
   // A narrowed period: ask the server whether older events exist.

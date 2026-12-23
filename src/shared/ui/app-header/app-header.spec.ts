@@ -1,14 +1,27 @@
 /* eslint-disable vue/one-component-per-file -- test pages */
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
+import { useEventsStore } from '../../stores'
 import AppHeader from './app-header.vue'
 import HeaderToolbarPortal from './header-toolbar-portal.vue'
 import { APP_HEADER_TOOLBAR_ID, provideHeaderToolbar } from './toolbar'
 
+beforeEach(() => setActivePinia(createPinia()))
+
 describe('AppHeader', () => {
   afterEach(() => {
     document.body.innerHTML = ''
+  })
+
+  // #11898: no page adds the button by hand.
+  it('says on every page that the app is paused, first among the actions', async () => {
+    const w = mount(AppHeader, { slots: { controls: '<button>Clear</button>' } })
+    expect(w.find('[data-test="pause-button"]').exists()).toBe(false)
+    useEventsStore().pause()
+    await nextTick()
+    expect(w.get('.app-header__actions button').attributes('data-test')).toBe('pause-button')
   })
 
   it('one row without #toolbar', () => {

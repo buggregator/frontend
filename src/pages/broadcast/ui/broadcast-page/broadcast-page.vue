@@ -9,6 +9,7 @@ import {
   PageHeader,
   SetupGuide
 } from '@/widgets/ui'
+import { FeedBar } from '@/widgets/ui/feed-bar'
 import {
   ALL_CHANNELS,
   BroadcastChannelList,
@@ -21,7 +22,6 @@ import {
 import { PAGES_SETTINGS } from '@/shared/constants'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
-import { useConnectionStore } from '@/shared/stores/connections'
 import { EventTypes } from '@/shared/types'
 import { SegmentedControl, SkeletonLoader, StatusPanel, type SegmentedOption } from '@/shared/ui'
 
@@ -38,9 +38,8 @@ const ORDER_OPTIONS: SegmentedOption<'newest' | 'oldest'>[] = [
 
 const route = useRoute()
 const router = useRouter()
-const { events, cachedEvents } = useEvents()
-const { searchQuery, listState, listError } = storeToRefs(useEventsStore())
-const { isConnectedWS } = storeToRefs(useConnectionStore())
+const { events } = useEvents()
+const { searchQuery, listState, listError, keptIds } = storeToRefs(useEventsStore())
 
 // An event a link opened that the loaded list does not have (older than the
 // list, or another period): fetched by uuid and kept here.
@@ -50,11 +49,10 @@ const all = computed(() => {
   const known = new Set(list.map((e) => e.uuid))
   return [...list, ...fetched.value.filter((e) => !known.has(e.uuid))]
 })
-// Pause (the header's button) keeps the events that were on screen.
-const isPaused = computed(() => (cachedEvents.idsByType.value[TYPE]?.length ?? 0) > 0)
+// The pause keeps the events that were on screen.
 const shown = computed(() => {
-  if (!isPaused.value) return all.value
-  const kept = new Set(cachedEvents.idsByType.value[TYPE])
+  if (!keptIds.value) return all.value
+  const kept = new Set(keptIds.value)
   return all.value.filter((e) => kept.has(e.uuid))
 })
 
@@ -156,8 +154,6 @@ const pickText = computed(
     'Pick one to see its events in order, each with what changed since the previous one of its name.'
 )
 
-const liveText = computed(() => (!isConnectedWS.value ? 'Offline' : isPaused.value ? 'Paused' : 'Live'))
-
 const detailId = (uuid: string) => `bc-detail-${uuid}`
 
 // Esc folds the open event back and returns the focus to its row. Not an Esc
@@ -186,8 +182,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <PageHeader
         :type="TYPE"
         :title="TITLE"
+        :shown="shown.length"
+        :total="shown.length"
       />
     </template>
+
+    <FeedBar />
 
     <div
       class="bc-page bc-scope"
@@ -297,10 +297,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <span class="bc-page__stream-title">{{ streamTitle }}</span>
                 <span class="bc-page__muted">{{ streamNote }}</span>
                 <span class="bc-page__spacer" />
-                <span
-                  class="bc-page__live"
-                  :class="{ 'bc-page__live--off': liveText !== 'Live' }"
-                ><i aria-hidden="true" />{{ liveText }}</span>
                 <SegmentedControl
                   v-model="order"
                   :options="ORDER_OPTIONS"
@@ -418,37 +414,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .bc-page__muted {
   @apply text-xs text-gray-600 dark:text-gray-400;
-}
-
-.bc-page__live {
-  @apply inline-flex items-center gap-1.5 text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap;
-
-  i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--bc-live);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-live) 25%, transparent);
-    animation: bc-live 1.6s ease-in-out infinite;
-  }
-}
-
-.bc-page__live--off i {
-  @apply bg-gray-500 dark:bg-gray-400;
-  box-shadow: none;
-  animation: none;
-}
-
-@keyframes bc-live {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bc-page__live i {
-    animation: none;
-  }
 }
 
 .bc-page__rows {

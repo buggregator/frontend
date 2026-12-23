@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import {
-  activeSentryFilters,
   reloadSentryFilters,
-  resetSentryFilters,
-  useSentryFilters
+  sentryBarFilters,
+  setSentryFilters,
+  useSentryFilters,
+  type SentryTab
 } from './use-sentry-filters'
 
 describe('useSentryFilters', () => {
@@ -53,41 +54,34 @@ describe('useSentryFilters', () => {
     expect(useSentryFilters().tracesView).toBe('list')
   })
 
-  it('the badge counts narrowing filters only, not the view mode', () => {
+  const on = (tab: SentryTab) =>
+    sentryBarFilters(tab).filter((f) => f.value.length).map((f) => f.id)
+  const off = { value: [], not: [] }
+
+  it('the bar has the narrowing filters of its tab, not the view', () => {
     const f = useSentryFilters()
     f.exceptionsView = 'grouped'
-    expect(activeSentryFilters('exceptions')).toBe(0)
+    expect(on('exceptions')).toEqual([])
     f.exceptionsLevel = 'error'
-    expect(activeSentryFilters('exceptions')).toBe(1)
-    f.logsLevel = 'error'
     f.source = 'otel'
-    expect(activeSentryFilters('logs')).toBe(2)
-    f.source = ''
-    expect(activeSentryFilters('traces')).toBe(0)
+    expect(on('exceptions')).toEqual(['exceptionsLevel'])
+    expect(on('logs')).toEqual(['source'])
+    expect(on('traces')).toEqual(['source'])
   })
 
-  it('Reset clears the tab’s filters and keeps its view mode', () => {
+  it('a change of the bar sets its filters and leaves the others', () => {
     const f = useSentryFilters()
     f.exceptionsView = 'grouped'
     f.exceptionsLevel = 'fatal'
     f.logsLevel = 'warn'
-    resetSentryFilters('exceptions')
-
-    expect(f.exceptionsLevel).toBe('')
-    expect(f.exceptionsView).toBe('grouped')
-    expect(f.logsLevel).toBe('warn')
+    setSentryFilters({ exceptionsLevel: off, host: { value: ['web'], not: [] } })
+    expect({ ...f }).toMatchObject({ exceptionsLevel: '', exceptionsView: 'grouped', logsLevel: 'warn' })
+    expect(f).not.toHaveProperty('host')
   })
 
-  it('Source (#6523): one choice for Traces and Logs, counted on both, an unknown saved value falls back to all', () => {
-    const f = useSentryFilters()
-    f.source = 'otel'
-    expect(activeSentryFilters('traces')).toBe(1)
-    expect(activeSentryFilters('logs')).toBe(1)
-    resetSentryFilters('traces')
-    expect(f.source).toBe('')
-
+  it('an unknown saved source falls back to all', () => {
     window.localStorage.setItem('sentry_source', 'jaeger')
     reloadSentryFilters()
-    expect(f.source).toBe('')
+    expect(useSentryFilters().source).toBe('')
   })
 })

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, watch } from 'vue'
+import { countText } from '@/shared/lib/formats/count-text'
 import { logger } from '@/shared/lib/logger'
 import { useEventsStore } from '@/shared/stores'
 import { Tabs, type TabItem } from '@/shared/ui'
@@ -9,6 +10,7 @@ import { useCronMonitors } from '../../lib/crons'
 import { useQueueSummary } from '../../lib/queues'
 import { onSentryEvent } from '../../lib/use-sentry-events-bus'
 import type { SentryTab } from '../../lib/use-sentry-filters'
+import { sentryShown } from '../../lib/use-sentry-shown'
 
 // The Sentry sections in the header (#5980): link tabs of the kit, the tab
 // name and its count.
@@ -71,10 +73,17 @@ const isShown = (id: SentryTab) => {
   if (id === 'queues') return !queuesUnsupported.value && (countOf(id) > 0 || id === props.current)
   return id === props.current || countOf(id) > 0
 }
+// The open list while it is filtered: «13 of 500».
+const labelOf = (id: SentryTab) => {
+  const count = countOf(id)
+  const shown = id === props.current ? sentryShown[id] : undefined
+  if (shown !== undefined && shown <= count) return countText(shown, count)
+  return count > 0 ? count : null
+}
 const tabs = computed<TabItem[]>(() =>
   TABS.filter((t) => isShown(t.id)).map((t) => ({
     ...t,
-    count: countOf(t.id) > 0 ? countOf(t.id) : null
+    count: labelOf(t.id)
   }))
 )
 </script>

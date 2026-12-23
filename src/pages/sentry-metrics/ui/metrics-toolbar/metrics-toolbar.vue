@@ -1,134 +1,94 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { MultiSelect, PauseButton, PeriodSelect, SearchBar, SegmentedControl } from '@/shared/ui'
-import { METRIC_TYPE_LABELS, countBy, type MetricFilters, type MetricItem } from '../../lib'
+import { PeriodSelect, SegmentedControl } from '@/shared/ui'
+import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
+import { METRIC_TYPE_LABELS, countBy, type MetricFilters, type MetricItem, type MetricsView } from '../../lib'
 
-// The page's filters, with the fields of the Logs page.
-type Props = { items: MetricItem[]; filters: MetricFilters; paused: boolean }
+// The filter bar of the metrics page.
+type Props = { items: MetricItem[]; filters: MetricFilters }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ change: [patch: Partial<MetricFilters>]; togglePause: [] }>()
+const emit = defineEmits<{ change: [patch: Partial<MetricFilters>] }>()
 const search = defineModel<string>('search', { default: '' })
+const view = defineModel<MetricsView>('view', { required: true })
 
-const total = (counts: Record<string, number>) =>
-  Object.values(counts).reduce((sum, n) => sum + n, 0)
+const VIEWS = [
+  { value: 'charts' as const, label: 'Charts', icon: 'view-graph' },
+  { value: 'values' as const, label: 'Values', icon: 'view-list' }
+]
 
-const typeOptions = computed(() => {
-  const counts = countBy(props.items, props.filters, 'type')
+const listOf = (value: string) => (value ? [value] : [])
+const barFilters = computed<BarFilter[]>(() => {
+  const types = countBy(props.items, props.filters, 'type')
   return [
-    { value: '', label: 'All', count: total(counts) },
-    ...Object.entries(METRIC_TYPE_LABELS).map(([value, label]) => ({
-      value,
-      label,
-      count: counts[value] ?? 0
-    }))
+    {
+      id: 'source',
+      label: 'Source',
+      kind: 'source',
+      value: listOf(props.filters.source),
+      options: [
+        { value: 'otel', label: 'OpenTelemetry' },
+        { value: 'sentry', label: 'Sentry' }
+      ],
+      testPrefix: 'metrics-source-'
+    },
+    {
+      id: 'type',
+      label: 'Type',
+      kind: 'source',
+      value: listOf(props.filters.type),
+      allCount: Object.values(types).reduce((sum, n) => sum + n, 0),
+      options: Object.entries(METRIC_TYPE_LABELS).map(([value, label]) => ({
+        value,
+        label,
+        count: types[value] ?? 0
+      })),
+      testPrefix: 'metrics-type-'
+    },
+    // One at a time, as on the Logs page: a new pick replaces the old one.
+    {
+      id: 'service',
+      label: 'Service',
+      kind: 'multi',
+      single: true,
+      value: listOf(props.filters.service),
+      options: Object.entries(countBy(props.items, props.filters, 'service'))
+        .filter(([value]) => value)
+        .map(([value, count]) => ({ value, count }))
+    }
   ]
 })
-const type = computed({
-  get: () => props.filters.type,
-  set: (value) => emit('change', { type: value })
-})
 
-const sourceOptions = [
-  { value: '', label: 'All' },
-  { value: 'otel', label: 'OpenTelemetry' },
-  { value: 'sentry', label: 'Sentry' }
-]
-const source = computed({
-  get: () => props.filters.source,
-  set: (value) => emit('change', { source: value })
-})
-
-const serviceOptions = computed(() =>
-  Object.entries(countBy(props.items, props.filters, 'service'))
-    .filter(([value]) => value)
-    .map(([value, count]) => ({ value, count }))
-)
-// One at a time, as on the Logs page: a new pick replaces the old one.
-const service = computed({
-  get: () => (props.filters.service ? [props.filters.service] : []),
-  set: (value: string[]) => emit('change', { service: value[0] ?? '' })
-})
+const apply = (patch: BarPatch) => {
+  if (patch.search !== undefined) search.value = patch.search
+  emit('change', {
+    ...(patch.search !== undefined && { q: patch.search.trim() }),
+    ...Object.fromEntries(Object.entries(patch.filters).map(([id, s]) => [id, s.value[0] ?? '']))
+  })
+}
 </script>
 
 <template>
-  <div
-    class="metrics-toolbar"
-    role="search"
-    aria-label="Filter metrics"
+  <FilterBar
+    v-model:search="search"
+    label="metrics"
+    placeholder="Search metrics"
+    :filters="barFilters"
+    copy-link
+    @apply="apply"
   >
-    <SearchBar
-      v-model="search"
-      class="metrics-toolbar__search"
-      placeholder="Search metrics…"
-      label="Search metrics"
-    />
-    <SegmentedControl
-      v-model="type"
-      class="metrics-toolbar__scroll"
-      :options="typeOptions"
-      label="Type"
-      size="sm"
-      test-prefix="metrics-type-"
-    />
-    <SegmentedControl
-      v-model="source"
-      class="metrics-toolbar__scroll"
-      :options="sourceOptions"
-      label="Source"
-      size="sm"
-      test-prefix="metrics-source-"
-    />
-    <div class="metrics-toolbar__controls">
-      <MultiSelect
-        v-model="service"
-        single
-        data-test="metrics-service"
-        label="Service"
-        :options="serviceOptions"
+    <template #view="{ icons }">
+      <SegmentedControl
+        v-model="view"
+        :options="VIEWS"
+        :icon-only="icons"
+        label="View"
+        size="sm"
+        test-prefix="metrics-view-"
       />
+    </template>
+    <template #end>
       <PeriodSelect />
-      <PauseButton
-        class="metrics-toolbar__pause"
-        :disabled-pause="false"
-        :is-paused="paused"
-        :total-new-events-count="0"
-        @toggle-update="emit('togglePause')"
-      />
-    </div>
-  </div>
+    </template>
+  </FilterBar>
 </template>
-
-<style lang="scss" scoped>
-.metrics-toolbar {
-  @apply flex flex-wrap items-center gap-2 min-w-0;
-}
-
-.metrics-toolbar__search {
-  flex: 1 1 14rem;
-  @apply max-w-md;
-}
-
-.metrics-toolbar__scroll {
-  @apply max-w-full overflow-x-auto;
-  scrollbar-width: none;
-}
-
-.metrics-toolbar__controls {
-  @apply flex flex-wrap items-center gap-2;
-}
-
-@media (max-width: 639px) {
-  .metrics-toolbar__search {
-    @apply max-w-none basis-full;
-  }
-
-  .metrics-toolbar__controls {
-    @apply w-full;
-  }
-
-  .metrics-toolbar__pause {
-    @apply ml-auto;
-  }
-}
-</style>

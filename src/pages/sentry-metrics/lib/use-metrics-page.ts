@@ -16,7 +16,7 @@ export type PickedStep = { time: number; step: number }
 const WIDE = '(min-width: 1200px)'
 
 // What the Metrics page shows and when it asks the server: on opening, on a
-// new period or project, and when new values come, unless paused.
+// new period or project, and when new values come.
 export const useMetricsPage = () => {
   const { activeProjectKey, period } = storeToRefs(useEventsStore())
   const { state: query, search, setState, clearFilters } = useMetricsQuery()
@@ -48,19 +48,7 @@ export const useMetricsPage = () => {
   )
 
   // ---- live ---------------------------------------------------------------------
-  const paused = ref(false)
-  let missed = false
-  onSentryEvent(() => {
-    if (paused.value) missed = true
-    else read(false)
-  }, ['metric'])
-  const togglePause = () => {
-    paused.value = !paused.value
-    if (!paused.value && missed) {
-      missed = false
-      read(false)
-    }
-  }
+  onSentryEvent(() => read(false), ['metric'])
 
   // ---- what is shown --------------------------------------------------------------
   const shown = computed(() => filterItems(catalog.items.value, query.value))
@@ -91,7 +79,7 @@ export const useMetricsPage = () => {
 
   return {
     catalog, choices, query, search, setState, clearFilters,
-    range, version, question, picked, paused, togglePause, read,
+    range, version, question, picked, read,
     shown, narrowed, openItem, openIndex, open, close, openNext, isWide
   }
 }

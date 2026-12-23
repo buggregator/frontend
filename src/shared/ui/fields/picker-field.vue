@@ -35,7 +35,13 @@ const props = withDefaults(defineProps<Props>(), {
   hint: '',
   status: 'ready'
 })
-const emit = defineEmits<{ pick: [value: string]; exclude: [value: string]; clear: []; load: [] }>()
+const emit = defineEmits<{
+  pick: [value: string]
+  exclude: [value: string]
+  clear: []
+  load: []
+  remove: [value: string]
+}>()
 
 const uid = useId()
 const open = ref(false)
@@ -146,6 +152,7 @@ const clear = () => {
         :anchor="root"
         @pick="pick"
         @exclude="emit('exclude', $event)"
+        @remove="emit('remove', $event)"
         @clear="clear"
         @retry="emit('load')"
         @close="close"
@@ -196,7 +203,7 @@ const clear = () => {
 
 .picker-field__value {
   overflow: hidden;
-  max-width: 180px;
+  max-width: var(--field-value-max, 180px);
   // The box's line height of 1 would cut the descenders.
   line-height: 1.4;
   font-weight: 500;

@@ -10,7 +10,7 @@ import { toastMessage } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { IconSvg } from '@/shared/ui'
-import { useSidebarDrawer } from '../layout-sidebar'
+import { useLiveState, useSidebarDrawer } from '../layout-sidebar'
 
 type Props = {
   // The page's h1. Pages with a visible h1 of their own leave it out.
@@ -20,7 +20,7 @@ type Props = {
 const props = withDefaults(defineProps<Props>(), { heading: '' })
 
 const { activeProjectKey, period, filters } = storeToRefs(useEventsStore())
-const { isConnectedWS } = storeToRefs(useConnectionStore())
+const { isLostWS } = storeToRefs(useConnectionStore())
 const { events } = useEvents()
 // A self-update restarts the server: the socket drop is expected then, and the
 // restart strip explains it instead of the red banner.
@@ -49,31 +49,11 @@ const skipToContent = () => mainRef.value?.focus()
 
 // Phone: the rail is hidden, the burger opens the main menu as a drawer.
 const drawer = useSidebarDrawer()
+// Its dot: the live control is in the hidden menu.
+const live = useLiveState()
 
 const isDismissed = ref(false)
-const showBanner = ref(false)
-let disconnectTimer: ReturnType<typeof setTimeout> | null = null
-
-watch(
-  isConnectedWS,
-  (connected) => {
-    if (connected) {
-      if (disconnectTimer) {
-        clearTimeout(disconnectTimer)
-        disconnectTimer = null
-      }
-      showBanner.value = false
-    } else {
-      isDismissed.value = false
-      disconnectTimer = setTimeout(() => {
-        if (!isConnectedWS.value) {
-          showBanner.value = true
-        }
-      }, 3000)
-    }
-  },
-  { immediate: true }
-)
+watch(isLostWS, () => (isDismissed.value = false))
 
 // The period and the feed filters are inputs of the query just like the
 // project: when any of them changes, the feed is fetched again.
@@ -114,11 +94,17 @@ watch(
         class="layout-base__burger"
         data-test="sidebar-burger"
         title="Open menu"
-        aria-label="Open menu"
+        :aria-label="live.isLive ? 'Open menu' : `Open menu, ${live.label.toLowerCase()}`"
         :aria-expanded="drawer.isOpen.value"
         @click="drawer.open($event.currentTarget)"
       >
         <IconSvg class="layout-base__burger-icon" name="menu" />
+        <span
+          v-if="!live.isLive"
+          class="layout-base__burger-dot"
+          :class="{ 'layout-base__burger-dot--lost': live.state === 'lost' }"
+          data-test="burger-dot"
+        />
       </button>
       <div class="layout-base__header-slot">
         <slot name="header" />
@@ -131,7 +117,7 @@ watch(
 
     <transition name="banner">
       <div
-        v-if="showBanner && !isDismissed && $slots.sidebar && updateStore.phase !== 'restarting'"
+        v-if="isLostWS && !isDismissed && $slots.sidebar && updateStore.phase !== 'restarting'"
         class="layout-base__connection-banner"
       >
         <span>WebSocket disconnected. Events will not stream until connection is restored.</span>
@@ -248,6 +234,22 @@ watch(
   @media (max-width: 767px) {
     --hdr-lead: 2.5rem;
   }
+}
+
+.layout-base__burger-dot {
+  @apply absolute w-2.5 h-2.5 rounded-full;
+  top: 8px;
+  right: 7px;
+  background: var(--pause-line);
+  box-shadow: 0 0 0 2px theme('colors.white');
+
+  .dark & {
+    box-shadow: 0 0 0 2px theme('colors.gray.800');
+  }
+}
+
+.layout-base__burger-dot--lost {
+  background: var(--f-err);
 }
 
 .layout-base__burger-icon {
