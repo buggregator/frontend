@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { CodeSnippet, IconSvg } from '@/shared/ui'
 
 type Props = {
   type: 'exceptions' | 'traces' | 'logs' | 'metrics' | 'feedback'
@@ -14,28 +14,50 @@ const content = computed(() => {
       return {
         title: 'Waiting for exceptions',
         description: "Send your app's Sentry DSN to Buggregator and exceptions will appear here.",
-        snippet: 'SENTRY_DSN=http://sentry@127.0.0.1:8000/1',
+        snippets: [{ title: '.env', language: 'dotenv', code: 'SENTRY_DSN=http://sentry@127.0.0.1:8000/1' }],
         docsUrl: ''
       }
     case 'traces':
       return {
         title: 'No traces yet',
         description: 'Enable performance tracing in your Sentry SDK to see transactions and spans.',
-        snippet: `# Laravel / PHP\nSENTRY_TRACES_SAMPLE_RATE=1.0\n\n# Python\ntraces_sample_rate=1.0\n\n# JavaScript\ntracesSampleRate: 1.0`,
+        snippets: [
+          { title: 'Laravel / PHP: .env', language: 'dotenv', code: 'SENTRY_TRACES_SAMPLE_RATE=1.0' },
+          { title: 'Python', language: 'python', code: 'traces_sample_rate=1.0' },
+          { title: 'JavaScript', language: 'javascript', code: 'tracesSampleRate: 1.0' }
+        ],
         docsUrl: 'https://docs.sentry.io/platforms/php/performance/'
       }
     case 'logs':
       return {
         title: 'No Sentry logs yet',
         description: 'Sentry logs (distinct from Monolog) require enable_logs in your SDK.',
-        snippet: `# PHP SDK >= 4.10\n'enable_logs' => true,\n\n# JavaScript SDK\nSentry.init({\n  _experiments: { enableLogs: true }\n})`,
+        snippets: [
+          { title: 'PHP SDK >= 4.10', language: 'php', code: "'enable_logs' => true," },
+          {
+            title: 'JavaScript SDK',
+            language: 'javascript',
+            code: 'Sentry.init({\n  _experiments: { enableLogs: true }\n})'
+          }
+        ],
         docsUrl: 'https://develop.sentry.dev/sdk/telemetry/logs/'
       }
     case 'metrics':
       return {
         title: 'No Sentry metrics yet',
         description: 'Counters, gauges and distributions recorded with the Sentry metrics API appear here.',
-        snippet: `# PHP SDK\n\\Sentry\\traceMetrics()->count('orders.created', 1);\n\n# JavaScript SDK\nSentry.metrics.count('orders.created', 1)`,
+        snippets: [
+          {
+            title: 'PHP SDK',
+            language: 'php',
+            code: "\\Sentry\\traceMetrics()->count('orders.created', 1);"
+          },
+          {
+            title: 'JavaScript SDK',
+            language: 'javascript',
+            code: "Sentry.metrics.count('orders.created', 1)"
+          }
+        ],
         docsUrl: ''
       }
     case 'feedback':
@@ -43,14 +65,20 @@ const content = computed(() => {
         title: 'No user feedback yet',
         description:
           'What people send with the Sentry feedback widget or Sentry.captureFeedback() appears here and on its error.',
-        snippet: `// JavaScript SDK\nSentry.init({\n  integrations: [Sentry.feedbackIntegration()]\n})\n\n// or from your own form\nSentry.captureFeedback({ message: 'The button does nothing' })`,
+        snippets: [
+          {
+            title: 'JavaScript SDK',
+            language: 'javascript',
+            code: `Sentry.init({\n  integrations: [Sentry.feedbackIntegration()]\n})\n\n// or from your own form\nSentry.captureFeedback({ message: 'The button does nothing' })`
+          }
+        ],
         docsUrl: 'https://docs.sentry.io/platforms/javascript/user-feedback/'
       }
     default:
       return {
         title: 'No data yet',
         description: '',
-        snippet: '',
+        snippets: [],
         docsUrl: ''
       }
   }
@@ -93,16 +121,15 @@ const content = computed(() => {
       </p>
     </div>
 
-    <!-- Code snippet card -->
-    <div
-      v-if="content.snippet"
+    <CodeSnippet
+      v-for="snippet in content.snippets"
+      :key="snippet.title"
       class="sentry-empty__snippet"
-    >
-      <div class="sentry-empty__snippet-header">
-        Configuration
-      </div>
-      <pre class="sentry-empty__code">{{ content.snippet }}</pre>
-    </div>
+      :title="snippet.title"
+      :language="snippet.language"
+      :code="snippet.code"
+      wrap
+    />
 
     <a
       v-if="content.docsUrl"
@@ -145,23 +172,8 @@ const content = computed(() => {
   @apply text-xs text-gray-500 dark:text-gray-400 max-w-md leading-relaxed;
 }
 
-/* Snippet card - follows monolog block pattern */
 .sentry-empty__snippet {
-  @apply w-full max-w-lg rounded overflow-hidden mb-4;
-  @apply border border-gray-200 dark:border-gray-700;
-}
-
-.sentry-empty__snippet-header {
-  @apply px-3 py-1.5;
-  @apply bg-gray-50 dark:bg-gray-900;
-  @apply border-b border-gray-200 dark:border-gray-700;
-  @apply text-2xs font-medium text-gray-500 dark:text-gray-400;
-}
-
-.sentry-empty__code {
-  @apply text-xs font-mono p-4 text-left whitespace-pre-wrap leading-relaxed;
-  @apply bg-white dark:bg-gray-800;
-  @apply text-gray-700 dark:text-gray-300;
+  @apply w-full max-w-lg mb-4 text-left;
 }
 
 .sentry-empty__link {

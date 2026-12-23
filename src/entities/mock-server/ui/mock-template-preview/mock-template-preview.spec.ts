@@ -23,7 +23,7 @@ describe('MockTemplatePreview', () => {
     const w = await run(answer({ status: 201, headers: { 'X-Id': '42' }, body: '{"id":42}', matched: true, error: null }))
     expect(w.text()).toContain('201')
     expect(w.find('.mock-preview__headers').text()).toContain('X-Id')
-    expect(w.find('.mock-preview__body').text()).toBe('{\n  "id": 42\n}')
+    expect(w.find('.mock-preview__body code').text()).toBe('{\n  "id": 42\n}')
     expect(w.find('.mock-preview__warn').exists()).toBe(false)
   })
 

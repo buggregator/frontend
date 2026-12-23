@@ -92,7 +92,7 @@ const tabs = computed<TabItem[]>(() => [
 
           <EventDetailSection title="Raw HTTP">
             <CodeSnippet
-              language="plaintext"
+              language="http"
               :code="rawHttp"
             />
           </EventDetailSection>

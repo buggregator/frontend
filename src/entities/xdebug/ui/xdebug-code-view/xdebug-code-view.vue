@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
+import { useHighlightLines } from '@/shared/lib/highlight'
 import { IconSvg } from '@/shared/ui'
 import type { GutterMark } from '../../lib/xdebug-breakpoints'
-import { highlightPhp, shortFile } from '../../lib/xdebug-format'
+import { shortFile } from '../../lib/xdebug-format'
 import type { XdebugSource } from '../../types'
 
 type Props = {
@@ -37,9 +38,14 @@ const root = ref<HTMLElement | null>(null)
 const lineMarks = computed(() => props.editable
   ? props.marks
   : new Map(props.breakpointLines.map((n) => [n, 'on' as GutterMark])))
-const rows = computed(() => (props.source?.lines ?? []).map(({ line, text }) => ({
+// Xdebug debugs PHP: the language does not depend on the file's name.
+const html = useHighlightLines(
+  computed(() => (props.source?.lines ?? []).map(({ text }) => text)),
+  ref('php')
+)
+const rows = computed(() => (props.source?.lines ?? []).map(({ line }, i) => ({
   line,
-  tokens: highlightPhp(text),
+  html: html.value[i] || ' ',
   current: line === props.line,
   mark: lineMarks.value.get(line)
 })))
@@ -79,7 +85,7 @@ useResizeObserver(root, () => scrollToLine())
 <template>
   <div
     ref="root"
-    class="xdebug-code"
+    class="xdebug-code code-theme"
     :class="{ 'xdebug-code--stale': stale, 'xdebug-code--edit': editable }"
     role="region"
     :aria-label="label"
@@ -161,11 +167,12 @@ useResizeObserver(root, () => scrollToLine())
           </span>
           <span class="xdebug-code__no">{{ row.line }}</span>
         </span>
-        <code class="xdebug-code__text"><span
-          v-for="(t, i) in row.tokens"
-          :key="i"
-          :class="t.kind ? `hl-${t.kind}` : undefined"
-        >{{ t.text }}</span>{{ row.tokens.length ? '' : ' ' }}</code>
+        <!-- eslint-disable vue/no-v-html -- escaped or highlighted by highlight.js -->
+        <code
+          class="xdebug-code__text"
+          v-html="row.html"
+        />
+        <!-- eslint-enable vue/no-v-html -->
       </div>
     </template>
   </div>
@@ -326,12 +333,6 @@ button.xdebug-code__gut {
 
   font: inherit;
 }
-
-.hl-k { @apply text-violet-600 dark:text-violet-300; }
-.hl-s { @apply text-green-700 dark:text-green-300; }
-.hl-v { @apply text-blue-700 dark:text-blue-300; }
-.hl-n { @apply text-amber-700 dark:text-amber-300; }
-.hl-c { @apply italic text-gray-500 dark:text-gray-400; }
 
 .xdebug-code__message {
   @apply flex items-center gap-2 m-4 text-sm font-sans text-gray-600 dark:text-gray-300;

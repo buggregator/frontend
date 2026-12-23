@@ -1,5 +1,6 @@
 import type { Ref } from 'vue'
 import { computed, ref, shallowRef, watch } from 'vue'
+import { splitHtmlLines } from './markup'
 
 type Highlighter = typeof import('./highlighter')
 
@@ -25,9 +26,9 @@ export const escapeHtml = (code: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#x27;')
 
-// The highlighted HTML of `code` in `language`, and the class for its
-// <code> element (`hljs <language>`, as @highlightjs/vue-plugin rendered it).
-export const useHighlight = (code: Ref<string>, language: Ref<string>) => {
+// Loads what `language` needs; `toHtml` gives the highlighted (or, until
+// then, the escaped) HTML of a piece of code.
+const useEngine = (language: Ref<string>) => {
   watch(
     language,
     (name) => {
@@ -55,12 +56,31 @@ export const useHighlight = (code: Ref<string>, language: Ref<string>) => {
     return mod && mod.knows(language.value) ? language.value : 'plaintext'
   })
 
-  const html = computed(() => {
+  const toHtml = (code: string): string => {
     const mod = engine.value
-    return mod ? mod.highlight(code.value, active.value) : escapeHtml(code.value)
-  })
+    return mod ? mod.highlight(code, active.value) : escapeHtml(code)
+  }
 
+  return { active, toHtml }
+}
+
+// The highlighted HTML of `code` in `language`, and the class for its
+// <code> element (`hljs <language>`, as @highlightjs/vue-plugin rendered it).
+export const useHighlight = (code: Ref<string>, language: Ref<string>) => {
+  const { active, toHtml } = useEngine(language)
+  const html = computed(() => toHtml(code.value))
   const className = computed(() => `hljs ${active.value}`)
 
   return { active, html, className }
+}
+
+// The same for source shown line by line (a stack frame, the debugger): the
+// lines are highlighted as one text, so a comment over several lines keeps
+// its colour. Gives one HTML string per line.
+export const useHighlightLines = (lines: Ref<string[]>, language: Ref<string>) => {
+  const { toHtml } = useEngine(language)
+  // Some SDKs send a line with its line break.
+  return computed(() =>
+    splitHtmlLines(toHtml(lines.value.map((line) => line.replace(/[\r\n]+/g, '')).join('\n')))
+  )
 }

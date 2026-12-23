@@ -6,7 +6,6 @@ import {
   closedTitle,
   flattenValues,
   foldFrames,
-  highlightPhp,
   isFinished,
   isLive,
   sessionTitle,
@@ -107,19 +106,5 @@ describe('closedTitle', () => {
     expect(t({ closed_reason: 'idle_detached' })).toBe('Released.')
     expect(t({ closed_reason: 'ide_closed' })).toBe('Detached.')
     expect(t({ state: 'stopped', closed_reason: 'stopped' })).toBe('Ended.')
-  })
-})
-
-describe('highlightPhp', () => {
-  const kinds = (line: string) => highlightPhp(line).map(({ kind, text }) => `${kind}:${text}`)
-
-  it('marks keywords, variables, strings, numbers and comments', () => {
-    expect(kinds('return $a + 15; // done')).toEqual(['k:return', ': ', 'v:$a', ': + ', 'n:15', ':; ', 'c:// done'])
-    expect(kinds("$s = 'it''s';")).toEqual(['v:$s', ': = ', "s:'it'", "s:'s'", ':;'])
-  })
-
-  it('keeps the whole line text', () => {
-    const line = '    if ($discount > 0 && $subtotal >= self::MIN) {'
-    expect(highlightPhp(line).map((t) => t.text).join('')).toBe(line)
   })
 })
