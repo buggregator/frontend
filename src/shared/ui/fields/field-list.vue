@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { useMediaQuery } from '@vueuse/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, useId } from 'vue'
 import { useDialogFocus } from '../../lib/use-dialog-focus'
+import { usePopoverPlace } from '../../lib/use-popover-place'
 import { IconSvg } from '../icon-svg'
 import { formatCount, optionLabel, type FieldOption, type ListStatus } from './types'
 import { useFieldList } from './use-field-list'
@@ -40,7 +41,6 @@ const emit = defineEmits<{
 }>()
 
 const SEARCH_FROM = 10
-const WIDTH = 280
 
 const uid = useId()
 const root = ref<HTMLElement | null>(null)
@@ -61,12 +61,7 @@ const optionId = (i: number) => `${uid}-${i}`
 const isOn = (o: FieldOption) => props.picked.includes(o.value)
 const isOut = (o: FieldOption) => props.excluded.includes(o.value)
 
-// Near the right edge of the window the list opens to the left.
-const toLeft = ref(false)
-const place = () => {
-  const box = props.anchor?.getBoundingClientRect()
-  toLeft.value = !!box && box.left + WIDTH > window.innerWidth && box.right > WIDTH
-}
+const place = usePopoverPlace(toRef(props, 'anchor'), root, { gap: 4, floating: true })
 
 // The phone sheet is a modal: Tab stays in it.
 if (isPhone.value) useDialogFocus(root, () => emit('close', true))
@@ -91,7 +86,6 @@ const onFocusOut = (e: FocusEvent) =>
   !isPhone.value && isOutside(e.relatedTarget as Node | null) && emit('close', false)
 
 onMounted(async () => {
-  place()
   document.addEventListener('pointerdown', onPointer)
   await nextTick()
   start()
@@ -112,7 +106,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
     <div
       ref="root"
       class="field-list"
-      :class="{ 'field-list--sheet': isPhone, 'field-list--left': toLeft }"
+      :class="{ 'field-list--sheet': isPhone }"
+      :style="place"
       :role="isPhone ? 'dialog' : undefined"
       :aria-modal="isPhone ? 'true' : undefined"
       :aria-label="isPhone ? label : undefined"
@@ -247,7 +242,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   flex-direction: column;
   min-width: 220px;
   max-width: 340px;
-  max-height: 340px;
+  max-height: min(340px, var(--popover-room, 340px));
   padding: 4px;
   border: 1px solid var(--pop-line);
   border-radius: 6px;
@@ -255,11 +250,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
   color: var(--f-text);
   font-size: 12px;
-}
-
-.field-list--left {
-  right: 0;
-  left: auto;
 }
 
 .field-list__scrim {

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, toRef } from 'vue'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
+import { usePopoverPlace } from '@/shared/lib/use-popover-place'
 import { FilterChip, IconSvg } from '@/shared/ui'
 import type { BarChip } from './types'
 
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const root = ref<HTMLElement | null>(null)
+const place = usePopoverPlace(toRef(props, 'anchor'), root)
 
 // The sheet traps Tab and handles Escape itself; «+N» only closes on Escape.
 if (props.modal) useDialogFocus(root, () => emit('close'))
@@ -69,6 +71,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
   <div
     ref="root"
     class="ffc"
+    :style="place"
     role="dialog"
     :aria-label="title"
     :aria-modal="modal ? 'true' : undefined"
@@ -151,6 +154,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
   gap: 8px;
   min-width: 240px;
   max-width: 360px;
+  max-height: var(--popover-room);
+  overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--ffc-border);
   border-radius: 6px;

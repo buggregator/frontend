@@ -82,6 +82,7 @@ onClickOutside(root, () => {
       :idle-timeout-seconds="config.idle_timeout_seconds ?? 0"
       :saving="settings.saving.value"
       :error="settings.error.value"
+      :anchor="root"
       @save="save"
       @cancel="close"
     />
