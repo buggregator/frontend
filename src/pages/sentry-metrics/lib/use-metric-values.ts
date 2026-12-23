@@ -24,6 +24,53 @@ const mergeNewest = (newest: SentryMetric[], rows: SentryMetric[]) => {
   return older.length < rows.length ? [...newest, ...older] : null
 }
 
+// The rows of a page that go below the list. While paused new values push the
+// pages down: a page may repeat rows, or hold values newer than the list.
+const olderThan = (rows: SentryMetric[], page: SentryMetric[]) => {
+  const ids = new Set(rows.map((v) => v.id))
+  const last = rows[rows.length - 1]
+  return page.filter((v) => !ids.has(v.id) && !(last && v.metric_ts > last.metric_ts))
+}
+
+type Answer = { data: SentryMetric[]; meta: { total: number } }
+
+// Reads on from a page until one brings rows for the end of the list. `get`
+// gives null when the list started anew: there is nothing to add to then.
+const findOlder = async (
+  first: number,
+  list: () => { rows: SentryMetric[]; total: number },
+  get: (page: number) => Promise<Answer | null>
+) => {
+  let page = first
+  let res = await get(page)
+  while (res) {
+    const { rows, total } = list()
+    const older = olderThan(rows, res.data)
+    if (older.length || res.data.length < PAGE) return { older, total: res.meta.total, page }
+    // Only newer values: go on where the list ends now.
+    page = Math.max(page + 1, first + Math.floor((res.meta.total - total) / PAGE))
+    res = await get(page)
+  }
+  return null
+}
+
+const pageParams = (item: MetricItem, range: MetricRange, page: number): Record<string, string> => ({
+  name: item.name,
+  type: item.type,
+  source: item.source,
+  ...(item.unit && { unit: item.unit }),
+  ...(item.service && { service: item.service }),
+  ...rangeParams(range),
+  limit: String(PAGE),
+  page: String(page)
+})
+
+const traceParams = (item: MetricItem, range: MetricRange): Record<string, string> => ({
+  ...(item.service && { service: item.service }),
+  ...rangeParams(range),
+  limit: String(TRACES)
+})
+
 // What stands behind a metric's chart in a range of time: the single values,
 // newest first, and the traces its service took part in.
 export const useMetricValues = () => {
@@ -42,31 +89,19 @@ export const useMetricValues = () => {
   let refresh = 0
   // Pages asked for, the first one included: the list grows no longer than that.
   let pages = 1
+  // Pages that came. Not the rows on screen: new values are counted in the
+  // total, but come to the list only with a refresh.
+  const pagesRead = ref(1)
   let running = 0
   let runningFor = 0
   let failed: SentryTrace[] = []
   let slowest: SentryTrace[] = []
 
-  const params = (item: MetricItem, range: MetricRange, at: number): Record<string, string> => ({
-    name: item.name,
-    type: item.type,
-    source: item.source,
-    ...(item.unit && { unit: item.unit }),
-    ...(item.service && { service: item.service }),
-    ...rangeParams(range),
-    limit: String(PAGE),
-    page: String(at)
-  })
-
   // The two lists show as they come: the failed ones can take many seconds.
   // Those already found stay until their new answer.
   const loadTraces = async (item: MetricItem, range: MetricRange) => {
     const request = ++lastTraces
-    const scope = {
-      ...(item.service && { service: item.service }),
-      ...rangeParams(range),
-      limit: String(TRACES)
-    }
+    const scope = traceParams(item, range)
     const show = () => (traces.value = pickTraces(failed, slowest))
     tracesLoading.value = true
     // Beside the values, not instead of them: a failed list is left out.
@@ -86,13 +121,15 @@ export const useMetricValues = () => {
     if (request === lastTraces) tracesLoading.value = false
   }
 
-  const read = async (asked: number, request: () => Promise<void>) => {
+  // The request tells whether its answer counted: an outdated one says nothing
+  // about an error on screen.
+  const read = async (asked: number, request: () => Promise<boolean>) => {
     running = asked === runningFor ? running + 1 : 1
     runningFor = asked
     loading.value = true
     try {
-      await request()
-      if (asked === question) error.value = ''
+      const counted = await request()
+      if (counted) error.value = ''
     } catch (e) {
       if (asked === question) error.value = describeLoadError(e)
     } finally {
@@ -123,34 +160,42 @@ export const useMetricValues = () => {
     // A refresh leaves a running search for traces alone, or it never ends.
     if (withTraces && !tracesLoading.value) loadTraces(item, range)
     await read(asked, async () => {
-      const res = await getMetrics(params(item, range, 1)).catch((e) => {
+      const res = await getMetrics(pageParams(item, range, 1)).catch((e) => {
         if (turn === refresh) throw e
       })
-      if (!res || asked !== question || turn !== refresh) return
+      if (!res || asked !== question || turn !== refresh) return false
       const merged = mergeNewest(res.data, values.value)
-      if (!merged) pages = 1
+      if (!merged) pages = pagesRead.value = 1
       values.value = merged?.slice(0, pages * PAGE) ?? res.data
       total.value = res.meta.total
+      return true
     })
   }
 
   const loadMore = async (item: MetricItem, range: MetricRange) => {
     const asked = question
-    await read(asked, async () => {
-      const page = ++pages
-      const res = await getMetrics(params(item, range, page)).catch((e) => {
-        if (asked === question && pages === page) pages--
+    const before = pages
+    const get = async (page: number) => {
+      pages = page
+      const res = await getMetrics(pageParams(item, range, page)).catch((e) => {
+        if (asked === question && pages === page) pages = before
         throw e
       })
       // The list started anew meanwhile: this page would leave a hole in it.
-      if (asked !== question || pages !== page) return
-      const seen = new Set(values.value.map((v) => v.id))
-      values.value = [...values.value, ...res.data.filter((v) => !seen.has(v.id))]
-      total.value = res.meta.total
+      return asked === question && pages === page ? res : null
+    }
+    await read(asked, async () => {
+      const list = () => ({ rows: values.value, total: total.value })
+      const found = await findOlder(before + 1, list, get)
+      if (!found) return false
+      values.value = [...values.value, ...found.older]
+      total.value = found.total
+      pagesRead.value = found.page
+      return true
     })
   }
 
-  const hasMore = computed(() => values.value.length < total.value)
+  const hasMore = computed(() => pagesRead.value * PAGE < total.value)
 
   return { values, total, loading, error, traces, tracesTotal, tracesLoading, hasMore, load, loadMore }
 }
