@@ -38,3 +38,16 @@ export const ProxyConnectionError: StoryObj<typeof HttpDumpHeader> = {
     event: normalizeHttpDumpEvent(httpDumpProxyErrorMock),
   },
 }
+
+export const DroppedByRule: StoryObj<typeof HttpDumpHeader> = {
+  args: {
+    event: normalizeHttpDumpEvent({
+      ...httpDumpProxyErrorMock,
+      payload: {
+        ...httpDumpProxyErrorMock.payload,
+        error: 'connection reset by a proxy rule',
+        proxy_rule: { rule_id: 'a', rule_name: 'Connection lost', action: 'reset', delay_ms: 800 }
+      }
+    }),
+  },
+}

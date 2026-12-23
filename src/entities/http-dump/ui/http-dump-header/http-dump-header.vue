@@ -178,6 +178,15 @@ const copyUrl = () => {
 
 .http-dump-header__main {
   @apply flex items-start justify-between gap-3;
+
+  // Phones: the buttons go under the address instead of squeezing it.
+  @media (max-width: 639px) {
+    @apply flex-wrap;
+
+    .http-dump-header__row {
+      @apply basis-full;
+    }
+  }
 }
 
 .http-dump-header__row {

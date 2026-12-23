@@ -121,5 +121,14 @@ const valueOf = (e: Event) => (e.target as HTMLInputElement).value
 .header-rows__row {
   @apply grid gap-2 items-center;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+
+  // Phones: the value under the name, both readable.
+  @media (max-width: 639px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > :nth-child(2) {
+      @apply col-span-2 row-start-2;
+    }
+  }
 }
 </style>

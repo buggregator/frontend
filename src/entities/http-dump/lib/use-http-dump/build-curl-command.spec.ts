@@ -102,6 +102,12 @@ describe('HTTP dump cURL command', () => {
     expect(proxied).toBe("curl -X POST 'https://api.example.com/a'")
   })
 
+  it('an app that asked for no compression: the header stays', () => {
+    const cmd = curl(dump({ headers: { 'Accept-Encoding': ['identity'] } }, { proxy: true, url: 'http://a.test/' }))
+    expect(cmd).toContain("-H 'Accept-Encoding: identity'")
+    expect(cmd).not.toContain('--compressed')
+  })
+
   it('takes no other scheme, and no URL of a dump sent to Buggregator', () => {
     expect(curl(dump({}, { replayed_from: 'u1', url: 'file:///etc/passwd' }))).toContain(`'${UI}/webhooks/orders'`)
     expect(curl(dump({}, { url: 'https://evil.example' }))).toContain(`'${UI}/webhooks/orders'`)

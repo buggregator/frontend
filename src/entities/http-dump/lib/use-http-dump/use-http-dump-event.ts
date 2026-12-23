@@ -2,6 +2,7 @@ import { computed, type Ref } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import type { HttpDump } from '../../types'
 import { buildCurlCommand, sentUrl } from './build-curl-command'
+import { buildRawHttp } from './build-raw-http'
 import { bodyBytes, cutNotes, formatBytes } from './cut-request'
 
 export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
@@ -88,24 +89,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
 
   const curlCommand = computed(() => buildCurlCommand(event.value.payload, window.location.origin))
 
-  const rawHttp = computed(() => {
-    const req = event.value.payload.request
-    const notes = [cut.value.body, cut.value.post, cut.value.files].filter(Boolean)
-    let raw = notes.map((n) => `# ${n}\n`).join('')
-    raw += `${req.method} ${req.uri} HTTP/1.1\n`
-
-    const headers = req.headers || {}
-    for (const [key, val] of Object.entries(headers)) {
-      const v = Array.isArray(val) ? val[0] : val
-      raw += `${key}: ${v}\n`
-    }
-
-    if (req.body) {
-      raw += `\n${req.body}`
-    }
-
-    return raw
-  })
+  const rawHttp = computed(() => buildRawHttp(event.value.payload.request))
 
   // Response helpers
   const response = computed(() => event.value.payload.response)

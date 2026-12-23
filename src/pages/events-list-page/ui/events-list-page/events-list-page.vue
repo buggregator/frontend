@@ -53,6 +53,19 @@ const smtpFilterEmpty = computed(() =>
     : undefined
 )
 
+// The section's own tabs: SMTP and HTTP dumps have rules beside the events.
+const sectionTabs = computed(() => {
+  if (isSmtp.value) {
+    return {
+      is: SmtpSectionTabs,
+      props: { current: 'inbox' as const, mails: smtpStatus.options.value[0].count }
+    }
+  }
+  return isHttpDump.value
+    ? { is: HttpSectionTabs, props: { current: 'requests' as const, requests: httpDumps.value } }
+    : null
+})
+
 // Home of a project with no events: the channel panel, no header (#6012).
 const isHome = computed(() => route.name === RouteName.Home)
 const { show: showChannels, openList } = useEmptyHome(isHome)
@@ -77,21 +90,13 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
         :favorites-only="isFavorites"
       >
         <template
-          v-if="isSmtp"
+          v-if="sectionTabs"
           #tabs
         >
-          <SmtpSectionTabs
-            current="inbox"
-            :mails="smtpStatus.options.value[0].count"
-          />
-        </template>
-        <template
-          v-else-if="isHttpDump"
-          #tabs
-        >
-          <HttpSectionTabs
-            current="requests"
-            :requests="httpDumps"
+          <component
+            :is="sectionTabs.is"
+            v-bind="sectionTabs.props"
+            class="events-list-page__header-tabs"
           />
         </template>
         <template #toolbar-lead>
@@ -120,6 +125,13 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
     <KindCountsRow v-if="isHome && !showChannels" />
     <!-- A card per data kind on Home, menu variant B (#9246). -->
     <KindCards v-if="isHome && !showChannels" />
+    <!-- Phones: the header has no room left for them beside the search. -->
+    <component
+      :is="sectionTabs.is"
+      v-if="sectionTabs"
+      v-bind="sectionTabs.props"
+      class="events-list-page__phone-tabs"
+    />
     <LayoutPreviewEvents
       v-if="!showChannels"
       :type="type"
@@ -135,5 +147,13 @@ const { show: showChannels, openList } = useEmptyHome(isHome)
 <style lang="scss" scoped>
 .events-list-page {
   display: block;
+}
+
+.events-list-page__header-tabs {
+  @apply max-sm:hidden;
+}
+
+.events-list-page__phone-tabs {
+  @apply m-3 sm:hidden;
 }
 </style>

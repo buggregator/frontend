@@ -1,2 +1,2 @@
 export * from './proxy-rule'
-export * from './use-proxy-rules'
+export * from './use-proxy-rule-list'

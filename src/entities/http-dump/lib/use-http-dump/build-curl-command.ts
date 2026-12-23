@@ -42,7 +42,7 @@ export const sentUrl = (payload: HttpDump): string | null =>
 // These dumps keep the body decoded, and the connection headers are the
 // client's own business.
 const SKIP_SENT = new Set([
-  'content-encoding', 'accept-encoding', 'connection', 'proxy-connection', 'proxy-authorization',
+  'content-encoding', 'connection', 'proxy-connection', 'proxy-authorization',
   'keep-alive', 'te', 'trailer', 'transfer-encoding', 'upgrade'
 ])
 
@@ -75,11 +75,14 @@ export const buildCurlCommand = (payload: HttpDump, origin?: string): string => 
   // curl reads [] and {} in a URL as ranges.
   const globoff = sent && /[[\]{}]/.test(sent) ? '--globoff ' : ''
   const parts = [`curl -X ${method(req.method)} ${globoff}${sq(url)}`]
-  if (sent && Object.keys(headers).some((key) => key.toLowerCase() === 'accept-encoding')) parts.push('--compressed')
+  // --compressed asks for gzip and unpacks the answer; «identity» stays a header.
+  const packed = ([key, val]: [string, string[] | string]) =>
+    !!sent && key.toLowerCase() === 'accept-encoding' && /gzip|deflate|br|zstd/i.test(String(val))
+  if (Object.entries(headers).some(packed)) parts.push('--compressed')
 
   for (const [key, val] of Object.entries(headers)) {
     const name = key.toLowerCase()
-    if (SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name))) continue
+    if (SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
     // curl writes its own multipart Content-Type with a fresh boundary.
     if (multipart && name === 'content-type') continue
     for (const v of [val].flat()) parts.push(`-H ${sq(`${key}: ${v}`)}`)

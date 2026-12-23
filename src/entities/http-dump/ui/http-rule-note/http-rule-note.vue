@@ -16,6 +16,11 @@ const DID: Record<HttpDumpProxyRule['action'], string> = {
 }
 
 const did = computed(() => DID[props.rule.action] ?? props.rule.action)
+const delay = computed(() =>
+  props.rule.delay_ms
+    ? `, after a delay of ${formatDuration(props.rule.delay_ms, { unit: 'ms', style: 'compact' })}`
+    : ''
+)
 const link = computed(() => ({ path: PROXY_RULES_PATH, query: { rule: props.rule.rule_id } }))
 </script>
 
@@ -32,11 +37,7 @@ const link = computed(() => ({ path: PROXY_RULES_PATH, query: { rule: props.rule
       >
         {{ rule.rule_name || 'without a name' }}
       </RouterLink>
-      {{ did
-      }}<template v-if="rule.delay_ms">
-        after a
-        {{ formatDuration(rule.delay_ms, { unit: 'ms', style: 'compact' }) }} delay
-      </template>.
+      {{ did }}{{ delay }}.
     </p>
     <p
       v-if="rule.template_error"
