@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useEventsStore } from '@/shared/stores'
 import { normalizeSmsEvent } from '../../lib/normalize-sms-event'
 import type { SmsPayload } from '../../types'
 import SmsPage from './sms-page.vue'
@@ -88,6 +89,14 @@ describe('SmsPage', () => {
     expect(wrapper.findAll('[data-test="phone-bubble"]').map((b) => b.text())).toEqual(['Welcome', 'Enter the code 730518.'])
     expect(at('sms-thread-caption').text()).toBe('1 earlier SMS in the same thread.')
     expect(wrapper.text()).not.toContain('Not mine')
+  })
+
+  it.each(['*', 'default'])('asks for the project of the SMS, with «%s» in the header', async (header) => {
+    useEventsStore().setActiveProjectKey(header)
+    wrapper = open({ ...event('now'), project: 'shop' as never })
+    await flushPromises()
+    const url = new URL(String(vi.mocked(fetch).mock.calls[0][0]), 'http://localhost')
+    expect(url.searchParams.get('project')).toBe('shop')
   })
 
   it('keeps the SMS when the list fails, and says so', async () => {

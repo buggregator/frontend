@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { IconSvg } from '@/shared/ui'
+import { senderKind } from '../../lib/sms-facts'
 
 type Props = {
   from: string
@@ -9,7 +10,9 @@ type Props = {
 const props = defineProps<Props>()
 
 // A name gives its first letter; a number is a person not in contacts.
-const letter = computed(() => /^\s*(\p{L})/u.exec(props.from)?.[1].toUpperCase())
+const letter = computed(() =>
+  senderKind(props.from) === 'name' ? /^\s*(\p{L})/u.exec(props.from)?.[1].toUpperCase() : undefined
+)
 </script>
 
 <template>

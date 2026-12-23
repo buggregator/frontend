@@ -16,7 +16,7 @@ import { smsFactRows } from '../../lib/sms-fact-rows'
 import { smsFacts } from '../../lib/sms-facts'
 import type { TextCuts } from '../../lib/text-cut'
 import { usePhoneHistory } from '../../lib/use-phone-history'
-import type { SmsPayload } from '../../types'
+import type { SmsMeta, SmsPayload } from '../../types'
 import { SmsFacts } from '../sms-facts'
 import { SmsGatewayBadge } from '../sms-gateway-badge'
 import { SmsCutProbe, SmsPhones } from '../sms-phones'
@@ -24,7 +24,7 @@ import { SmsText } from '../sms-text'
 import SmsWarnings from './sms-warnings.vue'
 
 type Props = {
-  event: NormalizedEvent<SmsPayload>
+  event: NormalizedEvent<SmsPayload, SmsMeta>
 }
 
 const props = defineProps<Props>()

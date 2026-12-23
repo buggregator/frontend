@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lockedText, type PhoneMessage } from './phone'
+import { lockedText, senderName, type PhoneMessage } from './phone'
 import { cutCaption, notificationCaption, threadCaption } from './phone-captions'
 import { conversations, rowTime, threadBefore, threadTime } from './phone-history'
 import { smsFactRows } from './sms-fact-rows'
@@ -97,7 +97,7 @@ describe('smsFactRows', () => {
   })
 
   it('does not blame a language', () => {
-    expect(rows('Привет, Анна').encoding).toMatchObject({ warn: false, text: 'Letters outside the basic SMS alphabet.' })
+    expect(rows('Привет, Анна').encoding).toMatchObject({ warn: false, text: 'Characters outside the basic SMS alphabet.' })
   })
 
   it('says when characters count twice', () => {
@@ -120,6 +120,23 @@ describe('smsFactRows', () => {
     expect(rows('https://a.example http://b.example').link.text).toBe('1 of 2 over http, not https.')
   })
 
+  it('names a character nobody can see', () => {
+    const { text } = rows(`1\u00a0200 ${'a'.repeat(100)}`).encoding
+    expect(text).toBe('Because of no-break space. With space instead: 1 part.')
+    expect(rows('a\tb').encoding.text).toBe('Because of tab.')
+    expect(rows('’\u200b\u2060').encoding.text).toBe('Because of «’», zero-width space, U+2060.')
+  })
+
+  it('does not take a Messaging Service or a channel address for a name', () => {
+    expect(rows('Reply now', 'MG9752274e9e519418a7406176694466fa').sender).toMatchObject({
+      value: 'Messaging Service',
+      warn: false,
+      text: 'Twilio picks the sender from this Messaging Service.'
+    })
+    expect(rows('Hi', 'whatsapp:+14155238886').sender).toMatchObject({ value: 'Channel address', warn: false })
+    expect(senderName('MG9752274e9e519418a7406176694466fa')).toBe('Sender picked by Twilio')
+  })
+
   it('checks the sender', () => {
     expect(rows('Hi', 'AcmeBankZurich').sender).toMatchObject({ value: 'Name, 14 of 11', warn: true })
     expect(rows('Reply STOP', 'AcmeBank').sender.warn).toBe(true)
@@ -140,6 +157,11 @@ describe('textPieces', () => {
     expect(marked('foreign')).toEqual(['’'])
     expect(marked('unfilled').join('')).toBe('{{ name }}')
     expect(marked('code')[0]).toBe('4417')
+  })
+
+  it('marks the code as a whole number only', () => {
+    const text = 'Your code is 1234. Call 0041234567890. Again: 1234'
+    expect(textPieces(text, facts(text)).filter((p) => p.kind === 'text' && p.mark === 'code')).toHaveLength(2)
   })
 
   it('has no notes in the bubble', () => {

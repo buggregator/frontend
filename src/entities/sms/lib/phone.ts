@@ -1,4 +1,5 @@
 import type { SmsPayload } from '../types'
+import { senderKind } from './sms-facts'
 
 // The two phones of the SMS page. Each is laid out at its natural width and
 // scaled as a whole, so lines break the same at any size on the page.
@@ -63,7 +64,8 @@ export const phoneMessage = (event: { id: string; date: Date | null; payload: Sm
   message: event.payload.message ?? ''
 })
 
-export const senderName = (from: string) => from.trim() || 'No sender'
+export const senderName = (from: string) =>
+  senderKind(from) === 'service' ? 'Sender picked by Twilio' : from.trim() || 'No sender'
 
 /** Notifications and lists show the text in one run, without its line breaks. */
 export const inOneRun = (text: string) => text.replace(/\n/g, ' ')

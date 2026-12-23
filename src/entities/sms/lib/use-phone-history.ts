@@ -1,11 +1,9 @@
-import { storeToRefs } from 'pinia'
 import { ref, watch, type Ref } from 'vue'
 import { useApiRequest } from '@/shared/lib/api-request'
 import { REST_API_URL } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
-import { useEventsStore } from '@/shared/stores'
 import { EventTypes, type NormalizedEvent, type ServerEvent } from '@/shared/types'
-import type { SmsPayload } from '../types'
+import type { SmsMeta, SmsPayload } from '../types'
 import { normalizeSmsEvent } from './normalize-sms-event'
 import { phoneMessage, type PhoneMessage } from './phone'
 
@@ -27,12 +25,11 @@ export type PhoneHistory = {
  * Earlier SMS to the same number. The page never waits for them: until they
  * come, or when they fail, the phone holds the open SMS only.
  */
-export const usePhoneHistory = (event: Ref<NormalizedEvent<SmsPayload>>): Ref<PhoneHistory> => {
+export const usePhoneHistory = (event: Ref<NormalizedEvent<SmsPayload, SmsMeta>>): Ref<PhoneHistory> => {
   const request = useApiRequest()
-  const { activeProjectKey } = storeToRefs(useEventsStore())
   const history = ref<PhoneHistory>({ state: 'loading', earlier: [], isCut: false })
 
-  const load = async ({ id, date, payload: { to } }: NormalizedEvent<SmsPayload>): Promise<PhoneHistory> => {
+  const load = async ({ id, date, payload: { to }, meta }: NormalizedEvent<SmsPayload, SmsMeta>): Promise<PhoneHistory> => {
     if (!to || !date) return { state: 'ready', earlier: [], isCut: false }
 
     const params = new URLSearchParams({
@@ -42,9 +39,10 @@ export const usePhoneHistory = (event: Ref<NormalizedEvent<SmsPayload>>): Ref<Ph
       to: String((date.getTime() + 1) / 1000),
       limit: String(LIMIT)
     })
-    if (activeProjectKey.value) params.set('project', activeProjectKey.value)
+    // Its own project, not the one chosen in the header.
+    if (meta?.project) params.set('project', meta.project)
 
-    const { data, meta } = await request<Answer>(`${REST_API_URL}/api/events/preview?${params}`)
+    const { data, meta: list } = await request<Answer>(`${REST_API_URL}/api/events/preview?${params}`)
     if (!Array.isArray(data)) throw new Error('Unexpected answer from the server')
 
     const earlier = data
@@ -52,7 +50,7 @@ export const usePhoneHistory = (event: Ref<NormalizedEvent<SmsPayload>>): Ref<Ph
       .filter((e) => e.id !== id && e.payload?.to === to && !!e.payload.message && !!e.date && e.date <= date)
       .map(phoneMessage)
 
-    return { state: 'ready', earlier, isCut: data.length >= Math.min(meta?.limit || LIMIT, LIMIT) }
+    return { state: 'ready', earlier, isCut: data.length >= Math.min(list?.limit || LIMIT, LIMIT) }
   }
 
   watch(

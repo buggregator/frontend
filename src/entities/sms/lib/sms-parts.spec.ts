@@ -40,6 +40,7 @@ describe('countParts', () => {
   it('counts characters and network units apart', () => {
     expect(countParts('5€')).toMatchObject({ characters: 2, units: 3 })
     expect(countParts('🎉')).toMatchObject({ characters: 1, units: 2 })
+    expect(countParts('Hi 👨‍👩‍👧')).toMatchObject({ characters: 4, units: 11 })
   })
 })
 

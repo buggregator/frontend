@@ -1,12 +1,11 @@
 import type { NotificationState, PhoneOs } from './phone'
 import type { SmsFacts } from './sms-facts'
+import { readerLength } from './sms-parts'
 import type { PhoneHistory } from './use-phone-history'
 
 export type Caption = { text: string; tone?: 'good' | 'warn' }
 
 const NOTHING: Caption[] = [{ text: 'Nothing to show.' }]
-
-const lettersIn = (text: string) => [...text].length
 
 /** «About 57 of 139 characters fit. The code is cut off.»; empty while not measured. */
 export const cutCaption = (message: string, { code, links }: SmsFacts, cut: number | undefined): Caption[] => {
@@ -18,7 +17,7 @@ export const cutCaption = (message: string, { code, links }: SmsFacts, cut: numb
     {
       text: isWhole
         ? 'The whole text fits.'
-        : `About ${lettersIn(message.slice(0, cut))} of ${lettersIn(message)} characters fit.`
+        : `About ${readerLength(message.slice(0, cut))} of ${readerLength(message)} characters fit.`
     }
   ]
   if (code) {

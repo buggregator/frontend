@@ -10,6 +10,7 @@ describe('smsFacts: code', () => {
     ['Ваш код 730518, никому не говорите', '730518'],
     ['Пароль: 55667788', '55667788'],
     ['Order 44170 is ready. Your code is 9921.', '9921'],
+    ['Order 44170, order 44171, code 9921, order 44172', '9921'],
     ['Use code 7731 at https://shop.example/20261223', '7731']
   ])('%s', (text, code) => {
     expect(facts(text).code?.value).toBe(code)
@@ -46,9 +47,13 @@ describe('smsFacts: links, template, sender', () => {
     expect(facts('{ name } {{}} $5').unfilled).toEqual([])
   })
 
-  it('stays quick on a long text of open braces', () => {
+  it.each([
+    ['open braces', '{{'.repeat(50_000)],
+    ['brackets in a link', `https://a.example/${')'.repeat(60_000)}a`],
+    ['codes', 'code 1234 '.repeat(20_000)]
+  ])('stays quick on a long text of %s', (_, text) => {
     const start = performance.now()
-    facts('{{'.repeat(50_000))
+    facts(text)
     expect(performance.now() - start).toBeLessThan(1000)
   })
 
@@ -56,6 +61,8 @@ describe('smsFacts: links, template, sender', () => {
     ['AcmeBank', 'name'],
     ['Банк', 'name'],
     ['+15005550006', 'number'],
+    ['MG9752274e9e519418a7406176694466fa', 'service'],
+    ['whatsapp:+14155238886', 'address'],
     ['', 'none'],
     [' ', 'none']
   ])('sender «%s» is %s', (from, kind) => {

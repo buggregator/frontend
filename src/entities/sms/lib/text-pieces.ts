@@ -1,5 +1,5 @@
 import { PHONES, type PhoneOs } from './phone'
-import { linkSpans, unfilledSpans, type SmsFacts, type TextSpan } from './sms-facts'
+import { linkSpans, numberSpans, unfilledSpans, type SmsFacts, type TextSpan } from './sms-facts'
 import type { TextCuts } from './text-cut'
 
 // The text of the SMS split for drawing: pieces with a mark each, and notes
@@ -31,7 +31,7 @@ const marked = (spans: TextSpan[], mark: TextMark) => spans.map((span) => ({ ...
 
 /** Marks of the text, the first one wins where two meet. */
 const textMarks = (text: string, facts: SmsFacts) => [
-  ...marked(facts.code ? everyPlace(text, facts.code.value) : [], 'code'),
+  ...marked(facts.code ? numberSpans(text, facts.code.value) : [], 'code'),
   ...marked(linkSpans(text), 'link'),
   ...marked(unfilledSpans(text), 'unfilled'),
   ...marked(marksForeign(facts) ? facts.count.foreign.flatMap((c) => everyPlace(text, c)) : [], 'foreign')

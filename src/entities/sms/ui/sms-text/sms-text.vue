@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { EventDetailSection, IconSvg } from '@/shared/ui'
 import type { SmsFacts } from '../../lib/sms-facts'
+import { invisibleName } from '../../lib/sms-parts'
 import type { TextCuts } from '../../lib/text-cut'
 import { marksForeign, textPieces } from '../../lib/text-pieces'
 import { SmsCopyButton } from '../sms-copy-button'
@@ -64,7 +65,7 @@ const hasLegend = computed(() => has('cut') || has('part') || foreign.value.leng
             v-for="character in foreign"
             :key="character"
             class="sms-text__mark sms-text__mark--foreign sms-text__mark--sample"
-            >{{ character }}</span>
+            >{{ invisibleName(character) ?? character }}</span>
           {{ foreign.length === 1 ? 'makes' : 'make' }} the SMS Unicode
         </li>
       </ul>

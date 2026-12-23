@@ -1,6 +1,7 @@
 import type { SmsPayload } from '../types'
 import { PHONES, type PhoneOs } from './phone'
 import { SENDER_NAME_MAX, savesParts, type SmsFacts } from './sms-facts'
+import { invisibleName } from './sms-parts'
 import type { TextCuts } from './text-cut'
 
 // The strip of facts: what each one is called and says. Text with characters
@@ -42,16 +43,22 @@ const lengthRow = (facts: SmsFacts): FactRow => {
   }
 }
 
+/** Characters in quotes of their own, those nobody sees by name. */
+const named = (characters: string[]): FactPiece[] => {
+  const seen = characters.filter((c) => !invisibleName(c)).join(' ')
+  const names = characters.flatMap((c) => invisibleName(c) ?? []).join(', ')
+  return [...(seen ? [{ code: seen }] : []), ...(seen && names ? [', '] : []), ...(names ? [names] : [])]
+}
+
 const encodingText = ({ count, plain }: SmsFacts): FactPiece[] => {
   if (!count.parts) return ['Nothing to encode.']
   if (!count.unicode) return ['Every character is in the basic SMS alphabet.']
-  if (!plain && count.foreign.length > MAX_NAMED) return ['Letters outside the basic SMS alphabet.']
+  if (!plain && count.foreign.length > MAX_NAMED) return ['Characters outside the basic SMS alphabet.']
 
-  const named = count.foreign.slice(0, MAX_NAMED).join(' ')
   const more = count.foreign.length - MAX_NAMED
-  const because: FactPiece[] = ['Because of ', { code: named }, more > 0 ? ` and ${more} more.` : '.']
+  const because: FactPiece[] = ['Because of ', ...named(count.foreign.slice(0, MAX_NAMED)), more > 0 ? ` and ${more} more.` : '.']
   if (!plain) return because
-  return [...because, ' With ', { code: plain.replacements.join(' ') }, ` instead: ${plural(plain.parts, 'part')}.`]
+  return [...because, ' With ', ...named(plain.replacements), ` instead: ${plural(plain.parts, 'part')}.`]
 }
 
 const encodingRow = (facts: SmsFacts): FactRow => ({
@@ -107,6 +114,14 @@ const senderRow = ({ sender }: SmsFacts, { from, message }: Pick<SmsPayload, 'fr
   if (sender === 'none') return { ...row, value: 'Missing', warn: true, text: ['The request has no sender.'] }
   if (sender === 'number') {
     return { ...row, value: 'Phone number', warn: false, text: ['Shown as a number until it is in contacts.'] }
+  }
+
+  if (sender === 'service') {
+    return { ...row, value: 'Messaging Service', warn: false, text: ['Twilio picks the sender from this Messaging Service.'] }
+  }
+  if (sender === 'address') {
+    const channel = from.trim().split(':')[0]
+    return { ...row, value: 'Channel address', warn: false, text: ['Sent through ', { code: channel }, ', not as a plain SMS.'] }
   }
 
   const length = [...from.trim()].length
