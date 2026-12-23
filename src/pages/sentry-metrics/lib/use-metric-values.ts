@@ -44,24 +44,31 @@ const findOlder = async (
   get: (page: number) => Promise<Answer | null>
 ) => {
   let page = first
-  // The end of the list is past `before`, and not past `after`.
+  // The end of the list is past `before`, and not past `far`. `after` is what
+  // the page `far` held, while its rows are still there.
   let before = first - 1
+  let far: { page: number; total: number } | null = null
   let after: { older: SentryMetric[]; total: number; page: number } | null = null
   let res = await get(page)
   while (res) {
     const { rows, total } = list()
     const found = { older: olderThan(rows, res.data), total: res.meta.total, page }
-    if (found.older.length === res.data.length) after = found
+    if (found.older.length === res.data.length) far = after = found
     else if (found.older.length || res.data.length < PAGE) return found
     else {
       before = page
-      // More came since that page was read: its rows have moved.
-      if (after?.total !== found.total) after = null
+      // More came since that page was read: its rows have moved, by no more than that.
+      if (far && far.total !== found.total) {
+        const moved = Math.ceil((found.total - far.total) / PAGE)
+        far = { page: far.page + moved, total: found.total }
+        after = null
+      }
     }
     if (after && after.page <= before + 1) return after
-    page = after
-      ? Math.floor((before + after.page) / 2)
-      : Math.max(before + 1, first + Math.floor((found.total - total) / PAGE))
+    const next = far
+      ? Math.floor((before + far.page) / 2)
+      : first + Math.floor((found.total - total) / PAGE)
+    page = Math.max(before + 1, next)
     res = await get(page)
   }
   return null
@@ -192,6 +199,7 @@ export const useMetricValues = () => {
     // The list started anew meanwhile: this page would leave a hole in it.
     const stands = () => asked === question && pages === asking
     const get = async (page: number) => {
+      if (!stands()) return null
       pages = asking = page
       const res = await getMetrics(pageParams(item, range, page)).catch((e) => {
         if (stands()) pages = before
