@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { bodyCode } from '@/shared/lib/highlight'
 import { CodeSnippet, EventDetailSection, IconSvg } from '@/shared/ui'
 import type { HttpReplayResult } from '../../types'
 
@@ -8,12 +9,11 @@ import type { HttpReplayResult } from '../../types'
 const props = defineProps<{ result: HttpReplayResult }>()
 const emit = defineEmits<{ leave: [] }>()
 
-const json = computed(() => {
-  try {
-    return JSON.stringify(JSON.parse(props.result.body), null, 2)
-  } catch {
-    return null
-  }
+const body = computed(() => {
+  const type = Object.entries(props.result.headers ?? {}).find(
+    ([name]) => name.toLowerCase() === 'content-type'
+  )
+  return bodyCode(props.result.body, type?.[1][0])
 })
 const took = computed(() =>
   formatDuration(props.result.duration_ms, { unit: 'ms', style: 'compact' })
@@ -56,8 +56,8 @@ const took = computed(() =>
       </p>
       <CodeSnippet
         v-if="result.body"
-        :language="json ? 'json' : 'plaintext'"
-        :code="json ?? result.body"
+        :language="body.language"
+        :code="body.code"
         max-height="16rem"
       />
     </div>

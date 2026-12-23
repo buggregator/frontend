@@ -1,18 +1,14 @@
 <script lang="ts" setup>
 import { computed, ref, reactive, useId } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
-import { EditorLink, IconSvg } from '@/shared/ui'
+import { languageOfFile } from '@/shared/lib/highlight'
+import { CodeLines, EditorLink, IconSvg } from '@/shared/ui'
 import type { SentryFrame } from '../../types'
+import { findVars, formatVarValue } from './frame-vars'
 
 type Props = {
   frame: SentryFrame
   isOpen: boolean
-}
-
-type CodeSegment = {
-  text: string
-  varName?: string
-  varValue?: string
 }
 
 const props = defineProps<Props>()
@@ -66,12 +62,12 @@ const tooltip = reactive({
 
 let hideTimer: ReturnType<typeof setTimeout> | null = null
 
-const showTooltip = (event: MouseEvent, value: string) => {
+const showTooltip = (el: HTMLElement, value: string) => {
   if (hideTimer) {
     clearTimeout(hideTimer)
     hideTimer = null
   }
-  const rect = (event.target as HTMLElement).getBoundingClientRect()
+  const rect = el.getBoundingClientRect()
   tooltip.x = rect.left
   tooltip.y = rect.top - 4
   tooltip.content = value
@@ -95,83 +91,24 @@ const tooltipMouseLeave = () => {
   tooltip.visible = false
 }
 
-const formatVarValue = (value: unknown): string => {
-  if (value === null) return 'null'
-  if (value === undefined) return 'undefined'
-  if (typeof value === 'string') return value.length > 300 ? value.slice(0, 300) + '…' : value
-  if (typeof value === 'object') {
-    try {
-      const json = JSON.stringify(value, null, 2)
-      return json.length > 500 ? json.slice(0, 500) + '…' : json
-    } catch {
-      return String(value)
-    }
-  }
-  return String(value)
-}
-
-// Build a regex that matches any variable name from vars
-const varPattern = computed(() => {
-  if (!props.frame.vars) return null
-  const keys = Object.keys(props.frame.vars)
-  if (keys.length === 0) return null
-
-  const escaped = keys
-    .sort((a, b) => b.length - a.length)
-    .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-
-  return new RegExp(`(\\$(?:${escaped.join('|')})|(?:${escaped.join('|')}))(?=\\b|[^\\w])`, 'g')
+// The code around the line as one text; a line knows the variables it names.
+const codeLines = computed(() => {
+  const { pre_context: pre, context_line: line, post_context: post, lineno, vars } = props.frame
+  const before = Array.isArray(pre) ? pre : []
+  const after = Array.isArray(post) ? post : []
+  const texts = [...before, ...(line ? [line] : []), ...after]
+  const first = (lineno ?? 0) - before.length
+  // Without the line itself the numbers after it still skip it.
+  return texts.map((text, i) => ({
+    number: first + i + (!line && i >= before.length ? 1 : 0),
+    text: text ?? '',
+    ...findVars(text ?? '', vars)
+  }))
 })
+const language = computed(() => languageOfFile(framePath.value))
 
-const parseCodeLine = (line: string): CodeSegment[] => {
-  if (!hasVars.value || !varPattern.value || !line) {
-    return [{ text: line || '' }]
-  }
-
-  const segments: CodeSegment[] = []
-  const regex = new RegExp(varPattern.value.source, varPattern.value.flags)
-  let lastIndex = 0
-  let match: RegExpExecArray | null
-
-  while ((match = regex.exec(line)) !== null) {
-    const matchedText = match[0]
-    const lookupKey = matchedText.startsWith('$') ? matchedText.slice(1) : matchedText
-    const vars = props.frame.vars!
-
-    const varValue =
-      vars[lookupKey] !== undefined
-        ? vars[lookupKey]
-        : vars[matchedText] !== undefined
-          ? vars[matchedText]
-          : undefined
-
-    if (varValue === undefined) {
-      continue
-    }
-
-    if (match.index > lastIndex) {
-      segments.push({ text: line.slice(lastIndex, match.index) })
-    }
-
-    segments.push({
-      text: matchedText,
-      varName: matchedText,
-      varValue: formatVarValue(varValue)
-    })
-
-    lastIndex = match.index + matchedText.length
-  }
-
-  if (lastIndex < line.length) {
-    segments.push({ text: line.slice(lastIndex) })
-  }
-
-  if (segments.length === 0) {
-    return [{ text: line }]
-  }
-
-  return segments
-}
+const showVar = ({ line, index, el }: { line: number; index: number; el: HTMLElement }) =>
+  showTooltip(el, codeLines.value[line].values[index])
 
 const bodyId = useId()
 const toggleLabel = computed(() => {
@@ -246,61 +183,14 @@ const toggleOpen = () => {
       :id="bodyId"
       class="frame__body"
     >
-      <template v-if="frame.pre_context">
-        <div
-          v-for="(line, i) in frame.pre_context"
-          :key="i"
-          class="frame__line"
-        >
-          <span class="frame__line-num">{{
-            (frame?.lineno ?? 0) - (frame.pre_context.length - i)
-          }}</span>
-          <pre class="frame__line-code"><template
-              v-for="(seg, si) in parseCodeLine(line)"
-              :key="si"
-            ><span
-                v-if="seg.varName"
-                class="frame__line-var"
-                @mouseenter="showTooltip($event, seg.varValue!)"
-                @mouseleave="hideTooltip"
-          >{{ seg.text }}</span><template v-else>{{ seg.text }}</template></template></pre>
-        </div>
-      </template>
-
-      <div
-        v-if="frame.context_line"
-        class="frame__line frame__line--active"
-      >
-        <span class="frame__line-num">{{ frame.lineno }}</span>
-        <pre class="frame__line-code"><template
-            v-for="(seg, si) in parseCodeLine(frame.context_line)"
-            :key="si"
-          ><span
-              v-if="seg.varName"
-              class="frame__line-var"
-              @mouseenter="showTooltip($event, seg.varValue!)"
-              @mouseleave="hideTooltip"
-        >{{ seg.text }}</span><template v-else>{{ seg.text }}</template></template></pre>
-      </div>
-
-      <template v-if="frame.post_context">
-        <div
-          v-for="(line, i) in frame.post_context"
-          :key="i"
-          class="frame__line"
-        >
-          <span class="frame__line-num">{{ (frame?.lineno ?? 0) + i + 1 }}</span>
-          <pre class="frame__line-code"><template
-              v-for="(seg, si) in parseCodeLine(line)"
-              :key="si"
-            ><span
-                v-if="seg.varName"
-                class="frame__line-var"
-                @mouseenter="showTooltip($event, seg.varValue!)"
-                @mouseleave="hideTooltip"
-          >{{ seg.text }}</span><template v-else>{{ seg.text }}</template></template></pre>
-        </div>
-      </template>
+      <CodeLines
+        v-if="hasBody"
+        :lines="codeLines"
+        :language="language"
+        :active="frame.context_line ? frame.lineno : undefined"
+        @mark-enter="showVar"
+        @mark-leave="hideTooltip"
+      />
 
       <!-- Vars fallback: shown when the frame has no source context lines.
            When source IS available, vars are highlighted inline above. -->
@@ -395,41 +285,9 @@ const toggleOpen = () => {
   transform: rotate(180deg);
 }
 
-.frame__body {
-  @apply bg-gray-900 p-2 overflow-x-auto font-mono;
-}
-
-.frame__line {
-  /* the code block is gray-900 in both themes */
-  @apply flex text-gray-300;
-}
-
-.frame__line--active {
-  @apply bg-blue-900/50 text-gray-100;
-}
-
-.frame__line-num {
-  @apply w-10 text-right pr-3 select-none text-gray-400 flex-shrink-0;
-}
-
-.frame__line-code {
-  @apply flex-1;
-}
-
-/* Inline variable highlight */
-.frame__line-var {
-  @apply cursor-default;
-  @apply text-amber-300;
-  border-bottom: 1px dashed rgba(251, 191, 36, 0.4);
-
-  &:hover {
-    @apply bg-amber-500/20;
-  }
-}
-
 /* Vars fallback list (shown when frame has no source context) */
 .frame__vars {
-  @apply grid gap-x-3 gap-y-1 p-2 text-gray-200;
+  @apply grid gap-x-3 gap-y-1 p-4 font-mono bg-gray-900 text-gray-200 overflow-x-auto;
   grid-template-columns: max-content 1fr;
 }
 

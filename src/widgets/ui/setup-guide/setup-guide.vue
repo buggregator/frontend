@@ -3,9 +3,8 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
-import { Tabs, tabIdOf, IconSvg } from '@/shared/ui'
-import { fillSegments, fillText, usedPorts } from './fill'
-import SetupCodeBlock from './setup-code-block.vue'
+import { CodeSnippet, Tabs, tabIdOf, IconSvg } from '@/shared/ui'
+import { fillCode, fillSegments, fillText, usedPorts } from './fill'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
 import { pageHost, useSetupHost, useSetupStack } from './use-setup-prefs'
@@ -64,6 +63,8 @@ const { stack, setStack } = useSetupStack()
 const current = computed(
   () => section.value?.stacks.find((s) => s.id === stack.value) ?? section.value?.stacks[0]
 )
+
+const code = computed(() => fillCode(current.value?.code ?? '', values.value))
 
 // A stack may bring its own steps (OpenTelemetry has no DSN to set).
 // A step about OTLP/gRPC shows only when the server has that port on.
@@ -300,10 +301,13 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
       :aria-labelledby="tabIdOf(`${uid}-panel`, current.id)"
       class="setup-guide__panel"
     >
-      <SetupCodeBlock
-        :code="current.code"
-        :file="current.file"
-        :values="values"
+      <CodeSnippet
+        :code="code.text"
+        :marks="code.marks"
+        :title="current.file"
+        :language="current.lang"
+        wrap
+        data-test="setup-code"
       />
       <p
         v-if="current.hint"
@@ -329,7 +333,9 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
       >{{ sectionTitle }} setup in the docs <IconSvg
         name="external"
         size="xs"
-      /><span class="sr-only">
+      /><span
+        class="sr-only"
+      >
         (opens in a new tab)</span></a>
     </footer>
   </div>

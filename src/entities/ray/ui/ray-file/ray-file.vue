@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { ref, computed } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
-import { EditorLink, IconSvg } from '@/shared/ui'
+import { languageOfFile } from '@/shared/lib/highlight'
+import { CodeLines, EditorLink, IconSvg } from '@/shared/ui'
 import { rayFrameTitle } from '../../lib/ray-frames'
 import type { RayFrame } from '../../types'
 
@@ -23,7 +24,10 @@ const ideLink = computed(() => buildLink(props.file.file_name, props.file.line_n
 
 const title = computed(() => rayFrameTitle(props.file))
 
-const hasSnippets = computed(() => (props.file.snippet ? props.file.snippet.length > 0 : false))
+const lines = computed(() =>
+  (props.file.snippet ?? []).map((line) => ({ number: line.line_number, text: line.text }))
+)
+const hasSnippets = computed(() => lines.value.length > 0)
 </script>
 
 <template>
@@ -59,20 +63,12 @@ const hasSnippets = computed(() => (props.file.snippet ? props.file.snippet.leng
       />
     </div>
 
-    <div
+    <CodeLines
       v-if="hasSnippets && !collapsed"
-      class="ray-file__body"
-    >
-      <div
-        v-for="line in file.snippet"
-        :key="line.line_number"
-        class="ray-file__line"
-        :class="{ 'ray-file__line--active': file.line_number === line.line_number }"
-      >
-        <span class="ray-file__line-num">{{ line.line_number }}</span>
-        <pre class="ray-file__line-text">{{ line.text }}</pre>
-      </div>
-    </div>
+      :lines="lines"
+      :language="languageOfFile(file.file_name)"
+      :active="file.line_number"
+    />
   </div>
 </template>
 
@@ -119,25 +115,5 @@ const hasSnippets = computed(() => (props.file.snippet ? props.file.snippet.leng
 
 .ray-file__chevron--open {
   transform: rotate(180deg);
-}
-
-.ray-file__body {
-  @apply bg-gray-900 p-2 overflow-x-auto font-mono;
-}
-
-.ray-file__line {
-  @apply flex text-gray-500 dark:text-gray-400;
-}
-
-.ray-file__line--active {
-  @apply bg-blue-900/50 text-gray-100;
-}
-
-.ray-file__line-num {
-  @apply w-10 text-right pr-3 select-none text-gray-600 flex-shrink-0;
-}
-
-.ray-file__line-text {
-  @apply flex-1;
 }
 </style>

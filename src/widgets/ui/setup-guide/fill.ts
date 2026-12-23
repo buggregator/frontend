@@ -1,3 +1,5 @@
+import type { CodeRange } from '@/shared/lib/highlight'
+
 // Placeholders of the content file and how they get their values (#5941).
 // Only these keys are replaced: the code samples contain other `{…}`.
 const PLACEHOLDER = /\{(host|http_port|smtp_port|monolog_port|vardumper_port|proxy_port|xdebug_port|otlp_grpc_port|project|project_js)\}/g
@@ -40,6 +42,17 @@ export const fillText = (src: string, values: Record<string, string>): string =>
   fillSegments(src, values)
     .map((s) => s.text)
     .join('')
+
+// The filled text and where the filled values stand in it, for CodeSnippet.
+export const fillCode = (src: string, values: Record<string, string>) => {
+  const marks: CodeRange[] = []
+  let text = ''
+  for (const segment of fillSegments(src, values)) {
+    if (segment.fill) marks.push({ start: text.length, end: text.length + segment.text.length })
+    text += segment.text
+  }
+  return { text, marks }
+}
 
 // The JS SDK refuses `-` in the DSN key; the server finds `iris-app` by `iris_app`.
 export const projectJs = (key: string) => key.replace(/-/g, '_')

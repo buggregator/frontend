@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, toRef } from 'vue'
-import { IconSvg } from '@/shared/ui'
-import { formatJson } from '../../lib/mock-format'
+import { bodyCode } from '@/shared/lib/highlight'
+import { CodeSnippet, IconSvg } from '@/shared/ui'
 import { matchPath } from '../../lib/mock-rule'
 import { useMockPreview } from '../../lib/use-mock-template'
 import { MOCK_METHODS, type MockRuleInput } from '../../types'
@@ -22,10 +22,11 @@ const routeFits = computed(
 )
 
 const methods = MOCK_METHODS.filter((m) => m !== 'ANY')
-const shownBody = computed(() =>
-  result.value ? formatJson(result.value.body) || result.value.body : ''
-)
 const headerList = computed(() => Object.entries(result.value?.headers || {}))
+const body = computed(() => {
+  const type = headerList.value.find(([name]) => name.toLowerCase() === 'content-type')?.[1]
+  return bodyCode(result.value?.body ?? '', type)
+})
 </script>
 
 <template>
@@ -163,10 +164,14 @@ const headerList = computed(() => Object.entries(result.value?.headers || {}))
             <dd>{{ v }}</dd>
           </template>
         </dl>
-        <pre
-          v-if="shownBody"
+        <CodeSnippet
+          v-if="body.code"
           class="mock-preview__body"
-        >{{ shownBody }}</pre>
+          :code="body.code"
+          :language="body.language"
+          max-height="18rem"
+          wrap
+        />
         <p
           v-else-if="!result.error"
           class="mock-preview__hint"
@@ -291,10 +296,5 @@ const headerList = computed(() => Object.entries(result.value?.headers || {}))
   dd {
     @apply text-gray-800 dark:text-gray-100 [overflow-wrap:anywhere];
   }
-}
-
-.mock-preview__body {
-  @apply p-2 rounded bg-gray-50 dark:bg-gray-900 font-mono text-xs text-gray-800 dark:text-gray-100;
-  @apply max-h-72 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere];
 }
 </style>
