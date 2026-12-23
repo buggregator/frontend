@@ -121,7 +121,6 @@ const content = computed(() => {
       :title="snippet.title"
       :language="snippet.language"
       :code="snippet.code"
-      wrap
     />
 
     <a

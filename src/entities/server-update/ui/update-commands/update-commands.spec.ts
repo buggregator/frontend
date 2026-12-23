@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CodeSnippet } from '@/shared/ui'
 import { dockerStatus } from '../../mocks'
 import UpdateCommands from './update-commands.vue'
 
@@ -35,6 +36,11 @@ describe('UpdateCommands', () => {
     await wrapper.findAll('[role="tab"]')[2].trigger('keydown', { key: 'ArrowRight' })
     expect(wrapper.get('[role="tabpanel"] code').text()).toBe(commands[0].command)
     wrapper.unmount()
+  })
+
+  it('keeps the lines of a command: a long one scrolls', () => {
+    const wrapper = mount(UpdateCommands, { props: { commands } })
+    expect(wrapper.getComponent(CodeSnippet).props('wrap')).toBe(false)
   })
 
   it('has no tabs for a single command', () => {
