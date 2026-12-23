@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { reactive } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
-import { EditorLink } from '@/shared/ui'
+import { EditorLink, IconSvg } from '@/shared/ui'
 import { formatMemoryDelta, formatSeconds } from '../../lib/trace-format'
 import { shortPath } from '../../lib/trace-path'
 import { ROOT, type TraceTreeState } from '../../lib/use-trace-tree'
@@ -54,11 +54,12 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
             :title="`${node.children} direct call${node.children === 1 ? '' : 's'}`"
             @click="tree.toggle(node)"
           >
-            <span
+            <IconSvg
               class="trace-row__chevron"
               :class="{ 'trace-row__chevron--open': tree.isExpanded(node.offset) }"
-              aria-hidden="true"
-            >▸</span>
+              name="chevron-right"
+              size="xs"
+            />
           </button>
           <span
             v-else

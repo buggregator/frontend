@@ -11,7 +11,7 @@ import {
 } from '@/entities/http-dump'
 import { useEvents } from '@/shared/lib/use-events'
 import { RouteName } from '@/shared/types'
-import { AppHeader, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppHeader, SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
 import { emptyProxyRule, PROXY_RULE_TEMPLATES, toInput, useProxyRules } from '../../lib'
 import { ProxyRuleEditor } from '../proxy-rule-editor'
 import { ProxyRuleRow } from '../proxy-rule-row'
@@ -166,7 +166,10 @@ onBeforeUnmount(() => {
             data-test="proxy-new-rule"
             @click="newRule()"
           >
-            + <span class="rules-page__hide-xs">New rule</span>
+            <IconSvg
+              name="plus"
+              size="sm"
+            /> <span class="rules-page__hide-xs">New rule</span>
           </button>
         </template>
       </AppHeader>
@@ -229,7 +232,10 @@ onBeforeUnmount(() => {
               <h2 id="proxy-rules-title">
                 Rules <span class="rules-page__count">{{ rules.length }}</span>
               </h2>
-              <span class="rules-page__muted">first match wins ↓</span>
+              <span class="rules-page__muted">first match wins <IconSvg
+                name="arrow-down"
+                size="xs"
+              /></span>
             </div>
             <div class="rules-page__scroll">
               <SkeletonLoader v-if="state === 'loading'" />
@@ -297,7 +303,10 @@ onBeforeUnmount(() => {
                     class="rule-btn"
                     @click="newRule()"
                   >
-                    + New rule
+                    <IconSvg
+                      name="plus"
+                      size="sm"
+                    /> New rule
                   </button>
                 </div>
               </template>

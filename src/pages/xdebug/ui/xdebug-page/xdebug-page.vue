@@ -26,13 +26,12 @@ import {
   XdebugCallStack,
   XdebugCodeView,
   XdebugControlBar,
-  XdebugIcon,
   XdebugSessionRow,
   XdebugSetupGuide,
   XdebugVarTree,
   XdebugWatches
 } from '@/entities/xdebug'
-import { AppHeader, Tabs } from '@/shared/ui'
+import { AppHeader, Tabs, IconSvg } from '@/shared/ui'
 import { XdebugSettingsButton } from '../xdebug-settings-button'
 
 useTitle('Xdebug | Buggregator')
@@ -171,7 +170,10 @@ watch(selectedId, (id) => {
       open
     >
       <summary>
-        <XdebugIcon name="down" />Breakpoints <span class="xdebug-sec__count">{{ bps.list.value.length }}</span>
+        <IconSvg
+          name="chevron-down"
+          size="xs"
+        />Breakpoints <span class="xdebug-sec__count">{{ bps.list.value.length }}</span>
         <span
           v-if="bps.list.value.length && !bpReadOnly"
           class="xdebug-sec__right"
@@ -222,15 +224,22 @@ watch(selectedId, (id) => {
             class="xdebug-page__tag xdebug-page__hide-s"
             :title="`Xdebug connects to ${config.addr}; Buggregator forwards to your IDE at ${config.ide_addr}`"
           >
-            <XdebugIcon name="check" />proxy :{{ port(config.addr) }} → IDE :{{ port(config.ide_addr) }}
+            <IconSvg
+              name="check"
+              size="xs"
+            />proxy :{{ port(config.addr) }} <IconSvg
+              name="arrow-right"
+              size="xs"
+            /> IDE :{{ port(config.ide_addr) }}
           </span>
           <span
             v-if="config?.enabled"
             class="xdebug-page__tag xdebug-page__hide-s"
           >
-            <XdebugIcon
+            <IconSvg
               v-if="!allowEval"
               name="lock"
+              size="xs"
             />{{ allowEval ? 'eval on' : 'eval off' }}
           </span>
           <XdebugSettingsButton
@@ -264,8 +273,9 @@ watch(selectedId, (id) => {
         class="xdebug-page__center"
       >
         <div class="xdebug-page__empty">
-          <XdebugIcon
-            name="warn"
+          <IconSvg
+            name="alert"
+            size="xs"
             class="xdebug-page__empty-ico"
           />
           <h2>Could not load the Xdebug proxy</h2>
@@ -285,8 +295,9 @@ watch(selectedId, (id) => {
         class="xdebug-page__center"
       >
         <div class="xdebug-page__empty">
-          <XdebugIcon
+          <IconSvg
             name="lock"
+            size="xs"
             class="xdebug-page__empty-ico"
           />
           <h2>Xdebug proxy is off</h2>
@@ -302,8 +313,9 @@ watch(selectedId, (id) => {
         class="xdebug-page__center"
       >
         <div class="xdebug-page__empty xdebug-page__empty--wide">
-          <XdebugIcon
+          <IconSvg
             name="bug"
+            size="xs"
             class="xdebug-page__empty-ico"
           />
           <h2>No session has reached Buggregator yet</h2>
@@ -354,7 +366,10 @@ watch(selectedId, (id) => {
             open
           >
             <summary>
-              <XdebugIcon name="down" />Sessions <span class="xdebug-sec__count">{{ sessions.length }}</span>
+              <IconSvg
+                name="chevron-down"
+                size="xs"
+              />Sessions <span class="xdebug-sec__count">{{ sessions.length }}</span>
             </summary>
             <XdebugSessionRow
               v-for="s in sessions"
@@ -374,7 +389,10 @@ watch(selectedId, (id) => {
               open
             >
               <summary>
-                <XdebugIcon name="down" />Variables
+                <IconSvg
+                  name="chevron-down"
+                  size="xs"
+                />Variables
                 <span
                   v-if="dbg.frame.value > 0"
                   class="xdebug-sec__count"
@@ -391,7 +409,10 @@ watch(selectedId, (id) => {
                 v-if="dbg.varsState.value === 'error'"
                 class="xdebug-page__err"
               >
-                <XdebugIcon name="warn" />Could not read the variables.
+                <IconSvg
+                  name="alert"
+                  size="xs"
+                />Could not read the variables.
               </p>
               <XdebugVarTree
                 v-else
@@ -406,7 +427,10 @@ watch(selectedId, (id) => {
 
             <details class="xdebug-sec">
               <summary>
-                <XdebugIcon name="down" />Watch
+                <IconSvg
+                  name="chevron-down"
+                  size="xs"
+                />Watch
                 <span
                   v-if="dbg.watches.value.length"
                   class="xdebug-sec__count"
@@ -430,7 +454,10 @@ watch(selectedId, (id) => {
               open
             >
               <summary>
-                <XdebugIcon name="down" />Call stack <span class="xdebug-sec__count">{{ dbg.stack.value.length }}</span>
+                <IconSvg
+                  name="chevron-down"
+                  size="xs"
+                />Call stack <span class="xdebug-sec__count">{{ dbg.stack.value.length }}</span>
               </summary>
               <XdebugCallStack
                 :frames="dbg.stack.value"
@@ -443,7 +470,10 @@ watch(selectedId, (id) => {
 
           <details class="xdebug-sec xdebug-sec--agent">
             <summary>
-              <XdebugIcon name="down" />Agent <span class="xdebug-sec__count">{{ dbg.agentLog.value.length }}</span>
+              <IconSvg
+                name="chevron-down"
+                size="xs"
+              />Agent <span class="xdebug-sec__count">{{ dbg.agentLog.value.length }}</span>
             </summary>
             <XdebugAgentTimeline
               :calls="dbg.agentLog.value"
@@ -472,7 +502,7 @@ watch(selectedId, (id) => {
                 :key="s.id"
                 :value="s.id"
               >
-                {{ s.state === 'break' ? '⏸' : isLive(s) ? '▶' : '✕' }} #{{ s.id }} {{ sessionTitle(s) }}
+                #{{ s.id }} {{ sessionTitle(s) }} ({{ s.state === 'break' ? 'paused' : isLive(s) ? 'running' : 'ended' }})
               </option>
             </select>
           </div>
@@ -482,7 +512,10 @@ watch(selectedId, (id) => {
             class="xdebug-page__banner xdebug-page__banner--err"
             role="alert"
           >
-            <XdebugIcon name="warn" />
+            <IconSvg
+              name="alert"
+              size="xs"
+            />
             <span>{{ ctl.error.value }}</span>
             <button
               type="button"
@@ -498,7 +531,10 @@ watch(selectedId, (id) => {
             class="xdebug-page__banner xdebug-page__banner--agent"
             role="status"
           >
-            <XdebugIcon name="agent" />
+            <IconSvg
+              name="agent"
+              size="xs"
+            />
             <span>{{ ctl.lastBy.value === 'an agent' ? 'An agent' : `The ${ctl.lastBy.value}` }} resumed the script via MCP, waiting for the next pause.</span>
           </div>
           <div
@@ -535,7 +571,10 @@ watch(selectedId, (id) => {
                 tabindex="0"
                 title="This version is read-only: resume and step from your IDE. Buttons here come in a later version."
               >
-                <XdebugIcon name="lock" /><span>Stepping: in your IDE</span>
+                <IconSvg
+                  name="lock"
+                  size="xs"
+                /><span>Stepping: in your IDE</span>
               </span>
             </div>
             <XdebugCodeView
@@ -558,8 +597,9 @@ watch(selectedId, (id) => {
             class="xdebug-page__center"
           >
             <div class="xdebug-page__empty">
-              <XdebugIcon
+              <IconSvg
                 name="play"
+                size="xs"
                 class="xdebug-page__empty-ico"
               />
               <h2>Running</h2>
@@ -582,7 +622,10 @@ watch(selectedId, (id) => {
               :class="{ 'xdebug-page__callout--done': isFinished(selected) }"
               role="status"
             >
-              <XdebugIcon :name="isFinished(selected) ? 'check' : 'warn'" />
+              <IconSvg
+                :name="isFinished(selected) ? 'check' : 'alert'"
+                size="xs"
+              />
               <div>
                 <p>
                   <b>{{ closedTitle(selected) }}</b>
@@ -612,7 +655,10 @@ watch(selectedId, (id) => {
           aria-label="Agent activity"
         >
           <div class="xdebug-page__tlh">
-            <XdebugIcon name="agent" />Agent activity
+            <IconSvg
+              name="agent"
+              size="xs"
+            />Agent activity
             <span class="xdebug-sec__count">{{ dbg.agentLog.value.length }}</span>
           </div>
           <XdebugAgentTimeline
@@ -690,7 +736,7 @@ watch(selectedId, (id) => {
       @apply outline-none ring-2 ring-inset ring-blue-500;
     }
 
-    > .xdebug-icon {
+    > .icon-svg {
       @apply transition-transform motion-reduce:transition-none;
     }
 
@@ -699,7 +745,7 @@ watch(selectedId, (id) => {
     }
   }
 
-  &:not([open]) > summary > .xdebug-icon {
+  &:not([open]) > summary > .icon-svg {
     @apply -rotate-90;
   }
 }
@@ -799,7 +845,7 @@ watch(selectedId, (id) => {
 .xdebug-page__banner--agent {
   @apply bg-violet-50 text-violet-800 dark:bg-violet-500/10 dark:text-violet-300;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3.5 h-3.5;
   }
 }
@@ -807,7 +853,7 @@ watch(selectedId, (id) => {
 .xdebug-page__banner--err {
   @apply bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3.5 h-3.5;
   }
 
@@ -840,7 +886,7 @@ watch(selectedId, (id) => {
   @apply flex items-center gap-1.5 h-8 px-3 flex-none border-b border-gray-200 dark:border-gray-700;
   @apply text-2xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3.5 h-3.5 text-violet-700 dark:text-violet-400;
   }
 }
@@ -888,7 +934,7 @@ watch(selectedId, (id) => {
   @apply flex gap-2 max-w-lg p-3 rounded border text-sm;
   @apply border-rose-200 bg-rose-50 text-gray-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-gray-200;
 
-  > .xdebug-icon {
+  > .icon-svg {
     @apply w-4 h-4 mt-0.5 text-rose-700 dark:text-rose-400;
   }
 
@@ -905,7 +951,7 @@ watch(selectedId, (id) => {
 .xdebug-page__callout--done {
   @apply border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800/60;
 
-  > .xdebug-icon {
+  > .icon-svg {
     @apply text-green-700 dark:text-green-400;
   }
 }

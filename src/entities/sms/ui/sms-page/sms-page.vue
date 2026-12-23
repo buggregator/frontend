@@ -2,7 +2,7 @@
 import moment from 'moment'
 import { computed } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
-import { EventDetailLayout } from '@/shared/ui'
+import { EventDetailLayout, IconSvg } from '@/shared/ui'
 import type { SmsPayload } from '../../types'
 
 type Props = {
@@ -48,7 +48,11 @@ const hasWarnings = computed(
         <div class="sms-page__meta">
           <span class="sms-page__flow">
             <span class="sms-page__from">{{ event.payload.from }}</span>
-            <span class="sms-page__arrow">&rarr;</span>
+            <IconSvg
+              name="arrow-right"
+              size="sm"
+              class="sms-page__arrow"
+            /><span class="sr-only">to</span>
             <span class="sms-page__to">{{ event.payload.to }}</span>
           </span>
           <span class="sms-page__date">

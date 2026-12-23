@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, toRef } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { formatJson } from '../../lib/mock-format'
 import { matchPath } from '../../lib/mock-rule'
 import { useMockPreview } from '../../lib/use-mock-template'
@@ -124,7 +125,10 @@ const headerList = computed(() => Object.entries(result.value?.headers || {}))
         id="mock-preview-problem"
         class="mock-preview__error"
       >
-        ⚠ {{ problem }}
+        <IconSvg
+          name="alert"
+          size="sm"
+        /> {{ problem }}
       </p>
       <template v-else-if="result">
         <div class="mock-preview__status">
@@ -142,7 +146,10 @@ const headerList = computed(() => Object.entries(result.value?.headers || {}))
           v-if="result.error"
           class="mock-preview__error"
         >
-          ⚠ {{ result.error }}
+          <IconSvg
+            name="alert"
+            size="sm"
+          /> {{ result.error }}
         </p>
         <dl
           v-if="headerList.length"

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { hasChildren, varSummary } from '../../lib/xdebug-format'
 import type { XdebugVar } from '../../types'
-import { XdebugIcon } from '../xdebug-icon'
 
 type Props = {
   vars: XdebugVar[]
@@ -175,9 +175,10 @@ watch(() => props.vars, () => { busy.value = new Set() }, { deep: true })
           class="xdebug-vars__tw"
           @click="toggle(row.v)"
         >
-          <XdebugIcon
+          <IconSvg
             v-if="hasChildren(row.v)"
-            :name="open.has(row.v.fullname) ? 'down' : 'right'"
+            :name="open.has(row.v.fullname) ? 'chevron-down' : 'chevron-right'"
+            size="xs"
           />
         </span>
         <span

@@ -23,7 +23,7 @@ import {
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName, type ServerEvent } from '@/shared/types'
-import { AppHeader, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppHeader, SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
 import { SmtpRuleEditor } from '../smtp-rule-editor'
 import { SmtpRuleRow } from '../smtp-rule-row'
 
@@ -204,7 +204,10 @@ onBeforeUnmount(() => {
             data-test="smtp-new-rule"
             @click="newRule()"
           >
-            + <span class="rules-page__hide-xs">New rule</span>
+            <IconSvg
+              name="plus"
+              size="sm"
+            /> <span class="rules-page__hide-xs">New rule</span>
           </button>
         </template>
       </AppHeader>
@@ -260,7 +263,10 @@ onBeforeUnmount(() => {
               <h2 id="smtp-rules-title">
                 Rules <span class="rules-page__count">{{ rules.length }}</span>
               </h2>
-              <span class="rules-page__muted">first match wins at each stage ↓</span>
+              <span class="rules-page__muted">first match wins at each stage <IconSvg
+                name="arrow-down"
+                size="xs"
+              /></span>
             </div>
             <div class="rules-page__scroll">
               <SkeletonLoader v-if="state === 'loading'" />
@@ -270,7 +276,8 @@ onBeforeUnmount(() => {
                 v-else-if="state === 'ready' && !rules.length"
                 title="No SMTP rules yet"
                 text="The SMTP server accepts every mail now. Add a rule to answer with an error, a delay or a dropped connection, and test how your app handles it."
-                action-label="+ New rule"
+                action-label="New rule"
+                action-icon="plus"
                 data-test="smtp-rules-empty"
                 @action="newRule()"
               >
@@ -333,7 +340,10 @@ onBeforeUnmount(() => {
                     class="rule-btn"
                     @click="newRule()"
                   >
-                    + New rule
+                    <IconSvg
+                      name="plus"
+                      size="sm"
+                    /> New rule
                   </button>
                 </div>
               </template>

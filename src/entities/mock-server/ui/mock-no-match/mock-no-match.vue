@@ -1,5 +1,12 @@
+<script lang="ts" setup>
+import { IconSvg } from '@/shared/ui'
+</script>
+
 <template>
-  <span class="mock-no-match"><span aria-hidden="true">×</span> no match</span>
+  <span class="mock-no-match"><IconSvg
+    name="times"
+    size="xs"
+  /> no match</span>
 </template>
 
 <style lang="scss" scoped>

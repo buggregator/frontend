@@ -235,7 +235,7 @@ const toggleOpen = () => {
           <IconSvg
             class="frame__chevron"
             :class="{ 'frame__chevron--open': isFrameOpen }"
-            name="collapsed"
+            name="chevron-down"
           />
         </button>
       </div>

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref, onMounted } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { useProfiler } from '../../lib'
 import type { ProfilerComparisonFunction } from '../../types'
 
@@ -140,7 +141,11 @@ onMounted(async () => {
             <!-- Wall Time -->
             <td class="pc__td pc__td--num">
               <span class="pc__val-base">{{ formatMs(Number(fn.base_excl_wt)) }}</span>
-              <span class="pc__arrow">&rarr;</span>
+              <IconSvg
+                name="arrow-right"
+                size="xs"
+                class="pc__arrow"
+              /><span class="sr-only">to</span>
               <span
                 class="pc__val-compare"
                 :class="diffClass(Number(fn.diff_excl_wt))"
@@ -162,7 +167,11 @@ onMounted(async () => {
             <!-- Memory -->
             <td class="pc__td pc__td--num">
               <span class="pc__val-base">{{ formatBytes(Number(fn.base_excl_mu)) }}</span>
-              <span class="pc__arrow">&rarr;</span>
+              <IconSvg
+                name="arrow-right"
+                size="xs"
+                class="pc__arrow"
+              /><span class="sr-only">to</span>
               <span
                 class="pc__val-compare"
                 :class="diffClass(Number(fn.diff_excl_mu))"
@@ -184,7 +193,11 @@ onMounted(async () => {
             <!-- Calls -->
             <td class="pc__td pc__td--num">
               <span class="pc__val-base">{{ fn.base_ct }}</span>
-              <span class="pc__arrow">&rarr;</span>
+              <IconSvg
+                name="arrow-right"
+                size="xs"
+                class="pc__arrow"
+              /><span class="sr-only">to</span>
               <span
                 class="pc__val-compare"
                 :class="diffClass(Number(fn.diff_ct))"

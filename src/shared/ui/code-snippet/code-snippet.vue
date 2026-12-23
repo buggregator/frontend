@@ -68,7 +68,7 @@ const copyCode = (): void => {
       @click.stop="copyCode"
     >
       <IconSvg
-        :name="isCopied ? 'copy' : 'copy'"
+        :name="isCopied ? 'check' : 'copy'"
         class="code-snippet__copy-icon"
       />
       <span class="code-snippet__copy-text">{{ isCopied ? 'Copied' : 'Copy' }}</span>

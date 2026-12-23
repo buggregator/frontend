@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { CRON_STATUS, type CronDisplayStatus, type CronStatusMeta } from '../../lib/crons'
 
 // A status as an icon and a word (#6600): ✓ OK, ✕ Failed, ! Missed …
@@ -15,10 +16,11 @@ const meta = computed(() => props.meta ?? CRON_STATUS[props.status as CronDispla
     :title="meta.hint"
     :data-status="status"
   >
-    <span
+    <IconSvg
       class="cron-status__icon"
-      aria-hidden="true"
-    >{{ meta.icon }}</span>{{ meta.label }}
+      :name="meta.icon"
+      size="sm"
+    />{{ meta.label }}
   </span>
 </template>
 

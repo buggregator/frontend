@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { IconSvg, type IconName } from '@/shared/ui'
 import type { SmtpRejectKind } from '../../lib/smtp-reject'
 
 // The mark of a mail an SMTP mock rule answered (#531): icon and text, so it
@@ -10,11 +11,11 @@ type Props = {
 
 defineProps<Props>()
 
-const ICONS: Record<Props['kind'], string> = {
-  rejected: '⊘',
-  partial: '◐',
-  dropped: '⨯',
-  accepted: '✓'
+const ICONS: Record<Props['kind'], IconName> = {
+  rejected: 'blocked',
+  partial: 'circle-half',
+  dropped: 'plug-off',
+  accepted: 'check'
 }
 </script>
 
@@ -24,10 +25,10 @@ const ICONS: Record<Props['kind'], string> = {
     :class="`smtp-reject-label--${kind}`"
     data-test="smtp-reject-label"
   >
-    <span
-      class="smtp-reject-label__icon"
-      aria-hidden="true"
-    >{{ ICONS[kind] }}</span>
+    <IconSvg
+      :name="ICONS[kind]"
+      size="sm"
+    />
     {{ label }}
   </span>
 </template>
@@ -36,10 +37,6 @@ const ICONS: Record<Props['kind'], string> = {
 .smtp-reject-label {
   @apply inline-flex items-center gap-1 h-[22px] px-1.5 rounded-[3px] border;
   @apply text-xs font-semibold whitespace-nowrap shrink-0;
-}
-
-.smtp-reject-label__icon {
-  @apply text-[13px] leading-none;
 }
 
 .smtp-reject-label--rejected {

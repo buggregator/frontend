@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
+import { IconSvg } from '@/shared/ui'
 import { formatClock } from '../../lib/format'
 import { broadcastProblems, PROBLEM_ICON } from '../../lib/payload'
 import type { BroadcastEvent } from '../../types'
@@ -61,11 +62,12 @@ const shortName = computed(() => p.value.name.split('\\').pop() || p.value.name)
       >+{{ moreChannels }}</span>
     </span>
     <span class="bc-row__data">
-      <template v-if="worst"><span
+      <template v-if="worst"><IconSvg
         class="bc-row__problem"
         :class="`bc-row__problem--${worst}`"
-        aria-hidden="true"
-      >{{ PROBLEM_ICON[worst] }}</span><span class="sr-only">{{ worst }}:</span></template>{{ preview }}
+        :name="PROBLEM_ICON[worst]"
+        size="xs"
+      /><span class="sr-only">{{ worst }}:</span></template>{{ preview }}
     </span>
     <span
       class="bc-row__size"

@@ -6,7 +6,7 @@ import {
   errorTitle,
   MiniWaterfall,
   SOURCE_LABEL,
-  servicesChain,
+  ServiceChain,
   splitRequest,
   spansLabel,
   traceStatusTone,
@@ -15,7 +15,7 @@ import {
 import type { SentryTrace, SentryTraceRelatedError } from '@/entities/sentry/types'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
-import { SkeletonLoader, StatusPanel, Tabs, tabIdOf, type TabItem } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel, Tabs, tabIdOf, type TabItem, IconSvg } from '@/shared/ui'
 
 // The panel beside the trace list, menu variant C (#9246, design #9236 C):
 // the selected trace in short — status, request, how long, where it went,
@@ -33,10 +33,9 @@ const meta = computed(() =>
   [
     formatDuration(props.trace.duration_ms ?? 0, { unit: 'ms', style: 'compact' }),
     spansLabel(props.trace.span_count ?? 0),
-    servicesChain(props.trace.services),
-    `${moment(props.trace.received_at).fromNow(true)} ago`
   ].filter(Boolean)
 )
+const receivedAgo = computed(() => `${moment(props.trace.received_at).fromNow(true)} ago`)
 const sources = computed(() => (props.trace.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s))
 // The failing spans first: they are why the trace is looked at.
 const spans = computed(() =>
@@ -94,7 +93,10 @@ const errorLine = (err: SentryTraceRelatedError) =>
       <span
         class="trace-preview__status"
         :class="`trace-preview__status--${tone}`"
-      ><span aria-hidden="true">{{ tone === 'error' ? '⊗' : tone === 'ok' ? '✓' : '·' }}</span>
+      ><IconSvg
+         :name="tone === 'error' ? 'error' : tone === 'ok' ? 'check' : 'dot'"
+         size="xs"
+       />
         {{ trace.status || 'unset' }}</span>
       <span
         v-for="source in sources"
@@ -108,7 +110,10 @@ const errorLine = (err: SentryTraceRelatedError) =>
         class="trace-preview__open"
         data-test="trace-preview-open"
       >
-        Open full trace <span aria-hidden="true">→</span>
+        Open full trace <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </RouterLink>
       <button
         type="button"
@@ -117,7 +122,10 @@ const errorLine = (err: SentryTraceRelatedError) =>
         data-test="trace-preview-close"
         @click="emit('close')"
       >
-        <span aria-hidden="true">×</span>
+        <IconSvg
+          name="times"
+          size="md"
+        />
       </button>
     </header>
 
@@ -132,7 +140,9 @@ const errorLine = (err: SentryTraceRelatedError) =>
       {{ route }}
     </h2>
     <p class="trace-preview__meta">
-      {{ meta.join(' · ') }}
+      {{ meta.join(' · ') }}<template v-if="trace.services?.length">
+        · <ServiceChain :services="trace.services" />
+      </template> · {{ receivedAgo }}
     </p>
 
     <MiniWaterfall
@@ -191,7 +201,10 @@ const errorLine = (err: SentryTraceRelatedError) =>
                 class="trace-preview__item trace-preview__item--error"
                 data-test="trace-preview-error"
               >
-                <span class="trace-preview__item-title"><span aria-hidden="true">⊗</span> {{ errorTitle(err, 'Exception') }}</span>
+                <span class="trace-preview__item-title"><IconSvg
+                  name="error"
+                  size="xs"
+                /> {{ errorTitle(err, 'Exception') }}</span>
                 <span
                   v-if="errorLine(err)"
                   class="trace-preview__item-text"

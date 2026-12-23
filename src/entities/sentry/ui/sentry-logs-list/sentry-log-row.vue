@@ -2,6 +2,7 @@
 import moment from 'moment'
 import { computed, ref } from 'vue'
 import { RouteName } from '@/shared/types'
+import { IconSvg } from '@/shared/ui'
 import { ExpandableRow } from '@/shared/ui/expandable-row'
 import { SOURCE_LABEL, formatAttrValue, splitOtelAttributes } from '../../lib/otel'
 import { sentryLogTone } from '../../lib/request-timeline'
@@ -87,14 +88,20 @@ const hasDetails = computed(
         data-test="log-span"
         @click="emit('span', log.span_id!)"
       >
-        span &rarr;
+        span <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </button>
       <RouterLink
         v-else
         :to="{ name: RouteName.SentryTraceDetail, params: { traceId: log.trace_id } }"
         class="log-row__trace-link"
       >
-        trace &rarr;
+        trace <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </RouterLink>
     </template>
 

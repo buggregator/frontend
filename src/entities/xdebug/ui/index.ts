@@ -1,4 +1,3 @@
-export * from './xdebug-icon'
 export * from './xdebug-state-badge'
 export * from './xdebug-code-view'
 export * from './xdebug-call-stack'

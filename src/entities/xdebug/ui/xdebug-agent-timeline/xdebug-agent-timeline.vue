@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { shortFile } from '../../lib/xdebug-format'
 import type { XdebugAgentCall, XdebugAgentCallStarted } from '../../types'
-import { XdebugIcon } from '../xdebug-icon'
 
 type Props = {
   calls: XdebugAgentCall[]
@@ -56,7 +56,10 @@ const empty = computed(() => !props.calls.length && !props.inflight)
         v-if="pausedAt"
         class="xdebug-tl__ev"
       >
-        <span class="xdebug-tl__dot xdebug-tl__dot--pause"><XdebugIcon name="pause" /></span>
+        <span class="xdebug-tl__dot xdebug-tl__dot--pause"><IconSvg
+          name="pause"
+          size="xs"
+        /></span>
         <div>
           <div class="xdebug-tl__t">
             Paused at <b class="xdebug-tl__mono">{{ shortFile(pausedFile) }}:{{ pausedLine }}</b>
@@ -75,7 +78,10 @@ const empty = computed(() => !props.calls.length && !props.inflight)
         <span
           class="xdebug-tl__dot"
           :class="{ 'xdebug-tl__dot--bad': !call.ok }"
-        ><XdebugIcon :name="call.ok ? 'agent' : 'x'" /></span>
+        ><IconSvg
+          :name="call.ok ? 'agent' : 'error'"
+          size="xs"
+        /></span>
         <div class="min-w-0">
           <div class="xdebug-tl__t">
             <code class="xdebug-tl__tool">{{ call.tool }}</code>
@@ -159,7 +165,7 @@ const empty = computed(() => !props.calls.length && !props.inflight)
   @apply relative z-[1] grid place-items-center mt-0.5 w-3.5 h-3.5 rounded-full;
   @apply bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-2.5 h-2.5;
   }
 }

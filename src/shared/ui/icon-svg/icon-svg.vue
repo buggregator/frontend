@@ -1,66 +1,46 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { ICONS, type IconName } from './icons'
+
+// The one icon component. `name` is an interface icon from icons.ts (outline,
+// one stroke) or, drawn below, a logo or an event type of the menu.
+// `size`: for an icon in a line of text or a button: xs 12, sm 14, md 16 px.
+// Without it the icon fills the box its class gives it.
+// Always decorative: the control around an icon carries the name.
 type Props = {
   name: string
+  size?: 'xs' | 'sm' | 'md'
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+const paths = computed<readonly string[] | undefined>(() =>
+  props.name in ICONS ? ICONS[props.name as IconName] : undefined
+)
 </script>
 
 <template>
-  <!-- Decorative: the control around an icon carries the name. -->
-  <div
+  <span
     class="icon-svg"
+    :class="size && `icon-svg--${size}`"
+    :data-icon="name"
     aria-hidden="true"
   >
     <svg
-      v-if="name === 'bolt'"
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-    >
-      <path
-        d="M3.75 13.5L14.25 2.25L12 10.5H20.25L9.75 21.75L12 13.5H3.75Z"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-    <svg
-      v-else-if="name === 'bolt-slash'"
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-    >
-      <path
-        d="M11.4123 15.6549L9.75 21.75L13.4949 17.7376M9.25736 13.5H3.75L6.40873 10.6514M8.4569 8.4569L14.25 2.25L12 10.5H20.25L15.5431 15.5431M8.4569 8.4569L3 3M8.4569 8.4569L15.5431 15.5431M15.5431 15.5431L21 21"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-    <svg
-      v-else-if="name === 'copy'"
-      xmlns="http://www.w3.org/2000/svg"
+      v-if="paths"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
+      focusable="false"
     >
-      <rect
-        x="9"
-        y="9"
-        width="13"
-        height="13"
-        rx="2"
-        ry="2"
+      <path
+        v-for="d in paths"
+        :key="d"
+        :d="d"
       />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </svg>
 
     <svg
@@ -72,18 +52,6 @@ defineProps<Props>()
         fill-rule="evenodd"
         clip-rule="evenodd"
         d="M19 20H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3h11v4c0 1.1.9 2 2 2h4v9a3 3 0 0 1-3 3Zm2.8-14a3 3 0 0 0-.7-1l-1-1-1-1.1a3 3 0 0 0-1.1-.7V6h3.8ZM0 5a5 5 0 0 1 5-5h12a5 5 0 0 1 3.5 1.5l1 1 1 1A5 5 0 0 1 24 7.1V17a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5Zm5 5c0-.6.4-1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Zm1 2a1 1 0 1 0 0 2h12a1 1 0 1 0 0-2H6Zm-1 4c0-.6.4-1 1-1h7a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1Z"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'fullscreen'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 20 20"
-    >
-      <path
-        fill-rule="evenodd"
-        d="M4 0h2v2H4a2 2 0 0 0-2 2v2H0V4a4 4 0 0 1 4-4ZM0 14v2a4 4 0 0 0 4 4h2v-2H4a2 2 0 0 1-2-2v-2H0Zm18 0v2a2 2 0 0 1-2 2h-2v2h2a4 4 0 0 0 4-4v-2h-2Zm2-8V4a4 4 0 0 0-4-4h-2v2h2a2 2 0 0 1 2 2v2h2Z"
-        clip-rule="evenodd"
       />
     </svg>
 
@@ -106,18 +74,6 @@ defineProps<Props>()
     >
       <path
         d="M216.856 16.597A208.502 208.502 0 0 0 164.042 0c-2.275 4.113-4.933 9.645-6.766 14.046-19.692-2.961-39.203-2.961-58.533 0-1.832-4.4-4.55-9.933-6.846-14.046a207.809 207.809 0 0 0-52.855 16.638C5.618 67.147-3.443 116.4 1.087 164.956c22.169 16.555 43.653 26.612 64.775 33.193A161.094 161.094 0 0 0 79.735 175.3a136.413 136.413 0 0 1-21.846-10.632 108.636 108.636 0 0 0 5.356-4.237c42.122 19.702 87.89 19.702 129.51 0a131.66 131.66 0 0 0 5.355 4.237 136.07 136.07 0 0 1-21.886 10.653c4.006 8.02 8.638 15.67 13.873 22.848 21.142-6.58 42.646-16.637 64.815-33.213 5.316-56.288-9.08-105.09-38.056-148.36ZM85.474 135.095c-12.645 0-23.015-11.805-23.015-26.18s10.149-26.2 23.015-26.2c12.867 0 23.236 11.804 23.015 26.2.02 14.375-10.148 26.18-23.015 26.18Zm85.051 0c-12.645 0-23.014-11.805-23.014-26.18s10.148-26.2 23.014-26.2c12.867 0 23.236 11.804 23.015 26.2 0 14.375-10.148 26.18-23.015 26.18Z"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'heartBeat'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 114 40"
-    >
-      <path
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M47 .7A1 1 0 0 0 45 .6L36 19H1a1 1 0 1 0 0 2h35.5c.4 0 .7-.2.9-.6l8.4-16.7L49 14.5a4 4 0 0 0 2.3 7.5l5.2 17.3a1 1 0 0 0 1.9.2l9.2-15.8h29.9a1 1 0 1 0 0-2H67a1 1 0 0 0-.9.5l-8.3 14.3-4.6-15.2A4 4 0 0 0 51 14L47 .7Zm54.5 21a1 1 0 0 0 0 2h3.5a1 1 0 0 0 0-2h-3.5Zm8 0a1 1 0 0 0 0 2h3.5a1 1 0 0 0 0-2h-3.5Z"
       />
     </svg>
 
@@ -352,6 +308,7 @@ defineProps<Props>()
         </g>
       </g>
     </svg>
+
     <svg
       v-else-if="name === 'logo-short'"
       xmlns="http://www.w3.org/2000/svg"
@@ -376,49 +333,6 @@ defineProps<Props>()
     </svg>
 
     <svg
-      v-else-if="name === 'logout'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 198.7 198.7"
-      xml:space="preserve"
-    >
-      <path
-        d="M161.5 48.8a7.5 7.5 0 0 0-10.6 10.6 72.4 72.4 0 0 1 21.3 51.5 72.4 72.4 0 0 1-72.9 72.8A72.7 72.7 0 0 1 47.8 59.4a7.5 7.5 0 1 0-10.6-10.6 88 88 0 1 0 124.3 0z"
-      />
-      <path
-        d="M99.3 97.2c4.2 0 7.5-3.4 7.5-7.5V7.5a7.5 7.5 0 1 0-15 0v82.2c0 4.1 3.4 7.5 7.5 7.5z"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'minus'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 12 12"
-    >
-      <path d="M12 6c0 .6-.4 1-1 1H1a1 1 0 0 1 0-2h10c.6 0 1 .4 1 1Z" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'newScreen'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 20 20"
-    >
-      <path
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M0 4a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4Zm4-2a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H4Zm6 2c.6 0 1 .4 1 1v4h4a1 1 0 1 1 0 2h-4v4a1 1 0 1 1-2 0v-4H5a1 1 0 1 1 0-2h4V5c0-.6.4-1 1-1Z"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'plus'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 12 12"
-    >
-      <path d="M6 0c.6 0 1 .4 1 1v10a1 1 0 1 1-2 0V1c0-.6.4-1 1-1Z" />
-      <path d="M12 6c0 .6-.4 1-1 1H1a1 1 0 0 1 0-2h10c.6 0 1 .4 1 1Z" />
-    </svg>
-
-    <svg
       v-else-if="name === 'screen'"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 20 20"
@@ -438,111 +352,6 @@ defineProps<Props>()
       <path
         d="M251.22 187.856c5.785 10.045 6.345 20.608 1.538 28.958-4.8 8.357-14.192 13.143-25.768 13.143h-21.816c.259-4.068.431-8.17.431-12.302 0-4.628-.215-9.198-.531-13.754l14.35-.014c3.528 0 6.38-2.867 6.38-6.403a6.46 6.46 0 0 0-.768-3.053l-91.46-158.97a6.349 6.349 0 0 0-5.54-3.24 6.374 6.374 0 0 0-5.461 3.09l-14.522 25.243c44.134 33.27 73.804 84.813 77.864 143.333.316 4.548.531 9.119.531 13.753 0 4.132-.172 8.228-.424 12.302h-71.246c.388-4.053.611-8.148.611-12.302 0-4.649-.273-9.233-.776-13.753-3.52-32.206-19.286-60.748-42.503-80.89l-10.003 17.376c17.54 16.325 29.512 38.558 32.767 63.514.59 4.505.92 9.09.92 13.753 0 4.154-.273 8.264-.74 12.302H29.01c-11.576 0-20.968-4.793-25.768-13.15-4.807-8.35-4.247-18.905 1.538-28.958l13.56-23.238a79.42 79.42 0 0 1 20.715 16.052l-8.083 13.768a6.523 6.523 0 0 0-.77 3.054 6.383 6.383 0 0 0 6.382 6.395l32.033.015c-2.687-15.356-9.772-29.21-19.918-40.183-5.979-6.445-12.963-11.9-20.738-16.074l35.77-62.15a151.427 151.427 0 0 1 21.564 14.624c30.827 25.013 51.644 61.955 55.416 103.776h19.172c-3.91-48.892-28.477-92.006-64.937-120.548a171.205 171.205 0 0 0-21.672-14.457l30.532-53.045C109.583 5.77 118.42 0 128.036 0c9.607 0 18.438 5.77 24.223 15.823l98.961 172.033z"
       />
-    </svg>
-
-    <svg
-      v-else-if="name === 'times'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <line
-        x1="18"
-        y1="6"
-        x2="6"
-        y2="18"
-      />
-      <line
-        x1="6"
-        y1="6"
-        x2="18"
-        y2="18"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'dd'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 16 16"
-    >
-      <path
-        d="M14,11.75a.74.74,0,0,1-.53-.22L8,6.06,2.53,11.53a.75.75,0,0,1-1.06-1.06l6-6a.75.75,0,0,1,1.06,0l6,6a.75.75,0,0,1,0,1.06A.74.74,0,0,1,14,11.75Z"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'connected'"
-      xmlns="http://www.w3.org/2000/svg"
-      width="100%"
-      height="100%"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="xMidYMid"
-    >
-      <circle
-        cx="28"
-        cy="75"
-        r="11"
-        fill="#0055a5"
-      >
-        <animate
-          attributeName="fill-opacity"
-          repeatCount="indefinite"
-          dur="1.1764705882352942s"
-          values="0;1;1"
-          keyTimes="0;0.2;1"
-          begin="0s"
-        />
-      </circle>
-      <path
-        d="M28 47A28 28 0 0 1 56 75"
-        fill="none"
-        stroke="#2d78bc"
-        stroke-width="10"
-      >
-        <animate
-          attributeName="stroke-opacity"
-          repeatCount="indefinite"
-          dur="1.1764705882352942s"
-          values="0;1;1"
-          keyTimes="0;0.2;1"
-          begin="0.11764705882352942s"
-        />
-      </path>
-      <path
-        d="M28 25A50 50 0 0 1 78 75"
-        fill="none"
-        stroke="#45aee7"
-        stroke-width="10"
-      >
-        <animate
-          attributeName="stroke-opacity"
-          repeatCount="indefinite"
-          dur="1.1764705882352942s"
-          values="0;1;1"
-          keyTimes="0;0.2;1"
-          begin="0.23529411764705885s"
-        />
-      </path>
-    </svg>
-
-    <svg
-      v-else-if="name === 'disconnected'"
-      xmlns="http://www.w3.org/2000/svg"
-      x="0px"
-      y="0px"
-      viewBox="0 0 1000 1000"
-      xml:space="preserve"
-    >
-      <g>
-        <path
-          fill="#F43F3F"
-          d="M370.1,257.7c-131.9,25-258,88.5-360.1,190.4l98,97.8c76.5-76.4,169.9-125.8,268.2-148.1L370.1,257.7z M175.2,612.9l95.2,95c34-33.9,73.7-58.8,116-74.5l-6-139C305.2,514.5,234.2,554,175.2,612.9z M616.5,255.3l-6,139.6C713.6,415.7,812,466,892,545.8l98-97.8C884.4,342.7,753.3,278.4,616.5,255.3z M432.8,735.9c-37.1,37-37.1,97.1,0,134.1c37.1,37,97.3,37,134.4,0c37.1-37,37.1-97.1,0-134.1C530.1,698.8,469.9,698.8,432.8,735.9z M600.3,628.8c47.3,15.3,91.7,41.7,129.3,79.1l95.2-95C762.3,550.6,686.4,510,606.3,491L600.3,628.8z M534.7,632.5l23.1-530.3H430.7l23.1,530.3H534.7z"
-        />
-      </g>
     </svg>
 
     <svg
@@ -642,17 +451,6 @@ defineProps<Props>()
     </svg>
 
     <svg
-      v-else-if="name === 'search'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 20 20"
-    >
-      <path
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
-      />
-    </svg>
-    <svg
       v-else-if="name === 'settings'"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
@@ -668,148 +466,6 @@ defineProps<Props>()
     </svg>
 
     <svg
-      v-else-if="name === 'sun'"
-      class="svg-icon"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 32 32"
-    >
-      <path
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M16 2a1.4 1.4 0 011.4 1.4v1.4a1.4 1.4 0 11-2.8 0V3.4A1.4 1.4 0 0116 2zM6.1 6.1a1.4 1.4 0 011.98 0l.99.99a1.4 1.4 0 11-1.98 1.98l-.99-.99a1.4 1.4 0 010-1.98zm19.8 0a1.4 1.4 0 010 1.98l-.99.99a1.4 1.4 0 01-1.98-1.98l.99-.99a1.4 1.4 0 011.98 0zM9 16a7 7 0 1114 0 7 7 0 01-14 0zm-7 0a1.4 1.4 0 011.4-1.4h1.4a1.4 1.4 0 110 2.8H3.4A1.4 1.4 0 012 16zm23.8 0a1.4 1.4 0 011.4-1.4h1.4a1.4 1.4 0 110 2.8h-1.4a1.4 1.4 0 01-1.4-1.4zm-2.87 6.93a1.4 1.4 0 011.98 0l.99.99a1.4 1.4 0 01-1.98 1.98l-.99-.99a1.4 1.4 0 010-1.98zm-15.84 0a1.4 1.4 0 011.98 1.98l-.99.99a1.4 1.4 0 01-1.98-1.98l.99-.99zM16 25.8a1.4 1.4 0 011.4 1.4v1.4a1.4 1.4 0 11-2.8 0v-1.4a1.4 1.4 0 011.4-1.4z"
-        fill="url(#paint0_linear)"
-      />
-
-      <defs>
-        <linearGradient
-          id="paint0_linear"
-          x1="2"
-          y1="2"
-          x2="30"
-          y2="30"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop
-            class="transition-all duration-200"
-            stop-color="#FACC15"
-          />
-          <stop
-            class="transition-all duration-200"
-            offset="1"
-            stop-color="#FA9D16"
-          />
-        </linearGradient>
-      </defs>
-    </svg>
-
-    <svg
-      v-else-if="name === 'moon'"
-      fill="currentColor"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-    >
-      <path
-        fill-rule="evenodd"
-        clip-rule="evenodd"
-        d="M9.353 2.939a1 1 0 01.22 1.08 8 8 0 0010.408 10.408 1 1 0 011.301 1.3A10.003 10.003 0 0112 22C6.477 22 2 17.523 2 12c0-4.207 2.598-7.805 6.273-9.282a1 1 0 011.08.22z"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'mobile-device'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <rect
-        x="7"
-        y="2"
-        width="10"
-        height="20"
-        rx="2"
-      />
-      <line
-        x1="10"
-        y1="18"
-        x2="14"
-        y2="18"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'tablet-device'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <rect
-        x="5"
-        y="2"
-        width="14"
-        height="20"
-        rx="2"
-      />
-      <circle
-        cx="12"
-        cy="18"
-        r="1"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'desktop-device'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <rect
-        x="2"
-        y="3"
-        width="20"
-        height="14"
-        rx="2"
-      />
-      <line
-        x1="8"
-        y1="21"
-        x2="16"
-        y2="21"
-      />
-      <line
-        x1="12"
-        y1="17"
-        x2="12"
-        y2="21"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'trash-bin'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 512 512"
-    >
-      <path
-        d="m338 197-19 221c-1 10 14 11 15 1l19-221a8 8 0 0 0-15-1zM166 190c-4 0-7 4-7 8l19 221c1 10 16 9 15-1l-19-221c0-4-4-7-8-7zM249 197v222a7 7 0 1 0 15 0V197a7 7 0 1 0-15 0z"
-      />
-      <path
-        d="M445 58H327V32c0-18-14-32-31-32h-80c-17 0-31 14-31 32v26H67a35 35 0 0 0 0 69h8l28 333c2 29 27 52 57 52h192c30 0 55-23 57-52l4-46a8 8 0 0 0-15-2l-4 46c-2 22-20 39-42 39H160c-22 0-40-17-42-39L90 127h22a7 7 0 1 0 0-15H67a20 20 0 0 1 0-39h378a20 20 0 0 1 0 39H147a7 7 0 1 0 0 15h275l-21 250a8 8 0 0 0 15 2l21-252h8a35 35 0 0 0 0-69zm-133 0H200V32c0-10 7-17 16-17h80c9 0 16 7 16 17v26z"
-      />
-    </svg>
-
-    <svg
       v-else-if="name === 'http-dump'"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 26 22"
@@ -820,285 +476,39 @@ defineProps<Props>()
         d="M5 0a4 4 0 0 0-4 4v11.27A2 2 0 0 0 0 17v2a3 3 0 0 0 3 3h20a3 3 0 0 0 3-3v-2a2 2 0 0 0-1-1.73V4a4 4 0 0 0-4-4H5Zm18 15V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11h5.5l2 1.5H15l2.25-1.5H23Zm-6.9 3.16L17.87 17H24v2a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2h5.83l1.47 1.1.53.4h5.77l.5-.34Zm3.02-11.35h-2.18v4.38h.87V9.88h1.32A.88.88 0 0 0 20 9V7.69a.88.88 0 0 0-.88-.88ZM17.82 9V7.69h1.3V9h-1.3Zm-6.57-1.31h-.88V6.8H13v.88h-.88v3.5h-.87v-3.5Zm4.81-.88h-2.62v.88h.87v3.5h.88v-3.5h.87V6.8ZM8.63 8.56V6.81h.87v4.38h-.88V9.44h-1.3v1.75h-.88V6.8h.87v1.75h1.32Z"
       />
     </svg>
-    <svg
-      v-else-if="name === 'collapsed'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <polyline points="6 9 12 15 18 9" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'menu'"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.75"
-      stroke-linecap="round"
-      width="100%"
-      height="100%"
-    >
-      <line
-        x1="4"
-        y1="6"
-        x2="20"
-        y2="6"
-      />
-      <line
-        x1="4"
-        y1="12"
-        x2="20"
-        y2="12"
-      />
-      <line
-        x1="4"
-        y1="18"
-        x2="20"
-        y2="18"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'sidebar-left'"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      width="100%"
-      height="100%"
-    >
-      <rect
-        x="3"
-        y="3"
-        width="18"
-        height="18"
-        rx="3"
-      />
-      <line
-        x1="9"
-        y1="3"
-        x2="9"
-        y2="21"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'chevron-right'"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      width="100%"
-      height="100%"
-    >
-      <polyline points="9 18 15 12 9 6" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'lock'"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      stroke-width="2"
-      stroke="currentColor"
-      fill="none"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path
-        stroke="none"
-        d="M0 0h24v24H0z"
-        fill="none"
-      />
-      <path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" />
-      <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
-      <path d="M8 11v-4a4 4 0 1 1 8 0v4" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'lock-off'"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      stroke-width="2"
-      stroke="currentColor"
-      fill="none"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path
-        stroke="none"
-        d="M0 0h24v24H0z"
-        fill="none"
-      />
-      <path
-        d="M15 11h2a2 2 0 0 1 2 2v2m0 4a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2h4"
-      />
-      <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
-      <path d="M8 11v-3m.719 -3.289a4 4 0 0 1 7.281 2.289v4" />
-      <path d="M3 3l18 18" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'pin'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M12 17v5" />
-      <path d="M9 11V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7" />
-      <path d="M5 15h14l-1.5-4H6.5z" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'pin-off'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path
-        d="M12 17v5"
-        opacity="0.4"
-      />
-      <path
-        d="M9 11V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v7"
-        opacity="0.4"
-      />
-      <path
-        d="M5 15h14l-1.5-4H6.5z"
-        opacity="0.4"
-      />
-    </svg>
-
-    <!-- Keep on top of the list (sticky events, frontend#415): an arrow up to a bar. -->
-    <svg
-      v-else-if="name === 'sticky'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M4 4h16" />
-      <path d="M12 8v12" />
-      <path d="M8 12l4-4 4 4" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'sticky-off'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path
-        d="M4 4h16"
-        opacity="0.4"
-      />
-      <path
-        d="M12 8v12"
-        opacity="0.4"
-      />
-      <path
-        d="M8 12l4-4 4 4"
-        opacity="0.4"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'image-download'"
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      stroke-width="2"
-      stroke="currentColor"
-      fill="none"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path
-        stroke="none"
-        d="M0 0h24v24H0z"
-        fill="none"
-      />
-      <path d="M15 8h.01" />
-      <path d="M12.5 21h-6.5a3 3 0 0 1 -3 -3v-12a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v6.5" />
-      <path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l4 4" />
-      <path d="M14 14l1 -1c.653 -.629 1.413 -.815 2.13 -.559" />
-      <path d="M19 16v6" />
-      <path d="M22 19l-3 3l-3 -3" />
-    </svg>
-
-    <svg
-      v-else-if="name === 'file-download'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M7 8l-4 4l4 4" />
-      <path d="M17 8l4 4l-4 4" />
-      <line
-        x1="14"
-        y1="4"
-        x2="10"
-        y2="20"
-      />
-    </svg>
-
-    <svg
-      v-else-if="name === 'window-maximize'"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-      <polyline points="15 3 21 3 21 9" />
-      <line
-        x1="10"
-        y1="14"
-        x2="21"
-        y2="3"
-      />
-    </svg>
-  </div>
+  </span>
 </template>
 
 <style lang="scss" scoped>
+// :where: a class of the parent decides how the box is laid out.
+:where(.icon-svg) {
+  @apply block;
+}
+
 .icon-svg {
   @apply fill-current;
 
   svg {
-    @apply w-full h-full;
+    @apply block w-full h-full;
   }
+}
+
+// In a line of text the middle of the icon is on the middle of the letters
+// (0.34em over the baseline), whatever the size of either.
+.icon-svg--xs,
+.icon-svg--sm,
+.icon-svg--md {
+  @apply inline-block flex-none w-3 h-3;
+  vertical-align: calc(0.34em - 0.375rem);
+}
+
+.icon-svg--sm {
+  @apply w-3.5 h-3.5;
+  vertical-align: calc(0.34em - 0.4375rem);
+}
+
+.icon-svg--md {
+  @apply w-4 h-4;
+  vertical-align: calc(0.34em - 0.5rem);
 }
 </style>

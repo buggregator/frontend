@@ -111,16 +111,16 @@ export const answerTone = (rule: Pick<ProxyRule, 'action' | 'status'>): 'temp' |
   return rule.status < 500 ? 'temp' : 'perm'
 }
 
-/** «⏱ 800–1800 ms», «30 %», «2 conditions»: what the list shows after the name. */
+/** «800 ms – 1.8 s»: how long the answer waits; empty without a delay. */
+export const ruleDelay = (rule: Pick<ProxyRule, 'delay_ms' | 'jitter_ms'>): string => {
+  if (rule.jitter_ms) return `${delayText(rule.delay_ms)} – ${delayText(rule.delay_ms + rule.jitter_ms)}`
+  return rule.delay_ms ? delayText(rule.delay_ms) : ''
+}
+
+/** «30 %», «2 conditions»: what the list shows after the name. */
 export const ruleTags = (rule: ProxyRule): string[] => {
   const n = rule.conditions?.length ?? 0
-  const delay = rule.jitter_ms
-    ? `⏱ ${delayText(rule.delay_ms)} – ${delayText(rule.delay_ms + rule.jitter_ms)}`
-    : rule.delay_ms
-      ? `⏱ ${delayText(rule.delay_ms)}`
-      : ''
   return [
-    delay,
     rule.probability < 100 ? `${rule.probability} %` : '',
     n ? `${n} ${n === 1 ? 'condition' : 'conditions'}` : ''
   ].filter(Boolean)

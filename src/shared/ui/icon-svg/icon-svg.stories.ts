@@ -1,8 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { ComponentProps } from "vue-component-type-helpers";
 import IconSvg from "./icon-svg.vue";
+import { ICONS } from "./icons";
 
-const iconNames = ((import.meta.env.STORYBOOK_ICON_SVG_NAMES as string) || '').split(',');
+// The interface set, then the logos and event types drawn in icon-svg.vue.
+const iconNames = [
+  ...Object.keys(ICONS),
+  'broadcast', 'bug', 'discord', 'docs', 'events', 'github', 'host', 'http-dump', 'inspector', 'logo', 'logo-short',
+  'mock-server', 'monolog', 'profiler', 'ray', 'screen', 'sentry', 'settings', 'shield', 'sms', 'smtp', 'trace', 'var-dump'
+];
 
 export default {
   title: "Shared/IconSvg",

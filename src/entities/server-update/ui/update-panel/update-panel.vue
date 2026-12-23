@@ -7,7 +7,6 @@ import { renderReleaseNotes } from '../../lib/release-notes'
 import { toUpdateView } from '../../lib/update-view'
 import type { UpdateStatus } from '../../types'
 import { UpdateCommands } from '../update-commands'
-import { UpdateIcon } from '../update-icon'
 import { UpdateSteps } from '../update-steps'
 
 // Settings › About & updates: the server version and everything about
@@ -142,7 +141,7 @@ const hasMiddle = computed(() => {
               class="upd__spinner upd__spinner--sm"
               aria-hidden="true"
             />
-            <UpdateIcon
+            <IconSvg
               v-else
               :name="view.badge.icon"
               class="upd__badge-icon"
@@ -208,7 +207,10 @@ const hasMiddle = computed(() => {
             rel="noopener noreferrer"
           >
             Release notes<span class="sr-only"> (opens in a new tab)</span>
-            <UpdateIcon name="external" />
+            <IconSvg
+              name="external"
+              size="md"
+            />
           </a>
           <button
             v-else-if="action.kind === 'update'"
@@ -231,7 +233,10 @@ const hasMiddle = computed(() => {
             :aria-describedby="offReasonId"
             data-test="update-locked"
           >
-            <UpdateIcon name="lock" />
+            <IconSvg
+              name="lock"
+              size="md"
+            />
             {{ action.label }}
           </button>
           <button
@@ -243,7 +248,10 @@ const hasMiddle = computed(() => {
             :disabled="starting"
             @click="emit('start', action.version)"
           >
-            <UpdateIcon name="refresh" />
+            <IconSvg
+              name="refresh"
+              size="md"
+            />
             Try again
           </button>
           <button
@@ -253,7 +261,10 @@ const hasMiddle = computed(() => {
             data-test="update-copy-log"
             @click="copyLog"
           >
-            <UpdateIcon :name="logCopied ? 'check' : 'copy'" />
+            <IconSvg
+              :name="logCopied ? 'check' : 'copy'"
+              size="md"
+            />
             {{ logCopied ? 'Log copied' : 'Copy log' }}
           </button>
           <a
@@ -264,7 +275,10 @@ const hasMiddle = computed(() => {
             rel="noopener noreferrer"
           >
             Report the problem<span class="sr-only"> (opens in a new tab)</span>
-            <UpdateIcon name="external" />
+            <IconSvg
+              name="external"
+              size="md"
+            />
           </a>
         </template>
       </div>
@@ -284,8 +298,9 @@ const hasMiddle = computed(() => {
         role="alert"
         data-test="update-action-error"
       >
-        <UpdateIcon
+        <IconSvg
           name="alert"
+          size="md"
           class="upd__callout-icon"
         />
         <span>{{ actionError }}</span>
@@ -296,8 +311,9 @@ const hasMiddle = computed(() => {
         class="upd__callout upd__callout--danger"
         data-test="update-memory-warning"
       >
-        <UpdateIcon
+        <IconSvg
           name="alert"
+          size="md"
           class="upd__callout-icon"
         />
         <span><b>Updating deletes all events.</b> The database is in memory (<code>:memory:</code>) and
@@ -348,8 +364,9 @@ const hasMiddle = computed(() => {
         class="upd__callout upd__callout--info"
         data-test="update-off-reason"
       >
-        <UpdateIcon
+        <IconSvg
           name="lock"
+          size="md"
           class="upd__callout-icon"
         />
         <span><template
@@ -384,8 +401,9 @@ const hasMiddle = computed(() => {
             role="alert"
             data-test="update-gave-up"
           >
-            <UpdateIcon
+            <IconSvg
               name="alert"
+              size="md"
               class="upd__callout-icon"
             />
             <span class="upd__callout-body">
@@ -396,7 +414,10 @@ const hasMiddle = computed(() => {
                 class="upd__btn upd__btn--ghost"
                 @click="emit('reload')"
               >
-                <UpdateIcon name="refresh" />
+                <IconSvg
+                  name="refresh"
+                  size="md"
+                />
                 Reload
               </button>
             </span>
@@ -405,8 +426,9 @@ const hasMiddle = computed(() => {
             v-else-if="view.progress.restarting"
             class="upd__callout upd__callout--info upd__gap"
           >
-            <UpdateIcon
+            <IconSvg
               name="plug"
+              size="md"
               class="upd__callout-icon"
             />
             <span>The server is away for a few seconds; events sent now are not received. This page
@@ -431,8 +453,9 @@ const hasMiddle = computed(() => {
           role="alert"
           data-test="update-failure"
         >
-          <UpdateIcon
-            name="x"
+          <IconSvg
+            name="error"
+            size="md"
             class="upd__callout-icon"
           />
           <span><b>{{ view.failure.step || 'The update' }} failed.</b>
@@ -452,8 +475,9 @@ const hasMiddle = computed(() => {
           role="alert"
           data-test="update-rollback"
         >
-          <UpdateIcon
+          <IconSvg
             name="undo"
+            size="md"
             class="upd__callout-icon"
           />
           <span><b>{{ view.rollback.target }} did not start, {{ view.rollback.previous }} is back.</b>
@@ -475,8 +499,9 @@ const hasMiddle = computed(() => {
         role="status"
         data-test="update-restart-required"
       >
-        <UpdateIcon
+        <IconSvg
           name="terminal"
+          size="md"
           class="upd__callout-icon"
         />
         <div>
@@ -499,8 +524,9 @@ const hasMiddle = computed(() => {
         role="status"
         data-test="update-done"
       >
-        <UpdateIcon
+        <IconSvg
           name="check"
+          size="md"
           class="upd__callout-icon"
         />
         <span><b>Updated to {{ view.version }}.</b> {{ view.previous }} is kept as a backup until the
@@ -528,7 +554,7 @@ const hasMiddle = computed(() => {
           <IconSvg
             class="upd__notes-chevron"
             :class="{ 'upd__notes-chevron--open': notesOpen }"
-            name="collapsed"
+            name="chevron-down"
           />
           {{ view.notesTitle }}
         </button>

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { formatMs, LANE_KIND, type TimelineItem } from '../../lib/request-timeline'
 
 // Every item by time: under the lanes on a computer, the whole view on a
@@ -48,7 +49,10 @@ const duration = (item: TimelineItem) => {
           {{ LANE_KIND[item.lane] }}<template v-if="item.kind === 'group'"> ×{{ item.count }}</template>
         </span>
         <span class="tl-list__label">
-          <template v-if="item.isError">✕ </template>{{ item.label }}
+          <template v-if="item.isError"><IconSvg
+            name="error"
+            size="xs"
+          /><span class="sr-only">failed: </span>{{ ' ' }}</template>{{ item.label }}
         </span>
         <span class="tl-list__dur">{{ duration(item) }}</span>
       </button>

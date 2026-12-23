@@ -2,7 +2,7 @@
 import moment from 'moment'
 import { computed, ref, watch } from 'vue'
 import { RouteName, type NormalizedEvent } from '@/shared/types'
-import { EventDetailLayout, EventTabs, type TabItem } from '@/shared/ui'
+import { EventDetailLayout, EventTabs, type TabItem, IconSvg } from '@/shared/ui'
 import { resolveExceptionValues, sentryList, sentryMessageText } from '../../lib/resolve-exceptions'
 import { traceLinkLabel } from '../../lib/trace-label'
 import { useSentryRequests } from '../../lib/use-sentry-requests'
@@ -239,7 +239,10 @@ watch(
             class="sentry-header__trace"
             data-test="sentry-header-trace"
           >
-            {{ headerTrace.label }} <span aria-hidden="true">&rarr;</span>
+            {{ headerTrace.label }} <IconSvg
+              name="arrow-right"
+              size="xs"
+            />
           </RouterLink>
         </div>
 
@@ -298,19 +301,10 @@ watch(
                 title="Scroll to next exception"
                 @click="scrollToException(idx + 1)"
               >
-                <svg
-                  viewBox="0 0 10 6"
-                  fill="none"
+                <IconSvg
                   class="sentry-exceptions__dot-arrow"
-                >
-                  <path
-                    d="M1.5 1L5 4.5L8.5 1"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
+                  name="chevron-down"
+                />
               </button>
               <span
                 v-else

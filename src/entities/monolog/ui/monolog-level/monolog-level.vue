@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg, type IconName } from '@/shared/ui'
 import { monologLevelKey } from '../../lib/log-line'
 
 // The level of a record in its colour: a badge on the record page, a mark
@@ -13,9 +14,9 @@ type Props = {
 const props = withDefaults(defineProps<Props>(), { name: '', variant: 'badge' })
 
 const key = computed(() => monologLevelKey(props.level, props.name))
-const MARKS: Record<string, string> = { warning: '▲', notice: '●' }
-const mark = computed(() =>
-  ['error', 'critical', 'alert', 'emergency'].includes(key.value) ? '✕' : (MARKS[key.value] ?? '·')
+const MARKS: Record<string, IconName> = { warning: 'alert', notice: 'info' }
+const mark = computed((): IconName =>
+  ['error', 'critical', 'alert', 'emergency'].includes(key.value) ? 'error' : (MARKS[key.value] ?? 'dot')
 )
 </script>
 
@@ -25,13 +26,12 @@ const mark = computed(() =>
     :class="[`monolog-level--${variant}`, `monolog-level--${key}`]"
     :data-level="key"
   >
-    <span
+    <IconSvg
       v-if="variant === 'inline'"
       class="monolog-level__mark"
-      aria-hidden="true"
-    >{{
-      mark
-    }}</span>
+      :name="mark"
+      size="xs"
+    />
     {{ name || key.toUpperCase() }}
   </span>
 </template>
@@ -50,10 +50,6 @@ const mark = computed(() =>
 
 .monolog-level--inline {
   @apply gap-1.5 text-2xs font-semibold tracking-wide whitespace-nowrap;
-}
-
-.monolog-level__mark {
-  @apply w-2.5 text-center;
 }
 
 .monolog-level--debug {

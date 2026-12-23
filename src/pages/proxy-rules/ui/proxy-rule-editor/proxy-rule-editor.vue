@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { ProxyRuleInput } from '@/entities/http-dump'
 import { useRuleDraft } from '@/shared/lib/rules'
-import { SegmentedControl } from '@/shared/ui'
+import { SegmentedControl, IconSvg } from '@/shared/ui'
 import { ACTIONS, validateProxyRule } from '../../lib'
 import { errorId } from './field'
 import ProxyNumberField from './proxy-number-field.vue'
@@ -82,7 +82,10 @@ onMounted(() => {
         class="rule-btn rule-btn--ghost"
         @click="emit('close')"
       >
-        ← Requests
+        <IconSvg
+          name="arrow-left"
+          size="sm"
+        /> Requests
       </button>
       <span class="rule-editor__spacer" />
       <h2
@@ -224,7 +227,10 @@ onMounted(() => {
             :id="errorId(errors, key)"
             class="rule-field__error"
           >
-            ⚠ {{ errors[key] }}
+            <span><IconSvg
+              name="alert"
+              size="sm"
+            /> {{ errors[key] }}</span>
           </p>
         </template>
         <p class="rule-field__hint">

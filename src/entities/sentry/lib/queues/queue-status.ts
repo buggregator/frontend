@@ -10,14 +10,14 @@ import type { CronStatusMeta } from '../crons'
 export type QueueDisplayStatus = 'done' | 'failed' | 'retried'
 
 export const QUEUE_STATUS: Record<QueueDisplayStatus, CronStatusMeta> = {
-  done: { icon: '✓', label: 'Done', tone: 'ok', hint: 'Finished on the first attempt' },
+  done: { icon: 'check', label: 'Done', tone: 'ok', hint: 'Finished on the first attempt' },
   failed: {
-    icon: '✕',
+    icon: 'error',
     label: 'Failed',
     tone: 'err',
     hint: 'The last attempt failed. Whether the worker will try again is not sent by Sentry.'
   },
-  retried: { icon: '↻', label: 'Retried', tone: 'miss', hint: 'Finished after more than one attempt' }
+  retried: { icon: 'refresh', label: 'Retried', tone: 'miss', hint: 'Finished after more than one attempt' }
 }
 
 export const jobStatus = (j: Pick<QueueJob, 'failed' | 'attempts'>): QueueDisplayStatus => {

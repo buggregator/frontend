@@ -90,7 +90,10 @@ onMounted(() => {
           class="login-hero__cta"
           :class="{ 'is-visible': ready }"
         >
-          Let's catch them with buggregator &rarr;
+          Let's catch them with buggregator <IconSvg
+            name="arrow-right"
+            size="sm"
+          />
         </p>
       </div>
 

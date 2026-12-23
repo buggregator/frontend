@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { Ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { RouteName, type NormalizedEvent } from '@/shared/types'
-import { PreviewCard } from '@/shared/ui'
+import { PreviewCard, IconSvg } from '@/shared/ui'
 import { resolveExceptionValues, sentryMessageText, useKnownTrace } from '../../lib'
 import type { Sentry, SentryException as Exception } from '../../types'
 import { SentryException } from '../sentry-exception'
@@ -104,7 +104,10 @@ const traceLink = computed(() =>
         class="sentry-body__trace"
         data-test="sentry-card-trace"
       >
-        trace <span aria-hidden="true">&rarr;</span>
+        trace <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </RouterLink>
 
       <div

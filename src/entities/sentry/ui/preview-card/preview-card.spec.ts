@@ -68,7 +68,8 @@ describe('Sentry PreviewCard: trace link', () => {
     await flushPromises()
 
     const link = w.get('[data-test="sentry-card-trace"]')
-    expect(link.text()).toBe('trace →')
+    expect(link.text()).toBe('trace')
+    expect(link.find('[data-icon="arrow-right"]').exists()).toBe(true)
     expect(link.findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'sentry-trace-detail',
       params: { traceId: 'abc123' }

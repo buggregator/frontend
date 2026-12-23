@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
-import { FilterChip } from '@/shared/ui'
+import { FilterChip, IconSvg } from '@/shared/ui'
 import type { BarChip } from './types'
 
 // The filters that do not fit the header row (design #6737 A): «+N» opens
@@ -109,7 +109,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
         class="ffc__btn ffc__btn--add"
         @click="emit('add')"
       >
-        <span aria-hidden="true">+</span> Add filter
+        <IconSvg
+          name="plus"
+          size="xs"
+        /> Add filter
       </button>
       <button
         v-if="canCopy && chips.length"

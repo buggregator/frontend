@@ -15,12 +15,12 @@ import {
 } from '@/entities/sentry/lib'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { RouteName } from '@/shared/types'
-import { HighlightText } from '@/shared/ui'
+import { HighlightText, IconSvg } from '@/shared/ui'
 import { ExpandableRow } from '@/shared/ui/expandable-row'
 
 // One line of the Logs page, whatever sent it (#9258, design #9236 A): time,
 // level, source, channel or service, message (search words marked), a short
-// context, «trace →». It unfolds into the whole message with Monolog's
+// context, «trace». It unfolds into the whole message with Monolog's
 // context and extra, or the Sentry / OTel attributes, and the request the
 // line belongs to. The Logs page's rows and a trace's «Related logs».
 type Props = {
@@ -28,7 +28,7 @@ type Props = {
   // Search words to mark in the message.
   terms?: string[]
   // Inside a trace page (#6533 related-logs): its spans; a line of one of them
-  // gets a «span →» button, and no line links to the same trace.
+  // gets a «span» button, and no line links to the same trace.
   traceSpans?: Set<string> | null
 }
 
@@ -45,7 +45,7 @@ const parts = computed(() => (isMonolog.value ? monologParts(props.line) : null)
 const summary = computed(() => (parts.value ? monologContextSummary(parts.value.context) : ''))
 const attributes = computed(() => (isMonolog.value ? [] : attributeEntries(props.line.attributes)))
 const traceId = computed(() => props.line.trace_id || null)
-// «trace →» only for a trace the server has stored (#9251 rule): SDKs put a
+// «trace» only for a trace the server has stored (#9251 rule): SDKs put a
 // trace id on lines without tracing. «All lines of this request» needs none.
 const traceKnown = useKnownTrace(() => (props.traceSpans ? null : traceId.value))
 const spanInTrace = computed(
@@ -123,7 +123,10 @@ const copy = async () => {
         data-test="log-span"
         @click="emit('span', line.span_id)"
       >
-        span →
+        span <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </button>
       <RouterLink
         v-else
@@ -132,7 +135,10 @@ const copy = async () => {
         :aria-label="`Trace ${traceId}`"
         data-test="log-trace-link"
       >
-        trace →
+        trace <IconSvg
+          name="arrow-right"
+          size="xs"
+        />
       </RouterLink>
     </template>
 

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core'
 import { computed, defineAsyncComponent, ref, useId, watch } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { activeSentryFilters, type SentryTab } from '../../lib/use-sentry-filters'
 
 // The funnel button of the Sentry header (#5980), in the filter bar of row 2 (#6737 A). Its popover holds the open
@@ -73,19 +74,10 @@ watch(
       data-test="sentry-filter-button"
       @click="toggle"
     >
-      <svg
+      <IconSvg
         class="sentry-filter__icon"
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        aria-hidden="true"
-      >
-        <path
-          d="M2 3h12l-4.5 5.5V13l-3-1.5v-3z"
-          stroke-linejoin="round"
-        />
-      </svg>
+        name="filter"
+      />
       <span
         v-if="active"
         class="sentry-filter__badge"

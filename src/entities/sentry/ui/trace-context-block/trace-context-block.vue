@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RouteName } from '@/shared/types'
+import { IconSvg } from '@/shared/ui'
 import { spansLabel } from '../../lib/trace-label'
 import type { SentryTraceSummary } from '../../types'
 import { MiniWaterfall } from '../mini-waterfall'
@@ -66,7 +67,10 @@ const hasFullTrace = computed(() => {
       :to="{ name: RouteName.SentryTraceDetail, params: { traceId: traceSummary.trace_id } }"
       class="trace-ctx__link"
     >
-      View full trace &rarr;
+      View full trace <IconSvg
+        name="arrow-right"
+        size="xs"
+      />
     </RouterLink>
   </section>
 </template>

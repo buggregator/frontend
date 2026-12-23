@@ -38,8 +38,8 @@ describe('BroadcastEventDetail', () => {
     const wrapper = render(broadcastOrderStatusMock, broadcastOrderStatusPrevMock)
     const changes = wrapper.findAll('[data-test="bc-changes"] li').map((li) => li.text().replace(/\s+/g, ' '))
     expect(changes).toEqual([
-      '~order.status: "packed" → null',
-      '~order.tracking: null → "1Z999AA10123456784"'
+      '~order.status: "packed" to null',
+      '~order.tracking: null to "1Z999AA10123456784"'
     ])
     expect(wrapper.find('.bc-detail__lost').text()).toContain('e.order.status')
     expect(wrapper.find('[data-test="bc-payload"]').text()).toContain('"status": null')

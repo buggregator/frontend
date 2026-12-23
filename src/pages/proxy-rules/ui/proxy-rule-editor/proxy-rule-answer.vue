@@ -7,6 +7,7 @@ import {
   MockTemplateHelpers,
   MockTemplatePreview
 } from '@/entities/mock-server'
+import { IconSvg } from '@/shared/ui'
 import { HeaderRows } from '@/shared/ui/header-rows'
 import { asMockRule } from '../../lib'
 import { errorId, valueOf } from './field'
@@ -103,7 +104,10 @@ const insertIntoBody = async (snippet: string) => {
     :id="errorId(errors, 'status')"
     class="rule-field__error"
   >
-    ⚠ {{ errors.status }}
+    <span><IconSvg
+      name="alert"
+      size="sm"
+    /> {{ errors.status }}</span>
   </p>
 
   <HeaderRows
@@ -141,7 +145,10 @@ const insertIntoBody = async (snippet: string) => {
       :id="errorId(errors, 'body')"
       class="rule-field__error"
     >
-      ⚠ {{ errors.body }}
+      <span><IconSvg
+        name="alert"
+        size="sm"
+      /> {{ errors.body }}</span>
     </p>
   </div>
 
@@ -178,7 +185,10 @@ const insertIntoBody = async (snippet: string) => {
     :id="errorId(errors, 'seed')"
     class="rule-field__error"
   >
-    ⚠ {{ errors.seed }}
+    <span><IconSvg
+      name="alert"
+      size="sm"
+    /> {{ errors.seed }}</span>
   </p>
   <p
     id="proxy-hint-template"

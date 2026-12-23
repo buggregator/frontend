@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
+import { IconSvg, type IconName } from '@/shared/ui'
 import type { SmtpFinding, FindingSeverity } from '../../lib/use-smtp-analytics'
 
 type InsightGroup = {
@@ -12,6 +13,8 @@ type Props = {
 }
 
 defineProps<Props>()
+
+const SEVERITY_ICON: Record<FindingSeverity, IconName> = { pass: 'check', info: 'info', warning: 'alert', error: 'error' }
 
 const openSections = ref<Record<string, boolean>>({})
 
@@ -51,18 +54,11 @@ const issueCount = (findings: SmtpFinding[]): number =>
           class="insights__group-num"
           :class="`insights__group-num--${worstSeverity(group.findings)}`"
         >{{ issueCount(group.findings) }}</span>
-        <svg
+        <IconSvg
           class="insights__chevron"
           :class="{ 'insights__chevron--open': openSections[group.title] }"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+          name="chevron-down"
+        />
       </button>
 
       <div
@@ -74,17 +70,14 @@ const issueCount = (findings: SmtpFinding[]): number =>
           :key="idx"
           class="insights__finding"
         >
-          <span
+          <IconSvg
             class="insights__finding-icon"
             :class="`insights__finding-icon--${finding.severity}`"
-          >
-            <template v-if="finding.severity === 'pass'">&#10003;</template>
-            <template v-else-if="finding.severity === 'error'">&#10007;</template>
-            <template v-else-if="finding.severity === 'warning'">!</template>
-            <template v-else>i</template>
-          </span>
+            :name="SEVERITY_ICON[finding.severity]"
+            size="sm"
+          />
           <div class="insights__finding-body">
-            <span class="insights__finding-title">{{ finding.title }}</span>
+            <span class="insights__finding-title"><span class="sr-only">{{ finding.severity }}:</span> {{ finding.title }}</span>
             <span
               v-if="finding.detail"
               class="insights__finding-detail"
@@ -175,25 +168,23 @@ const issueCount = (findings: SmtpFinding[]): number =>
 }
 
 .insights__finding-icon {
-  @apply w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0;
-  @apply text-[9px] font-bold leading-none;
   margin-top: 2px;
 }
 
 .insights__finding-icon--pass {
-  @apply bg-green-100 dark:bg-green-500/15 text-green-600 dark:text-green-400;
+  @apply text-green-600 dark:text-green-400;
 }
 
 .insights__finding-icon--info {
-  @apply bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400;
+  @apply text-blue-600 dark:text-blue-400;
 }
 
 .insights__finding-icon--warning {
-  @apply bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400;
+  @apply text-amber-600 dark:text-amber-400;
 }
 
 .insights__finding-icon--error {
-  @apply bg-red-100 dark:bg-red-500/15 text-red-600 dark:text-red-400;
+  @apply text-red-600 dark:text-red-400;
 }
 
 .insights__finding-body {

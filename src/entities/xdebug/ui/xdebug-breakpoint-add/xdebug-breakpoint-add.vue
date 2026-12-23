@@ -2,10 +2,10 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useKeyHints } from '@/shared/lib/shortcuts'
+import { IconSvg } from '@/shared/ui'
 import { KeyHints } from '@/shared/ui/key-hints'
 import { filePath, parseBreakpointInput } from '../../lib/xdebug-breakpoints'
 import type { XdebugBreakpointDraft } from '../../types'
-import { XdebugIcon } from '../xdebug-icon'
 
 type Props = {
   // Resolves true when saved: the field empties.
@@ -153,7 +153,10 @@ const parts = (uri: string) => {
         class="xdebug-bpadd__btn"
         :disabled="adding || !text.trim()"
       >
-        <XdebugIcon name="plus" />Add
+        <IconSvg
+          name="plus"
+          size="xs"
+        />Add
       </button>
 
       <ul
@@ -227,7 +230,7 @@ const parts = (uri: string) => {
   @apply hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3.5 h-3.5;
   }
 }

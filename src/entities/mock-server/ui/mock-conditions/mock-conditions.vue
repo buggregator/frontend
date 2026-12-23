@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, ref } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import {
   CONDITION_OPS,
   CONDITION_PLACES,
@@ -160,14 +161,20 @@ const nameLabel = (c: MockCondition, i: number) =>
         :aria-label="`Remove condition ${i + 1}${c.name ? ` (${c.name})` : ''}`"
         @click="remove(i)"
       >
-        ×
+        <IconSvg
+          name="times"
+          size="sm"
+        />
       </button>
       <p
         v-if="errorOf(i)"
         :id="errorId(i)"
         class="mock-conditions__error"
       >
-        ⚠ {{ errorOf(i) }}
+        <IconSvg
+          name="alert"
+          size="sm"
+        /> {{ errorOf(i) }}
       </p>
     </div>
 
@@ -177,7 +184,10 @@ const nameLabel = (c: MockCondition, i: number) =>
       class="mock-conditions__error"
       role="alert"
     >
-      ⚠ {{ errors.conditions }}
+      <IconSvg
+        name="alert"
+        size="sm"
+      /> {{ errors.conditions }}
     </p>
 
     <button
@@ -187,7 +197,10 @@ const nameLabel = (c: MockCondition, i: number) =>
       :disabled="modelValue.length >= MAX_CONDITIONS"
       @click="add"
     >
-      + Add condition
+      <IconSvg
+        name="plus"
+        size="sm"
+      /> Add condition
       <span
         v-if="modelValue.length >= MAX_CONDITIONS"
         class="mock-conditions__hint"

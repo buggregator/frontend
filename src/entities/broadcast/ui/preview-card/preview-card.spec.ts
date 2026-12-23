@@ -50,13 +50,14 @@ describe('broadcast PreviewCard', () => {
       expect.arrayContaining(['bc-card__problem--error']),
       expect.arrayContaining(['bc-card__problem--warning'])
     ])
-    expect(problems[0].text()).toBe('✕ data is not JSON: Laravel Echo cannot parse it')
+    expect(problems[0].text()).toBe('data is not JSON: Laravel Echo cannot parse it')
+    expect(problems[0].find('[data-icon="error"]').exists()).toBe(true)
   })
 
   it('the arrow is read as words, not by an aria-label on a span', () => {
     const arrow = render(broadcastMultiChannelMock).find('.bc-card__arrow')
     expect(arrow.attributes('aria-label')).toBeUndefined()
-    expect(arrow.find('[aria-hidden="true"]').text()).toBe('→')
+    expect(arrow.find('[data-icon="arrow-right"]').attributes('aria-hidden')).toBe('true')
     expect(arrow.find('.sr-only').text()).toBe('to')
   })
 })

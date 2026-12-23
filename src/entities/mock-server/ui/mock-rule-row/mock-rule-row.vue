@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { IconSvg } from '@/shared/ui'
 import { conditionsCountText, conditionText } from '../../lib/mock-conditions'
 import { delayText } from '../../lib/mock-format'
 import type { MockRule } from '../../types'
@@ -101,7 +102,10 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
         <span
           v-if="answered"
           class="mock-rule-row__flag mock-rule-row__flag--ok"
-        >✓ answered this</span>
+        ><IconSvg
+          name="check"
+          size="xs"
+        /> answered this</span>
         <span
           v-if="near"
           class="mock-rule-row__flag mock-rule-row__flag--near"
@@ -125,7 +129,10 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
         :title="rule.read_only ? 'Open (read-only)' : 'Edit'"
         @click="emit('edit', rule)"
       >
-        ✎
+        <IconSvg
+          name="edit"
+          size="sm"
+        />
       </button>
       <template v-if="!rule.read_only">
         <button
@@ -136,7 +143,10 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
           :disabled="!canMoveUp"
           @click="emit('move', rule, -1)"
         >
-          ↑
+          <IconSvg
+            name="arrow-up"
+            size="sm"
+          />
         </button>
         <button
           type="button"
@@ -146,7 +156,10 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
           :disabled="!canMoveDown"
           @click="emit('move', rule, 1)"
         >
-          ↓
+          <IconSvg
+            name="arrow-down"
+            size="sm"
+          />
         </button>
       </template>
     </span>

@@ -41,7 +41,6 @@ const code = computed(() =>
 const tags = computed(() =>
   [
     props.rule.project,
-    props.rule.delay_ms ? `⏱ ${delayText(props.rule.delay_ms)}` : '',
     props.rule.probability < 100 ? `${props.rule.probability} %` : ''
   ].filter(Boolean)
 )
@@ -59,6 +58,7 @@ const tags = computed(() =>
     :any="!rule.conditions?.length"
     :title="fullConditions || 'Any mail'"
     :source="sourceLabel(rule.source)"
+    :delay="rule.delay_ms ? delayText(rule.delay_ms) : ''"
     :tags="tags"
     :answer="code"
     :tone="tone"

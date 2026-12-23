@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import type { ProxyRule } from '@/entities/http-dump'
 import { conditionText } from '@/entities/mock-server'
 import { RuleRow } from '@/shared/ui/rule-row'
-import { answerText, answerTone, ruleTags, targetText } from '../../lib'
+import { answerText, answerTone, ruleDelay, ruleTags, targetText } from '../../lib'
 
 // One proxy rule in the list: method, host and path, the answer and the hits.
 type Props = {
@@ -39,6 +39,7 @@ const title = computed(() =>
     :any="target === 'any request'"
     :title="title"
     :source="rule.source === 'config' ? 'yaml' : rule.source"
+    :delay="ruleDelay(rule)"
     :tags="ruleTags(rule)"
     :answer="answerText(rule)"
     :tone="answerTone(rule)"

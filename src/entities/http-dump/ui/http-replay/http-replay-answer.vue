@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
-import { CodeSnippet, EventDetailSection } from '@/shared/ui'
+import { CodeSnippet, EventDetailSection, IconSvg } from '@/shared/ui'
 import type { HttpReplayResult } from '../../types'
 
 // What the real API said to a replayed request.
@@ -49,7 +49,10 @@ const took = computed(() =>
         v-if="result.error"
         class="rule-field__error"
       >
-        ⚠ {{ result.error }}
+        <span><IconSvg
+          name="alert"
+          size="sm"
+        /> {{ result.error }}</span>
       </p>
       <CodeSnippet
         v-if="result.body"

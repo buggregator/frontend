@@ -34,7 +34,7 @@ describe('BroadcastChannelList', () => {
     expect(rows[1].find('.bc-channels__kind').text()).toBe('private')
     expect(rows[1].find('.bc-channels__name').text()).toBe('private-orders.42')
     const cart = rows.find((r) => r.text().includes('private-cart'))!
-    expect(cart.find('.bc-channels__last--error').text()).toContain('✕')
+    expect(cart.find('.bc-channels__last--error [data-icon="error"]').exists()).toBe(true)
     expect(rows.some((r) => r.text().includes('products.*'))).toBe(true)
     wrapper.unmount()
   })

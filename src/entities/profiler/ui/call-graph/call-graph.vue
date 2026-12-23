@@ -229,9 +229,13 @@ const currentMetricKey = computed(() => {
           </h3>
           <button
             class="call-graph__sidebar-close"
+            aria-label="Close"
             @click="closeSidebar"
           >
-            &times;
+            <IconSvg
+              name="times"
+              size="md"
+            />
           </button>
         </div>
 

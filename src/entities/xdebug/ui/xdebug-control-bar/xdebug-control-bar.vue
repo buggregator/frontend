@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { nextTick, ref, watch } from 'vue'
+import { IconSvg, type IconName } from '@/shared/ui'
 import { COMMAND_LABEL } from '../../lib/use-xdebug-control'
 import type { XdebugCommand } from '../../types'
-import { XdebugIcon, type XdebugIconName } from '../xdebug-icon'
 
 // The row above the code when Buggregator drives the session (#4526 §3).
 // Buttons are `aria-disabled`, not `disabled`, while the script runs: a step
@@ -20,10 +20,10 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ command: [command: XdebugCommand] }>()
 
-const steps: { command: XdebugCommand; icon: XdebugIconName }[] = [
-  { command: 'step-over', icon: 'stepover' },
-  { command: 'step-into', icon: 'stepinto' },
-  { command: 'step-out', icon: 'stepout' }
+const steps: { command: XdebugCommand; icon: IconName }[] = [
+  { command: 'step-over', icon: 'step-over' },
+  { command: 'step-into', icon: 'step-into' },
+  { command: 'step-out', icon: 'step-out' }
 ]
 
 const confirming = ref(false)
@@ -74,7 +74,10 @@ const send = (command: XdebugCommand) => {
           title="Continue to the next breakpoint"
           @click="send('run')"
         >
-          <XdebugIcon name="play" /><span class="xdebug-ctl__label">Continue</span>
+          <IconSvg
+            name="play"
+            size="xs"
+          /><span class="xdebug-ctl__label">Continue</span>
         </button>
         <button
           v-for="s in steps"
@@ -86,7 +89,10 @@ const send = (command: XdebugCommand) => {
           :title="COMMAND_LABEL[s.command]"
           @click="send(s.command)"
         >
-          <XdebugIcon :name="s.icon" />
+          <IconSvg
+            :name="s.icon"
+            size="xs"
+          />
         </button>
         <span
           class="xdebug-ctl__sep"
@@ -100,7 +106,10 @@ const send = (command: XdebugCommand) => {
           title="Let the script run to the end without stopping again"
           @click="send('detach')"
         >
-          <XdebugIcon name="ext" /><span class="xdebug-ctl__label">Release</span>
+          <IconSvg
+            name="external"
+            size="xs"
+          /><span class="xdebug-ctl__label">Release</span>
         </button>
         <button
           ref="stopButton"
@@ -113,7 +122,10 @@ const send = (command: XdebugCommand) => {
           aria-haspopup="dialog"
           @click="openConfirm"
         >
-          <XdebugIcon name="stop" /><span class="xdebug-ctl__label">Stop</span>
+          <IconSvg
+            name="stop"
+            size="xs"
+          /><span class="xdebug-ctl__label">Stop</span>
         </button>
       </template>
 
@@ -122,11 +134,17 @@ const send = (command: XdebugCommand) => {
           v-if="drivenByIde"
           class="xdebug-ctl__chip xdebug-ctl__chip--ide"
           title="An IDE is attached to this session. Two drivers would disagree, so stepping stays in the IDE."
-        ><XdebugIcon name="lock" /><span class="xdebug-ctl__long">Driven by your IDE</span><span class="xdebug-ctl__short">IDE drives</span></span>
+        ><IconSvg
+          name="lock"
+          size="xs"
+        /><span class="xdebug-ctl__long">Driven by your IDE</span><span class="xdebug-ctl__short">IDE drives</span></span>
         <span
           v-else-if="agentDriving"
           class="xdebug-ctl__chip xdebug-ctl__chip--agent"
-        ><XdebugIcon name="agent" />Agent is driving</span>
+        ><IconSvg
+          name="agent"
+          size="xs"
+        />Agent is driving</span>
         <span
           v-else-if="running || pending"
           class="xdebug-ctl__running"
@@ -143,7 +161,10 @@ const send = (command: XdebugCommand) => {
           v-if="idleLeft && !drivenByIde && !agentDriving && !running && !pending"
           class="xdebug-ctl__idle"
           title="A paused script holds a PHP worker, the session file and any open transaction. Buggregator releases it after this long without a command."
-        ><XdebugIcon name="clock" /><span class="xdebug-ctl__idle-label">auto-release in</span>{{ idleLeft }}</span>
+        ><IconSvg
+          name="clock"
+          size="xs"
+        /><span class="xdebug-ctl__idle-label">auto-release in</span>{{ idleLeft }}</span>
       </span>
     </div>
 
@@ -217,7 +238,7 @@ const send = (command: XdebugCommand) => {
     @apply opacity-40 cursor-not-allowed hover:bg-transparent dark:hover:bg-transparent;
   }
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3.5 h-3.5;
   }
 
@@ -272,7 +293,7 @@ const send = (command: XdebugCommand) => {
 .xdebug-ctl__who {
   @apply ml-auto inline-flex items-center min-w-0 text-2xs font-semibold text-gray-600 dark:text-gray-300;
 
-  .xdebug-icon {
+  .icon-svg {
     @apply w-3 h-3;
   }
 }
