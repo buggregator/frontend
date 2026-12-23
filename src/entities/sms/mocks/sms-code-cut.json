@@ -1,0 +1,12 @@
+{
+  "uuid": "01234567-0000-0000-0000-000000000021",
+  "type": "sms",
+  "timestamp": 1700000400,
+  "project": null,
+  "payload": {
+    "from": "AcmeBank",
+    "to": "+4175550102",
+    "message": "Someone is signing in to your AcmeBank account from a new device in Zurich. If this is you, enter the code 730518. It works for 10 minutes.",
+    "gateway": "vonage"
+  }
+}

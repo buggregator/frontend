@@ -47,7 +47,13 @@ export default {
     '!./src/pages/logs/**',
     '!./src/entities/monolog/ui/monolog-log-row/**',
     '!./src/shared/ui/bar-histogram/**',
-    '!./src/shared/ui/facet-picker/**'
+    '!./src/shared/ui/facet-picker/**',
+    // The parts only the SMS page loads (#11873): own BEM classes, plain CSS.
+    '!./src/entities/sms/lib/**',
+    '!./src/entities/sms/ui/sms-phones/**',
+    '!./src/entities/sms/ui/sms-facts/**',
+    '!./src/entities/sms/ui/sms-text/**',
+    '!./src/entities/sms/ui/sms-page/**'
   ],
   variants: {
     extend: {
