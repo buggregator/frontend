@@ -5,12 +5,11 @@ import { CodeSnippet } from '@/shared/ui'
 defineProps<{ service?: string }>()
 
 const SETUP = `# OpenTelemetry
-export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true
+export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only
 
-# Sentry Python
+# Sentry Python, SDK 2.x (3.x sends them by default)
 sentry_sdk.init(
     send_default_pii=True,
-    integrations=[OpenAIIntegration(include_prompts=True)],
 )`
 </script>
 

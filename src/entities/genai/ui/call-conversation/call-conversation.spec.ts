@@ -43,7 +43,10 @@ describe('CallConversation', () => {
   it('a span without messages explains how to record them', () => {
     const text = render(byId('6e8a9b0c')).text()
     expect(text).toContain('Prompts were not recorded')
-    expect(text).toContain('OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT')
+    expect(text).toContain('OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only')
+    expect(text).toContain('send_default_pii=True')
+    // sentry-sdk 3 refuses it.
+    expect(text).not.toContain('include_prompts')
   })
 
   it('a file shows its type and size, an unknown part its type', () => {
