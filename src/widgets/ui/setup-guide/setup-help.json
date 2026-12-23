@@ -975,7 +975,7 @@
     {
       "id": "llm-calls",
       "title": "Send your first LLM call",
-      "lead": "Buggregator keeps every call your app makes to a language model: the prompt, the answer, tool calls, tokens and an estimated price. Nothing leaves this server. Send the calls through the HTTP proxy, or as gen_ai spans from the SDK you already use.",
+      "lead": "Buggregator keeps every call your app makes to a language model: the prompt, the answer, tool calls, tokens and an estimated price. What it records stays on this server. Send the calls through the HTTP proxy, or as gen_ai spans from the SDK you already use.",
       "docs": "",
       "steps": [
         "Set http://{host}:{proxy_port} as your app's HTTP proxy. No code of the calls changes: OpenAI, Anthropic, Gemini, Ollama and compatible servers are recognised by their API.",

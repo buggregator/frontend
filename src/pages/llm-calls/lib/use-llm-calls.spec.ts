@@ -14,6 +14,15 @@ const call = (n: number, patch: object = {}) =>
 const page = (rows: GenAICall[], total = rows.length) => ({ rows, total })
 const ids = (rows: GenAICall[]) => rows.map((c) => c.id)
 
+// A server with the calls bottom..top, newest first.
+const serve = (range: { top: number; bottom: number }) =>
+  list.mockImplementation(async (_q: unknown, { page: p = 1, limit = 50 } = {}) => {
+    const all = Array.from({ length: range.top - range.bottom + 1 }, (_, i) => call(range.top - i))
+    return page(all.slice((p - 1) * limit, p * limit), all.length)
+  })
+const span = (top: number, bottom: number) =>
+  Array.from({ length: top - bottom + 1 }, (_, i) => `c${top - i}`)
+
 const setup = async (query = {}) => {
   const filters = ref(parseLlmQuery(query))
   const project = ref<string | undefined>()
@@ -106,16 +115,99 @@ describe('useLlmCalls', () => {
     expect([state.value, rows.value.length]).toEqual(['ready', 2])
   })
 
-  it('older pages go below without repeats, and stay after a live refresh', async () => {
-    const first = Array.from({ length: PAGE_SIZE }, (_, i) => call(200 - i))
-    list.mockResolvedValue(page(first, PAGE_SIZE + 1))
+  // «Show more» until it is gone; bounded, so a button that does nothing fails.
+  const loadAll = async ({ hasMore, loadMore }: Awaited<ReturnType<typeof setup>>) => {
+    for (let i = 0; i < 6 && hasMore.value; i++) await loadMore()
+    expect(hasMore.value).toBe(false)
+  }
+
+  it('older pages go below, and stay after a live refresh', async () => {
+    const range = { top: PAGE_SIZE + 1, bottom: 1 }
+    serve(range)
     const { rows, hasMore, loadMore, refresh } = await setup()
     expect(hasMore.value).toBe(true)
-    list.mockResolvedValueOnce(page([first.at(-1)!, call(1)], PAGE_SIZE + 1))
     await loadMore()
-    expect(rows.value).toHaveLength(PAGE_SIZE + 1)
+    expect(ids(rows.value)).toEqual(span(51, 1))
     expect(hasMore.value).toBe(false)
+    range.top = 52
     await refresh(false)
-    expect(rows.value.at(-1)!.id).toBe('c1')
+    expect(ids(rows.value)).toEqual(span(52, 1))
+  })
+
+  it('live: calls that left the period or were deleted go', async () => {
+    const range = { top: 10, bottom: 1 }
+    serve(range)
+    const { rows, total, refresh } = await setup({ window: '15m' })
+    Object.assign(range, { top: 11, bottom: 8 })
+    await refresh(false)
+    expect(ids(rows.value)).toEqual(span(11, 8))
+    expect(total.value).toBe(4)
+  })
+
+  it('live: with older pages loaded, calls that left the period go too', async () => {
+    const range = { top: 100, bottom: 1 }
+    serve(range)
+    const { rows, loadMore, refresh } = await setup()
+    await loadMore()
+    Object.assign(range, { top: 101, bottom: 31 })
+    await refresh(false)
+    expect(ids(rows.value)).toEqual(span(101, 31))
+  })
+
+  it('live: every call is gone: says so instead of an empty table', async () => {
+    const { state, rows, refresh } = await setup()
+    list.mockResolvedValue(page([]))
+    await refresh(false)
+    expect([state.value, rows.value.length]).toEqual(['empty', 0])
+  })
+
+  it('reading further down after a Clear elsewhere: the old rows do not wait for a click', async () => {
+    const range = { top: 5, bottom: 1 }
+    serve(range)
+    const { rows, pendingCount, refresh } = await setup()
+    Object.assign(range, { top: 6, bottom: 6 })
+    await refresh(true)
+    expect([ids(rows.value), pendingCount.value]).toEqual([['c6'], 0])
+  })
+
+  it('more than a page arrives while reading: all are counted, none is skipped', async () => {
+    const range = { top: 100, bottom: 1 }
+    serve(range)
+    const page = await setup()
+    range.top = 160
+    await page.refresh(true)
+    expect(page.pendingCount.value).toBe(60)
+    page.showPending()
+    expect(ids(page.rows.value)).toEqual(span(160, 111))
+    await loadAll(page)
+    expect(ids(page.rows.value)).toEqual(span(160, 1))
+    expect(page.total.value).toBe(160)
+  })
+
+  it('Show more while new calls wait: only older ones are added, to the last', async () => {
+    const range = { top: 100, bottom: 1 }
+    serve(range)
+    const page = await setup()
+    range.top = 160
+    await page.refresh(true)
+    await loadAll(page)
+    expect(ids(page.rows.value)).toEqual(span(100, 1))
+    page.showPending()
+    await loadAll(page)
+    expect(ids(page.rows.value)).toEqual(span(160, 1))
+  })
+
+  it('a slow server: notices during a refresh make one more, not a queue', async () => {
+    const { refresh } = await setup()
+    let land!: (v: unknown) => void
+    list.mockClear()
+    list.mockReturnValueOnce(new Promise((r) => (land = r)))
+    refresh(false)
+    refresh(false)
+    refresh(false)
+    expect(list).toHaveBeenCalledTimes(1)
+    land(page([call(3)]))
+    await flushPromises()
+    expect(list).toHaveBeenCalledTimes(2)
   })
 })

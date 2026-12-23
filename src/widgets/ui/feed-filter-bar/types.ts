@@ -2,9 +2,11 @@ import type { FacetField } from '@/shared/lib/feed-filters'
 
 // A page's own fields for «+ Add filter» (LLM calls), instead of the feed's:
 // include only, and a value may come without a count.
+// closed: only the listed values exist, a typed one is no filter.
+export type OwnField = FacetField & { closed?: boolean }
 export type OwnValues = Record<string, { value: string; count?: number }[]>
 export type OwnFields = {
-  fields: readonly FacetField[]
+  fields: readonly OwnField[]
   load: () => Promise<OwnValues>
 }
 

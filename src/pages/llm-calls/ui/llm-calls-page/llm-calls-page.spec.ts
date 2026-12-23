@@ -101,6 +101,14 @@ describe('LlmCallsPage', () => {
     expect(wrapper.get('[data-call-id]').text()).toContain('new')
   })
 
+  it('a stored call of the open run is a new step of it', async () => {
+    const { wrapper } = await render(`/llm-calls?call=${genaiCallMock.id}&tab=run`)
+    calls = [{ ...genaiCallMock, id: 'next-step' }, ...calls]
+    stored()
+    await flushPromises()
+    expect(wrapper.findAll('[data-step]')).toHaveLength(8)
+  })
+
   it('no call at all: how to send the first; none in the filters: a way back', async () => {
     const filtered = await render('/llm-calls?provider=azure')
     expect(filtered.wrapper.text()).toContain('No calls match')

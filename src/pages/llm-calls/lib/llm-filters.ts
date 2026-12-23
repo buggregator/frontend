@@ -30,10 +30,10 @@ const DEFAULT_WINDOW = '24h'
 export const LLM_FIELDS = [
   { key: 'provider', label: 'Provider', sentBy: 'openai, anthropic, gemini, ollama…' },
   { key: 'model', label: 'Model', sentBy: 'The one asked for or the one that answered' },
-  { key: 'source', label: 'Source', sentBy: 'The HTTP proxy or a span' },
+  { key: 'source', label: 'Source', sentBy: 'The HTTP proxy or a span', closed: true },
   { key: 'service', label: 'Service', sentBy: 'Known from spans: type its name' },
-  { key: 'errors', label: 'Errors', sentBy: 'Failed calls' },
-  { key: 'tools', label: 'Tool calls', sentBy: 'Answers that call a tool' },
+  { key: 'errors', label: 'Errors', sentBy: 'Failed calls', closed: true },
+  { key: 'tools', label: 'Tool calls', sentBy: 'Answers that call a tool', closed: true },
   { key: 'trace', label: 'Trace', sentBy: 'Paste a trace id' },
   { key: 'conversation', label: 'Conversation', sentBy: 'Paste a conversation id' }
 ] as const

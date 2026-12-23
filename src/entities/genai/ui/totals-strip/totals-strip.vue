@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { formatCost, formatMs, formatTokens } from '../../lib'
+import { formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIPercentiles, GenAITotals } from '../../types'
 
 // The totals of the calls on screen. What a sum leaves out (calls without a
@@ -32,7 +32,7 @@ const cells = computed<Cell[]>(() => {
     {
       id: 'tokens',
       label: 'Tokens in / out',
-      value: `${formatTokens(t.input_tokens)} / ${formatTokens(t.output_tokens)}`,
+      value: formatTokenSums(t),
       note: t.untokened_calls ? `· ${t.untokened_calls} not reported` : ''
     },
     {

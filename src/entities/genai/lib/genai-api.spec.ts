@@ -54,7 +54,9 @@ describe('useGenAIApi', () => {
 
   it('an older server answers with its web page: an error, not a crash', async () => {
     fetchMock.mockResolvedValue(html())
-    await expect(useGenAIApi().list({ window: '24h' })).rejects.toBeInstanceOf(GenAILoadError)
+    await expect(useGenAIApi().list({ window: '24h' })).rejects.toThrow(
+      new GenAILoadError(200, '', 'This server does not collect LLM calls')
+    )
   })
 
   it('no connection', async () => {

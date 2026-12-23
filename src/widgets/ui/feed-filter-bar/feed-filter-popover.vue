@@ -31,6 +31,7 @@ const uid = useId()
 
 // A typed value nobody sent yet can still be a filter: it matches new events.
 const typed = computed(() => {
+  if (current.value?.closed) return ''
   const text = query.value.trim()
   return text && !values.value.some(({ value }) => value === text) ? text : ''
 })

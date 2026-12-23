@@ -8,6 +8,7 @@ import {
   type Run
 } from '@/entities/genai'
 import { useSentryRequests } from '@/entities/sentry/lib'
+import { oneAtATime } from './one-at-a-time'
 
 // A conversation may span many traces: tools are read of the first ones.
 const MAX_TRACES = 10
@@ -48,7 +49,7 @@ export const useCallDetail = (callId: Ref<string>) => {
     }
   }
 
-  const reload = async () => {
+  const load = async () => {
     const id = ++seq
     if (!callId.value) {
       detail.value = null
@@ -74,7 +75,27 @@ export const useCallDetail = (callId: Ref<string>) => {
     }
   }
 
+  let loading = Promise.resolve()
+  const reload = () => (loading = load())
+
+  // After a live notice: a new step of the run, or a call joined with its
+  // span. What is on screen stays until the answer is in, and if there is none.
+  const refresh = oneAtATime(async () => {
+    await loading
+    if (!detail.value) return
+    const id = seq
+    try {
+      const call = await api.detail(callId.value)
+      if (id !== seq) return
+      if (JSON.stringify(call) !== JSON.stringify(detail.value)) detail.value = call
+      const next = await loadRun(call)
+      if (id === seq && next) run.value = next
+    } catch {
+      // The next notice tries again.
+    }
+  })
+
   watch(callId, reload, { immediate: true })
 
-  return { state, error, detail, run, reload }
+  return { state, error, detail, run, reload, refresh }
 }

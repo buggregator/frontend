@@ -1,23 +1,15 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { useGenAIApi, type GenAICall, type GenAICallsPage, type GenAIStats } from '@/entities/genai'
+import { arrivedIds, isBelow, overlaps, withNewest } from './call-rows'
 import { isNarrowed, toApiQuery, type LlmFilters } from './llm-filters'
+import { oneAtATime } from './one-at-a-time'
 
 export const PAGE_SIZE = 50
 
 export type LlmCallsState = 'loading' | 'ready' | 'empty' | 'no-match' | 'error'
 
-const idsNotIn = (rows: GenAICall[], shown: GenAICall[]) => {
-  const known = new Set(shown.map((c) => c.id))
-  return rows.filter((c) => !known.has(c.id)).map((c) => c.id)
-}
-
-// The newest page over the older rows already on screen.
-const withNewest = (shown: GenAICall[], newest: GenAICall[]) => {
-  const last = newest.at(-1)
-  if (!last) return []
-  const inPage = new Set(newest.map((c) => c.id))
-  return [...newest, ...shown.filter((c) => !inPage.has(c.id) && c.started_at < last.started_at)]
-}
+// The most rows the server gives in one answer.
+const MAX_ROWS = 500
 
 // The calls and totals for the filters and the project. A new filter loads
 // again (an older answer that lands late is dropped); a live refresh keeps
@@ -34,13 +26,14 @@ export const useLlmCalls = (filters: Ref<LlmFilters>, project: Ref<string | unde
   const newIds = ref<string[]>([])
   // Arrived while the person reads further down.
   const pending = shallowRef<GenAICallsPage | null>(null)
+  const pendingCount = ref(0)
   const isLoadingMore = ref(false)
 
   let seq = 0
   const query = () => toApiQuery(filters.value, project.value)
-  const fetchNewest = () =>
+  const fetchNewest = (limit = PAGE_SIZE) =>
     Promise.all([
-      api.list(query(), { limit: PAGE_SIZE }),
+      api.list(query(), { limit }),
       api.stats(query()).catch(() => null)
     ])
 
@@ -58,6 +51,7 @@ export const useLlmCalls = (filters: Ref<LlmFilters>, project: Ref<string | unde
     error.value = ''
     newIds.value = []
     pending.value = null
+    pendingCount.value = 0
     try {
       const [page, stats] = await fetchNewest()
       const next = page.rows.length ? 'ready' : await emptyState()
@@ -73,49 +67,73 @@ export const useLlmCalls = (filters: Ref<LlmFilters>, project: Ref<string | unde
     }
   }
 
-  const pendingCount = computed(() =>
-    pending.value ? idsNotIn(pending.value.rows, rows.value).length : 0
-  )
   const apply = (page: GenAICallsPage) => {
-    newIds.value = idsNotIn(page.rows, rows.value)
-    rows.value = withNewest(rows.value, page.rows)
+    newIds.value = arrivedIds(rows.value, total.value, page.rows)
+    rows.value = withNewest(rows.value, page)
     total.value = page.total
     pending.value = null
-    if (page.rows.length) state.value = 'ready'
+    pendingCount.value = 0
+    error.value = ''
   }
 
-  // After a live notice. hold: the new calls wait for showPending().
-  const refresh = async (hold: boolean) => {
+  // After a live notice: every loaded row again, so a late or a joined call
+  // and those that left the period are right too. hold: the new calls wait
+  // for showPending().
+  const refresh = oneAtATime(async (hold: boolean) => {
     if (state.value === 'loading') return
     const id = seq
+    const loaded = Math.ceil(rows.value.length / PAGE_SIZE) * PAGE_SIZE
     try {
-      const [page, stats] = await fetchNewest()
+      const [page, stats] = await fetchNewest(Math.min(MAX_ROWS, Math.max(PAGE_SIZE, loaded)))
+      const next = page.rows.length ? 'ready' : await emptyState()
       if (id !== seq) return
       if (stats) totals.value = stats
-      if (hold && idsNotIn(page.rows, rows.value).length) pending.value = page
-      else apply(page)
+      const isJoined = overlaps(rows.value, page.rows)
+      const arrived = arrivedIds(rows.value, total.value, page.rows).length
+      // Nothing on screen exists any more (cleared elsewhere): nothing to hold.
+      const isGone = !isJoined && page.rows.length >= page.total
+      if (hold && arrived && rows.value.length && !isGone) {
+        pending.value = page
+        // More than one answer holds: only the total knows how many.
+        pendingCount.value = isJoined ? arrived : Math.max(arrived, page.total - total.value)
+        return
+      }
+      apply(page)
+      state.value = next
     } catch {
       // The next notice tries again; what is on screen stays.
     }
-  }
+  })
   const showPending = () => {
     if (pending.value) apply(pending.value)
   }
 
   const hasMore = computed(() => rows.value.length < total.value)
+
+  // The next older calls. Those stored since push the pages down: goes on to
+  // the first page that has older ones, or to the end.
+  const fetchOlder = async (last: GenAICall) => {
+    const above = rows.value.length + pendingCount.value
+    for (let n = Math.floor(above / PAGE_SIZE) + 1; ; n++) {
+      const page = await api.list(query(), { page: n, limit: PAGE_SIZE })
+      const older = page.rows.filter((c) => isBelow(c, last))
+      const isEnd = (n - 1) * PAGE_SIZE + page.rows.length >= page.total || !page.rows.length
+      if (older.length || isEnd) return { older, isEnd, total: page.total }
+    }
+  }
   const loadMore = async () => {
-    if (isLoadingMore.value || !hasMore.value) return
+    const last = rows.value.at(-1)
+    if (isLoadingMore.value || !hasMore.value || !last) return
     const id = seq
     isLoadingMore.value = true
+    error.value = ''
     try {
-      const page = await api.list(query(), {
-        page: Math.floor(rows.value.length / PAGE_SIZE) + 1,
-        limit: PAGE_SIZE
-      })
-      if (id !== seq) return
-      const fresh = new Set(idsNotIn(page.rows, rows.value))
-      rows.value = [...rows.value, ...page.rows.filter((c) => fresh.has(c.id))]
-      total.value = page.total
+      const { older, isEnd, total: all } = await fetchOlder(last)
+      // A live refresh put other rows there meanwhile: these may not fit.
+      if (id !== seq || rows.value.at(-1)?.id !== last.id) return
+      rows.value = [...rows.value, ...older]
+      // The waiting calls are not part of what is on screen.
+      total.value = isEnd ? rows.value.length : all - pendingCount.value
     } catch (e) {
       if (id === seq) error.value = e instanceof Error ? e.message : String(e)
     } finally {

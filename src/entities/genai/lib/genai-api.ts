@@ -24,12 +24,14 @@ export type GenAICallsPage = { rows: GenAICall[]; total: number }
 export class GenAILoadError extends Error {
   constructor(
     readonly status: number,
-    detail = ''
+    detail = '',
+    message = ''
   ) {
     super(
-      status
-        ? `The server answered ${status}${detail ? `: ${detail}` : ''}`
-        : 'The server could not be reached'
+      message ||
+        (status
+          ? `The server answered ${status}${detail ? `: ${detail}` : ''}`
+          : 'The server could not be reached')
     )
     this.name = 'GenAILoadError'
   }
@@ -63,7 +65,7 @@ export const useGenAIApi = () => {
     if (!res.ok) throw new GenAILoadError(res.status, await reasonOf(res))
     // A server without the module answers any path with its web page.
     if (!(res.headers.get('Content-Type') ?? '').includes('json')) {
-      throw new GenAILoadError(res.status, 'this server does not collect LLM calls')
+      throw new GenAILoadError(res.status, '', 'This server does not collect LLM calls')
     }
     return (await res.json()) as T
   }

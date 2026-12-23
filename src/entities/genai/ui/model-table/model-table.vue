@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
-import { formatCost, formatMs, formatTokens } from '../../lib'
+import { formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIModelTotals } from '../../types'
 import { ProviderGlyph } from '../provider-glyph'
 
@@ -22,11 +22,11 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
         Totals by model
       </caption>
       <colgroup>
-        <col style="width: 24%">
-        <col style="width: 13%">
-        <col style="width: 7%">
-        <col style="width: 7%">
-        <col style="width: 14%">
+        <col style="width: 21%">
+        <col style="width: 11%">
+        <col style="width: 6%">
+        <col style="width: 6%">
+        <col style="width: 21%">
         <col style="width: 20%">
         <col style="width: 15%">
       </colgroup>
@@ -92,8 +92,14 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
           <td class="model-table__number">
             {{ m.errors }}
           </td>
-          <td class="model-table__number">
-            {{ formatTokens(m.input_tokens) }} / {{ formatTokens(m.output_tokens) }}
+          <td
+            class="model-table__number"
+            data-test="genai-model-tokens"
+          >
+            {{ formatTokenSums(m) }}
+            <small
+              v-if="m.untokened_calls && m.untokened_calls < m.calls"
+            >+ {{ m.untokened_calls }} not reported</small>
           </td>
           <td class="model-table__cost">
             <span
@@ -178,6 +184,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
   text-align: right;
 }
 
+.model-table__number small,
 .model-table__cost small {
   color: var(--g-muted);
 }

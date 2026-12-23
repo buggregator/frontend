@@ -3,20 +3,22 @@ import { effectScope } from 'vue'
 import { onGenAIStored } from './use-genai-events'
 
 type Handler = (ctx: unknown) => void
-const handlers = new Set<Handler>()
+const handlers = new Map<Handler, string>()
 
 vi.mock('@/shared/lib/io', () => ({
   guardHandler: (_: string, fn: Handler) => fn,
   useCentrifuge: () => ({
     centrifuge: {
-      on: (_: string, h: Handler) => handlers.add(h),
+      on: (name: string, h: Handler) => handlers.set(h, name),
       removeListener: (_: string, h: Handler) => handlers.delete(h)
     }
   })
 }))
 
+const emit = (name: string, ctx: unknown) =>
+  handlers.forEach((on, h) => on === name && h(ctx))
 const publish = (event: string, project = 'shop') =>
-  handlers.forEach((h) => h({ data: { event, data: { project } } }))
+  emit('publication', { data: { event, data: { project } } })
 
 describe('onGenAIStored', () => {
   beforeEach(() => vi.useFakeTimers())
@@ -57,6 +59,13 @@ describe('onGenAIStored', () => {
     publish('genai.stored', 'docs')
     vi.advanceTimersByTime(5000)
     expect(cb).not.toHaveBeenCalled()
+  })
+
+  it('a new connection counts as a notice: what came while it was down is lost', () => {
+    const { cb } = listen('shop')
+    emit('connected', {})
+    vi.advanceTimersByTime(1000)
+    expect(cb).toHaveBeenCalledTimes(1)
   })
 
   it('stops with its scope, a pending notice too', () => {

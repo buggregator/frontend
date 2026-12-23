@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { CodeSnippet } from '@/shared/ui'
 
-// A span with tokens and timing only: SDKs send the messages when told to.
+// A span without its messages: SDKs send the messages when told to.
 defineProps<{ service?: string }>()
 
 const SETUP = `# OpenTelemetry
@@ -17,8 +17,8 @@ sentry_sdk.init(
   <section class="not-recorded">
     <h3>Prompts were not recorded</h3>
     <p>
-      This call came as a <code>gen_ai</code> span from <b>{{ service || 'an SDK' }}</b> with tokens
-      and timing only. SDKs send the messages only when told to.
+      This call came as a <code>gen_ai</code> span from <b>{{ service || 'an SDK' }}</b> without
+      its messages. SDKs send them only when told to.
     </p>
     <p>Turn it on in your app, or send the calls through the HTTP proxy to keep the whole exchange:</p>
     <CodeSnippet

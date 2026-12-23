@@ -79,4 +79,56 @@ describe('useCallDetail', () => {
     await flushPromises()
     expect(open.value?.id).toBe('b')
   })
+
+  it('live: the run and the call follow without a loading state', async () => {
+    const inRun = (id: string) => call(id, { trace_id: 't1' })
+    detail.mockImplementation(async (id: string) => inRun(id))
+    list.mockResolvedValue({ rows: [inRun('a')], total: 1 })
+    const { state, run, detail: open, refresh } = await setup()
+    list.mockResolvedValue({ rows: [inRun('a'), inRun('b')], total: 2 })
+    detail.mockImplementation(async (id: string) => ({ ...inRun(id), event_uuid: 'dump' }))
+    refresh()
+    expect(state.value).toBe('ready')
+    await flushPromises()
+    expect(run.value?.calls).toHaveLength(2)
+    expect(open.value?.event_uuid).toBe('dump')
+  })
+
+  it('live: an unchanged call is not drawn again', async () => {
+    const { detail: open, refresh } = await setup()
+    const before = open.value
+    await refresh()
+    expect(open.value).toBe(before)
+  })
+
+  it('live: a failed refresh keeps the call and its run', async () => {
+    detail.mockResolvedValue(call('a', { trace_id: 't1' }))
+    list.mockResolvedValue({ rows: [call('a', { trace_id: 't1' })], total: 1 })
+    const { state, run, detail: open, refresh } = await setup()
+    list.mockRejectedValueOnce(new Error('x'))
+    await refresh()
+    expect(run.value?.calls).toHaveLength(1)
+    detail.mockRejectedValueOnce(new Error('x'))
+    await refresh()
+    expect([state.value, open.value?.id]).toEqual(['ready', 'a'])
+  })
+
+  it('live: a late refresh of the call before does not touch the one open now', async () => {
+    const { callId, detail: open, refresh } = await setup()
+    let late!: (v: unknown) => void
+    detail.mockReturnValueOnce(new Promise((r) => (late = r)))
+    refresh()
+    await flushPromises()
+    callId.value = 'b'
+    await flushPromises()
+    late(call('a', { service: 'late' }))
+    await flushPromises()
+    expect(open.value?.id).toBe('b')
+  })
+
+  it('live with no call open: nothing is asked', async () => {
+    const { refresh } = await setup('')
+    await refresh()
+    expect(detail).not.toHaveBeenCalled()
+  })
 })

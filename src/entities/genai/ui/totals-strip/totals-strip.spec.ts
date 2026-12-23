@@ -21,6 +21,11 @@ describe('TotalsStrip', () => {
     expect(text).not.toContain('$')
   })
 
+  it('no call reports tokens: the sum is unknown, not 0', () => {
+    const wrapper = render({ calls: 2, untokened_calls: 2, input_tokens: 0, output_tokens: 0 })
+    expect(wrapper.get('[data-test="genai-total-tokens"] dd').text()).toBe('—· 2 not reported')
+  })
+
   it('one call without price is singular; none: nothing is added', () => {
     expect(render({ unpriced_calls: 1 }).text()).toContain('+ 1 call without price')
     expect(render({ unpriced_calls: 0 }).text()).not.toContain('without price')

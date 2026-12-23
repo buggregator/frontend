@@ -462,8 +462,8 @@ describe('FeedFilterHiddenNote', () => {
 // #11708: a page with fields of its own (LLM calls).
 describe('FeedFilterBar with the page’s own fields', () => {
   const own = {
-    fields: [{ key: 'provider', label: 'Provider', sentBy: 'openai…' }, { key: 'trace', label: 'Trace', sentBy: 'an id' }],
-    load: async () => ({ provider: [{ value: 'openai', count: 7 }, { value: 'azure' }] })
+    fields: [{ key: 'provider', label: 'Provider', sentBy: 'openai…' }, { key: 'trace', label: 'Trace', sentBy: 'an id' }, { key: 'errors', label: 'Errors', sentBy: 'failed', closed: true }],
+    load: async () => ({ provider: [{ value: 'openai', count: 7 }, { value: 'azure' }], errors: [{ value: 'yes' }, { value: 'no' }] })
   }
 
   beforeEach(() => {
@@ -477,7 +477,7 @@ describe('FeedFilterBar with the page’s own fields', () => {
     await bar.get('.ffb__add').trigger('click')
     await flushPromises()
     const fields = bar.findAll('.ffp__field')
-    expect(fields.map((f) => f.get('.ffp__field-label').text())).toEqual(['Provider', 'Trace'])
+    expect(fields.map((f) => f.get('.ffp__field-label').text())).toEqual(['Provider', 'Trace', 'Errors'])
     await fields[i]!.trigger('click')
     await flushPromises()
     return bar
@@ -500,6 +500,18 @@ describe('FeedFilterBar with the page’s own fields', () => {
     await bar.get('[role="combobox"]').setValue('4bf9')
     await bar.get('[role="combobox"]').trigger('keydown', { key: 'Enter' })
     expect(bar.emitted('add-extra')).toEqual([[{ key: 'trace', value: '4bf9' }]])
+    bar.unmount()
+  })
+
+  it('a closed set of values takes no typed one', async () => {
+    const bar = await openField(2)
+    const input = bar.get('[role="combobox"]')
+    await input.setValue('maybe')
+    expect(bar.findAll('.ffp__value')).toHaveLength(0)
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(bar.emitted('add-extra')).toBeUndefined()
+    await input.setValue('ye')
+    expect(bar.findAll('.ffp__value').map((v) => v.text())).toEqual(['yes'])
     bar.unmount()
   })
 })

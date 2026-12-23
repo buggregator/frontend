@@ -55,7 +55,8 @@ const {
   error: callError,
   detail,
   run,
-  reload: reloadCall
+  reload: reloadCall,
+  refresh: refreshCall
 } = useCallDetail(callId)
 
 const showEverything = () => setFilters({ ...NO_FILTERS, window: 'all' })
@@ -65,7 +66,10 @@ const body = ref<HTMLElement | null>(null)
 const scroller = () => body.value?.closest('main')
 // Reading further down: new rows on top would push the page away.
 onGenAIStored(
-  () => refresh((scroller()?.scrollTop ?? 0) > 40),
+  () => {
+    refresh((scroller()?.scrollTop ?? 0) > 40)
+    refreshCall()
+  },
   () => activeProjectKey.value
 )
 const toNewCalls = async () => {
@@ -181,7 +185,7 @@ const clearCalls = async () => {
         <StatusPanel
           v-else-if="state === 'no-match'"
           title="No calls match"
-          text="There are calls outside this period or these filters."
+          text="No call fits this period and these filters."
           action-label="Show all calls"
           @action="showEverything"
         />

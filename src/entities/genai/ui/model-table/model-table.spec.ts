@@ -24,6 +24,15 @@ describe('ModelTable', () => {
     expect(llama.text()).not.toContain('$')
   })
 
+  it('tokens: unknown when no call reports them, else how many are not in the sum', () => {
+    const tokens = (patch: object) =>
+      mount(ModelTable, { props: { models: [{ ...models[0], ...patch }] } })
+        .get('[data-test="genai-model-tokens"]').text().replace(/\s+/g, ' ')
+    expect(tokens({ calls: 2, untokened_calls: 2, input_tokens: 0, output_tokens: 0 })).toBe('—')
+    expect(tokens({ calls: 3, untokened_calls: 1, input_tokens: 10, output_tokens: 5 })).toBe('10 / 5 + 1 not reported')
+    expect(tokens({ calls: 3, untokened_calls: 0, input_tokens: 10, output_tokens: 5 })).toBe('10 / 5')
+  })
+
   it('a model is a filter', async () => {
     const wrapper = render()
     await wrapper.get('tbody button').trigger('click')

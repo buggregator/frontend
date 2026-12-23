@@ -1,4 +1,4 @@
-import type { GenAICall } from '../types'
+import type { GenAICall, GenAITotals } from '../types'
 
 export const UNKNOWN = '—'
 
@@ -20,6 +20,14 @@ export const formatTokens = (n: number | null) => {
   return n.toLocaleString('en-US')
 }
 
+// «in / out» of several calls. The server sums an unknown count as 0.
+export const formatTokenSums = (
+  t: Pick<GenAITotals, 'calls' | 'untokened_calls' | 'input_tokens' | 'output_tokens'>
+) =>
+  t.untokened_calls === t.calls
+    ? UNKNOWN
+    : `${formatTokens(t.input_tokens)} / ${formatTokens(t.output_tokens)}`
+
 // Finer than formatDuration's compact style: calls are compared by it.
 export const formatMs = (ms: number | null) => {
   if (ms === null) return UNKNOWN
@@ -38,7 +46,8 @@ export const costReason = (
   if (isSelfHosted(call.provider)) {
     return 'a self-hosted model has no list price. Set one in buggregator.yaml › genai.prices'
   }
-  return 'the model is not in the price list'
+  // The server does not say which of these it is.
+  return 'no list price fits this call: the model is not in the list, the answer was cut, or it used another service tier'
 }
 
 export const callOutcome = (call: Pick<GenAICall, 'error' | 'status_code' | 'finish_reason'>) =>

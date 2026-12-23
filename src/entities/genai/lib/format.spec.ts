@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { genaiCallMock } from '../mocks'
-import { callOutcome, costReason, formatClock, formatCost, formatMs, formatTokens } from './format'
+import { callOutcome, costReason, formatClock, formatCost, formatMs, formatTokens, formatTokenSums } from './format'
 
 describe('formatCost', () => {
   it.each([
@@ -22,6 +22,16 @@ describe('formatTokens', () => {
     [180400, '180k'],
     [null, '—']
   ])('%s is %s', (value, text) => expect(formatTokens(value)).toBe(text))
+})
+
+describe('formatTokenSums', () => {
+  const sums = { calls: 3, input_tokens: 1200, output_tokens: 30 }
+  it('the sums of the calls that report tokens', () => {
+    expect(formatTokenSums({ ...sums, untokened_calls: 2 })).toBe('1,200 / 30')
+  })
+  it('no call reports them: unknown, not 0', () => {
+    expect(formatTokenSums({ calls: 3, input_tokens: 0, output_tokens: 0, untokened_calls: 3 })).toBe('—')
+  })
 })
 
 describe('formatMs', () => {
@@ -46,8 +56,12 @@ describe('costReason', () => {
     expect(costReason(call)).toMatch(/self-hosted.*genai\.prices/)
     expect(costReason({ ...call, provider: 'ollama' })).toMatch(/self-hosted/)
   })
-  it('a model without a list price', () => {
-    expect(costReason({ ...genaiCallMock, cost_usd: null })).toMatch(/not in the price list/)
+  // The server does not say which: a cut answer or a flex tier of a listed
+  // model has no price either.
+  it('names every case when tokens are known', () => {
+    const reason = costReason({ ...genaiCallMock, cost_usd: null })
+    expect(reason).toMatch(/no list price fits/)
+    expect(reason).toMatch(/not in the list.*cut.*service tier/)
   })
 })
 
