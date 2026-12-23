@@ -307,7 +307,6 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
         :marks="code.marks"
         :title="current.file"
         :language="current.lang"
-        wrap
         data-test="setup-code"
       />
       <p

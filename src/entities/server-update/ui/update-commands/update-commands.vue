@@ -50,7 +50,6 @@ const select = (id: string) => {
         title="Terminal"
         language="bash"
         :code="current.command"
-        wrap
       />
     </div>
   </div>

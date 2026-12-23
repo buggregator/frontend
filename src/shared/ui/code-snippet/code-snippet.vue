@@ -2,6 +2,7 @@
 import isString from 'lodash.isstring'
 import { computed, ref, toRef, useId } from 'vue'
 import { markHtml, useHighlight, type CodeRange } from '../../lib/highlight'
+import { useEdgeFades } from '../../lib/use-edge-fades'
 import { IconSvg } from '../icon-svg'
 import { useCopyCode } from './use-copy-code'
 
@@ -17,7 +18,8 @@ type Props = {
   copyable?: boolean
   // CSS length; long code scrolls inside the snippet instead of growing the page.
   maxHeight?: string
-  // Long lines wrap instead of scrolling sideways, e.g. minified markup.
+  // Long lines wrap instead of scrolling sideways: for payloads and prose, e.g.
+  // minified markup. Never for code, configs or commands meant for copying.
   wrap?: boolean
 }
 
@@ -47,7 +49,9 @@ const normalizedCode = computed(() =>
 const { html, className } = useHighlight(normalizedCode, toRef(props, 'language'))
 const shownHtml = computed(() => markHtml(html.value, props.marks))
 
+// The <code> scrolls sideways and takes the focus, so the arrow keys scroll it.
 const codeEl = ref<HTMLElement | null>(null)
+const { fadeStyle } = useEdgeFades(codeEl, shownHtml)
 const { state, copy } = useCopyCode(normalizedCode, codeEl)
 const failId = useId()
 
@@ -92,6 +96,7 @@ const COPY = {
     <pre :style="codeStyle"><code
       ref="codeEl"
       :class="className"
+      :style="[{ outlineOffset: '-2px' }, fadeStyle]"
       tabindex="0"
       v-html="shownHtml"
     /></pre>
