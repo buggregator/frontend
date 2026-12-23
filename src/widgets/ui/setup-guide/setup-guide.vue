@@ -67,7 +67,13 @@ const current = computed(
 const code = computed(() => fillCode(current.value?.code ?? '', values.value))
 
 // A stack may bring its own steps (OpenTelemetry has no DSN to set).
-const steps = computed(() => current.value?.steps ?? section.value?.steps ?? [])
+// A step about OTLP/gRPC shows only when the server has that port on.
+const steps = computed(() =>
+  (current.value?.steps ?? section.value?.steps ?? []).filter(
+    (step) =>
+      !usedPorts(step).includes('otlp_grpc_port') || !resolved.value.defaulted.has('otlp_grpc_port')
+  )
+)
 
 const portsUsed = computed(() => {
   if (!current.value || !section.value) return []
@@ -328,7 +334,9 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
       >{{ sectionTitle }} setup in the docs <IconSvg
         name="external"
         size="xs"
-      /><span class="sr-only">
+      /><span
+        class="sr-only"
+      >
         (opens in a new tab)</span></a>
     </footer>
   </div>

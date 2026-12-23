@@ -165,7 +165,9 @@ const copyCurl = async () => {
           <code
             v-if="n.reason === 'conditions' && n.detail"
             class="mock-request-detail__detail"
-          >{{ n.detail }}</code>
+          >{{
+            n.detail
+          }}</code>
         </li>
       </ul>
       <div class="mock-request-detail__actions">

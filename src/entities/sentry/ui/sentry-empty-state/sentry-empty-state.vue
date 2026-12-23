@@ -1,9 +1,12 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { CodeSnippet, IconSvg } from '@/shared/ui'
+import { metricsContent, type OtlpEndpoints } from './metrics-content'
 
 type Props = {
   type: 'exceptions' | 'traces' | 'logs' | 'metrics' | 'feedback'
+  // For «metrics»: how to send them from OpenTelemetry to this server.
+  otlp?: OtlpEndpoints
 }
 
 const props = defineProps<Props>()
@@ -14,7 +17,9 @@ const content = computed(() => {
       return {
         title: 'Waiting for exceptions',
         description: "Send your app's Sentry DSN to Buggregator and exceptions will appear here.",
-        snippets: [{ title: '.env', language: 'dotenv', code: 'SENTRY_DSN=http://sentry@127.0.0.1:8000/1' }],
+        snippets: [
+          { title: '.env', language: 'dotenv', code: 'SENTRY_DSN=http://sentry@127.0.0.1:8000/1' }
+        ],
         docsUrl: ''
       }
     case 'traces':
@@ -22,7 +27,11 @@ const content = computed(() => {
         title: 'No traces yet',
         description: 'Enable performance tracing in your Sentry SDK to see transactions and spans.',
         snippets: [
-          { title: 'Laravel / PHP: .env', language: 'dotenv', code: 'SENTRY_TRACES_SAMPLE_RATE=1.0' },
+          {
+            title: 'Laravel / PHP: .env',
+            language: 'dotenv',
+            code: 'SENTRY_TRACES_SAMPLE_RATE=1.0'
+          },
           { title: 'Python', language: 'python', code: 'traces_sample_rate=1.0' },
           { title: 'JavaScript', language: 'javascript', code: 'tracesSampleRate: 1.0' }
         ],
@@ -43,23 +52,7 @@ const content = computed(() => {
         docsUrl: 'https://develop.sentry.dev/sdk/telemetry/logs/'
       }
     case 'metrics':
-      return {
-        title: 'No Sentry metrics yet',
-        description: 'Counters, gauges and distributions recorded with the Sentry metrics API appear here.',
-        snippets: [
-          {
-            title: 'PHP SDK',
-            language: 'php',
-            code: "\\Sentry\\traceMetrics()->count('orders.created', 1);"
-          },
-          {
-            title: 'JavaScript SDK',
-            language: 'javascript',
-            code: "Sentry.metrics.count('orders.created', 1)"
-          }
-        ],
-        docsUrl: ''
-      }
+      return metricsContent(props.otlp)
     case 'feedback':
       return {
         title: 'No user feedback yet',

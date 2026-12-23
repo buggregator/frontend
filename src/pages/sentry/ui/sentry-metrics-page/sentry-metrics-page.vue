@@ -2,6 +2,7 @@
 import { useTitle, watchDebounced } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, watch } from 'vue'
+import { useSetupValues } from '@/widgets/ui'
 import {
   useSentryMetrics,
   onSentryEvent,
@@ -13,6 +14,8 @@ import { useEventsStore } from '@/shared/stores'
 import { StatusPanel } from '@/shared/ui'
 
 useTitle('Sentry Metrics | Buggregator')
+
+const { otlp } = useSetupValues()
 
 const { metrics, hasLoaded, error, isInitialLoading, total, page, filters, fetchList } =
   useSentryMetrics()
@@ -74,6 +77,7 @@ onSentryEvent(() => {
     <SentryEmptyState
       v-if="!error && !isInitialLoading && metrics.length === 0 && !hasFilter"
       type="metrics"
+      :otlp="otlp"
     />
 
     <SentryMetricsList

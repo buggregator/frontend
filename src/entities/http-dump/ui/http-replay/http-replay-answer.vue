@@ -10,7 +10,9 @@ const props = defineProps<{ result: HttpReplayResult }>()
 const emit = defineEmits<{ leave: [] }>()
 
 const body = computed(() => {
-  const type = Object.entries(props.result.headers ?? {}).find(([name]) => name.toLowerCase() === 'content-type')
+  const type = Object.entries(props.result.headers ?? {}).find(
+    ([name]) => name.toLowerCase() === 'content-type'
+  )
   return bodyCode(props.result.body, type?.[1][0])
 })
 const took = computed(() =>

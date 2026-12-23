@@ -41,19 +41,28 @@ const formattedValue = computed(() => {
 
 // Sentry sends every attribute as {type, value}; show the plain value.
 const attributeValue = (attr: unknown): string => {
-  const val = attr !== null && typeof attr === 'object' && 'value' in attr ? (attr as { value: unknown }).value : attr
+  const val =
+    attr !== null && typeof attr === 'object' && 'value' in attr
+      ? (attr as { value: unknown }).value
+      : attr
   if (val === null || val === undefined) return 'null'
   if (typeof val === 'object') return JSON.stringify(val)
   return String(val)
 }
 
 const attributes = computed(() =>
-  Object.entries(props.metric.attributes ?? {}).map(([key, attr]) => ({ key, value: attributeValue(attr) }))
+  Object.entries(props.metric.attributes ?? {}).map(([key, attr]) => ({
+    key,
+    value: attributeValue(attr)
+  }))
 )
 
-// The SDK adds sentry.* attributes (environment, release, SDK) to every metric;
-// the row summary shows only the ones the application set.
-const ownAttributes = computed(() => attributes.value.filter((a) => !a.key.startsWith('sentry.')))
+// Every metric also has attributes the application did not set: sentry.* from the
+// SDK (environment, release), otel.* from the server (resource, scope, buckets).
+// The row summary leaves them out; the details list them all.
+const ownAttributes = computed(() =>
+  attributes.value.filter((a) => !/^(sentry|otel)\./.test(a.key))
+)
 </script>
 
 <template>
@@ -74,7 +83,17 @@ const ownAttributes = computed(() => attributes.value.filter((a) => !a.key.start
 
       <span class="metric-row__value">{{ formattedValue }}</span>
 
-      <span class="metric-row__attrs-inline">
+      <span
+        v-if="metric.service_name"
+        class="metric-row__service"
+        :title="metric.service_name"
+        data-test="metric-service"
+      >{{ metric.service_name }}</span>
+
+      <span
+        v-if="ownAttributes.length"
+        class="metric-row__attrs-inline"
+      >
         <span
           v-for="attr in ownAttributes"
           :key="attr.key"
@@ -135,7 +154,9 @@ const ownAttributes = computed(() => attributes.value.filter((a) => !a.key.start
 }
 
 .metric-row__main {
-  @apply flex items-center gap-2 min-w-0;
+  @apply flex items-center gap-x-2 gap-y-1 min-w-0;
+  // Phone and tablet: what does not fit goes to a second line instead of being cut off.
+  @apply flex-wrap lg:flex-nowrap;
 }
 
 .metric-row__type {
@@ -174,8 +195,14 @@ const ownAttributes = computed(() => attributes.value.filter((a) => !a.key.start
   @apply text-gray-900 dark:text-white;
 }
 
+.metric-row__service {
+  @apply flex-shrink-0 max-w-[7rem] truncate text-2xs font-mono;
+  @apply text-gray-600 dark:text-gray-400;
+}
+
 .metric-row__attrs-inline {
   @apply flex-1 flex gap-1 min-w-0 overflow-hidden;
+  @apply basis-24 lg:basis-0;
 }
 
 .metric-row__attr-chip {
@@ -185,7 +212,7 @@ const ownAttributes = computed(() => attributes.value.filter((a) => !a.key.start
 }
 
 .metric-row__time {
-  @apply text-2xs font-mono text-gray-500 dark:text-gray-400 flex-shrink-0;
+  @apply text-2xs font-mono text-gray-500 dark:text-gray-400 flex-shrink-0 ml-auto;
 }
 
 .metric-row__trace-link {

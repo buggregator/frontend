@@ -7,7 +7,8 @@
     "vardumper_port": 9912,
     "monolog_port": 9913,
     "proxy_port": 8080,
-    "xdebug_port": 9003
+    "xdebug_port": 9003,
+    "otlp_grpc_port": 4317
   },
   "sections": [
     {
@@ -99,7 +100,8 @@
           "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
           "hint": "The project comes from the X-Buggregator-Project header or the path /api/{project}/integration/otlp/v1/traces; without either it lands in default.",
           "steps": [
-            "Traces go to /v1/traces, logs to /v1/logs on port {http_port}: no extra port. gRPC (4317) is not supported, use HTTP.",
+            "Traces go to /v1/traces, logs to /v1/logs on port {http_port}: no extra port.",
+            "For gRPC, set OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{otlp_grpc_port} and OTEL_EXPORTER_OTLP_PROTOCOL=grpc.",
             "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
             "Set OTEL_SERVICE_NAME to your service: it shows in the Service column."
           ],
@@ -114,7 +116,8 @@
           "code": "exporters:\n  otlp_http/buggregator:\n    endpoint: http://{host}:{http_port}\n    headers:\n      X-Buggregator-Project: {project}\n\nservice:\n  pipelines:\n    traces:\n      exporters: [otlp_http/buggregator]\n    logs:\n      exporters: [otlp_http/buggregator]",
           "hint": "Add the exporter to your existing pipelines next to the ones you have. The project comes from the X-Buggregator-Project header; without it events land in default.",
           "steps": [
-            "Add an otlp_http exporter pointing at Buggregator, port {http_port}. Collectors older than 0.145 call it otlphttp. The gRPC exporter (otlp_grpc, called otlp in older Collectors) is not supported.",
+            "Add an otlp_http exporter pointing at Buggregator, port {http_port}. Collectors older than 0.145 call it otlphttp.",
+            "For gRPC, use an otlp_grpc exporter (called otlp in older Collectors) with endpoint {host}:{otlp_grpc_port} and tls: insecure: true.",
             "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
             "Restart the Collector: traces show up under Traces, logs under Logs."
           ],
@@ -142,7 +145,8 @@
           "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
           "hint": "Without the header, use the project's own path: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://{host}:{http_port}/api/{project}/integration/otlp/v1/traces. Without either, traces land in default.",
           "steps": [
-            "Point any OpenTelemetry SDK at Buggregator over OTLP/HTTP: traces go to /v1/traces on port {http_port}, no extra port. Protobuf and JSON both work; gRPC (4317) is not supported.",
+            "Point any OpenTelemetry SDK at Buggregator over OTLP/HTTP: traces go to /v1/traces on port {http_port}, no extra port. Protobuf and JSON both work.",
+            "For gRPC, set OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{otlp_grpc_port} and OTEL_EXPORTER_OTLP_PROTOCOL=grpc.",
             "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
             "Set OTEL_SERVICE_NAME to your service: it shows in the Service column."
           ],
@@ -157,7 +161,8 @@
           "code": "exporters:\n  otlp_http/buggregator:\n    endpoint: http://{host}:{http_port}\n    headers:\n      X-Buggregator-Project: {project}\n\nservice:\n  pipelines:\n    traces:\n      exporters: [otlp_http/buggregator]\n    logs:\n      exporters: [otlp_http/buggregator]",
           "hint": "Add the exporter to your existing pipelines next to the ones you have. The project comes from the X-Buggregator-Project header; without it events land in default.",
           "steps": [
-            "Add an otlp_http exporter pointing at Buggregator, port {http_port}. Collectors older than 0.145 call it otlphttp. The gRPC exporter (otlp_grpc, called otlp in older Collectors) is not supported.",
+            "Add an otlp_http exporter pointing at Buggregator, port {http_port}. Collectors older than 0.145 call it otlphttp.",
+            "For gRPC, use an otlp_grpc exporter (called otlp in older Collectors) with endpoint {host}:{otlp_grpc_port} and tls: insecure: true.",
             "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
             "Restart the Collector: traces show up here."
           ],

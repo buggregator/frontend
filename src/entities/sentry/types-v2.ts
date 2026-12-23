@@ -215,6 +215,9 @@ export interface SentryMetric {
   trace_id: string
   span_id: string
   metric_ts: string
+  // Neither on servers before 2.23.
+  source?: TelemetrySource
+  service_name?: string | null
   attributes: Record<string, SentryMetricAttribute | unknown> | null
 }
 

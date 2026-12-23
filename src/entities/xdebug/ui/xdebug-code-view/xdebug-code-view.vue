@@ -35,20 +35,22 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{ toggle: [line: number] }>()
 
 const root = ref<HTMLElement | null>(null)
-const lineMarks = computed(() => props.editable
-  ? props.marks
-  : new Map(props.breakpointLines.map((n) => [n, 'on' as GutterMark])))
+const lineMarks = computed(() =>
+  props.editable ? props.marks : new Map(props.breakpointLines.map((n) => [n, 'on' as GutterMark]))
+)
 // Xdebug debugs PHP: the language does not depend on the file's name.
 const html = useHighlightLines(
   computed(() => (props.source?.lines ?? []).map(({ text }) => text)),
   ref('php')
 )
-const rows = computed(() => (props.source?.lines ?? []).map(({ line }, i) => ({
-  line,
-  html: html.value[i] || ' ',
-  current: line === props.line,
-  mark: lineMarks.value.get(line)
-})))
+const rows = computed(() =>
+  (props.source?.lines ?? []).map(({ line }, i) => ({
+    line,
+    html: html.value[i] || ' ',
+    current: line === props.line,
+    mark: lineMarks.value.get(line)
+  }))
+)
 
 const MARK_TEXT: Record<GutterMark, string> = {
   on: 'breakpoint',
