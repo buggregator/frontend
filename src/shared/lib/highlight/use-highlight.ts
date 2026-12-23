@@ -26,6 +26,12 @@ export const escapeHtml = (code: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#x27;')
 
+// Longer code stays plain: highlighting blocks the page, and a captured body
+// may be megabytes long.
+export const MAX_HIGHLIGHTED = 200_000
+
+const lineBreaks = (text: string): number => text.split('\n').length
+
 // Loads what `language` needs; `toHtml` gives the highlighted (or, until
 // then, the escaped) HTML of a piece of code.
 const useEngine = (language: Ref<string>) => {
@@ -58,7 +64,11 @@ const useEngine = (language: Ref<string>) => {
 
   const toHtml = (code: string): string => {
     const mod = engine.value
-    return mod ? mod.highlight(code, active.value) : escapeHtml(code)
+    if (!mod || code.length > MAX_HIGHLIGHTED) return escapeHtml(code)
+    const html = mod.highlight(code, active.value)
+    // For broken CSS highlight.js 11 may add a line break: the text shown
+    // must stay the text given, line for line.
+    return lineBreaks(html) === lineBreaks(code) ? html : escapeHtml(code)
   }
 
   return { active, toHtml }

@@ -8,6 +8,8 @@ describe('language-of', () => {
     ['app:///page.server.js?v=1', 'js'],
     ['src/App.vue', 'html'],
     ['Makefile', 'plaintext'],
+    // Names every object inherits are not languages.
+    ['/app/x.constructor', 'constructor'],
     ['<anonymous>', 'plaintext'],
     ['', 'plaintext']
   ])('%s → %s', (path, language) => {

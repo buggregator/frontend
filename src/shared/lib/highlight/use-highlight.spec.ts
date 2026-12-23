@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { escapeHtml, useHighlight, useHighlightLines } from './use-highlight'
+import { escapeHtml, MAX_HIGHLIGHTED, useHighlight, useHighlightLines } from './use-highlight'
 
 describe('useHighlight', () => {
   it('shows escaped plain text first, then the highlighted code once highlight.js is loaded', async () => {
@@ -67,6 +67,22 @@ describe('useHighlight', () => {
     await vi.waitFor(() => expect(lines.value[1]).toBe('<span class="hljs-comment">b */</span>'))
     expect(lines.value).toHaveLength(4)
     expect(lines.value[2]).toBe('')
+  })
+
+  it('keeps the text as it is where highlight.js would add a line break', async () => {
+    const code = 'a[\nb { color: red }\n'
+    const { html, active } = useHighlight(ref(code), ref('css'))
+    const lines = useHighlightLines(ref(code.split('\n')), ref('css'))
+    await vi.waitFor(() => expect(active.value).toBe('css'))
+    expect(html.value).toBe(escapeHtml(code))
+    expect(lines.value).toHaveLength(3)
+  })
+
+  it('leaves very long code plain: highlighting it would freeze the page', async () => {
+    const { html } = useHighlight(ref('1'.repeat(MAX_HIGHLIGHTED + 1)), ref('json'))
+    const short = useHighlight(ref('1'), ref('json'))
+    await vi.waitFor(() => expect(short.html.value).toContain('hljs-number'))
+    expect(html.value).not.toContain('<span')
   })
 
   it('escapes the characters that would make markup', () => {

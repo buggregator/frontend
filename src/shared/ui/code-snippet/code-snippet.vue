@@ -145,7 +145,7 @@ const COPY = {
   color: #8250df;
 }
 
-:global(html:not(.dark) .code-theme :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id)) {
+:global(html:not(.dark) .code-theme :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id, .hljs-section)) {
   color: #0550ae;
 }
 
@@ -153,7 +153,7 @@ const COPY = {
   color: #0a3069;
 }
 
-:global(html:not(.dark) .code-theme :is(.hljs-built_in, .hljs-symbol)) {
+:global(html:not(.dark) .code-theme :is(.hljs-built_in, .hljs-symbol, .hljs-bullet)) {
   color: #953800;
 }
 
@@ -163,6 +163,11 @@ const COPY = {
 
 :global(html:not(.dark) .code-theme :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo)) {
   color: #116329;
+}
+
+/* Plain text inside a token, e.g. the {…} of a template string. */
+:global(html:not(.dark) .code-theme :is(.hljs-subst, .hljs-emphasis, .hljs-strong)) {
+  @apply text-gray-700;
 }
 
 .code-snippet__bar {

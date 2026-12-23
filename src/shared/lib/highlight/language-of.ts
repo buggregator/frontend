@@ -1,11 +1,11 @@
 // File extensions highlight.js does not take as a language name itself.
-const BY_EXTENSION: Record<string, string> = { vue: 'html', svelte: 'html', phtml: 'php' }
+const BY_EXTENSION = new Map([['vue', 'html'], ['svelte', 'html'], ['phtml', 'php']])
 
 // The language of a source file; an unknown one shows as plain text.
 export const languageOfFile = (path: string): string => {
   const name = path.split(/[?#]/)[0].split(/[/\\]/).pop() ?? ''
   const extension = name.match(/\.(\w+)$/)?.[1].toLowerCase() ?? ''
-  return BY_EXTENSION[extension] ?? (extension || 'plaintext')
+  return BY_EXTENSION.get(extension) ?? (extension || 'plaintext')
 }
 
 export const languageOfType = (contentType: string | null | undefined): string => {
