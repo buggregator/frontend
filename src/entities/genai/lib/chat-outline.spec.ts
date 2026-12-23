@@ -50,6 +50,30 @@ describe('chatBlocks', () => {
     expect(chatTree(turns).retryOf.get('d')).toBe(2)
   })
 
+  it('a request and its retry both went on: two branches, all calls there', () => {
+    const turns = chat(
+      { id: 'a', link: 'first' },
+      { id: 'b', parent_id: 'a', prompt: 'one' },
+      { id: 'd', parent_id: 'a', prompt: 'one', link: 'retry' },
+      { id: 'c', parent_id: 'b' },
+      { id: 'e', parent_id: 'd' }
+    )
+    expect(words(turns)).toEqual(['a', 'fork@1:2|2', 'd', 'e'])
+    expect(words(turns, { picked: { a: 'b' } })).toEqual(['a', 'fork@1:2|2', 'b', 'c'])
+    expect(chatTree(turns).retryOf.get('d')).toBe(2)
+  })
+
+  it('the first request and its retry both went on: one after the other', () => {
+    const turns = chat(
+      { id: 'a', link: 'first' },
+      { id: 'b', link: 'retry' },
+      { id: 'c', parent_id: 'a' },
+      { id: 'd', parent_id: 'b' }
+    )
+    expect(words(turns)).toEqual(['a', 'c', 'history', 'b', 'd'])
+    expect(outline(turns)[2]).toMatchObject({ retryOf: 1 })
+  })
+
   it('the first continuation was deleted: no choice of one', () => {
     expect(words(chat({ id: 'a', link: 'first' }, { id: 'b', parent_id: 'a', link: 'fork' }))).toEqual(['a', 'b'])
   })

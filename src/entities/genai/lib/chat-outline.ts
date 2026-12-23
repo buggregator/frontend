@@ -18,6 +18,8 @@ export type ChatTree = {
   numbers: Map<string, number>
   // For a retry: the number of the call it repeats.
   retryOf: Map<string, number>
+  // The retries with a way of their own: the call they repeat went on too.
+  apart: Set<string>
   // The branches a call is in, from the outside in.
   places: Map<string, ForkPlace[]>
 }
@@ -29,6 +31,13 @@ const isFork = (item: GenAITurn | Fork): item is Fork => 'branches' in item
 // The call each one stands after: what it continues, or what it repeats.
 const previousOf = (turns: GenAITurn[]) => {
   const previous = new Map<string, string | null>()
+  const repeats = new Map<string, string>()
+  const apart = new Set<string>()
+  const continued = new Set(turns.map((t) => t.parent_id))
+  const hasContinuedBefore = (id: string) => {
+    for (let r = repeats.get(id); r; r = repeats.get(r)) if (continued.has(r)) return true
+    return false
+  }
   const known = new Set<string>()
   const siblings = new Map<string, GenAITurn[]>()
   let last: string | null = null
@@ -36,28 +45,28 @@ const previousOf = (turns: GenAITurn[]) => {
     const same = siblings.get(turn.parent_id) ?? []
     if (turn.link === 'retry' && same.length) {
       const repeated = [...same].reverse().find((t) => t.prompt === turn.prompt) ?? same.at(-1)!
-      previous.set(turn.id, repeated.id)
+      repeats.set(turn.id, repeated.id)
+      if (continued.has(turn.id) && hasContinuedBefore(turn.id)) {
+        apart.add(turn.id)
+        previous.set(turn.id, known.has(turn.parent_id) ? turn.parent_id : null)
+      } else previous.set(turn.id, repeated.id)
     } else if (turn.link === 'first') previous.set(turn.id, null)
     else previous.set(turn.id, known.has(turn.parent_id) ? turn.parent_id : last)
     siblings.set(turn.parent_id, [...same, turn])
     known.add(turn.id)
     last = turn.id
   }
-  return previous
+  return { previous, repeats, apart }
 }
 
 export const chatTree = (turns: GenAITurn[]): ChatTree => {
   const numbers = new Map(turns.map((t, i) => [t.id, i + 1]))
-  const previous = previousOf(turns)
+  const { previous, repeats, apart } = previousOf(turns)
   const next = new Map<string, string[]>()
   for (const [id, before] of previous) {
     if (before !== null) next.set(before, [...(next.get(before) ?? []), id])
   }
-  const retryOf = new Map<string, number>()
-  for (const turn of turns) {
-    const repeated = turn.link === 'retry' ? previous.get(turn.id) : null
-    if (repeated) retryOf.set(turn.id, numbers.get(repeated)!)
-  }
+  const retryOf = new Map([...repeats].map(([id, repeated]) => [id, numbers.get(repeated)!]))
   const places = new Map<string, ForkPlace[]>()
 
   // The call and everything after it.
@@ -67,9 +76,10 @@ export const chatTree = (turns: GenAITurn[]): ChatTree => {
     return found
   }
 
+  const isHead = (t: GenAITurn) => t.link !== 'retry' || apart.has(t.id)
   const lineOf = (line: GenAITurn[]): Line => {
-    const at = line.find((p) => line.some((t) => t.link === 'fork' && t.parent_id === p.id))
-    const heads = at ? line.filter((t) => t.parent_id === at.id && t.link !== 'retry') : []
+    const at = line.find((p) => line.some((t) => (t.link === 'fork' || apart.has(t.id)) && t.parent_id === p.id))
+    const heads = at ? line.filter((t) => t.parent_id === at.id && isHead(t)) : []
     if (!at || heads.length < 2) return line
     const inBranch = new Set<string>()
     const branches = heads.map(({ id }, i) => {
@@ -96,11 +106,12 @@ export const chatTree = (turns: GenAITurn[]): ChatTree => {
     lineIds.set(turn.id, id)
     byLine.set(id, [...(byLine.get(id) ?? []), turn])
   }
-  return { lines: [...byLine.values()].map(lineOf), numbers, retryOf, places }
+  return { lines: [...byLine.values()].map(lineOf), numbers, retryOf, apart, places }
 }
 
 export type ChatBlock = { id: string } & (
-  | { kind: 'history' }
+  // retryOf: it begins with the first request sent again.
+  | { kind: 'history'; retryOf?: number }
   | { kind: 'turn'; turn: GenAITurn }
   // The same request failed again and again.
   | { kind: 'tries'; turns: GenAITurn[] }
@@ -175,8 +186,10 @@ export const chatBlocks = (tree: ChatTree, view: ChatChoice): ChatBlock[] => {
     ]
   }
 
+  // A line begins with a call: a fork comes after one.
+  const retried = (line: Line) => tree.retryOf.get((line[0] as GenAITurn).id)
   return tree.lines.flatMap((line, i) => [
-    ...(i ? [{ kind: 'history' as const, id: `history-${i}` }] : []),
+    ...(i ? [{ kind: 'history' as const, id: `history-${i}`, retryOf: retried(line) }] : []),
     ...blocksOf(line)
   ])
 }

@@ -25,18 +25,20 @@ const emit = defineEmits<{
   expand: [id: string]
 }>()
 
-const tools = computed(() => toolIndex(props.turns, props.messages))
+const shownTurns = computed(() => props.blocks.flatMap(turnsOf))
+const tools = computed(() => toolIndex(props.turns, props.messages, shownTurns.value))
 const lastId = computed(() => props.turns.at(-1)?.id)
 const isAllLoaded = computed(() => props.turns.every((t) => props.messages.has(t.id)))
 const texts = computed(
   () =>
     new Map(
-      props.blocks.flatMap(turnsOf).map((turn) => [
+      shownTurns.value.map((turn) => [
         turn.id,
         turnText(turn, {
           tools: tools.value,
           loaded: props.messages,
           isLast: turn.id === lastId.value,
+          isApart: props.tree.apart.has(turn.id),
           isAllLoaded: isAllLoaded.value
         })
       ])
@@ -54,7 +56,11 @@ const texts = computed(
         v-if="block.kind === 'history'"
         class="chat-view__gap"
       >
-        A new history with the same conversation id
+        {{
+          block.retryOf
+            ? `The app sent #${block.retryOf} again and went on from that answer too`
+            : 'A new history with the same conversation id'
+        }}
       </p>
       <ChatFork
         v-else-if="block.kind === 'fork'"

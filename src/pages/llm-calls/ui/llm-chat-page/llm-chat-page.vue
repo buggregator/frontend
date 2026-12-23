@@ -30,7 +30,8 @@ const { chatId, callId, tab, filterQuery, chatRoute, openCall, setTab, renameCha
   useChatQuery()
 const { state, error, isDeleted, chat, messages, textError, newIds, load, refresh, ensure } =
   useChat(chatId)
-const { turns, tree, blocks, shown, pick, expand, reveal } = useChatView(chat, callId)
+const { turns, tree, blocks, shown, pick, expand, reveal } =
+  useChatView(chat, callId, () => isAtEnd.value)
 
 const title = computed(() => {
   if (chat.value) return chat.value.prompt || 'Prompt not recorded'
@@ -45,8 +46,16 @@ const isDrawerOpen = ref(false)
 
 const byId = computed(() => new Map(turns.value.map((t) => [t.id, t])))
 const picked = computed(() => byId.value.get(callId.value) ?? null)
+// The only call of its chat until now: its panel stays when a second one comes.
+const keptId = ref('')
+watch(turns, (next, before) => {
+  const only = before.length === 1 && isWide.value && !callId.value ? before[0].id : ''
+  keptId.value = next.length > 1 && byId.value.has(only) ? only : ''
+}, { flush: 'sync' })
 // A chat of one call: that call, without a list of one.
-const open = computed(() => picked.value ?? (isSingle.value ? turns.value[0] : null))
+const open = computed(
+  () => picked.value ?? (isSingle.value ? turns.value[0] : (byId.value.get(keptId.value) ?? null))
+)
 const isPanelOpen = computed(() => !!open.value && (isWide.value || !!picked.value || isDrawerOpen.value))
 const detailId = computed(() => (isPanelOpen.value ? open.value!.id : ''))
 const call = useCallDetail(detailId)
@@ -115,25 +124,35 @@ watch(blocks, () => nextTick(update))
 watch(() => chat.value?.id, (id) => {
   if (id && chatId.value && id !== chatId.value) renameChat(id)
 })
+watch(keptId, async (id) => {
+  if (!id) return
+  await router.replace(chatRoute(chat.value!.id, id, tab.value))
+  keptId.value = ''
+})
 
 // ---- live -------------------------------------------------------------------------
-// At the end the text follows; higher up it stays, and a button says so.
-const waiting = ref(0)
+// At the end the text follows; higher up, or for a call in a branch that is
+// closed, it stays, and a button says so.
+const waitingIds = ref<string[]>([])
+const waiting = computed(() => waitingIds.value.filter((id) => byId.value.has(id)).length)
 onGenAIStored(() => {
   refresh()
   call.refresh()
 })
 watch(newIds, (ids) => {
   if (!ids.length) return
-  if (isAtEnd.value) follow()
-  else waiting.value += ids.length
+  const unseen = isAtEnd.value ? ids.filter((id) => !shown.value.has(id)) : ids
+  waitingIds.value = [...waitingIds.value, ...unseen]
+  if (unseen.length < ids.length) follow()
 })
-watch(isAtEnd, () => {
-  if (isAtEnd.value) waiting.value = 0
+watch([isAtEnd, shown], () => {
+  if (isAtEnd.value) waitingIds.value = waitingIds.value.filter((id) => !shown.value.has(id))
 })
-watch(chatId, () => (waiting.value = 0))
+watch(chatId, (id) => {
+  if (id !== chat.value?.id) waitingIds.value = []
+})
 const toLatest = async () => {
-  waiting.value = 0
+  waitingIds.value = []
   const last = turns.value.at(-1)!.id
   await showCall(last)
   if (blockOf(last) === text.value?.querySelector('.chat-view')?.lastElementChild) await follow()
@@ -251,7 +270,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
           />
           <CallPanel
             v-if="isPanelOpen && open"
-            :key="`${isWide}-${isSingle}`"
+            :key="`${isWide}`"
             class="llm-chat__side"
             :call="open"
             :number="at + 1"

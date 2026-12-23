@@ -13,49 +13,89 @@ export type ToolState =
 export type ChatEntry =
   | { kind: 'message'; role: string; parts: GenAIPart[] }
   | { kind: 'tool'; call: GenAIPart; result: GenAIPart | null; state: ToolState }
-  // Its tool call is not in this chat.
+  // Its tool call is not in this chat, or has another result.
   | { kind: 'result'; part: GenAIPart }
   | { kind: 'part'; part: GenAIPart }
 
 export type TurnText = { system: GenAIMessage[]; omitted: number; asked: ChatEntry[]; answer: ChatEntry[] }
 
 type Loaded = ReadonlyMap<string, GenAITurnMessages>
-const partsOf = (messages: GenAIMessage[], type: string) =>
-  messages.flatMap((m) => m.parts.filter((p) => p.type === type))
+const isCall = (part: GenAIPart) => part.type === 'tool_call'
+const isResult = (part: GenAIPart) => part.type === 'tool_call_response'
 
-// Gemini and Ollama give a tool call no id: the results come in the order of
-// the calls of the answer before them.
-const keysOf = (parts: GenAIPart[], owner: string) => {
-  let nameless = 0
-  return new Map(parts.map((p) => [p, p.id || `${owner}#${nameless++}`]))
+// By id and by which one with that id: Gemini and Ollama give a tool call no
+// id, and some servers number them anew in every answer. The results come in
+// the order of the calls.
+const counted = () => {
+  const seen = new Map<string, number>()
+  return (part: GenAIPart) => {
+    const id = part.id ?? ''
+    const n = seen.get(id) ?? 0
+    seen.set(id, n + 1)
+    return `${id}#${n}`
+  }
 }
 
-export const toolIndex = (turns: GenAITurn[], loaded: Loaded) => {
-  const keys = new Map<GenAIPart, string>()
-  const calls = new Set<string>()
-  const results = new Map<string, GenAIPart>()
-  for (const turn of turns) {
-    const own = loaded.get(turn.id)
-    if (!own) continue
-    // An old answer sent along: its calls are answered in the same messages.
-    const sent = partsOf(own.new_messages, 'tool_call')
-    const made = partsOf(own.output, 'tool_call')
-    const given = partsOf(own.new_messages, 'tool_call_response')
-    const giver = sent.length ? `${turn.id}-sent` : turn.parent_id
-    for (const [part, key] of [...keysOf(sent, giver), ...keysOf(made, turn.id)]) {
-      keys.set(part, key)
-      calls.add(key)
+const madeBy = (own: GenAITurnMessages) => {
+  const key = counted()
+  return new Map(own.output.flatMap((m) => m.parts.filter(isCall)).map((p) => [key(p), p]))
+}
+
+// The results a call sends: each with the tool call sent along with it, or
+// the key of one made by a call before.
+const givenBy = (own: GenAITurnMessages) => {
+  const key = counted()
+  const open: GenAIPart[] = []
+  const given: { result: GenAIPart; call?: GenAIPart; key: string }[] = []
+  for (const part of own.new_messages.flatMap((m) => m.parts)) {
+    if (isCall(part)) open.push(part)
+    if (!isResult(part)) continue
+    const at = open.findIndex((c) => (c.id ?? '') === (part.id ?? ''))
+    if (at < 0) given.push({ result: part, key: key(part) })
+    else given.push({ result: part, call: open.splice(at, 1)[0], key: '' })
+  }
+  return given
+}
+
+// Which result stands at which tool call. `shown`: the calls on screen, as
+// each branch may have a result of its own for the same tool call.
+export const toolIndex = (turns: GenAITurn[], loaded: Loaded, shown = turns) => {
+  const byId = new Map(turns.map((t) => [t.id, t]))
+  const at = new Map(turns.map((t, i) => [t.id, i]))
+  const made = new Map([...loaded].map(([id, own]) => [id, madeBy(own)]))
+  // Spans know no parent: they follow each other.
+  const before = (turn: GenAITurn) =>
+    byId.get(turn.parent_id) ?? (turn.link === 'next' ? turns[at.get(turn.id)! - 1] : undefined)
+
+  // null: no call before made it; undefined: not known until more is loaded.
+  const callOf = (turn: GenAITurn, key: string) => {
+    const previous = before(turn)
+    if (previous && !loaded.has(previous.id)) return undefined
+    for (let t = previous; t && loaded.has(t.id); t = before(t)) {
+      const call = made.get(t.id)!.get(key)
+      if (call) return call
     }
-    for (const [part, key] of keysOf(given, giver)) {
-      keys.set(part, key)
-      if (!results.has(key)) results.set(key, part)
+    return null
+  }
+
+  const results = new Map<GenAIPart, GenAIPart>()
+  // Those with a box of their own: no tool call here, or another result of it.
+  const loose = new Set<GenAIPart>()
+  for (const turn of shown) {
+    const own = loaded.get(turn.id)
+    for (const { result, call: sent, key } of own ? givenBy(own) : []) {
+      const call = sent ?? callOf(turn, key)
+      if (call === undefined) continue
+      const first = call && results.get(call)
+      if (call && !first) results.set(call, result)
+      else if (!first || JSON.stringify(first) !== JSON.stringify(result)) loose.add(result)
     }
   }
-  return { keys, calls, results }
+  return { results, loose }
 }
 export type ToolIndex = ReturnType<typeof toolIndex>
 
-type Around = { tools: ToolIndex; loaded: Loaded; isLast: boolean; isAllLoaded: boolean }
+type Around = { tools: ToolIndex; loaded: Loaded; isLast: boolean; isAllLoaded: boolean; isApart?: boolean }
 
 export const turnText = (turn: GenAITurn, around: Around): TurnText | null => {
   const { tools, loaded, isLast, isAllLoaded } = around
@@ -63,23 +103,18 @@ export const turnText = (turn: GenAITurn, around: Around): TurnText | null => {
   if (!own) return null
 
   const toolEntry = (call: GenAIPart): ChatEntry => {
-    const result = tools.results.get(tools.keys.get(call) ?? '') ?? null
+    const result = tools.results.get(call) ?? null
     const missing = isLast ? 'waiting' : isAllLoaded ? 'none' : 'unknown'
     return { kind: 'tool', call, result, state: result ? 'done' : missing }
   }
   const answerEntry = (part: GenAIPart): ChatEntry =>
-    part.type === 'tool_call' ? toolEntry(part) : { kind: 'part', part }
-
-  // The call before it may have made the tool call: not known until loaded.
-  const isParentLoaded = !turn.parent_id || loaded.has(turn.parent_id) || isAllLoaded
-  const isOrphan = (part: GenAIPart) =>
-    isParentLoaded && !tools.calls.has(tools.keys.get(part) ?? '')
+    isCall(part) ? toolEntry(part) : { kind: 'part', part }
 
   const askedEntries = ({ role, parts }: GenAIMessage): ChatEntry[] => {
-    const rest = parts.filter((p) => p.type !== 'tool_call_response')
-    const orphans = parts.filter((p) => p.type === 'tool_call_response' && isOrphan(p))
+    const rest = parts.filter((p) => !isResult(p))
+    const loose = parts.filter((p) => tools.loose.has(p))
     return [
-      ...orphans.map((part) => ({ kind: 'result' as const, part })),
+      ...loose.map((part) => ({ kind: 'result' as const, part })),
       ...(role === 'assistant'
         ? rest.map(answerEntry)
         : rest.length
@@ -88,8 +123,9 @@ export const turnText = (turn: GenAITurn, around: Around): TurnText | null => {
     ]
   }
 
-  // A retry sends what the first try did.
-  const isRetry = turn.link === 'retry'
+  // A retry sends what the first try did, and that stands above it, unless
+  // each has a way of its own.
+  const isRetry = turn.link === 'retry' && !around.isApart
   return {
     system: isRetry ? [] : own.system,
     omitted: isRetry ? 0 : own.omitted_messages,

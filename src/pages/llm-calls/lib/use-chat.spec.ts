@@ -72,6 +72,31 @@ describe('useChat', () => {
     expect(messages.value.get('t1')).toMatchObject({ answer: 'later' })
   })
 
+  it('live: calls that shift the pages while one loads are not left empty', async () => {
+    const { messages, ensure, refresh } = await setup()
+    let answer!: (v: unknown) => void
+    chatMessages.mockReturnValueOnce(new Promise((r) => (answer = r)))
+    const loading = ensure(['t49'])
+    // Three late calls before the others.
+    const ids = ['x0', 'x1', 'x2', ...range(0, 120).map((n) => `t${n}`)]
+    chat.mockImplementation(async () => ({ id: 'c', turns: ids.map((id) => ({ ...turn(0), id })) }))
+    const page = (offset: number, limit: number) =>
+      ids.slice(offset, offset + limit).map((id) => ({ call_id: id, text: id }))
+    chatMessages.mockImplementation(async (_id: string, offset: number, limit: number) => page(offset, limit))
+    await refresh()
+    answer(page(0, 51))
+    await loading
+    expect(messages.value.get('t49')).toEqual({ call_id: 't49', text: 't49' })
+  })
+
+  it('live: a notice of another chat draws nothing again', async () => {
+    const { chat: open, refresh } = await setup()
+    const before = open.value
+    await refresh()
+    expect(chat).toHaveBeenCalledTimes(2)
+    expect(open.value).toBe(before)
+  })
+
   it('live: only the id of the chat changed: nothing is read again', async () => {
     const { chatId, chat: open, ensure, refresh } = await setup()
     await ensure(['t1'])

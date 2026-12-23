@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { genaiChatOf, genaiSupportChat } from '../mocks'
 import type { GenAIPart } from '../types'
 import { toolIndex, turnText, type ChatEntry } from './chat-entries'
+import { chatBlocks, chatTree, turnsOf } from './chat-outline'
 
 type Chat = ReturnType<typeof genaiChatOf>
 const textsOf = ({ chat, messages }: Chat, only?: string[]) => {
@@ -21,6 +22,18 @@ const brief = (entries: ChatEntry[] = []) =>
 
 const call = (name: string, id = ''): GenAIPart => ({ type: 'tool_call', id, name, arguments: {} })
 const result = (response: unknown, id = ''): GenAIPart => ({ type: 'tool_call_response', id, response })
+const sends = (...parts: GenAIPart[]) => [{ role: 'tool', parts }]
+// What stands on screen with these branches open, call by call.
+const onScreen = ({ chat, messages }: Chat, picked: Record<string, string> = {}) => {
+  const loaded = new Map(messages.map((m) => [m.call_id, m]))
+  const tree = chatTree(chat.turns)
+  const shown = chatBlocks(tree, { picked, expanded: [], openCall: '' }).flatMap(turnsOf)
+  const tools = toolIndex(chat.turns, loaded, shown)
+  return Object.fromEntries(shown.map((t) => {
+    const text = turnText(t, { tools, loaded, isAllLoaded: true, isLast: false, isApart: tree.apart.has(t.id) })
+    return [t.id, [...brief(text?.asked), ...brief(text?.answer)]]
+  }))
+}
 const two = (says: GenAIPart[], back: GenAIPart[]) =>
   genaiChatOf('c', [
     { id: 'a', at: 0, link: 'first', says },
@@ -75,5 +88,46 @@ describe('turnText', () => {
       ]
     }])
     expect(brief(textsOf(chat).a?.asked)).toEqual(['user: Hi', 'find:done 7'])
+  })
+
+  it('a fork at a tool call: each branch shows its own result', () => {
+    const chat = genaiChatOf('a', [
+      { id: 'a', at: 0, link: 'first', says: [call('find', 't1')] },
+      { id: 'b', at: 1, parent_id: 'a', asks: sends(result('OLD', 't1')) },
+      { id: 'c', at: 2, parent_id: 'a', link: 'fork', asks: sends(result('NEW', 't1')) }
+    ])
+    expect(onScreen(chat)).toEqual({ a: ['find:done "NEW"'], c: [] })
+    expect(onScreen(chat, { a: 'b' })).toEqual({ a: ['find:done "OLD"'], b: [] })
+  })
+
+  it('an id used again in every answer: each tool call has its own result', () => {
+    const chat = genaiChatOf('a', [
+      { id: 'a', at: 0, link: 'first', says: [call('find', 'call_0')] },
+      { id: 'b', at: 1, parent_id: 'a', asks: sends(result('ONE', 'call_0')), says: [call('find', 'call_0')] },
+      { id: 'c', at: 2, parent_id: 'b', asks: sends(result('TWO', 'call_0')) }
+    ])
+    expect(onScreen(chat)).toEqual({ a: ['find:done "ONE"'], b: ['find:done "TWO"'], c: [] })
+  })
+
+  it('a second, different result of one tool call is not hidden', () => {
+    const chat = genaiChatOf('a', [
+      { id: 'a', at: 0, link: 'first', says: [call('find', 't1')] },
+      { id: 'b', at: 1, parent_id: 'a', asks: sends(result('running', 't1')) },
+      { id: 'c', at: 2, parent_id: 'b', asks: sends(result('running', 't1')) },
+      { id: 'd', at: 3, parent_id: 'c', asks: sends(result('ready', 't1')) }
+    ])
+    expect(onScreen(chat)).toEqual({ a: ['find:done "running"'], b: [], c: [], d: ['result'] })
+  })
+
+  it('a retry with a way of its own shows what it sent', () => {
+    const asks = [{ role: 'user', parts: [{ type: 'text', content: 'Go' }] }]
+    const chat = genaiChatOf('a', [
+      { id: 'a', at: 0, link: 'first' },
+      { id: 'b', at: 1, parent_id: 'a', prompt: 'Go', asks },
+      { id: 'd', at: 2, parent_id: 'a', prompt: 'Go', link: 'retry', asks },
+      { id: 'c', at: 3, parent_id: 'b' },
+      { id: 'e', at: 4, parent_id: 'd' }
+    ])
+    expect(onScreen(chat)).toEqual({ a: [], d: ['user: Go'], e: [] })
   })
 })

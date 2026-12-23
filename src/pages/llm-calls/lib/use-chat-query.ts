@@ -27,12 +27,12 @@ export const useChatQuery = () => {
     query: {
       ...filterQuery.value,
       ...(call ? { call } : {}),
-      ...(call && nextTab !== 'request' ? { tab: nextTab } : {})
+      ...(nextTab !== 'request' ? { tab: nextTab } : {})
     }
   })
   // Opening is a step Back undoes; going through calls and closing are not.
   const openCall = (id: string) => {
-    const to = chatRoute(chatId.value, id, tab.value)
+    const to = chatRoute(chatId.value, id, id ? tab.value : 'request')
     return id && !callId.value ? router.push(to) : router.replace(to)
   }
   const setTab = (next: CallTab) => router.replace(chatRoute(chatId.value, callId.value, next))

@@ -129,6 +129,69 @@ describe('LlmChatPage', () => {
     expect(wrapper.get('.chat-summary').text()).toContain('6 calls')
   })
 
+  it('live: a new branch leaves the text being read, and a button leads to it', async () => {
+    const step = (id: string, at: number, parent_id: string, patch = {}) => ({ id, at, parent_id, prompt: id, ...patch })
+    const steps = [step('a', 0, '', { link: 'first' }), step('b', 1, 'a'), step('c', 2, 'b')]
+    mock = genaiChatOf('a', steps)
+    // No layout here: all blocks end below the screen, so this is not the end.
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(() => ({ top: 0, bottom: 900 }) as DOMRect)
+    const { wrapper } = await render('/llm-calls/chat/a')
+    const turns = () => wrapper.findAll('[data-turn]').map((t) => t.attributes('data-turn'))
+    rect.mockImplementation(function (this: Element) {
+      return { top: 0, bottom: this.tagName === 'MAIN' ? 500 : 900 } as DOMRect
+    })
+    wrapper.get('main').element.dispatchEvent(new Event('scroll'))
+    await new Promise((r) => requestAnimationFrame(r))
+
+    mock = genaiChatOf('a', [...steps, step('d', 3, 'a', { link: 'fork' })])
+    stored()
+    await flushPromises()
+    expect(turns()).toEqual(['a', 'b', 'c'])
+    expect(wrapper.get('[data-test="genai-new-calls"]').text()).toBe('1 new call')
+
+    await wrapper.get('[data-test="genai-new-calls"]').trigger('click')
+    await flushPromises()
+    expect(turns()).toEqual(['a', 'd'])
+    expect(wrapper.find('[data-test="genai-new-calls"]').exists()).toBe(false)
+    rect.mockRestore()
+  })
+
+  it('live: at the end, a call in the branch that is closed is said too', async () => {
+    mock = genaiForkedChat
+    const { wrapper } = await render('/llm-calls/chat/f1')
+    await wrapper.get('[data-test="genai-fork"] :is(button, input)').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-turn="f3"]').exists()).toBe(true)
+    const more = genaiChatOf('f1', [{ id: 'f6', at: 30, parent_id: 'f5' }])
+    mock = {
+      chat: { ...mock.chat, turns: [...mock.chat.turns, ...more.chat.turns] },
+      messages: [...mock.messages, ...more.messages]
+    }
+    stored()
+    await flushPromises()
+    expect(wrapper.find('[data-turn="f3"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="genai-new-calls"]').text()).toBe('1 new call')
+  })
+
+  it('live: the only call stays open when a second one comes, on its tab', async () => {
+    const steps = [{ id: 'o', at: 0, link: 'first' as const, prompt: 'Hi' }]
+    mock = genaiChatOf('o', steps)
+    const { wrapper, at } = await render('/llm-calls/chat/o')
+    await wrapper.findAll('[role="tab"]').find((t) => t.text().includes('Tools'))!.trigger('click')
+    await flushPromises()
+    const selected = () => wrapper.get('[role="tab"][aria-selected="true"]').text()
+    expect(selected()).toContain('Tools')
+    const panel = wrapper.get('[data-test="genai-call-panel"]').element
+    mock = genaiChatOf('o', [...steps, { id: 'p', at: 5, parent_id: 'o' }])
+    stored()
+    await flushPromises()
+    expect(at()).toBe('/llm-calls/chat/o?call=o&tab=tools')
+    expect(wrapper.get('[data-test="genai-call-panel"]').element).toBe(panel)
+    expect(wrapper.find('[data-test="genai-panel-back"]').exists()).toBe(true)
+    expect(selected()).toContain('Tools')
+  })
+
   it('live: the chat became a part of another: its address follows, nothing loads again', async () => {
     const { wrapper, at } = await render()
     mock = { ...mock, chat: { ...mock.chat, id: 'big' } }

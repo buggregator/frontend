@@ -40,8 +40,10 @@ const useChatTexts = (api: ReturnType<typeof useGenAIApi>, chat: ShallowRef<GenA
       const rows = await api.chatMessages(id, offset, TEXT_PAGE + 1)
       if (mine !== loading) return
       const next = new Map(messages.value)
-      // A call without an answer was deleted meanwhile: not asked for again.
-      for (const turn of turns.slice(offset, offset + TEXT_PAGE)) {
+      // The chat changed meanwhile: its pages are others now, ensure() goes on.
+      const asked = chat.value?.turns === turns ? turns.slice(offset, offset + TEXT_PAGE) : []
+      // A call without an answer was deleted: not asked for again.
+      for (const turn of asked) {
         if (!next.has(turn.id)) next.set(turn.id, nothing(turn.id))
         stale.delete(turn.id)
       }
@@ -54,12 +56,13 @@ const useChatTexts = (api: ReturnType<typeof useGenAIApi>, chat: ShallowRef<GenA
   }
 
   // The messages of these calls, unless they are here.
-  const ensure = async (ids: string[]) => {
+  const ensure = async (ids: string[]): Promise<void> => {
     const missing = new Set(ids.filter((id) => !messages.value.has(id) || stale.has(id)))
     if (!missing.size || !chat.value) return
     const pages = new Set(
       chat.value.turns.flatMap((t, i) => (missing.has(t.id) ? [Math.floor(i / TEXT_PAGE)] : []))
     )
+    if (!pages.size) return
     const mine = loading
     await Promise.all(
       [...pages].map((page) => {
@@ -68,6 +71,7 @@ const useChatTexts = (api: ReturnType<typeof useGenAIApi>, chat: ShallowRef<GenA
         return running
       })
     )
+    if (mine === loading && !textError.value) await ensure(ids)
   }
 
   const reload = (ids: string[]) => {
@@ -129,6 +133,8 @@ export const useChat = (chatId: Ref<string>) => {
     try {
       const next = await api.chat(chat.value.id)
       if (id !== seq || !chat.value) return
+      // Most notices are of other chats.
+      if (JSON.stringify(next) === JSON.stringify(chat.value)) return
       const before = new Map(chat.value.turns.map((t) => [t.id, versionOf(t)]))
       const arrived = next.turns.filter((t) => !before.has(t.id)).map((t) => t.id)
       const changed = next.turns
