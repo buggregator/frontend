@@ -196,6 +196,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <SkeletonLoader
         v-if="view === 'loading'"
         variant="card"
+        :rows="6"
         aria-label="Loading broadcasts"
       />
 

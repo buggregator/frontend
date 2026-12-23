@@ -23,7 +23,13 @@ import {
 import type { SentryTraceDetail } from '@/entities/sentry/types'
 import { logger } from '@/shared/lib/logger'
 import { RouteName } from '@/shared/types'
-import { HeaderToolbarPortal, SegmentedControl, type SegmentedOption } from '@/shared/ui'
+import {
+  HeaderToolbarPortal,
+  SegmentedControl,
+  type SegmentedOption,
+  SkeletonLoader,
+  StatusPanel
+} from '@/shared/ui'
 import { useTraceMarkers } from '../../lib/use-trace-markers'
 
 const { params } = useRoute()
@@ -101,30 +107,34 @@ const sources = computed(() =>
   (detail.value?.transaction.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s)
 )
 
-onMounted(async () => {
+// Deleted or a wrong link (404) is not «could not load»: a retry helps only
+// the second.
+const loadError = ref('')
+const load = async () => {
   loading.value = true
+  loadError.value = ''
   try {
     detail.value = await fetchDetail(traceId)
-    if (!detail.value) {
-      await router.replace({ name: RouteName.NotFound })
-    }
   } catch (error) {
     logger(['UI: Failed to load trace detail', error])
-    await router.replace({ name: RouteName.NotFound })
+    if ((error as { status?: number }).status !== 404) {
+      loadError.value = error instanceof Error ? error.message : 'Request failed'
+    }
   } finally {
     loading.value = false
   }
-})
+}
+onMounted(load)
 </script>
 
 <template>
   <div class="trace-detail">
-    <div
+    <SkeletonLoader
       v-if="loading"
-      class="trace-detail__loading"
-    >
-      Loading trace...
-    </div>
+      variant="card"
+      :rows="6"
+      aria-label="Loading the trace"
+    />
 
     <template v-else-if="detail">
       <div class="trace-detail__header">
@@ -293,12 +303,23 @@ onMounted(async () => {
       </div>
     </template>
 
-    <div
+    <StatusPanel
+      v-else-if="loadError"
+      tone="error"
+      title="Could not load the trace"
+      :text="loadError"
+      action-label="Try again"
+      @action="load"
+    />
+
+    <StatusPanel
       v-else
-      class="trace-detail__loading"
-    >
-      Trace not found.
-    </div>
+      title="Trace not found"
+      text="This trace is not stored: it may have been deleted, or the link is wrong."
+      action-label="Open all traces"
+      data-test="trace-not-found"
+      @action="router.push({ name: RouteName.SentryTraces })"
+    />
   </div>
 </template>
 
@@ -311,10 +332,6 @@ onMounted(async () => {
   // The row may be narrower than every view: it scrolls sideways.
   @apply overflow-x-auto;
   scrollbar-width: none;
-}
-
-.trace-detail__loading {
-  @apply flex items-center justify-center py-12 text-sm text-gray-500 dark:text-gray-400;
 }
 
 .trace-detail__header {

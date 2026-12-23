@@ -37,7 +37,7 @@ describe('useSentryCounts', () => {
   it('a failed request still ends the wait', async () => {
     getCounts.mockRejectedValueOnce(new Error('down'))
     const c = useSentryCounts()
-    await expect(c.fetchCounts()).rejects.toThrow('down')
+    await c.fetchCounts()
     expect(c.loading.value).toBe(false)
     expect(c.loaded.value).toBe(true)
   })

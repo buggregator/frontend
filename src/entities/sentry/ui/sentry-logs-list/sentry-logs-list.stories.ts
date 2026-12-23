@@ -10,20 +10,5 @@ export default {
 export const Default: StoryObj<typeof SentryLogsList> = {
   args: {
     logs: mockLogs,
-    loading: false,
-  },
-};
-
-export const Loading: StoryObj<typeof SentryLogsList> = {
-  args: {
-    logs: [],
-    loading: true,
-  },
-};
-
-export const Empty: StoryObj<typeof SentryLogsList> = {
-  args: {
-    logs: [],
-    loading: false,
   },
 };

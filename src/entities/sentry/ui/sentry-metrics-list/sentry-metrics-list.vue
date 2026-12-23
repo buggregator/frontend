@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { SkeletonLoader } from '@/shared/ui'
 import type { SentryMetric } from '../../types'
 import SentryMetricRow from './sentry-metric-row.vue'
 
@@ -23,12 +24,12 @@ withDefaults(defineProps<Props>(), {
         :metric="metric"
       />
 
-      <div
+      <SkeletonLoader
         v-if="loading"
-        class="metrics-list__status"
-      >
-        Loading...
-      </div>
+        variant="card"
+        :rows="6"
+        aria-label="Loading values"
+      />
 
       <div
         v-if="!loading && metrics.length === 0"

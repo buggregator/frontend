@@ -284,6 +284,7 @@ const view = computed(() => {
       <SkeletonLoader
         v-if="view === 'loading'"
         variant="card"
+        :rows="6"
         aria-label="Loading traces"
       />
 
@@ -307,6 +308,7 @@ const view = computed(() => {
 
       <SetupGuide
         v-else-if="view === 'empty'"
+        class="traces-page__guide"
         section-id="traces"
         section-title="Tracing"
         data-test="traces-empty"
@@ -377,5 +379,13 @@ a.traces-page__crumb:hover {
 }
 .traces-page__pane {
   @apply sticky top-0 max-h-[calc(100vh-7rem)];
+}
+
+/* On a phone the guide has its own side padding: the page's comes off. */
+@media (max-width: 639px) {
+  .traces-page .traces-page__guide {
+    width: calc(100% + 2 * 1rem);
+    margin-inline: -1rem;
+  }
 }
 </style>

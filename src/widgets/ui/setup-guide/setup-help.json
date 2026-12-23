@@ -18,8 +18,7 @@
       "docs": "https://docs.buggregator.dev/config/sentry.html",
       "steps": [
         "Install the Sentry SDK for your stack.",
-        "Set the DSN below.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Set the DSN below."
       ],
       "stacks": [
         {
@@ -101,8 +100,7 @@
           "hint": "The project comes from the X-Buggregator-Project header or the path /api/{project}/integration/otlp/v1/traces; without either it lands in default.",
           "steps": [
             "Traces go to /v1/traces, logs to /v1/logs on port {http_port}: no extra port.",
-            "For gRPC, set OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{otlp_grpc_port} and OTEL_EXPORTER_OTLP_PROTOCOL=grpc.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
+            "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`.",
             "Set OTEL_SERVICE_NAME to your service: it shows in the Service column."
           ],
           "checked": false,
@@ -117,8 +115,7 @@
           "hint": "Add the exporter to your existing pipelines next to the ones you have. The project comes from the X-Buggregator-Project header; without it events land in default.",
           "steps": [
             "Add an otlp_http exporter pointing at Buggregator, port {http_port}. Collectors older than 0.145 call it otlphttp.",
-            "For gRPC, use an otlp_grpc exporter (called otlp in older Collectors) with endpoint {host}:{otlp_grpc_port} and tls: insecure: true.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
+            "For gRPC, use an `otlp_grpc` exporter (`otlp` in older Collectors) on port {otlp_grpc_port} with `tls: insecure: true`.",
             "Restart the Collector: traces show up under Traces, logs under Logs."
           ],
           "checked": false,
@@ -133,8 +130,7 @@
       "docs": "https://docs.buggregator.dev/config/traces.html",
       "steps": [
         "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
-        "Set the DSN below.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Set the DSN below."
       ],
       "stacks": [
         {
@@ -143,11 +139,10 @@
           "file": ".env (any OTel SDK)",
           "lang": "dotenv",
           "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
-          "hint": "Without the header, use the project's own path: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://{host}:{http_port}/api/{project}/integration/otlp/v1/traces. Without either, traces land in default.",
+          "hint": "The header picks the project; without it traces land in default.",
           "steps": [
             "Point any OpenTelemetry SDK at Buggregator over OTLP/HTTP: traces go to /v1/traces on port {http_port}, no extra port. Protobuf and JSON both work.",
-            "For gRPC, set OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{otlp_grpc_port} and OTEL_EXPORTER_OTLP_PROTOCOL=grpc.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
+            "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`.",
             "Set OTEL_SERVICE_NAME to your service: it shows in the Service column."
           ],
           "checked": false,
@@ -162,8 +157,7 @@
           "hint": "Add the exporter to your existing pipelines next to the ones you have. The project comes from the X-Buggregator-Project header; without it events land in default.",
           "steps": [
             "Add an otlp_http exporter pointing at Buggregator, port {http_port}. Collectors older than 0.145 call it otlphttp.",
-            "For gRPC, use an otlp_grpc exporter (called otlp in older Collectors) with endpoint {host}:{otlp_grpc_port} and tls: insecure: true.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator.",
+            "For gRPC, use an `otlp_grpc` exporter (`otlp` in older Collectors) on port {otlp_grpc_port} with `tls: insecure: true`.",
             "Restart the Collector: traces show up here."
           ],
           "checked": false,
@@ -180,8 +174,7 @@
           "note": "Values checked on server master with the same PHP library; the Laravel app itself was not run. Library: sentry/sentry 4.x.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
-            "Set the DSN below.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+            "Set the DSN below."
           ]
         },
         {
@@ -195,8 +188,7 @@
           "note": "Checked with @sentry/node on master before #449; the lookup of «_» as «-» is from code and tests of server #449 (d26b6b4), not run live.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
-            "Set the DSN below.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+            "Set the DSN below."
           ]
         },
         {
@@ -210,8 +202,7 @@
           "note": null,
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
-            "Set the DSN below.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+            "Set the DSN below."
           ]
         },
         {
@@ -225,8 +216,7 @@
           "note": "Not run against server master.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
-            "Set the DSN below.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+            "Set the DSN below."
           ]
         },
         {
@@ -240,8 +230,7 @@
           "note": "Not run against server master.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
-            "Set the DSN below.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+            "Set the DSN below."
           ]
         }
       ]
@@ -255,8 +244,7 @@
         "Use the same DSN as for errors: check-ins go to the same address.",
         "A job shows up on the Crons tab with its first check-in.",
         "Give it a schedule (the monitor config, or ?schedule= on the ping URL). A run that does not come within the margin is marked Missed; one that starts and does not finish within the max runtime, Timed out. Margin and max runtime are in minutes.",
-        "While Buggregator is not running, a run it could not see is shown as «Missed?», not Missed.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "While Buggregator is not running, a run it could not see is shown as «Missed?», not Missed."
       ],
       "stacks": [
         {
@@ -321,8 +309,7 @@
         "Turn on queue job tracing: SENTRY_TRACE_QUEUE_ENABLED=true.",
         "If your app has a published config/sentry.php, check that it reads the variable: 'queue_job_transactions' => env('SENTRY_TRACE_QUEUE_ENABLED', …).",
         "Restart the queue worker so it reads the new settings. A job shows up here when its attempt ends.",
-        "Jobs on the sync driver do not show: they run inside the request, not on a worker.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Jobs on the sync driver do not show: they run inside the request, not on a worker."
       ],
       "stacks": [
         {
@@ -344,8 +331,7 @@
       "docs": "https://docs.buggregator.dev/config/xhprof.html",
       "steps": [
         "Install the XHProf PHP extension: pecl install xhprof",
-        "Install the profiler package for your framework and set the endpoint below.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Install the profiler package for your framework and set the endpoint below."
       ],
       "stacks": [
         {
@@ -397,8 +383,7 @@
       "docs": "https://docs.buggregator.dev/config/inspector.html",
       "steps": [
         "Install the Inspector SDK for your framework.",
-        "Point its URL at Buggregator as below.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Point its URL at Buggregator as below."
       ],
       "stacks": [
         {
@@ -430,8 +415,7 @@
       "docs": "https://docs.buggregator.dev/config/smtp.html",
       "steps": [
         "Point your app's SMTP settings at Buggregator. No TLS.",
-        "The SMTP user name picks the project; any password works. Without a user name mail lands in default.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator. Publish port {smtp_port} when Buggregator runs in Docker."
+        "The SMTP user name picks the project; any password works. Without a user name mail lands in default."
       ],
       "stacks": [
         {
@@ -493,8 +477,7 @@
       "docs": "https://docs.buggregator.dev/config/monolog.html",
       "steps": [
         "Send Monolog records as JSON to the socket below.",
-        "Add 'project' => '{project}' to a record's context to file it under this project; records without it land in default.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator. Publish port {monolog_port} when Buggregator runs in Docker."
+        "Add `'project' => '{project}'` to a record's context to file it under this project; records without it land in default."
       ],
       "stacks": [
         {
@@ -536,8 +519,7 @@
       "docs": "https://docs.buggregator.dev/config/var-dumper.html",
       "steps": [
         "Install symfony/var-dumper: composer require --dev symfony/var-dumper",
-        "Set the two variables below. Plain dump() calls land in the default project.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator. Publish port {vardumper_port} when Buggregator runs in Docker."
+        "Set the two variables below. Plain dump() calls land in the default project."
       ],
       "stacks": [
         {
@@ -569,8 +551,7 @@
       "docs": "https://docs.buggregator.dev/config/ray.html",
       "steps": [
         "Install Ray for your framework (Laravel: php artisan ray:publish-config).",
-        "Set the host and port below. Ray talks to the HTTP port.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Set the host and port below. Ray talks to the HTTP port."
       ],
       "stacks": [
         {
@@ -602,8 +583,7 @@
       "docs": "https://docs.buggregator.dev/config/http-dumps.html",
       "steps": [
         "Send any HTTP request to Buggregator with the user name http-dump, or with the header X-Buggregator-Event: http-dump.",
-        "Point a webhook (Stripe, GitHub, …) at such a URL to see what it sends.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Point a webhook (Stripe, GitHub, …) at such a URL to see what it sends."
       ],
       "stacks": [
         {
@@ -635,8 +615,7 @@
       "docs": "https://docs.buggregator.dev/config/sms.html",
       "steps": [
         "Point your SMS provider's API URL at Buggregator: /sms/<provider>/{project}, or /sms/{project} to detect the provider from the payload.",
-        "Twilio clients can also call /2010-04-01/Accounts/<AccountSid>/Messages.json on Buggregator unchanged.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Twilio clients can also call /2010-04-01/Accounts/<AccountSid>/Messages.json on Buggregator unchanged."
       ],
       "stacks": [
         {
@@ -669,8 +648,7 @@
       "steps": [
         "Point the app's server-side REVERB_HOST and REVERB_PORT (or PUSHER_HOST and PUSHER_PORT) at Buggregator. Without BROADCAST_UPSTREAM any app id, key and secret work; with it, keep your Reverb app's values.",
         "Keep VITE_REVERB_* on your Reverb: the browsers still connect there. Set BROADCAST_UPSTREAM on Buggregator to your Reverb (e.g. http://127.0.0.1:8080) and each event is also forwarded, so live updates keep working.",
-        "To check request signatures, give Buggregator the app secrets: BROADCAST_APPS=key:secret.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "To check request signatures, give Buggregator the app secrets: BROADCAST_APPS=key:secret."
       ],
       "stacks": [
         {
@@ -721,11 +699,11 @@
       "lead": "Point your Content-Security-Policy report address here. Every violation the browser reports lands on this page, with the directive, the blocked resource and the line.",
       "docs": "https://docs.buggregator.dev/config/csp.html",
       "steps": [
-        "Add report-uri http://{host}:{http_port}/csp/{project} to your Content-Security-Policy (or Content-Security-Policy-Report-Only) header.",
+        "Add the `report-uri` below to your Content-Security-Policy (or Content-Security-Policy-Report-Only) header.",
         "For the Reporting API, name the same address in a Reporting-Endpoints header and add report-to <name> to the policy. Name it default too to get deprecation and intervention reports: browsers send those only to the endpoint called default.",
         "The Reporting API works only on secure pages: both your app and the Buggregator address must be https or localhost. On plain http the browser drops the reports without a word; use report-uri there.",
         "Any POST with Content-Type application/csp-report or application/reports+json is caught on any path, so an existing report URL also works when it points at Buggregator.",
-        "{host} must be reachable from the browser that opens your app: usually localhost."
+        "The address must be reachable from the browser that opens your app: usually localhost."
       ],
       "stacks": [
         {
@@ -777,8 +755,7 @@
       "docs": "https://docs.buggregator.dev/config/xdebug-trace.html",
       "steps": [
         "Record a trace with Xdebug in machine-readable format (trace_format=1).",
-        "Upload the .xt or .xt.gz file with the header X-Buggregator-Event: xdebug-trace.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Upload the .xt or .xt.gz file with the header X-Buggregator-Event: xdebug-trace."
       ],
       "stacks": [
         {
@@ -809,11 +786,10 @@
       "lead": "Send any markup with one request: a report, a link to your tool's page, a new kind of event you are trying out. It shows here as it is: your CSS and scripts run in a sandbox with no access to Buggregator. Links open in a new tab.",
       "docs": "https://docs.buggregator.dev/config/html.html",
       "steps": [
-        "POST the markup to http://html:{project}@{host}:{http_port} with Content-Type text/html. The page's <title> becomes the card's title.",
+        "POST the markup to the address below with `Content-Type: text/html`. The page's <title> becomes the card's title.",
         "To set the title yourself, send JSON {\"title\": \"…\", \"html\": \"…\"} with Content-Type: application/json.",
-        "Without the html@ address, POST to http://{host}:{http_port}/html/{project}.",
-        "Up to 1 MB per event. Scripts run on the event's page, in a sandboxed frame: they cannot reach the Buggregator page, its login, storage or API. The feed shows the page without running them.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "An address without `html@` works too: POST to `/html/{project}` on the same port.",
+        "Up to 1 MB per event. Scripts run on the event's page, in a sandboxed frame: they cannot reach the Buggregator page, its login, storage or API. The feed shows the page without running them."
       ],
       "stacks": [
         {
@@ -844,11 +820,21 @@
       "lead": "Describe a response once, and your app calls Buggregator instead of the real API. Every call is captured too.",
       "docs": "https://docs.buggregator.dev/config/mock-server.html",
       "steps": [
-        "Add a rule on the Mock server page: method, path, status, body.",
-        "Point your client at http://{host}:{http_port}/mock/ and write rule paths without /mock.",
-        "Every call is also captured as an HTTP dump. {host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Point your app's base URL at the address below. Every request shows up here.",
+        "Click a request and turn it into a rule, or create the rule yourself: method, path, status, body.",
+        "Write rule paths without `/mock`."
       ],
       "stacks": [
+        {
+          "id": "base-url",
+          "label": "Base URL",
+          "file": "base URL",
+          "lang": "plaintext",
+          "code": "http://{host}:{http_port}/mock/",
+          "hint": "Without a matching rule the answer is 404; the call is still captured, here and as an HTTP dump.",
+          "checked": false,
+          "note": "Design #11885."
+        },
         {
           "id": "curl",
           "label": "curl",
@@ -877,14 +863,14 @@
       "lead": "Buggregator sits between Xdebug and your IDE. It passes sessions to the IDE when one listens, and lets you step without one.",
       "docs": "https://docs.buggregator.dev/config/xdebug.html",
       "steps": [
-        "Turn the proxy on: XDEBUG_PROXY_ENABLED=true (in Docker also XDEBUG_PROXY_ADDR=0.0.0.0:{xdebug_port}).",
-        "Point Xdebug at Buggregator. Move your IDE to another port (default 9004) so Buggregator can pass sessions to it.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator. Publish port {xdebug_port} when Buggregator runs in Docker."
+        "Point Xdebug at Buggregator, not at your IDE: put the settings below in `php.ini`.",
+        "Let your IDE listen on another port (9004 by default): Buggregator passes the session on to it.",
+        "The request must carry `XDEBUG_TRIGGER`."
       ],
       "stacks": [
         {
           "id": "ini",
-          "label": "php.ini",
+          "label": "PHP on this machine",
           "file": "php.ini",
           "lang": "ini",
           "code": "xdebug.mode=debug\nxdebug.client_host={host}\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
@@ -893,8 +879,18 @@
           "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
         },
         {
+          "id": "docker-php",
+          "label": "PHP in Docker",
+          "file": "php.ini",
+          "lang": "ini",
+          "code": "xdebug.mode=debug\nxdebug.client_host=buggregator\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
+          "hint": "buggregator is Buggregator's service name in your Compose file.",
+          "checked": false,
+          "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
+        },
+        {
           "id": "docker-compose",
-          "label": "Docker Compose",
+          "label": "Compose: Buggregator",
           "file": "docker-compose.yml",
           "lang": "yaml",
           "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9003\n    extra_hosts:\n      - host.docker.internal:host-gateway",
@@ -910,9 +906,9 @@
       "lead": "Use Buggregator as your HTTP client's proxy. Each request and its response is captured, HTTPS included.",
       "docs": "https://docs.buggregator.dev/config/http-proxy.html",
       "steps": [
-        "Set http://{host}:{proxy_port} as your HTTP client's proxy.",
-        "Buggregator reads HTTPS with its own certificate. Run buggregator proxy trust: it saves the certificate and shows how to trust it. The samples turn certificate checks off instead: do that only in development.",
-        "Captured calls appear as HTTP dumps in the default project. {host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+        "Set the address below as your HTTP client's proxy.",
+        "Buggregator reads HTTPS with its own certificate. Run `buggregator proxy trust`: it saves the certificate and shows how to trust it. The samples turn certificate checks off instead: do that only in development.",
+        "Captured calls appear as HTTP dumps in the default project."
       ],
       "stacks": [
         {
@@ -983,9 +979,9 @@
       "lead": "Buggregator keeps every call your app makes to a language model: the prompt, the answer, tool calls, tokens and an estimated price. What it records stays on this server. Send the calls through the HTTP proxy, or as gen_ai spans from the SDK you already use.",
       "docs": "",
       "steps": [
-        "Set http://{host}:{proxy_port} as your app's HTTP proxy. No code of the calls changes: OpenAI, Anthropic, Gemini, Ollama and compatible servers are recognised by their API.",
+        "Set the address below as your app's HTTP proxy. No code of the calls changes: OpenAI, Anthropic, Gemini, Ollama and compatible servers are recognised by their API.",
         "Turn off certificate checks for the client: Buggregator reads HTTPS with its own certificate. Use this only in development. API keys are masked.",
-        "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator. In Docker, port {proxy_port} must be published. Calls land in the default project."
+        "In Docker, port {proxy_port} must be published. Calls land in the default project."
       ],
       "stacks": [
         {
@@ -1019,8 +1015,7 @@
           "note": "Run with opentelemetry-instrumentation-genai-openai 1.4b0 against the server of PR #573. opentelemetry-instrumentation-openai-v2 2.4b0 fails to load with util-genai 1.4b0.",
           "steps": [
             "Add the GenAI instrumentation of your OpenTelemetry SDK, e.g. opentelemetry-instrumentation-genai-openai for Python.",
-            "Point the SDK at Buggregator over OTLP/HTTP, port {http_port}.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+            "Point the SDK at Buggregator over OTLP/HTTP, port {http_port}."
           ]
         },
         {
@@ -1034,8 +1029,299 @@
           "note": "Run with sentry-sdk 3.1.0, and 2.78.0 with send_default_pii, against the server of PR #573.",
           "steps": [
             "Install the Sentry SDK and turn tracing on: a sample rate of 1.0 sends every call.",
-            "Set the DSN below.",
-            "{host} is the address of this page. If your app runs in Docker Compose next to Buggregator, use the service name instead, e.g. buggregator."
+            "Set the DSN below."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "logs",
+      "title": "Send your first log line",
+      "lead": "Monolog records, OpenTelemetry logs and Sentry logs come together in this list. Pick what your app already uses.",
+      "docs": "https://docs.buggregator.dev/config/monolog.html",
+      "steps": [
+        "Send Monolog records as JSON to the socket below.",
+        "Add `'project' => '{project}'` to a record's context to file it under this project; records without it land in default."
+      ],
+      "stacks": [
+        {
+          "id": "laravel",
+          "label": "Monolog · Laravel",
+          "file": "config/logging.php",
+          "lang": "php",
+          "code": "// config/logging.php, inside 'channels' => [ ... ]\n'socket' => [\n    'driver' => 'monolog',\n    'level' => env('LOG_LEVEL', 'debug'),\n    'handler' => \\Monolog\\Handler\\SocketHandler::class,\n    'formatter' => \\Monolog\\Formatter\\JsonFormatter::class,\n    'handler_with' => [\n        'connectionString' => env('LOG_SOCKET_URL', '{host}:{monolog_port}'),\n    ],\n],",
+          "hint": "Laravel has no socket channel by default: add this one, then set LOG_CHANNEL=socket in .env. If config/logging.php is missing, run php artisan config:publish logging first. While Buggregator is down, logging to this channel throws.",
+          "checked": false,
+          "note": "Channel from docs config/monolog.md (Laravel). Values checked on master with monolog/monolog 3 SocketHandler; the Laravel app was not run."
+        },
+        {
+          "id": "php",
+          "label": "Monolog · PHP",
+          "file": "logger.php",
+          "lang": "php",
+          "code": "use Monolog\\Logger;\nuse Monolog\\Handler\\SocketHandler;\nuse Monolog\\Formatter\\JsonFormatter;\n\n$log = new Logger('app');\n$handler = new SocketHandler('{host}:{monolog_port}');\n$handler->setFormatter(new JsonFormatter());\n$log->pushHandler($handler);\n\n$log->error('Payment failed', ['project' => '{project}']);",
+          "hint": null,
+          "checked": true,
+          "note": null
+        },
+        {
+          "id": "otel-sdk",
+          "label": "OpenTelemetry",
+          "file": ".env (any OTel SDK)",
+          "lang": "dotenv",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_LOGS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "hint": "The header picks the project; without it logs land in default.",
+          "checked": false,
+          "note": "Design #11885: check the sample before release.",
+          "steps": [
+            "Point any OpenTelemetry SDK at Buggregator: logs go to `/v1/logs` on port {http_port}, no extra port.",
+            "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`."
+          ]
+        },
+        {
+          "id": "sentry-php",
+          "label": "Sentry · PHP",
+          "file": "bootstrap.php",
+          "lang": "php",
+          "code": "\\Sentry\\init([\n    'dsn' => 'http://sentry@{host}:{http_port}/{project}',\n    'enable_logs' => true,\n]);\n\n\\Sentry\\logger()->info('Order created');\n\\Sentry\\logger()->flush();",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn logs on, as below.",
+            "A line shows up here as soon as the SDK sends it."
+          ]
+        },
+        {
+          "id": "javascript",
+          "label": "Sentry · JavaScript",
+          "file": "sentry.init.js",
+          "lang": "javascript",
+          "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  enableLogs: true,\n});\n\nSentry.logger.info('Order created')",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn logs on, as below.",
+            "A line shows up here as soon as the SDK sends it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sentry-metrics",
+      "title": "Send your first metric",
+      "lead": "Counters, gauges and distributions from the Sentry metrics API or OpenTelemetry show up here as charts.",
+      "docs": "",
+      "steps": [
+        "Set up the Sentry SDK with this server's DSN: the Exceptions tab shows how.",
+        "Count something, as below. A chart appears with the first value."
+      ],
+      "stacks": [
+        {
+          "id": "php",
+          "label": "Sentry · PHP",
+          "file": "anywhere in your app",
+          "lang": "php",
+          "code": "\\Sentry\\traceMetrics()->count('orders.created', 1);",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        },
+        {
+          "id": "javascript",
+          "label": "Sentry · JavaScript",
+          "file": "anywhere in your app",
+          "lang": "javascript",
+          "code": "Sentry.metrics.count('orders.created', 1)",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        },
+        {
+          "id": "otel-sdk",
+          "label": "OpenTelemetry",
+          "file": ".env (any OTel SDK)",
+          "lang": "dotenv",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_METRICS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "hint": "The header picks the project; without it metrics land in default.",
+          "checked": false,
+          "note": "Design #11885: check the sample before release.",
+          "steps": [
+            "Point any OpenTelemetry SDK at Buggregator: metrics go to `/v1/metrics` on port {http_port}, no extra port.",
+            "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sentry-feedback",
+      "title": "Get your first user feedback",
+      "lead": "What people send with the Sentry feedback widget or your own form shows up here and on its error.",
+      "docs": "",
+      "steps": [
+        "Set up the Sentry JavaScript SDK with this server's DSN: the Exceptions tab shows how.",
+        "Add the widget, or send the text of your own form."
+      ],
+      "stacks": [
+        {
+          "id": "widget",
+          "label": "Feedback widget",
+          "file": "sentry.init.js",
+          "lang": "javascript",
+          "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  integrations: [Sentry.feedbackIntegration()],\n});",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        },
+        {
+          "id": "own-form",
+          "label": "Your own form",
+          "file": "feedback.js",
+          "lang": "javascript",
+          "code": "Sentry.captureFeedback({ message: 'The button does nothing' })",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        }
+      ]
+    },
+    {
+      "id": "metrics-off",
+      "off": true,
+      "title": "Server metrics are off",
+      "lead": "Buggregator can count its own events, connections and webhook deliveries. Turn metrics on to see the numbers here.",
+      "docs": "https://docs.buggregator.dev/config/metrics.html",
+      "steps": [
+        "Add the setting below.",
+        "Restart Buggregator and open this page again."
+      ],
+      "stacks": [
+        {
+          "id": "yaml",
+          "label": "Config file",
+          "file": "buggregator.yaml",
+          "lang": "yaml",
+          "code": "metrics:\n  enabled: true",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        },
+        {
+          "id": "env",
+          "label": "Environment",
+          "file": ".env",
+          "lang": "dotenv",
+          "code": "METRICS_ENABLED=true",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        },
+        {
+          "id": "docker-compose",
+          "label": "Docker Compose",
+          "file": "docker-compose.yml",
+          "lang": "yaml",
+          "code": "services:\n  buggregator:\n    environment:\n      METRICS_ENABLED: \"true\"",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        }
+      ]
+    },
+    {
+      "id": "xdebug-off",
+      "off": true,
+      "title": "The Xdebug proxy is off",
+      "lead": "Buggregator sits between Xdebug and your IDE. It passes sessions to the IDE when one listens, and lets you step without one.",
+      "docs": "",
+      "steps": [
+        "Add the setting below.",
+        "Restart Buggregator. This page then shows what to put in php.ini."
+      ],
+      "stacks": [
+        {
+          "id": "yaml",
+          "label": "Config file",
+          "file": "buggregator.yaml",
+          "lang": "yaml",
+          "code": "xdebug:\n  enabled: true",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        },
+        {
+          "id": "env",
+          "label": "Environment",
+          "file": ".env",
+          "lang": "dotenv",
+          "code": "XDEBUG_PROXY_ENABLED=true",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release."
+        },
+        {
+          "id": "docker-compose",
+          "label": "Docker Compose",
+          "file": "docker-compose.yml",
+          "lang": "yaml",
+          "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9003\n    extra_hosts:\n      - host.docker.internal:host-gateway",
+          "hint": null,
+          "checked": false,
+          "note": "The env variables were checked on server master (proxy listens); no IDE or Xdebug was run."
+        }
+      ]
+    },
+    {
+      "id": "sentry-logs",
+      "title": "Send your first Sentry log",
+      "lead": "Logs from the Sentry SDKs and OpenTelemetry show up here. Monolog records are on the Logs page.",
+      "docs": "https://docs.buggregator.dev/config/sentry.html",
+      "steps": [
+        "Install the Sentry SDK for your stack and turn logs on, as below.",
+        "A line shows up here as soon as the SDK sends it."
+      ],
+      "stacks": [
+        {
+          "id": "sentry-php",
+          "label": "Sentry · PHP",
+          "file": "bootstrap.php",
+          "lang": "php",
+          "code": "\\Sentry\\init([\n    'dsn' => 'http://sentry@{host}:{http_port}/{project}',\n    'enable_logs' => true,\n]);\n\n\\Sentry\\logger()->info('Order created');\n\\Sentry\\logger()->flush();",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn logs on, as below.",
+            "A line shows up here as soon as the SDK sends it."
+          ]
+        },
+        {
+          "id": "javascript",
+          "label": "Sentry · JavaScript",
+          "file": "sentry.init.js",
+          "lang": "javascript",
+          "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  enableLogs: true,\n});\n\nSentry.logger.info('Order created')",
+          "hint": null,
+          "checked": false,
+          "note": "Design #11885: check the sample before release.",
+          "steps": [
+            "Install the Sentry SDK for your stack and turn logs on, as below.",
+            "A line shows up here as soon as the SDK sends it."
+          ]
+        },
+        {
+          "id": "otel-sdk",
+          "label": "OpenTelemetry",
+          "file": ".env (any OTel SDK)",
+          "lang": "dotenv",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_LOGS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "hint": "The header picks the project; without it logs land in default.",
+          "checked": false,
+          "note": "Design #11885: check the sample before release.",
+          "steps": [
+            "Point any OpenTelemetry SDK at Buggregator: logs go to `/v1/logs` on port {http_port}, no extra port.",
+            "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`."
           ]
         }
       ]

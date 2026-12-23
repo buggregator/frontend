@@ -2,13 +2,15 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { StatusPanel } from '@/shared/ui'
 import SentryTraceDetailPage from './sentry-trace-detail-page.vue'
 
 const fetchDetail = vi.fn()
+const push = vi.fn()
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { traceId: 't1' }, query: {} }),
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push }),
 }))
 vi.mock('@/entities/sentry', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -79,5 +81,36 @@ describe('SentryTraceDetailPage: counts from the summary', () => {
     const w = await mountPage()
     expect(w.get('[data-test="trace-span-count"]').text()).toBe('0 spans')
     expect(w.find('[data-test="trace-error-count"]').exists()).toBe(false)
+  })
+})
+
+// A deleted trace and a server that failed are two things (#11885): only the
+// second gets «Try again».
+describe('SentryTraceDetailPage: nothing to show', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    fetchDetail.mockReset()
+    push.mockReset()
+  })
+
+  it('404: «Trace not found», the button opens the list, no redirect', async () => {
+    fetchDetail.mockRejectedValue(Object.assign(new Error('not found'), { status: 404 }))
+    const panel = (await mountPage()).getComponent(StatusPanel)
+    expect(panel.props('title')).toBe('Trace not found')
+    expect(push).not.toHaveBeenCalled()
+    panel.vm.$emit('action')
+    expect(push).toHaveBeenCalledWith({ name: 'sentry-traces' })
+  })
+
+  it('another error: «Try again» loads the trace', async () => {
+    fetchDetail.mockRejectedValueOnce(Object.assign(new Error('Server error'), { status: 500 }))
+    fetchDetail.mockResolvedValueOnce(detail(null))
+    const w = await mountPage()
+    const panel = w.getComponent(StatusPanel)
+    expect(panel.props()).toMatchObject({ tone: 'error', actionLabel: 'Try again', text: 'Server error' })
+    panel.vm.$emit('action')
+    await flushPromises()
+    expect(w.findComponent(StatusPanel).exists()).toBe(false)
+    expect(w.text()).toContain('GET /')
   })
 })

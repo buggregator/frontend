@@ -75,6 +75,27 @@ describe('SetupGuide', () => {
     )
   })
 
+  // Said once under the address; a whole address belongs into the code (#11885).
+  it('no step holds the host or a whole address of this server', () => {
+    const steps = content.sections.flatMap((s) => [
+      ...s.steps,
+      ...s.stacks.flatMap((st) => ('steps' in st ? (st.steps as string[]) : []))
+    ])
+    expect(steps.filter((step) => step.includes('{host}'))).toEqual([])
+  })
+
+  it('a feature that is off: no status line, no address rows, how to turn it on', () => {
+    const wrapper = render('metrics-off')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.find('.setup-guide__target').exists()).toBe(false)
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Config file', 'Environment', 'Docker Compose'])
+    expect(wrapper.find('.setup-guide__legend').exists()).toBe(false)
+  })
+
+  it('text in backticks in a step is code', () => {
+    expect(render('xdebug').findAll('.setup-guide__steps code').map((c) => c.text())).toContain('XDEBUG_TRIGGER')
+  })
+
   it('the content has no masked «…» where a value belongs (Copy would paste it)', () => {
     const codes = content.sections.flatMap((s) => s.stacks.map((st) => st.code))
     expect(codes.filter((code) => code.includes('…'))).toEqual([])
@@ -126,7 +147,7 @@ describe('SetupGuide', () => {
 
   // The empty Traces page shows how to send a trace over OTLP and from a
   // Sentry SDK (#9320); with no stack chosen yet, OpenTelemetry comes first.
-  it('Traces: OpenTelemetry first, both OTLP paths with the project filled in', async () => {
+  it('Traces: OpenTelemetry first, the OTLP path and the project filled in', async () => {
     useSettingsStore().ports = { http: 8000 }
     const wrapper = render('traces')
     await flushPromises()
@@ -141,10 +162,8 @@ describe('SetupGuide', () => {
     const code = wrapper.get('[data-test="setup-code"] code').text()
     expect(code).toMatch(/^OTEL_EXPORTER_OTLP_ENDPOINT=http:\/\/localhost:\d+$/m)
     expect(code).toContain('OTEL_SERVICE_NAME=')
+    expect(code).toContain('X-Buggregator-Project=iris-app')
     expect(wrapper.get('.setup-guide__steps').text()).toContain('/v1/traces')
-    expect(wrapper.get('.setup-guide__stack-hint').text()).toMatch(
-      /http:\/\/localhost:\d+\/api\/iris-app\/integration\/otlp\/v1\/traces/
-    )
   })
 
   it.each([
@@ -157,7 +176,7 @@ describe('SetupGuide', () => {
     useSettingsStore().ports = { http: 8000, otlp_grpc: 14317 }
     const wrapper = render(sectionId)
     await flushPromises()
-    expect(wrapper.get('.setup-guide__steps').text()).toContain('localhost:14317')
+    expect(wrapper.get('.setup-guide__steps').text()).toContain('14317')
 
     for (const ports of [{ http: 8000 }, null]) {
       useSettingsStore().ports = ports

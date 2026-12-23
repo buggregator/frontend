@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { logger } from '@/shared/lib/logger'
 import type { SentryCounts } from '../types'
 import { useSentryRequests } from './use-sentry-requests'
 
@@ -21,6 +22,9 @@ export const useSentryCounts = () => {
     try {
       const answer = await getCounts()
       if (current === lastCall) counts.value = answer
+    } catch (error) {
+      // The tabs keep the last numbers; the page's own list says what failed.
+      logger(['UI: Failed to load Sentry counts', error])
     } finally {
       if (current === lastCall) {
         loading.value = false

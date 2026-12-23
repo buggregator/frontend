@@ -1,0 +1,84 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { useEventsStore } from '@/shared/stores'
+import MockServerPage from './mock-server-page.vue'
+
+const json = (body: unknown, status = 200) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }))
+
+// The server's answers: rules and captured requests fail on their own.
+let requestsFail = false
+let rulesFail = false
+
+const open = async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:p(.*)*', component: { template: '<div/>' } }]
+  })
+  const w = mount(MockServerPage, {
+    attachTo: document.body,
+    global: { plugins: [router], stubs: { LayoutSidebar: true } }
+  })
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  return w
+}
+const button = (w: Awaited<ReturnType<typeof open>>, text: string) =>
+  w.findAll('button').find((b) => b.text() === text)!
+
+describe('MockServerPage: empty and failed', () => {
+  beforeEach(() => {
+    requestsFail = rulesFail = false
+    setActivePinia(createPinia())
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      const failed = String(url).includes('/requests') ? requestsFail : rulesFail
+      return failed ? json({ message: 'db' }, 500) : json({ data: [] })
+    }))
+    useEventsStore().setAvailableProjects([
+      { key: 'shop', name: 'Shop', is_default: false },
+      { key: 'blog', name: 'Blog', is_default: false }
+    ])
+    useEventsStore().setActiveProjectKey('shop')
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it('empty: the guide with its two buttons; the header does not repeat them', async () => {
+    const w = await open()
+    expect(w.get('.setup-guide').text()).toContain('Create first rule')
+    expect(w.find('.mock-page__url').exists()).toBe(false)
+    await button(w, 'Create first rule').trigger('click')
+    expect(w.find('.setup-guide').exists()).toBe(false)
+    expect(w.find('form').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('rules failed: only the error, never «No rules yet»; «Try again» loads them', async () => {
+    rulesFail = true
+    const w = await open()
+    expect(w.get('.status-panel--error').text()).toContain('Could not load the mock server')
+    expect(w.text()).not.toContain('No rules yet')
+    rulesFail = false
+    await button(w, 'Try again').trigger('click')
+    await flushPromises()
+    expect(w.find('.status-panel--error').exists()).toBe(false)
+    expect(w.find('.setup-guide').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('requests failed on a project switch: an open rule form stays', async () => {
+    const w = await open()
+    await button(w, 'Create first rule').trigger('click')
+    requestsFail = true
+    useEventsStore().setActiveProjectKey('blog')
+    await flushPromises()
+    expect(w.find('form').exists()).toBe(true)
+    expect(w.find('.status-panel--error').exists()).toBe(false)
+    w.unmount()
+  })
+})

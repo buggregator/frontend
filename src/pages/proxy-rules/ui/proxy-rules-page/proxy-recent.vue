@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RULE_ACTION_TEXT, ruledRequests } from '@/entities/http-dump'
 import type { ServerEvent } from '@/shared/types'
+import { StatusPanel } from '@/shared/ui'
 
 // The latest captured requests a rule acted on.
 const props = defineProps<{ events: ServerEvent<unknown>[] }>()
@@ -54,12 +55,11 @@ const rows = computed(() =>
       </RouterLink>
     </li>
   </ul>
-  <p
+  <StatusPanel
     v-else
-    class="rules-page__muted rules-page__pad rules-page__center"
-  >
-    None yet. A request a rule answered, delayed or broke shows up here and among the HTTP dumps.
-  </p>
+    title="No requests yet"
+    text="A request a rule answered, delayed or broke shows up here and among the HTTP dumps."
+  />
 </template>
 
 <style lang="scss" scoped>

@@ -227,4 +227,13 @@ export const routes = [
       middleware: [auth]
     }
   },
+  // Any other address (three parts and more): the page itself, the address
+  // stays in the bar. Shorter unknown ones go to /404 by `checkType`.
+  {
+    path: '/:rest(.*)*',
+    component: NotFoundPage,
+    meta: {
+      middleware: [auth]
+    }
+  },
 ]

@@ -9,7 +9,7 @@ import {
   LogLineRow,
   ObservabilityTabs,
   SetupHelpButton,
-  useSetupValues
+  SetupGuide
 } from '@/widgets/ui'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore, useSettingsStore } from '@/shared/stores'
@@ -186,15 +186,6 @@ const noMatchText = computed(() =>
     : `No lines ${windowPhrase.value}. Pick a wider time to see older ones.`
 )
 
-const { values: setupValues, otlp } = useSetupValues()
-const httpBase = computed(() => `http://${setupValues.value.host}:${setupValues.value.http_port}`)
-const monologTarget = computed(() => `${setupValues.value.host}:${setupValues.value.monolog_port}`)
-const otlpEndpoint = computed(() => `${httpBase.value}/v1/logs`)
-const sentryDsn = computed(
-  () =>
-    `http://sentry@${setupValues.value.host}:${setupValues.value.http_port}/${setupValues.value.project}`
-)
-
 // ---- the chart ----------------------------------------------------------------
 const bars = computed(() => toLogBars(histogram.value, filters.value.window, data.countedAt.value))
 
@@ -250,7 +241,8 @@ const setExpanded = (line: LogLine, open: boolean) => {
         </template>
         <template #controls>
           <SetupHelpButton
-            section-id="monolog"
+            v-if="view !== 'empty'"
+            section-id="logs"
             section-title="Logs"
           />
         </template>
@@ -300,6 +292,7 @@ const setExpanded = (line: LogLine, open: boolean) => {
       <SkeletonLoader
         v-if="view === 'loading'"
         variant="card"
+        :rows="6"
         aria-label="Loading logs"
       />
 
@@ -312,44 +305,13 @@ const setExpanded = (line: LogLine, open: boolean) => {
         @action="data.load()"
       />
 
-      <StatusPanel
+      <SetupGuide
         v-else-if="view === 'empty'"
-        title="No logs yet"
-        text="Send logs from any of these; new lines show up here at once."
+        class="logs-page__guide"
+        section-id="logs"
+        section-title="Logs"
         data-test="logs-empty"
-      >
-        <ul class="logs-page__setup">
-          <li data-test="logs-setup-monolog">
-            <span class="logs-page__setup-name">Monolog</span>
-            SocketHandler with the JSON formatter at
-            <code>{{ monologTarget }}</code>
-          </li>
-          <li data-test="logs-setup-otel">
-            <span class="logs-page__setup-name">OpenTelemetry</span>
-            OTLP/HTTP logs exporter to
-            <code>{{ otlpEndpoint }}</code>
-            <template v-if="otlp.grpc">
-              or OTLP/gRPC to
-              <code>{{ otlp.grpc }}</code>
-            </template>
-          </li>
-          <li data-test="logs-setup-sentry">
-            <span class="logs-page__setup-name">Sentry</span>
-            logs enabled in the SDK, DSN
-            <code>{{ sentryDsn }}</code>
-          </li>
-        </ul>
-        <div class="logs-page__setup-help">
-          <SetupHelpButton
-            section-id="monolog"
-            section-title="Logs"
-          />
-          <SetupHelpButton
-            section-id="sentry"
-            section-title="Sentry and OpenTelemetry"
-          />
-        </div>
-      </StatusPanel>
+      />
 
       <template v-else>
         <BarHistogram
@@ -467,22 +429,6 @@ const setExpanded = (line: LogLine, open: boolean) => {
   @apply flex flex-col h-full min-h-0 gap-2 px-3 pt-3 md:px-4;
 }
 
-.logs-page__setup {
-  @apply flex flex-col gap-1.5 my-3 text-xs text-left text-gray-600 dark:text-gray-300;
-
-  code {
-    @apply font-mono px-1 rounded-sm bg-gray-100 dark:bg-gray-700 break-all;
-  }
-}
-
-.logs-page__setup-name {
-  @apply inline-block w-24 font-semibold text-gray-800 dark:text-gray-100;
-}
-
-.logs-page__setup-help {
-  @apply flex flex-wrap justify-center gap-2;
-}
-
 .logs-page__trace {
   @apply flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300;
 }
@@ -543,6 +489,14 @@ const setExpanded = (line: LogLine, open: boolean) => {
 
   &:focus-visible {
     @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
+  }
+}
+
+/* On a phone the guide has its own side padding: the page's comes off. */
+@media (max-width: 639px) {
+  .logs-page .logs-page__guide {
+    width: calc(100% + 2 * 0.75rem);
+    margin-inline: -0.75rem;
   }
 }
 </style>

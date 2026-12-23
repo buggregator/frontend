@@ -1,10 +1,13 @@
 <script lang="ts" setup>
 type Props = {
   variant?: 'event-detail' | 'card' | 'text'
+  // Cards of a list that is loading.
+  rows?: number
 }
 
 withDefaults(defineProps<Props>(), {
-  variant: 'event-detail'
+  variant: 'event-detail',
+  rows: 1
 })
 </script>
 
@@ -63,9 +66,17 @@ withDefaults(defineProps<Props>(), {
   <div
     v-else-if="variant === 'card'"
     class="skeleton skeleton--card"
+    role="status"
+    data-test="skeleton-list"
   >
-    <div class="skeleton__bone skeleton__bone--card-header" />
-    <div class="skeleton__bone skeleton__bone--card-body" />
+    <div
+      v-for="n in rows"
+      :key="n"
+      class="skeleton__item"
+    >
+      <div class="skeleton__bone skeleton__bone--card-header" />
+      <div class="skeleton__bone skeleton__bone--card-body" />
+    </div>
   </div>
 
   <!-- Text lines skeleton -->
@@ -209,7 +220,7 @@ withDefaults(defineProps<Props>(), {
 
 /* Card skeleton */
 .skeleton--card {
-  @apply p-3;
+  @apply p-3 flex flex-col gap-4;
 }
 
 .skeleton__bone--card-header {

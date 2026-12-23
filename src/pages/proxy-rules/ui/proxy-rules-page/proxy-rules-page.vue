@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar } from '@/widgets/ui'
+import { LayoutBase, LayoutSidebar, SetupGuide } from '@/widgets/ui'
 import {
   HttpSectionTabs,
   proxyRuleHits,
@@ -47,9 +47,17 @@ const editorTitle = computed(() => {
   return editing.value.read_only ? `Rule #${n} · read-only` : `Edit rule #${n}`
 })
 
+// Nothing captured and no rules: the right pane says how to use the proxy.
+const isSetupShown = computed(
+  () => state.value === 'ready' && !dumps.value.length && !rules.value.length
+)
+const rightLabel = computed(() =>
+  editor.value ? 'Editor' : isSetupShown.value ? 'Setup' : 'Requests'
+)
+
 const paneOptions = computed(() => [
   { value: 'rules' as const, label: 'Rules', count: rules.value.length },
-  { value: 'right' as const, label: editor.value ? 'Editor' : 'Requests' }
+  { value: 'right' as const, label: rightLabel.value }
 ])
 
 const openEditor = (ruleId: string | null, initial: ProxyRuleInput) => {
@@ -204,7 +212,7 @@ onBeforeUnmount(() => {
         tone="error"
         title="Could not load the proxy rules"
         text="Is the server reachable? Your rules are safe on the server."
-        action-label="Retry"
+        action-label="Try again"
         data-test="proxy-rules-error"
         @action="load"
       />
@@ -238,7 +246,12 @@ onBeforeUnmount(() => {
               /></span>
             </div>
             <div class="rules-page__scroll">
-              <SkeletonLoader v-if="state === 'loading'" />
+              <SkeletonLoader
+                v-if="state === 'loading'"
+                variant="card"
+                :rows="6"
+                aria-label="Loading rules"
+              />
 
               <StatusPanel
                 v-else-if="!rules.length"
@@ -260,7 +273,6 @@ onBeforeUnmount(() => {
                     <span>{{ t.note }}</span>
                   </button>
                 </div>
-                <ProxySetup />
               </StatusPanel>
 
               <template v-else>
@@ -334,10 +346,18 @@ onBeforeUnmount(() => {
               v-else
               class="rules-page__scroll"
             >
-              <ProxyRecent :events="dumps" />
-              <ProxySetup
-                v-if="rules.length"
-                class="proxy-rules__setup"
+              <SetupGuide
+                v-if="isSetupShown"
+                section-id="http-proxy"
+                section-title="HTTP proxy"
+              >
+                <template #after>
+                  <ProxySetup class="proxy-rules__trust" />
+                </template>
+              </SetupGuide>
+              <ProxyRecent
+                v-else
+                :events="dumps"
               />
             </div>
           </section>
@@ -351,7 +371,7 @@ onBeforeUnmount(() => {
 @use 'src/shared/ui/rule-kit/rule-kit' as *;
 @use 'src/shared/ui/rule-kit/rule-page' as *;
 
-.proxy-rules__setup {
-  @apply max-w-2xl p-4;
+.proxy-rules__trust {
+  @apply mt-6;
 }
 </style>

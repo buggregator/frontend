@@ -2,16 +2,11 @@
 import type { SentryLog } from '../../types'
 import SentryLogRow from './sentry-log-row.vue'
 
-type Props = {
-  logs: SentryLog[]
-  loading?: boolean
-}
-
-withDefaults(defineProps<Props>(), {
-  loading: false
-})
-
+// Lines only: the page shows what stands in for them (loading, no match).
 // The level filter sits in the Sentry header (#5980); the server applies it.
+type Props = { logs: SentryLog[] }
+
+defineProps<Props>()
 </script>
 
 <template>
@@ -22,20 +17,6 @@ withDefaults(defineProps<Props>(), {
         :key="log.id"
         :log="log"
       />
-
-      <div
-        v-if="loading"
-        class="logs-list__status"
-      >
-        Loading...
-      </div>
-
-      <div
-        v-if="!loading && logs.length === 0"
-        class="logs-list__status"
-      >
-        No logs match the selected filter.
-      </div>
     </div>
   </div>
 </template>
@@ -47,9 +28,5 @@ withDefaults(defineProps<Props>(), {
 
 .logs-list__rows {
   @apply flex-1 overflow-auto;
-}
-
-.logs-list__status {
-  @apply flex items-center justify-center py-8 text-xs text-gray-500 dark:text-gray-400;
 }
 </style>

@@ -2,9 +2,10 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onMounted, watch } from 'vue'
-import { onSentryEvent, SentryEmptyState, SentryFeedbackList, useSentryFeedbackList } from '@/entities/sentry'
+import { SetupGuide } from '@/widgets/ui'
+import { onSentryEvent, SentryFeedbackList, useSentryFeedbackList } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
-import { StatusPanel } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 useTitle('Sentry Feedback | Buggregator')
 
@@ -40,19 +41,27 @@ onSentryEvent(() => {
       @action="fetchList"
     />
 
-    <SentryEmptyState
-      v-else-if="!isInitialLoading && items.length === 0"
-      type="feedback"
+    <SkeletonLoader
+      v-else-if="isInitialLoading"
+      variant="card"
+      :rows="6"
+      aria-label="Loading feedback"
+    />
+
+    <SetupGuide
+      v-else-if="items.length === 0"
+      section-id="sentry-feedback"
+      section-title="Feedback"
+      kicker="Sentry · Feedback"
     />
 
     <SentryFeedbackList
       v-else
       :items="items"
-      :loading="isInitialLoading"
     />
 
     <div
-      v-if="!isInitialLoading && total > 0"
+      v-if="!error && !isInitialLoading && total > 0"
       class="sentry-feedback-page__footer"
     >
       {{ total }} feedback {{ total !== 1 ? 'entries' : 'entry' }}<template v-if="total > items.length">

@@ -168,4 +168,22 @@ describe('ChannelPanel', () => {
     expect(wrapper.get('[data-test="channel-xdebug-trace"]').text()).toContain('header X-Buggregator-Event: xdebug-trace')
     wrapper.unmount()
   })
+
+  // A long host is cut in the middle: the port and path, which differ from
+  // card to card, always show; Copy takes the address whole.
+  it('keeps the end of the address apart and copies all of it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    const wrapper = await render()
+    const smtp = wrapper.get('[data-test="channel-smtp"]')
+    expect(smtp.get('.channel-card__address-start').text()).toBe('smtp://localhost')
+    expect(smtp.get('.channel-card__address-tail').text()).toBe(':1025')
+    const copy = smtp.get('[aria-label="Copy the SMTP address"]')
+    await copy.trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledWith('smtp://localhost:1025')
+    expect(copy.attributes('aria-label')).toBe('Copied')
+    vi.unstubAllGlobals()
+    wrapper.unmount()
+  })
 })

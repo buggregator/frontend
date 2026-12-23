@@ -2,7 +2,7 @@
 import { createReusableTemplate, useDebounceFn, useIntervalFn, useNow, useTitle } from '@vueuse/core'
 import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar, SetupHelpButton } from '@/widgets/ui'
+import { LayoutBase, LayoutSidebar, SetupGuide, SetupHelpButton } from '@/widgets/ui'
 import {
   breakpointRows,
   closedReasonText,
@@ -27,11 +27,10 @@ import {
   XdebugCodeView,
   XdebugControlBar,
   XdebugSessionRow,
-  XdebugSetupGuide,
   XdebugVarTree,
   XdebugWatches
 } from '@/entities/xdebug'
-import { AppHeader, Tabs, IconSvg } from '@/shared/ui'
+import { AppHeader, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
 import { XdebugSettingsButton } from '../xdebug-settings-button'
 
 useTitle('Xdebug | Buggregator')
@@ -249,6 +248,7 @@ watch(selectedId, (id) => {
             @saved="list.setSettings"
           />
           <SetupHelpButton
+            v-if="sessions.length"
             section-id="xdebug"
             section-title="Xdebug"
           />
@@ -258,82 +258,43 @@ watch(selectedId, (id) => {
 
     <div class="xdebug-page">
       <!-- page states before there is anything to debug -->
-      <div
+      <SkeletonLoader
         v-if="list.state.value === 'loading'"
-        class="xdebug-page__center"
-        aria-busy="true"
-      >
-        <p class="xdebug-page__muted">
-          Loading…
-        </p>
-      </div>
+        variant="card"
+        :rows="6"
+        aria-label="Loading Xdebug sessions"
+      />
 
-      <div
+      <StatusPanel
         v-else-if="list.state.value === 'error'"
-        class="xdebug-page__center"
-      >
-        <div class="xdebug-page__empty">
-          <IconSvg
-            name="alert"
-            size="xs"
-            class="xdebug-page__empty-ico"
-          />
-          <h2>Could not load the Xdebug proxy</h2>
-          <p>The server did not answer <code>/api/xdebug</code>. It may be an older Buggregator without the Xdebug module.</p>
-          <button
-            type="button"
-            class="xdebug-page__btn"
-            @click="list.load()"
-          >
-            Try again
-          </button>
-        </div>
-      </div>
+        tone="error"
+        title="Could not load the Xdebug proxy"
+        text="The server did not answer /api/xdebug. It may be an older Buggregator without the Xdebug module."
+        action-label="Try again"
+        @action="list.load()"
+      />
 
-      <div
+      <SetupGuide
         v-else-if="!config?.enabled"
-        class="xdebug-page__center"
-      >
-        <div class="xdebug-page__empty">
-          <IconSvg
-            name="lock"
-            size="xs"
-            class="xdebug-page__empty-ico"
-          />
-          <h2>Xdebug proxy is off</h2>
-          <p>
-            Set <code>xdebug.enabled: true</code> in <code>buggregator.yaml</code>
-            or <code>XDEBUG_PROXY_ENABLED=true</code>, and restart.
-          </p>
-        </div>
-      </div>
+        section-id="xdebug-off"
+        section-title="Xdebug"
+      />
 
-      <div
+      <SetupGuide
         v-else-if="!sessions.length"
-        class="xdebug-page__center"
+        section-id="xdebug"
+        section-title="Xdebug"
       >
-        <div class="xdebug-page__empty xdebug-page__empty--wide">
-          <IconSvg
-            name="bug"
-            size="xs"
-            class="xdebug-page__empty-ico"
-          />
-          <h2>No session has reached Buggregator yet</h2>
-          <p>
-            Mode <b>{{ modeText.mode }}</b>: {{ modeText.text }}
-          </p>
-          <XdebugSetupGuide :config="config" />
-          <template v-if="drivesHere">
-            <p
-              v-if="config.pause_on_first_line"
-              class="xdebug-page__hint"
-            >
+        <template #after>
+          <div class="xdebug-page__after">
+            <h3>Who drives the session</h3>
+            <p>
+              Mode <b>{{ modeText.mode }}</b>: {{ modeText.text }}
+            </p>
+            <p v-if="drivesHere && config.pause_on_first_line">
               <b>Pause on the first line</b> is on: every new session stops at its first line.
             </p>
-            <p
-              v-else
-              class="xdebug-page__hint"
-            >
+            <p v-else-if="drivesHere">
               No breakpoint yet? Turn on
               <button
                 type="button"
@@ -342,15 +303,15 @@ watch(selectedId, (id) => {
                 v-text="'Pause on the first line'"
               />, run the request, then click line numbers.
             </p>
-          </template>
-          <div
-            v-if="showBreakpoints"
-            class="xdebug-page__bpcard"
-          >
-            <ReuseBreakpoints />
+            <div
+              v-if="showBreakpoints"
+              class="xdebug-page__bpcard"
+            >
+              <ReuseBreakpoints />
+            </div>
           </div>
-        </div>
-      </div>
+        </template>
+      </SetupGuide>
 
       <!-- the debugger -->
       <div
@@ -676,6 +637,13 @@ watch(selectedId, (id) => {
 </template>
 
 <style lang="scss" scoped>
+.xdebug-page__after {
+  @apply mt-6 flex flex-col gap-2 text-sm text-gray-800 dark:text-gray-200;
+
+  h3 {
+    @apply text-sm font-semibold text-gray-900 dark:text-gray-100;
+  }
+}
 .xdebug-page {
   @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
 }

@@ -35,16 +35,5 @@ export const useSetupValues = () => {
     return r
   })
 
-  // The server's own OTLP ports, on since 2.23; a port that is off has no endpoint.
-  const otlp = computed(() => {
-    const endpoint = (port?: number) => (port ? `http://${host.value}:${port}` : '')
-    const project = resolved.value.values.project
-    return {
-      grpc: endpoint(ports.value?.otlp_grpc),
-      http: endpoint(ports.value?.otlp_http),
-      project: project === 'default' ? '' : project
-    }
-  })
-
-  return { host, pageHttp, resolved, otlp, values: computed(() => resolved.value.values) }
+  return { host, pageHttp, resolved, values: computed(() => resolved.value.values) }
 }

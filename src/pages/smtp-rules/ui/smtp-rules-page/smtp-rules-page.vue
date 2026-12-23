@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
         tone="error"
         title="Could not load the SMTP rules"
         text="Is the server reachable? Your rules are safe on the server."
-        action-label="Retry"
+        action-label="Try again"
         data-test="smtp-rules-error"
         @action="rulesState.load()"
       />
@@ -269,7 +269,12 @@ onBeforeUnmount(() => {
               /></span>
             </div>
             <div class="rules-page__scroll">
-              <SkeletonLoader v-if="state === 'loading'" />
+              <SkeletonLoader
+                v-if="state === 'loading'"
+                variant="card"
+                :rows="6"
+                aria-label="Loading rules"
+              />
 
               <!-- No rules: the server accepts every mail; ready templates. -->
               <StatusPanel
@@ -402,12 +407,11 @@ onBeforeUnmount(() => {
                     </RouterLink>
                   </li>
                 </ul>
-                <p
+                <StatusPanel
                   v-else
-                  class="rules-page__muted rules-page__pad rules-page__center"
-                >
-                  No replies yet. Mails a rule answered show up here and in the Inbox, marked.
-                </p>
+                  title="No replies yet"
+                  text="Mails a rule answered show up here and in the Inbox, marked."
+                />
               </div>
             </template>
           </section>

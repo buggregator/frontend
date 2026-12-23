@@ -3,16 +3,16 @@ import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { SetupGuide } from '@/widgets/ui'
 import {
   useSentryTraces,
   onSentryEvent,
-  SentryEmptyState,
   ServiceMap,
   TracePreviewCard,
   useSentryFilters
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
-import { FilterChip, StatusPanel } from '@/shared/ui'
+import { FilterChip, SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 useTitle('Sentry Traces | Buggregator')
 
@@ -85,12 +85,12 @@ onSentryEvent(() => {
           @remove="clearService"
         />
       </div>
-      <div
+      <SkeletonLoader
         v-if="isInitialLoading"
-        class="sentry-traces-page__loading"
-      >
-        Loading...
-      </div>
+        variant="card"
+        :rows="6"
+        aria-label="Loading traces"
+      />
 
       <StatusPanel
         v-else-if="error"
@@ -109,25 +109,29 @@ onSentryEvent(() => {
         />
       </template>
 
-      <div
+      <StatusPanel
         v-else-if="filters.service"
-        class="sentry-traces-page__loading"
+        title="No traces match"
+        :text="`No traces through ${filters.service} in this period.`"
+        action-label="Show all services"
         data-test="traces-none-for-service"
-      >
-        No traces through {{ filters.service }} in this period.
-      </div>
+        @action="clearService"
+      />
 
-      <div
+      <StatusPanel
         v-else-if="sentryFilters.source"
-        class="sentry-traces-page__loading"
+        title="No traces match"
+        text="No traces from this source in this period."
+        action-label="Show all sources"
         data-test="traces-none-for-source"
-      >
-        No traces from this source.
-      </div>
+        @action="sentryFilters.source = ''"
+      />
 
-      <SentryEmptyState
+      <SetupGuide
         v-else
-        type="traces"
+        section-id="traces"
+        section-title="Traces"
+        kicker="Sentry · Traces"
       />
 
       <div
@@ -159,10 +163,6 @@ onSentryEvent(() => {
 }
 .sentry-traces-page__chip-row {
   @apply flex px-4 py-2;
-}
-.sentry-traces-page__loading,
-.sentry-traces-page__empty {
-  @apply flex items-center justify-center py-12 text-sm text-gray-500 dark:text-gray-400;
 }
 .sentry-traces-page__footer {
   @apply text-center py-3 text-xs text-gray-500 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700;
