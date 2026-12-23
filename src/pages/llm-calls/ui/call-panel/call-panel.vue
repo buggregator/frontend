@@ -112,10 +112,7 @@ const onEscape = (e: KeyboardEvent) => {
             :disabled="!hasPrevious"
             @click="emit('step', -1)"
           >
-            <IconSvg
-              name="collapsed"
-              class="call-panel__up"
-            />
+            <IconSvg name="chevron-up" />
           </button>
           <button
             type="button"
@@ -124,7 +121,7 @@ const onEscape = (e: KeyboardEvent) => {
             :disabled="!hasNext"
             @click="emit('step', 1)"
           >
-            <IconSvg name="collapsed" />
+            <IconSvg name="chevron-down" />
           </button>
           <button
             type="button"
@@ -301,12 +298,7 @@ const onEscape = (e: KeyboardEvent) => {
   :deep(svg) {
     width: 12px;
     height: 12px;
-    fill: currentColor;
   }
-}
-
-.call-panel__up {
-  transform: rotate(180deg);
 }
 
 .call-panel__meta {

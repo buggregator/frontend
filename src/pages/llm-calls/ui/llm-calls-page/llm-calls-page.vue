@@ -205,8 +205,8 @@ const clearCalls = async () => {
             >
               By model
               <IconSvg
-                name="collapsed"
-                :class="{ 'llm-calls__up': isByModel }"
+                :name="isByModel ? 'chevron-up' : 'chevron-down'"
+                size="xs"
               />
             </button>
           </TotalsStrip>
@@ -341,16 +341,6 @@ const clearCalls = async () => {
   &:hover {
     background: var(--g-hover);
   }
-
-  :deep(svg) {
-    width: 10px;
-    height: 10px;
-    fill: currentColor;
-  }
-}
-
-.llm-calls__up {
-  transform: rotate(180deg);
 }
 
 .llm-calls__pending {

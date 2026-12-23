@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { IconSvg } from '@/shared/ui'
+
 // A small bordered label. Errors and tools carry an icon and their word: the
 // colour alone never says it.
 type Props = { tone?: 'plain' | 'error' | 'warn' | 'tool' | 'new' }
@@ -11,25 +13,11 @@ withDefaults(defineProps<Props>(), { tone: 'plain' })
     class="genai-label"
     :class="`genai-label--${tone}`"
   >
-    <svg
+    <IconSvg
       v-if="tone === 'error' || tone === 'tool'"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path
-        v-if="tone === 'error'"
-        d="M8 1.8 15 14H1zM8 6.2v3.6M8 11.6v.2"
-      />
-      <path
-        v-else
-        d="M10.2 2.2a3.3 3.3 0 0 0-3.9 4.3L2.2 10.6a1.3 1.3 0 0 0 1.8 1.8l4.1-4.1a3.3 3.3 0 0 0 4.3-3.9L10.6 6.2 9 5.6 8.4 4z"
-      />
-    </svg>
+      :name="tone === 'error' ? 'alert' : 'tool'"
+      size="xs"
+    />
     <slot />
   </span>
 </template>
@@ -52,11 +40,6 @@ withDefaults(defineProps<Props>(), { tone: 'plain' })
   color: var(--g-muted);
   font-weight: 500;
   white-space: nowrap;
-
-  svg {
-    width: 11px;
-    height: 11px;
-  }
 }
 
 .genai-label--error {
