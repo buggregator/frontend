@@ -28,8 +28,8 @@
           "lang": "dotenv",
           "code": "SENTRY_LARAVEL_DSN=http://sentry@{host}:{http_port}/{project}\nSENTRY_TRACES_SAMPLE_RATE=1.0",
           "hint": null,
-          "checked": false,
-          "note": "Values checked on server master with the same PHP library; the Laravel app itself was not run. Library: sentry/sentry 4.x."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49, sentry-laravel 4.32."
         },
         {
           "id": "symfony",
@@ -37,9 +37,9 @@
           "file": ".env",
           "lang": "dotenv",
           "code": "SENTRY_DSN=http://sentry@{host}:{http_port}/{project}",
-          "hint": null,
-          "checked": false,
-          "note": "Values checked on server master with the same PHP library; the Symfony app itself was not run. Library: sentry/sentry 4.x."
+          "hint": "The Symfony recipe turns Sentry on in prod only. To send from dev: ['all' => true] for SentryBundle in config/bundles.php, and no when@prod in config/packages/sentry.yaml.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Symfony 8.2, sentry-symfony 6.0."
         },
         {
           "id": "php",
@@ -78,8 +78,8 @@
           "lang": "go",
           "code": "err := sentry.Init(sentry.ClientOptions{\n    Dsn:              \"http://{project}@{host}:{http_port}/1\",\n    EnableTracing:    true,\n    TracesSampleRate: 1.0,\n})",
           "hint": "The project key goes before @. A key with no such project lands in default.",
-          "checked": false,
-          "note": "Not run against server master."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: sentry-go 0.50."
         },
         {
           "id": "spring-boot",
@@ -88,23 +88,23 @@
           "lang": "properties",
           "code": "sentry.dsn=http://{project}@{host}:{http_port}/1\nsentry.traces-sample-rate=1.0\nsentry.logs.enabled=true",
           "hint": "The project key goes before @. A key with no such project lands in default.",
-          "checked": false,
-          "note": "Not run against server master."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Spring Boot 4.2, Sentry 8.69."
         },
         {
           "id": "otel-sdk",
           "label": "OpenTelemetry SDK",
           "file": ".env (any OTel SDK)",
           "lang": "dotenv",
-          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project={project}\nOTEL_SERVICE_NAME=checkout-api",
           "hint": "The project comes from the X-Buggregator-Project header or the path /api/{project}/integration/otlp/v1/traces; without either it lands in default.",
           "steps": [
             "Traces go to /v1/traces, logs to /v1/logs on port {http_port}: no extra port.",
             "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`.",
             "Set OTEL_SERVICE_NAME to your service: it shows in the Service column."
           ],
-          "checked": false,
-          "note": "Paths and header from #6522 (server OTLP build); check against the merged server."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: OpenTelemetry Python 1.46 and Node.js, HTTP and gRPC."
         },
         {
           "id": "otel-collector",
@@ -118,8 +118,8 @@
             "For gRPC, use an `otlp_grpc` exporter (`otlp` in older Collectors) on port {otlp_grpc_port} with `tls: insecure: true`.",
             "Restart the Collector: traces show up under Traces, logs under Logs."
           ],
-          "checked": false,
-          "note": "Paths and header from #6522 (server OTLP build); check against the merged server."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Collector 0.167."
         }
       ]
     },
@@ -138,15 +138,15 @@
           "label": "OpenTelemetry SDK",
           "file": ".env (any OTel SDK)",
           "lang": "dotenv",
-          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project={project}\nOTEL_SERVICE_NAME=checkout-api",
           "hint": "The header picks the project; without it traces land in default.",
           "steps": [
             "Point any OpenTelemetry SDK at Buggregator over OTLP/HTTP: traces go to /v1/traces on port {http_port}, no extra port. Protobuf and JSON both work.",
             "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`.",
             "Set OTEL_SERVICE_NAME to your service: it shows in the Service column."
           ],
-          "checked": false,
-          "note": "Paths and header from #6522 (server OTLP build); check against the merged server."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: OpenTelemetry Python 1.46 and Node.js, HTTP and gRPC."
         },
         {
           "id": "otel-collector",
@@ -160,8 +160,8 @@
             "For gRPC, use an `otlp_grpc` exporter (`otlp` in older Collectors) on port {otlp_grpc_port} with `tls: insecure: true`.",
             "Restart the Collector: traces show up here."
           ],
-          "checked": false,
-          "note": "Paths and header from #6522 (server OTLP build); check against the merged server."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Collector 0.167."
         },
         {
           "id": "laravel",
@@ -170,8 +170,8 @@
           "lang": "dotenv",
           "code": "SENTRY_LARAVEL_DSN=http://sentry@{host}:{http_port}/{project}\nSENTRY_TRACES_SAMPLE_RATE=1.0",
           "hint": null,
-          "checked": false,
-          "note": "Values checked on server master with the same PHP library; the Laravel app itself was not run. Library: sentry/sentry 4.x.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49, sentry-laravel 4.32.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
             "Set the DSN below."
@@ -212,8 +212,8 @@
           "lang": "go",
           "code": "err := sentry.Init(sentry.ClientOptions{\n    Dsn:              \"http://{project}@{host}:{http_port}/1\",\n    EnableTracing:    true,\n    TracesSampleRate: 1.0,\n})",
           "hint": "The project key goes before @. A key with no such project lands in default.",
-          "checked": false,
-          "note": "Not run against server master.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: sentry-go 0.50.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
             "Set the DSN below."
@@ -226,8 +226,8 @@
           "lang": "properties",
           "code": "sentry.dsn=http://{project}@{host}:{http_port}/1\nsentry.traces-sample-rate=1.0\nsentry.logs.enabled=true",
           "hint": "The project key goes before @. A key with no such project lands in default.",
-          "checked": false,
-          "note": "Not run against server master.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Spring Boot 4.2, Sentry 8.69.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
             "Set the DSN below."
@@ -254,8 +254,8 @@
           "lang": "php",
           "code": "// .env: SENTRY_LARAVEL_DSN=http://sentry@{host}:{http_port}/{project}\n\nSchedule::command('reports:send')\n    ->dailyAt('03:00')\n    ->sentryMonitor(checkInMargin: 5, maxRuntime: 30);",
           "hint": "sentry/sentry-laravel. The schedule comes from the scheduler, the job's name from the command.",
-          "checked": false,
-          "note": "Laravel app not run; the PHP SDK check-in shape was recorded on server #483 (crons-php)."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49, sentry-laravel 4.32."
         },
         {
           "id": "php",
@@ -284,8 +284,8 @@
           "lang": "python",
           "code": "import sentry_sdk\nfrom sentry_sdk.crons import monitor\n\nsentry_sdk.init(dsn=\"http://{project}@{host}:{http_port}/1\")\n\n@monitor(monitor_slug=\"reports-send\", monitor_config={\n    \"schedule\": {\"type\": \"crontab\", \"value\": \"0 3 * * *\"},\n    \"checkin_margin\": 5,\n    \"max_runtime\": 30,\n    \"timezone\": \"UTC\",\n})\ndef send_reports():\n    pass",
           "hint": "The decorator sends «started», then «finished» or «failed» if the function raises.",
-          "checked": false,
-          "note": "Not run against server master."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: sentry-sdk 3.1."
         },
         {
           "id": "ping",
@@ -319,8 +319,8 @@
           "lang": "dotenv",
           "code": "SENTRY_LARAVEL_DSN=http://sentry@{host}:{http_port}/{project}\nSENTRY_TRACES_SAMPLE_RATE=1\nSENTRY_TRACE_QUEUE_ENABLED=true",
           "hint": "sentry/sentry-laravel. Sentry sends a job when an attempt ends: running jobs and the job payload are not sent, and a failed job looks the same whether the worker will retry it or not.",
-          "checked": false,
-          "note": "Shape from server #493 (api_queues.go, queue.process transactions of sentry-laravel); not run against a live Laravel app from here."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49, sentry-laravel 4.32."
         }
       ]
     },
@@ -351,8 +351,8 @@
           "lang": "dotenv",
           "code": "# composer require --dev spiral/profiler:^3.0\nPROFILER_ENDPOINT=http://profiler:{project}@{host}:{http_port}/api/profiler/store\nPROFILER_APP_NAME=\"My app\"",
           "hint": null,
-          "checked": false,
-          "note": "The endpoint was checked on server master with a direct request; the Spiral package was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: spiral/profiler 3, Spiral app."
         },
         {
           "id": "symfony",
@@ -393,8 +393,8 @@
           "lang": "dotenv",
           "code": "INSPECTOR_URL=http://inspector:{project}@{host}:{http_port}\nINSPECTOR_API_KEY=test\nINSPECTOR_INGESTION_KEY=1test\nINSPECTOR_ENABLE=true",
           "hint": null,
-          "checked": false,
-          "note": "From code and tests of server #449 (d26b6b4): the project from inspector:{project}@ is applied; not run live. The Laravel app was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: inspector-laravel 5.0."
         },
         {
           "id": "php",
@@ -403,8 +403,8 @@
           "lang": "php",
           "code": "use Inspector\\Inspector;\nuse Inspector\\Configuration;\n\n$configuration = new Configuration('YOUR_INGESTION_KEY');\n$configuration->setUrl('http://inspector:{project}@{host}:{http_port}');\n$inspector = new Inspector($configuration);",
           "hint": null,
-          "checked": false,
-          "note": "From code and tests of server #449 (d26b6b4): the project from inspector:{project}@ is applied; not run live."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: inspector-php 3.19."
         }
       ]
     },
@@ -425,8 +425,8 @@
           "lang": "dotenv",
           "code": "MAIL_MAILER=smtp\nMAIL_HOST={host}\nMAIL_PORT={smtp_port}\nMAIL_USERNAME={project}\nMAIL_PASSWORD=any",
           "hint": null,
-          "checked": false,
-          "note": "Values checked on server master with the same PHP library; the Laravel app itself was not run. Library: symfony/mailer."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49."
         },
         {
           "id": "symfony",
@@ -465,8 +465,8 @@
           "lang": "properties",
           "code": "spring.mail.host={host}\nspring.mail.port={smtp_port}\nspring.mail.username={project}\nspring.mail.password=any",
           "hint": null,
-          "checked": false,
-          "note": "Not run against server master."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Spring Boot 4.2."
         }
       ]
     },
@@ -487,8 +487,8 @@
           "lang": "php",
           "code": "// config/logging.php, inside 'channels' => [ ... ]\n'socket' => [\n    'driver' => 'monolog',\n    'level' => env('LOG_LEVEL', 'debug'),\n    'handler' => \\Monolog\\Handler\\SocketHandler::class,\n    'formatter' => \\Monolog\\Formatter\\JsonFormatter::class,\n    'handler_with' => [\n        'connectionString' => env('LOG_SOCKET_URL', '{host}:{monolog_port}'),\n    ],\n],",
           "hint": "Laravel has no socket channel by default: add this one, then set LOG_CHANNEL=socket in .env. If config/logging.php is missing, run php artisan config:publish logging first. While Buggregator is down, logging to this channel throws.",
-          "checked": false,
-          "note": "Channel from docs config/monolog.md (Laravel). Values checked on master with monolog/monolog 3 SocketHandler; the Laravel app was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49."
         },
         {
           "id": "symfony",
@@ -497,8 +497,8 @@
           "lang": "yaml",
           "code": "when@dev:\n    monolog:\n        handlers:\n            buggregator:\n                type: socket\n                connection_string: '{host}:{monolog_port}'\n                formatter: monolog.formatter.json\n                level: debug",
           "hint": null,
-          "checked": false,
-          "note": "Values checked on server master with the same PHP library; the Symfony app itself was not run. Library: monolog/monolog 3."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Symfony 8.2."
         },
         {
           "id": "php",
@@ -539,8 +539,8 @@
           "lang": "yaml",
           "code": "when@dev:\n    debug:\n        dump_destination: \"tcp://{host}:{vardumper_port}\"",
           "hint": null,
-          "checked": false,
-          "note": "From the Symfony guide; not run against server master."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Symfony 8.2."
         }
       ]
     },
@@ -561,8 +561,8 @@
           "lang": "dotenv",
           "code": "RAY_HOST=ray:{project}@{host}\nRAY_PORT={http_port}",
           "hint": null,
-          "checked": false,
-          "note": "Values checked on server master with the same PHP library; the Laravel app itself was not run. Library: spatie/ray."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: laravel-ray 1.43."
         },
         {
           "id": "php",
@@ -658,8 +658,8 @@
           "lang": "dotenv",
           "code": "BROADCAST_CONNECTION=reverb\nREVERB_APP_ID=app-id\nREVERB_APP_KEY=app-key\nREVERB_APP_SECRET=app-secret\nREVERB_HOST={host}\nREVERB_PORT={http_port}\nREVERB_SCHEME=http",
           "hint": "Laravel's .env derives VITE_REVERB_HOST and VITE_REVERB_PORT from these: set them to your Reverb by hand. Buggregator records each broadcast; without BROADCAST_UPSTREAM it does not deliver them, so live updates in your app stop while it points here. Set BROADCAST_UPSTREAM to your Reverb to have both.",
-          "checked": false,
-          "note": "Values from server modules/broadcast (handler.go, pusher-http-php 7.3.0 test data); no Laravel app was run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49."
         },
         {
           "id": "laravel-pusher",
@@ -668,8 +668,8 @@
           "lang": "dotenv",
           "code": "BROADCAST_CONNECTION=pusher\nPUSHER_APP_ID=app-id\nPUSHER_APP_KEY=app-key\nPUSHER_APP_SECRET=app-secret\nPUSHER_HOST={host}\nPUSHER_PORT={http_port}\nPUSHER_SCHEME=http",
           "hint": "Buggregator records each broadcast; without BROADCAST_UPSTREAM it does not deliver them, so live updates in your app stop while it points here. Set BROADCAST_UPSTREAM to your Reverb or Pusher to have both.",
-          "checked": false,
-          "note": "Values from server modules/broadcast; no Laravel app was run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49."
         },
         {
           "id": "php",
@@ -701,7 +701,7 @@
       "steps": [
         "Add the `report-uri` below to your Content-Security-Policy (or Content-Security-Policy-Report-Only) header.",
         "For the Reporting API, name the same address in a Reporting-Endpoints header and add report-to <name> to the policy. Name it default too to get deprecation and intervention reports: browsers send those only to the endpoint called default.",
-        "The Reporting API works only on secure pages: both your app and the Buggregator address must be https or localhost. On plain http the browser drops the reports without a word; use report-uri there.",
+        "The Reporting API works only over https: both your app and the Buggregator address. On plain http, http://localhost included, Chrome drops the reports without a word; use report-uri there.",
         "Any POST with Content-Type application/csp-report or application/reports+json is caught on any path, so an existing report URL also works when it points at Buggregator.",
         "The address must be reachable from the browser that opens your app: usually localhost."
       ],
@@ -721,10 +721,10 @@
           "label": "Reporting API",
           "file": "response headers",
           "lang": "http",
-          "code": "Reporting-Endpoints: buggregator=\"http://{host}:{http_port}/csp/{project}\", default=\"http://{host}:{http_port}/csp/{project}\"\nContent-Security-Policy: default-src 'self'; report-to buggregator",
-          "hint": "Needs https or localhost on both sides. default catches deprecation and intervention reports.",
-          "checked": false,
-          "note": null
+          "code": "Reporting-Endpoints: buggregator=\"https://{host}:{http_port}/csp/{project}\", default=\"https://{host}:{http_port}/csp/{project}\"\nContent-Security-Policy: default-src 'self'; report-to buggregator",
+          "hint": "Needs https on both sides: put Buggregator behind a proxy with TLS. default catches deprecation and intervention reports.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Chrome 159, Buggregator behind a TLS proxy."
         },
         {
           "id": "laravel",
@@ -733,8 +733,8 @@
           "lang": "dotenv",
           "code": "CSP_REPORT_URI=http://{host}:{http_port}/csp/{project}",
           "hint": null,
-          "checked": false,
-          "note": null
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: laravel-csp 3.33."
         },
         {
           "id": "curl",
@@ -743,8 +743,8 @@
           "lang": "bash",
           "code": "curl -X POST http://{host}:{http_port}/csp/{project} \\\n  -H 'Content-Type: application/csp-report' \\\n  -d '{\"csp-report\":{\"document-uri\":\"http://localhost/\",\"violated-directive\":\"script-src\",\"blocked-uri\":\"inline\"}}'",
           "hint": null,
-          "checked": false,
-          "note": null
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: curl."
         }
       ]
     },
@@ -765,8 +765,8 @@
           "lang": "ini",
           "code": "xdebug.mode=trace\nxdebug.trace_format=1\nxdebug.start_with_request=trigger\nxdebug.output_dir=/tmp/traces",
           "hint": null,
-          "checked": false,
-          "note": "From the docs; Xdebug was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Xdebug 3.5."
         },
         {
           "id": "curl",
@@ -832,8 +832,8 @@
           "lang": "plaintext",
           "code": "http://{host}:{http_port}/mock/",
           "hint": "Without a matching rule the answer is 404; the call is still captured, here and as an HTTP dump.",
-          "checked": false,
-          "note": "Design #11885."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: curl."
         },
         {
           "id": "curl",
@@ -875,8 +875,8 @@
           "lang": "ini",
           "code": "xdebug.mode=debug\nxdebug.client_host={host}\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
           "hint": null,
-          "checked": false,
-          "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Xdebug 3.5."
         },
         {
           "id": "docker-php",
@@ -885,8 +885,8 @@
           "lang": "ini",
           "code": "xdebug.mode=debug\nxdebug.client_host=buggregator\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
           "hint": "buggregator is Buggregator's service name in your Compose file.",
-          "checked": false,
-          "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Xdebug 3.5."
         },
         {
           "id": "docker-compose",
@@ -895,8 +895,8 @@
           "lang": "yaml",
           "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9004\n    extra_hosts:\n      - host.docker.internal:host-gateway",
           "hint": null,
-          "checked": false,
-          "note": "The env variables were checked on server master (proxy listens); no IDE or Xdebug was run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: image 2.22.0."
         }
       ]
     },
@@ -917,8 +917,8 @@
           "lang": "ini",
           "code": "xdebug.mode=debug\nxdebug.client_host={host}\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
           "hint": null,
-          "checked": false,
-          "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Xdebug 3.5."
         },
         {
           "id": "docker-php",
@@ -927,8 +927,8 @@
           "lang": "ini",
           "code": "xdebug.mode=debug\nxdebug.client_host=buggregator\nxdebug.client_port={xdebug_port}\nxdebug.discover_client_host=0\nxdebug.start_with_request=trigger",
           "hint": "buggregator is Buggregator's service name in your Compose file.",
-          "checked": false,
-          "note": "From the docs; the proxy port was checked open on server master, Xdebug was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Xdebug 3.5."
         },
         {
           "id": "docker-compose",
@@ -937,8 +937,8 @@
           "lang": "yaml",
           "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_MODE: standalone",
           "hint": null,
-          "checked": false,
-          "note": "The env variables were checked on server master (proxy listens); no IDE or Xdebug was run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: image 2.22.0."
         }
       ]
     },
@@ -1009,9 +1009,9 @@
           "file": "terminal",
           "lang": "bash",
           "code": "export HTTP_PROXY=http://{host}:{proxy_port}\nexport HTTPS_PROXY=http://{host}:{proxy_port}",
-          "hint": "For HTTPS each client has to trust the certificate or skip certificate checks.",
-          "checked": false,
-          "note": "Not run."
+          "hint": "For HTTPS each client has to trust the certificate or skip certificate checks. curl reads only the lower-case http_proxy for http:// addresses.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: curl and Python."
         }
       ]
     },
@@ -1051,7 +1051,7 @@
           "label": "OpenTelemetry spans",
           "file": ".env (any OTel SDK)",
           "lang": "dotenv",
-          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project={project}\nOTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only",
           "hint": "Without the last line only tokens and timing arrive, not the prompts and answers. Some older instrumentations take true instead of span_only.",
           "checked": true,
           "note": "Run with opentelemetry-instrumentation-genai-openai 1.4b0 against the server of PR #573. opentelemetry-instrumentation-openai-v2 2.4b0 fails to load with util-genai 1.4b0.",
@@ -1093,8 +1093,8 @@
           "lang": "php",
           "code": "// config/logging.php, inside 'channels' => [ ... ]\n'socket' => [\n    'driver' => 'monolog',\n    'level' => env('LOG_LEVEL', 'debug'),\n    'handler' => \\Monolog\\Handler\\SocketHandler::class,\n    'formatter' => \\Monolog\\Formatter\\JsonFormatter::class,\n    'handler_with' => [\n        'connectionString' => env('LOG_SOCKET_URL', '{host}:{monolog_port}'),\n    ],\n],",
           "hint": "Laravel has no socket channel by default: add this one, then set LOG_CHANNEL=socket in .env. If config/logging.php is missing, run php artisan config:publish logging first. While Buggregator is down, logging to this channel throws.",
-          "checked": false,
-          "note": "Channel from docs config/monolog.md (Laravel). Values checked on master with monolog/monolog 3 SocketHandler; the Laravel app was not run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: Laravel 13.49."
         },
         {
           "id": "php",
@@ -1111,10 +1111,10 @@
           "label": "OpenTelemetry",
           "file": ".env (any OTel SDK)",
           "lang": "dotenv",
-          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_LOGS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
-          "hint": "The header picks the project; without it logs land in default.",
-          "checked": false,
-          "note": "Design #11885: check the sample before release.",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_LOGS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "hint": "The header picks the project; without it logs land in default. Python also needs opentelemetry-instrumentation-logging installed.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: OpenTelemetry Python 1.46 and Node.js, HTTP and gRPC.",
           "steps": [
             "Point any OpenTelemetry SDK at Buggregator: logs go to `/v1/logs` on port {http_port}, no extra port.",
             "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`."
@@ -1127,8 +1127,8 @@
           "lang": "php",
           "code": "\\Sentry\\init([\n    'dsn' => 'http://sentry@{host}:{http_port}/{project}',\n    'enable_logs' => true,\n]);\n\n\\Sentry\\logger()->info('Order created');\n\\Sentry\\logger()->flush();",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: sentry/sentry 4.40 and 5.0.",
           "steps": [
             "Install the Sentry SDK for your stack and turn logs on, as below.",
             "A line shows up here as soon as the SDK sends it."
@@ -1141,8 +1141,8 @@
           "lang": "javascript",
           "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  enableLogs: true,\n});\n\nSentry.logger.info('Order created')",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: @sentry/browser 11.29, Chrome 159.",
           "steps": [
             "Install the Sentry SDK for your stack and turn logs on, as below.",
             "A line shows up here as soon as the SDK sends it."
@@ -1165,10 +1165,10 @@
           "label": "Sentry · PHP",
           "file": "anywhere in your app",
           "lang": "php",
-          "code": "\\Sentry\\traceMetrics()->count('orders.created', 1);",
-          "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "code": "\\Sentry\\metrics()->count('orders.created', 1);\n\\Sentry\\metrics()->flush();",
+          "hint": "Sentry PHP SDK 4 names it \\Sentry\\traceMetrics() instead of \\Sentry\\metrics().",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: sentry/sentry 4.40 and 5.0."
         },
         {
           "id": "javascript",
@@ -1177,18 +1177,18 @@
           "lang": "javascript",
           "code": "Sentry.metrics.count('orders.created', 1)",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: @sentry/browser 11.29, Chrome 159."
         },
         {
           "id": "otel-sdk",
           "label": "OpenTelemetry",
           "file": ".env (any OTel SDK)",
           "lang": "dotenv",
-          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_METRICS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_METRICS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project={project}\nOTEL_SERVICE_NAME=checkout-api",
           "hint": "The header picks the project; without it metrics land in default.",
-          "checked": false,
-          "note": "Design #11885: check the sample before release.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: OpenTelemetry Python 1.46 and Node.js, HTTP and gRPC.",
           "steps": [
             "Point any OpenTelemetry SDK at Buggregator: metrics go to `/v1/metrics` on port {http_port}, no extra port.",
             "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`."
@@ -1213,8 +1213,8 @@
           "lang": "javascript",
           "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  integrations: [Sentry.feedbackIntegration()],\n});",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: @sentry/browser 11.29, Chrome 159."
         },
         {
           "id": "own-form",
@@ -1223,8 +1223,8 @@
           "lang": "javascript",
           "code": "Sentry.captureFeedback({ message: 'The button does nothing' })",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: @sentry/browser 11.29, Chrome 159."
         }
       ]
     },
@@ -1246,8 +1246,8 @@
           "lang": "yaml",
           "code": "metrics:\n  enabled: true",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: the server itself."
         },
         {
           "id": "env",
@@ -1256,18 +1256,18 @@
           "lang": "dotenv",
           "code": "METRICS_ENABLED=true",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: the server itself."
         },
         {
           "id": "docker-compose",
           "label": "Docker Compose",
           "file": "docker-compose.yml",
           "lang": "yaml",
-          "code": "services:\n  buggregator:\n    environment:\n      METRICS_ENABLED: \"true\"",
+          "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      METRICS_ENABLED: \"true\"",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: image 2.22.0."
         }
       ]
     },
@@ -1289,8 +1289,8 @@
           "lang": "yaml",
           "code": "xdebug:\n  enabled: true",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: the server itself."
         },
         {
           "id": "env",
@@ -1299,8 +1299,8 @@
           "lang": "dotenv",
           "code": "XDEBUG_PROXY_ENABLED=true",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: the server itself."
         },
         {
           "id": "docker-compose",
@@ -1309,8 +1309,8 @@
           "lang": "yaml",
           "code": "services:\n  buggregator:\n    image: ghcr.io/buggregator/server:latest\n    ports:\n      - 127.0.0.1:{http_port}:8000\n    environment:\n      XDEBUG_PROXY_ENABLED: \"true\"\n      XDEBUG_PROXY_ADDR: 0.0.0.0:{xdebug_port}\n      XDEBUG_PROXY_IDE_ADDR: host.docker.internal:9004\n    extra_hosts:\n      - host.docker.internal:host-gateway",
           "hint": null,
-          "checked": false,
-          "note": "The env variables were checked on server master (proxy listens); no IDE or Xdebug was run."
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: image 2.22.0."
         }
       ]
     },
@@ -1331,8 +1331,8 @@
           "lang": "php",
           "code": "\\Sentry\\init([\n    'dsn' => 'http://sentry@{host}:{http_port}/{project}',\n    'enable_logs' => true,\n]);\n\n\\Sentry\\logger()->info('Order created');\n\\Sentry\\logger()->flush();",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: sentry/sentry 4.40 and 5.0.",
           "steps": [
             "Install the Sentry SDK for your stack and turn logs on, as below.",
             "A line shows up here as soon as the SDK sends it."
@@ -1345,8 +1345,8 @@
           "lang": "javascript",
           "code": "Sentry.init({\n  dsn: \"http://{project_js}@{host}:{http_port}/1\",\n  enableLogs: true,\n});\n\nSentry.logger.info('Order created')",
           "hint": null,
-          "checked": false,
-          "note": "Design #11885: check the sample before release.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: @sentry/browser 11.29, Chrome 159.",
           "steps": [
             "Install the Sentry SDK for your stack and turn logs on, as below.",
             "A line shows up here as soon as the SDK sends it."
@@ -1357,10 +1357,10 @@
           "label": "OpenTelemetry",
           "file": ".env (any OTel SDK)",
           "lang": "dotenv",
-          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_LOGS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project={project}\nOTEL_SERVICE_NAME=checkout-api",
-          "hint": "The header picks the project; without it logs land in default.",
-          "checked": false,
-          "note": "Design #11885: check the sample before release.",
+          "code": "OTEL_EXPORTER_OTLP_ENDPOINT=http://{host}:{http_port}\nOTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf\nOTEL_LOGS_EXPORTER=otlp\nOTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project={project}\nOTEL_SERVICE_NAME=checkout-api",
+          "hint": "The header picks the project; without it logs land in default. Python also needs opentelemetry-instrumentation-logging installed.",
+          "checked": true,
+          "note": "Run 2026-12-23, server master 2530512: OpenTelemetry Python 1.46 and Node.js, HTTP and gRPC.",
           "steps": [
             "Point any OpenTelemetry SDK at Buggregator: logs go to `/v1/logs` on port {http_port}, no extra port.",
             "For gRPC, use port {otlp_grpc_port} and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`."

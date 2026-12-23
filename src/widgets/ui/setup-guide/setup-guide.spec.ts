@@ -84,6 +84,15 @@ describe('SetupGuide', () => {
     expect(steps.filter((step) => step.includes('{host}'))).toEqual([])
   })
 
+  // A sample goes in only after it was run against a server, with its app.
+  // Left open: the server refuses a profile with an empty tag list until its
+  // fix lands; then these three are run and the list goes.
+  const NOT_RUN = ['profiler › laravel', 'profiler › symfony', 'profiler › php']
+  it('every sample was run', () => {
+    const open = content.sections.flatMap((s) => s.stacks.filter((st) => !st.checked).map((st) => `${s.id} › ${st.id}`))
+    expect(open).toEqual(NOT_RUN)
+  })
+
   it('a feature that is off: no status line, no address rows, how to turn it on', () => {
     const wrapper = render('metrics-off')
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
@@ -173,7 +182,7 @@ describe('SetupGuide', () => {
     const code = wrapper.get('[data-test="setup-code"] code').text()
     expect(code).toMatch(/^OTEL_EXPORTER_OTLP_ENDPOINT=http:\/\/localhost:\d+$/m)
     expect(code).toContain('OTEL_SERVICE_NAME=')
-    expect(code).toContain('X-Buggregator-Project=iris-app')
+    expect(code).toContain('x-buggregator-project=iris-app')
     expect(wrapper.get('.setup-guide__steps').text()).toContain('/v1/traces')
   })
 
@@ -213,7 +222,7 @@ describe('SetupGuide', () => {
     await flushPromises()
 
     const code = wrapper.get('[data-test="setup-code"] code').text()
-    expect(code).toContain('OTEL_EXPORTER_OTLP_HEADERS=X-Buggregator-Project=iris-app')
+    expect(code).toContain('OTEL_EXPORTER_OTLP_HEADERS=x-buggregator-project=iris-app')
     expect(code).not.toContain('{http_port}')
     const steps = wrapper.get('.setup-guide__steps').text()
     expect(steps).toContain('/v1/traces')
