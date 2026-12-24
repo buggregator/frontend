@@ -286,12 +286,9 @@ const copyCurl = async () => {
       >
         {{ copied ? 'Copied' : 'Copy as cURL' }}
       </AppButton>
-      <RouterLink
-        class="mock-request-detail__btn"
-        :to="`/http-dump/${event.uuid}`"
-      >
+      <AppButton :to="`/http-dump/${event.uuid}`">
         Open as HTTP dump
-      </RouterLink>
+      </AppButton>
     </div>
   </article>
 </template>
