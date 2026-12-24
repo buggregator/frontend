@@ -44,6 +44,22 @@ export function useKeyboardNav(
     if (focusedId.value === id) document.getElementById(id)?.focus({ preventScroll: true })
   }
 
+  // An event opened by other means than the keys: they go on from it.
+  const select = (id: EventId | null) => {
+    focusedId.value = id
+    focusedIndex.value = id ? eventIds.value.indexOf(id) : -1
+  }
+  const focusOn = (id: EventId) => {
+    select(id)
+    scrollToFocused()
+  }
+
+  // From where the selected event is now: new ones may have come above it.
+  const step = (by: 1 | -1) => {
+    const at = focusedId.value ? eventIds.value.indexOf(focusedId.value) : -1
+    updateFocus((at < 0 ? focusedIndex.value : at) + by)
+  }
+
   const updateFocus = (index: number) => {
     const ids = eventIds.value
     if (ids.length === 0) return
@@ -67,11 +83,11 @@ export function useKeyboardNav(
     switch (id) {
       case 'list-next':
         e.preventDefault()
-        updateFocus(focusedIndex.value + 1)
+        step(1)
         return
       case 'list-prev':
         e.preventDefault()
-        updateFocus(focusedIndex.value - 1)
+        step(-1)
         return
       case 'list-open':
         if (focusedId.value && options.onOpen && !isControlFocused()) {
@@ -97,7 +113,7 @@ export function useKeyboardNav(
       switch (id) {
         case 'list-delete':
           if (options.onDelete) {
-            const deletedIndex = focusedIndex.value
+            const deletedIndex = Math.max(0, ids.indexOf(focusedId.value))
             options.onDelete(focusedId.value)
             if (ids.length > 1) {
               const nextIndex = deletedIndex < ids.length - 1 ? deletedIndex : deletedIndex - 1
@@ -143,5 +159,8 @@ export function useKeyboardNav(
   return {
     focusedId,
     focusedIndex,
+    focusOn,
+    select,
+    step,
   }
 }

@@ -103,6 +103,15 @@ const foldBiggestType = (lines: StreamLine[]): StreamLine[] | null => {
   return lines.flatMap((l) => (l === own[0] ? [folded] : l.type === type ? [] : [l]))
 }
 
+/**
+ * The error of a row nobody has opened yet. Equal ones are seen once one of
+ * them is; a row that only counts holds different ones.
+ */
+export const unopenedError = (line: StreamLine, isOpened: (id: string) => boolean) =>
+  line.type === EventTypes.Sentry
+    ? (line.isTally ? line.events : [line.target]).find((e) => e.type === EventTypes.Sentry && !isOpened(e.uuid))
+    : undefined
+
 /** The rows of a group, from its events with the oldest first. */
 export const foldLines = (events: ServerEvent<unknown>[]): StreamLine[] => {
   let lines = [...groupBy(events, sameKey).values()].map((own) =>

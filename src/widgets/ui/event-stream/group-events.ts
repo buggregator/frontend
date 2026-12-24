@@ -23,15 +23,17 @@ export const traceIdOf = ({ facets, payload }: ServerEvent<unknown>): string | u
 type Options = {
   // Off on the page of one type: a row per event.
   byTrace?: boolean
-  // When each group began, kept between calls: a group whose first event was
-  // deleted or left the list stays where it stands.
+  // When each group began, kept between calls: it stays where it stands when
+  // its first event leaves the list, or the server updates one in place.
   since?: Map<string, number>
+  // In the order given, not by time: the events kept on top.
+  isOrdered?: boolean
 }
 
 /** The stream, from its events with the newest first. */
 export const groupEvents = (
   events: ServerEvent<unknown>[],
-  { byTrace = true, since = new Map() }: Options = {}
+  { byTrace = true, since = new Map(), isOrdered }: Options = {}
 ): StreamGroup[] => {
   const groups = new Map<string, StreamGroup>()
   let near = 0
@@ -53,10 +55,10 @@ export const groupEvents = (
   }
   for (const group of groups.values()) {
     group.lines = foldLines(group.events)
-    if (!byTrace || !group.traceId) continue
     group.startedAt = Math.min(group.startedAt, since.get(group.key) ?? Infinity)
     since.set(group.key, group.startedAt)
   }
+  if (isOrdered) return [...groups.values()]
   // Stable: events of one moment keep the order of the feed.
   return [...groups.values()].sort((a, b) => b.startedAt - a.startedAt)
 }

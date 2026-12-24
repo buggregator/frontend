@@ -52,6 +52,8 @@ const types = computed(() => {
   flex: none;
   align-items: center;
   align-self: center;
+  --bar: var(--action, rgb(var(--blue-600)));
+
   gap: 9px;
   max-width: calc(100% - 16px);
   height: 32px;
@@ -59,13 +61,13 @@ const types = computed(() => {
   padding: 0 14px 0 10px;
   overflow: hidden;
   border-radius: 16px;
-  background: var(--action);
+  background: var(--bar);
   color: #fff;
   font-size: 12.5px;
   white-space: nowrap;
 
   &:hover {
-    background: var(--action-hover);
+    background: color-mix(in srgb, var(--bar) 88%, #000);
   }
 
   &:focus-visible {

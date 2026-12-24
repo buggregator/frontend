@@ -10,11 +10,12 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
-import { EventTypes, RouteName, type ServerEvent } from '@/shared/types'
+import { RouteName, type ServerEvent } from '@/shared/types'
 import { StatusPanel } from '@/shared/ui'
 import { FeedEmpty, useFeedEvents, type FeedProps } from '../layout-preview-events'
+import { unopenedError } from './fold-lines'
 import { groupEvents } from './group-events'
-import { isWaiting, SILENCE_SECONDS } from './group-head'
+import { hasHead, isWaiting, SILENCE_SECONDS } from './group-head'
 import NewEventsBar from './new-events-bar.vue'
 import StreamGroup from './stream-group.vue'
 import type { StreamGroup as Group, StreamLine } from './types'
@@ -59,21 +60,25 @@ watch(
 const isScrolled = ref(false)
 const hasFocus = ref(false)
 const isReading = computed(() => !follow.value && (isScrolled.value || hasFocus.value))
-const question = computed(() =>
-  [listFor.value, props.type, props.favoritesOnly, debouncedSearch.value, !keptIds.value].join('|')
-)
-const asked = computed(() => [question.value, props.filter])
+// The same array while nothing of it changed: another question is another list,
+// what it brings is no news.
+const asked = computed<unknown[]>((before) => {
+  const now = [listFor.value, props.type, props.favoritesOnly, debouncedSearch.value, props.filter]
+  return before && now.every((part, i) => part === before[i]) ? before : now
+})
 const { shown, held, release } = useHeldEvents(visibleEvents, isReading, asked)
+watch(follow, (on) => on && release())
 
 // ---- groups ----
 const isFlat = computed(() => props.type !== PAGE_TYPES.ALL_EVENT_TYPES)
 const since = new Map<string, number>()
 const groups = computed(() => groupEvents(shown.value, { byTrace: !isFlat.value, since }))
-const stickyGroups = computed(() => groupEvents(stickyEvents.value, { byTrace: false }))
+const stickyGroups = computed(() => groupEvents(stickyEvents.value, { byTrace: false, isOrdered: true }))
 const heads = useTraceHeads(groups)
 const headOf = ({ traceId }: Group) => (traceId ? heads.get(traceId) : undefined)
 
-const isRunning = (group: Group, now: number) => !!group.traceId && !headOf(group) && isWaiting(group, now)
+const isRunning = (group: Group, now: number) =>
+  !isFlat.value && !headOf(group) && hasHead(group, undefined) && isWaiting(group, now)
 const now = useSeconds((at) => groups.value.some((group) => isRunning(group, at)), groups)
 // The others get a time that stands still, so they are not drawn each second.
 const timeFor = (group: Group) => (isRunning(group, now.value) ? now.value : group.lastAt + SILENCE_SECONDS)
@@ -91,9 +96,9 @@ const favorites = computed(() => new Set(lockedIds.items.value))
 const fresh = ref(new Set<string>())
 const note = ref('')
 watch(
-  () => [visibleEvents.value, question.value] as const,
-  ([list, asked], [before, askedBefore]) => {
-    if (asked !== askedBefore || listState.value !== 'ready') return
+  () => [visibleEvents.value, asked.value] as const,
+  ([list, now], [before, askedBefore]) => {
+    if (now !== askedBefore || listState.value !== 'ready') return
     const known = new Set(before.map(({ uuid }) => uuid))
     const came = list.filter(({ uuid }) => !known.has(uuid))
     if (!came.length) return
@@ -109,9 +114,9 @@ const linkTo = ({ type, uuid }: ServerEvent<unknown>) => ({
 
 // Only a new request: an event more in the one that is open does not leave it.
 watch(
-  () => [groups.value, question.value] as const,
-  ([list, asked], [before, askedBefore]) => {
-    if (!follow.value || asked !== askedBefore || listState.value !== 'ready') return
+  () => [groups.value, asked.value] as const,
+  ([list, now], [before, askedBefore]) => {
+    if (!follow.value || now !== askedBefore || listState.value !== 'ready') return
     const known = new Set(before.map(({ key }) => key))
     const [newest] = list.filter(({ key }) => !known.has(key))
     // Not a step in the history of the browser: they may come by the second.
@@ -136,7 +141,7 @@ const lines = computed(() => {
 const lineIds = computed(() => [...lines.value.keys()])
 const { remove, toggleFavorite, toggleSticky, copyPayload } = useEventActions()
 const targetOf = (id: string) => lines.value.get(id)?.line.target
-const open = (line?: StreamLine) => line && router.push(linkTo(line.target))
+const open = (line?: StreamLine) => line && router.push(linkTo(unopenedError(line, isOpened) ?? line.target))
 const removeLine = (line?: StreamLine) => line && remove(line.events.map(({ uuid }) => uuid))
 
 const onTarget = (id: string, act: (uuid: string) => unknown) => {
@@ -144,7 +149,7 @@ const onTarget = (id: string, act: (uuid: string) => unknown) => {
   if (target) act(target.uuid)
 }
 
-const { focusedId } = useKeyboardNav(lineIds, {
+const { focusedId, focusOn } = useKeyboardNav(lineIds, {
   scrollToId: async (id) => {
     const key = lines.value.get(id)?.key
     if (key && !document.getElementById(id)) await scrollToKey(key, 'auto')
@@ -161,10 +166,10 @@ const nextError = () => {
   const all = [...lines.value.values()]
   const at = focusedId.value ? lineIds.value.indexOf(focusedId.value) : -1
   const next = [...all.slice(at + 1), ...all.slice(0, at + 1)].find(
-    ({ line }) => line.type === EventTypes.Sentry && line.events.some(({ uuid }) => !isOpened(uuid))
+    ({ line }) => unopenedError(line, isOpened)
   )
   if (!next) return
-  focusedId.value = next.line.id
+  focusOn(next.line.id)
   open(next.line)
 }
 useStreamKeys({ nextError, showNew, toggleWide: () => (wide.value = !wide.value) })
@@ -213,7 +218,7 @@ watch(
       role="status"
       data-test="stream-paused"
     >
-      <span><b>Paused.</b> {{ newWhilePaused }} new came in the meantime.</span>
+      <span><b>Paused.</b> {{ newWhilePaused + held.length }} new came in the meantime.</span>
       <button
         type="button"
         class="event-stream__link"

@@ -1,6 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useOpenedErrors } from '@/entities/sentry'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
 import { useEventsStore } from '@/shared/stores'
 import type { PageEventTypes } from '@/shared/types'
@@ -155,5 +156,72 @@ describe('EventStream', () => {
     const events = streamEvents()
     await open(events, { openId: events.find((e) => e.type === 'monolog' && e.facets?.trace?.[0] === 'orders')!.uuid })
     expect(wrapper.findAll('.event-row--selected').map((r) => r.text())).toEqual([expect.stringContaining('12 logs')])
+  })
+
+  const focusedRow = () => wrapper.findAll('.stream-group__row--focused').map((r) => r.get('.event-row__link').text()).join()
+  const five = () => [mailEvent(5, undefined, 'M5'), mailEvent(4, undefined, 'M4'), errorEvent(3, undefined, 'Boom', 'x'), mailEvent(2, undefined, 'M2'), mailEvent(1, undefined, 'M1')]
+
+  it('after E the keys go on from the error', async () => {
+    await open(five())
+    press('e')
+    press('j')
+    await flushPromises()
+    expect(focusedRow()).toContain('M2')
+  })
+
+  it('«Follow the newest», turned on while events wait, opens the next request', async () => {
+    const store = await open()
+    await read()
+    store.addList([mailEvent(700, undefined, 'Waits')])
+    await flushPromises()
+    follow.value = true
+    await flushPromises()
+    router.replace.mockClear()
+    const late = mailEvent(701, 'n1', 'New request')
+    store.addList([late])
+    await flushPromises()
+    expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ params: { type: 'smtp', id: late.uuid } }))
+  })
+
+  it('an event updated in place stays where it stands', async () => {
+    const list = [mailEvent(5, undefined, 'M5'), mailEvent(4, undefined, 'M4'), mailEvent(3, undefined, 'Step 1')]
+    const store = await open(list)
+    await read()
+    store.addList([{ ...list[2], timestamp: list[0].timestamp + 60, replace_key: 'k', payload: { ...(list[2].payload as object), subject: 'Step 2' } }])
+    await flushPromises()
+    expect(rows()[2]).toContain('Step 2')
+  })
+
+  it('another filter of the page is no news and opens nothing', async () => {
+    const list = [errorEvent(3, undefined, 'New', 'x'), errorEvent(2, undefined, 'Old', 'x')]
+    await open(list, { type: 'sentry', filter: (e: { uuid: string }) => e.uuid === list[1].uuid })
+    follow.value = true
+    await wrapper.setProps({ filter: undefined } as never)
+    await flushPromises()
+    expect(router.replace).not.toHaveBeenCalled()
+    expect(wrapper.findAll('.event-row--fresh')).toHaveLength(0)
+  })
+
+  it('E gets to every one of equal errors, or takes the row for seen', async () => {
+    await open([3, 2, 1].map((at) => errorEvent(at, 'tr', 'Same', 'x')))
+    press('e')
+    const first = router.push.mock.lastCall![0].params.id
+    useOpenedErrors().markOpened(first)
+    await flushPromises()
+    router.push.mockClear()
+    press('e')
+    expect(router.push.mock.lastCall?.[0].params.id).not.toBe(first)
+  })
+
+  it('a pause leaves what waits outside the list, and counts it', async () => {
+    const store = await open(five())
+    await read()
+    store.addList([mailEvent(700, undefined, 'Waits')])
+    await flushPromises()
+    store.pause()
+    store.addList([mailEvent(701, undefined, 'Late')])
+    await flushPromises()
+    expect(rows()[0]).toContain('M5')
+    expect(wrapper.get('[data-test="stream-paused"]').text()).toContain('2 new')
   })
 })
