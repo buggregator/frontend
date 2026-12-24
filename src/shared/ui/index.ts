@@ -17,6 +17,7 @@ export * from './badge-number';
 export * from './app-header';
 export * from './event-detail-layout';
 export * from './event-tabs';
+export * from './event-row';
 export * from './event-view';
 export * from './event-note';
 export * from './copy-button';
