@@ -2,8 +2,11 @@ import type {Attachment, Uuid} from "@/shared/types";
 
 export interface HttpDumpResponse {
   status_code: number,
-  headers: Record<string, string[]>,
+  headers: Record<string, string[] | string>,
   body: string,
+  // Only from the mock server: it keeps the first 64 KB of what it sent.
+  body_truncated?: boolean,
+  body_size?: number,
 }
 
 // What a proxy rule did to the request (server #11558).
@@ -28,7 +31,23 @@ export interface HttpDumpServer {
   proxy_rule?: HttpDumpProxyRule,
   // The dump this one repeats (a replay goes straight from the server).
   replayed_from?: Uuid,
-  mock?: { forwarded?: { url?: string } },
+  // Answered by the mock server: what it sent, and the rule (null: none fit).
+  mock?: {
+    matched?: boolean,
+    rule_id?: string | null,
+    rule_name?: string | null,
+    status?: number,
+    headers?: Record<string, string>,
+    body?: string,
+    // The body here is only its start, body_size is the whole of it in bytes.
+    body_truncated?: boolean,
+    body_size?: number,
+    delay_ms?: number,
+    // The rule's template failed: the app got a 500.
+    template_error?: string,
+    // Passed on to a real API; `error`: it did not answer, or was not asked.
+    forwarded?: { url?: string, error?: string }
+  },
   duration_ms?: number,
   error?: string,
   response?: HttpDumpResponse,

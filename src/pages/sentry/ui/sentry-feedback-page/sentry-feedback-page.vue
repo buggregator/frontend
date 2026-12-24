@@ -77,7 +77,8 @@ onSentryEvent(() => {
 }
 
 .sentry-feedback-page__footer {
-  @apply text-center py-3 text-xs text-gray-500 dark:text-gray-400;
-  @apply border-t border-gray-100 dark:border-gray-800;
+  padding: 0 16px 16px;
+  color: var(--text-3);
+  font-size: 12px;
 }
 </style>
