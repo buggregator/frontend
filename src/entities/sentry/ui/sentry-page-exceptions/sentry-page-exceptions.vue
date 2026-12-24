@@ -5,7 +5,7 @@ import { SentryException } from '../sentry-exception'
 
 // The thrown exception and what caused it, one under another. A message has
 // none: the page says so, and where the rest is.
-defineProps<{ exceptions: Exception[] }>()
+defineProps<{ exceptions: Exception[]; isMessage?: boolean }>()
 </script>
 
 <template>
@@ -20,7 +20,10 @@ defineProps<{ exceptions: Exception[] }>()
         size="sm"
       />
       <span>
-        <b>This event has no exception.</b> It was sent as a message, so there is no stack.
+        <b>This event has no exception.</b>
+        <template v-if="isMessage">
+          It was sent as a message, so there is no stack.
+        </template>
         Breadcrumbs and context are in the other tabs.
       </span>
     </p>

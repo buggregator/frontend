@@ -18,6 +18,9 @@ const shown = ref<Shown>('all')
 const isError = (b: SentryBreadcrumb) => ['error', 'fatal'].includes(String(b.level).toLowerCase())
 const errors = computed(() => props.breadcrumbs.filter(isError))
 const crumbs = computed(() => (shown.value === 'errors' ? errors.value : props.breadcrumbs))
+// What the name does not say: the type beside a category, and the level.
+const moreOf = (b: SentryBreadcrumb) =>
+  [b.category && b.type !== 'default' && b.type !== b.category && b.type, b.level].filter(Boolean).join(', ')
 const views = computed(() => [
   { value: 'all' as const, label: 'All' },
   { value: 'errors' as const, label: 'Errors', count: errors.value.length }
@@ -138,8 +141,10 @@ const formatDate = (timestamp?: number | string): string => {
         <span
           class="breadcrumbs__kind"
           :class="`breadcrumbs__kind--${String(b.level || 'info').toLowerCase()}`"
-          :title="b.level ? `level ${b.level}` : undefined"
-        >{{ b.category || b.type }}</span>
+        >{{ b.category || b.type }}<small
+          v-if="moreOf(b)"
+          class="breadcrumbs__more"
+        >{{ moreOf(b) }}</small></span>
         <div class="breadcrumbs__what">
           <p v-if="b.message">
             {{ b.message }}
@@ -204,6 +209,11 @@ const formatDate = (timestamp?: number | string): string => {
 .breadcrumbs__kind {
   color: var(--info);
   overflow-wrap: anywhere;
+}
+
+.breadcrumbs__more {
+  display: block;
+  font-size: 11px;
 }
 
 .breadcrumbs__kind--debug {

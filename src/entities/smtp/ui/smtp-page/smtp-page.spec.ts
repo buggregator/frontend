@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -15,6 +15,9 @@ import {
 import SmtpPage from './smtp-page.vue'
 
 const { normalizeSmtpEvent } = useSmtp()
+
+const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)', component: { template: '<div/>' } }] })
+config.global.plugins = [router]
 
 // Node 25+ has its own global `localStorage` that hides jsdom's and has no
 // working `getItem`, so the page's stores get a small in-memory one.
@@ -67,6 +70,14 @@ describe('SmtpPage: HTML preview', () => {
 
     const withId = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpWelcomeMock) } })
     expect(withId.text()).toContain('Message ID')
+  })
+
+  it('names everyone in Bcc, which comes as plain addresses', () => {
+    const event = structuredClone(smtpWelcomeMock)
+    Object.assign(event.payload, { bcc: ['audit@x.test', 'boss@x.test'], reply_to: [{ name: 'Help Desk', email: 'help@x.test' }] })
+    const side = mount(SmtpPage, { props: { event: normalizeSmtpEvent(event) } }).get('aside').text()
+    expect(side).toContain('audit@x.test, boss@x.test')
+    expect(side).toContain('Help Desk <help@x.test>')
   })
 
   it('the body views are a tablist of the shared Tabs, HTML preview first (#6737 A)', async () => {
@@ -166,8 +177,6 @@ describe('SmtpPage: other parts and the invite', () => {
 
 // #531: what an SMTP mock rule answered, and a rule made from the mail.
 describe('SmtpPage: server reply and rule from mail', () => {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)', component: { template: '<div/>' } }] })
-
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.stubGlobal('localStorage', memoryStorage())
@@ -180,7 +189,7 @@ describe('SmtpPage: server reply and rule from mail', () => {
 
   // The server reply and the label are async components: wait for them.
   const mountPage = async (mock: Parameters<typeof normalizeSmtpEvent>[0]) => {
-    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(mock) }, global: { plugins: [router] } })
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(mock) } })
     await vi.dynamicImportSettled()
     await flushPromises()
     return wrapper
@@ -188,13 +197,13 @@ describe('SmtpPage: server reply and rule from mail', () => {
 
   it('a refused mail: the mark, the reply with its meaning, the rule and the dialogue', async () => {
     const wrapper = await mountPage(smtpRejectedDataMock)
-    expect(wrapper.get('.smtp-header__subject [data-test="smtp-reject-label"]').text()).toContain('rejected 451 · DATA')
+    expect(wrapper.get('[data-test="smtp-refused-note"]').text()).toContain('Refused: 451, at DATA')
+    expect(wrapper.get('[data-test="smtp-reject-label"]').text()).toContain('rejected 451 · DATA')
     const block = wrapper.get('[data-test="smtp-server-reply"]')
     expect(block.text()).toContain('451 4.3.0 Try again later')
     expect(block.text()).toContain('4xx = temporary')
-    expect(block.text()).toContain('flaky-relay')
-    expect(block.get('[data-test="smtp-talk"] .smtp-talk__line--hit').text()).toContain('451 4.3.0 Try again later')
-    const open = block.findAll('a').find((a) => a.text() === 'Open in Rules tab')!
+        expect(block.get('[data-test="smtp-talk"] .smtp-talk__line--hit').text()).toContain('451 4.3.0 Try again later')
+    const open = wrapper.findAll('aside a').find((a) => a.text() === 'flaky-relay')!
     expect(open.attributes('href')).toBe('/smtp/rules?rule=rule-flaky')
   })
 
@@ -208,7 +217,7 @@ describe('SmtpPage: server reply and rule from mail', () => {
     expect(url.searchParams.get('to')).toBe(smtpRejectedDataMock.payload.to?.[0].email)
   })
 
-  it('an ordinary mail: no reply block, the rule link sits in the header', async () => {
+  it('an ordinary mail: no reply block, the rule link sits in the head', async () => {
     const wrapper = await mountPage(smtpWelcomeMock)
     expect(wrapper.find('[data-test="smtp-server-reply"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="smtp-rule-from-mail"]').text()).toBe('Make rule from this mail')
@@ -216,7 +225,9 @@ describe('SmtpPage: server reply and rule from mail', () => {
 
   it('an attempt without a body: no relay button, the subject says so', async () => {
     const wrapper = await mountPage(smtpAttemptMock)
-    expect(wrapper.get('.smtp-header__subject').text()).toContain('Attempt · no mail body')
-    expect(wrapper.get('[data-test="smtp-server-reply"]').text()).toContain('before DATA')
+    expect(wrapper.get('h2').text()).toMatch(/^Attempt to \S+@/)
+    expect(wrapper.find('[data-test="smtp-release-open"]').exists()).toBe(false)
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Server answer'])
+    expect(wrapper.get('[data-test="smtp-refused-note"]').text()).toContain('The mail itself never came')
   })
 })

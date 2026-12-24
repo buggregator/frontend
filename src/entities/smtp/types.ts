@@ -52,7 +52,8 @@ export interface SMTP {
   subject: string,
   to?: SMTPUser[],
   cc?: SMTPUser[],
-  bcc?: SMTPUser[],
+  // The server stores plain addresses.
+  bcc?: Array<string | SMTPUser>,
   text: string,
   html: string,
   raw: string,

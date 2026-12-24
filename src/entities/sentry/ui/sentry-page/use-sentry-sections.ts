@@ -1,8 +1,8 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import type { EventSection } from '@/shared/ui'
-import { runtimeText } from '../../lib/event-rows'
-import { resolveExceptionValues, sentryList } from '../../lib/resolve-exceptions'
+import { contextRows, runtimeText, tagRows } from '../../lib/event-rows'
+import { isSentryMessage, resolveExceptionValues, sentryList } from '../../lib/resolve-exceptions'
 import { useTraceSummary } from '../../lib/use-trace-summary'
 import type { Sentry, SentryBreadcrumb } from '../../types'
 import { SentryEventFeedback } from '../sentry-feedback'
@@ -30,10 +30,10 @@ export const useSentrySections = (source: MaybeRefOrGetter<NormalizedEvent<Sentr
     const exceptions = resolveExceptionValues(p)
     // {values: [...]} or a bare list (sentry-go, #7098).
     const breadcrumbs = sentryList<SentryBreadcrumb>(p.breadcrumbs)
-    const hasContext = !!(contexts.runtime || contexts.os || p.environment || p.server_name || sizeOf(p.tags))
+    const hasContext = contextRows(p).length + tagRows(p).length > 0
     const place = 'main' as const
     return [
-      { id: 'exceptions', label: 'Exception', count: exceptions.length || null, component: SentryPageExceptions, props: { exceptions }, place },
+      { id: 'exceptions', label: 'Exception', count: exceptions.length || null, component: SentryPageExceptions, props: { exceptions, isMessage: isSentryMessage(p) }, place },
       breadcrumbs.length > 0 && { id: 'breadcrumbs', label: 'Breadcrumbs', count: breadcrumbs.length, component: SentryPageBreadcrumbs, props: { breadcrumbs }, place },
       !!request && { id: 'request', label: 'Request', component: SentryPageRequest, props: { request }, place },
       hasContext && { id: 'context', label: 'Context', component: SentryPageContext, props: { payload: p }, place },
@@ -49,8 +49,7 @@ export const useSentrySections = (source: MaybeRefOrGetter<NormalizedEvent<Sentr
     { label: 'Runtime', value: runtimeText(payload.value) },
     { label: 'Environment', value: payload.value.environment },
     { label: 'Server', value: payload.value.server_name },
-    // Without stored spans there is no page of the trace to open.
-    { label: 'Trace', value: summary.value ? '' : traceId.value },
+    { label: 'Trace', value: traceId.value },
     { label: 'Event', value: payload.value.event_id || event.value.id }
   ])
 

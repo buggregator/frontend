@@ -1,16 +1,19 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { CodeSnippet, KeyValues, SectionCard } from '@/shared/ui'
+import { sentRows } from '../../lib/event-rows'
 import type { SentryRequest } from '../../types'
 
 const props = defineProps<{ request: SentryRequest }>()
 
 const title = computed(() => [props.request.method || 'GET', props.request.url].filter(Boolean).join(' '))
 const headers = computed(() =>
-  Object.entries(props.request.headers ?? {}).map(([label, value]) => ({
-    label,
-    value: Array.isArray(value) ? value.join(', ') : value
-  }))
+  sentRows(
+    Object.entries(props.request.headers ?? {}).map(([name, value]) => [
+      name,
+      Array.isArray(value) ? value.join(', ') : value
+    ])
+  )
 )
 
 const isEmpty = (v: unknown) =>
