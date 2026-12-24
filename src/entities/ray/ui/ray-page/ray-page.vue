@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
-import { TableBase, TableBaseRow, EventDetailLayout, EventDetailSection } from '@/shared/ui'
+import { EventTag, EventView } from '@/shared/ui'
+import { rayTitle } from '../../lib/ray-title'
 import type { RayDump, RayDumpMeta } from '../../types'
-import { RayPayloads } from '../ray-payloads'
+import { useRaySections } from './use-ray-sections'
 
 type Props = {
   event: NormalizedEvent<RayDump, RayDumpMeta>
@@ -11,43 +12,26 @@ type Props = {
 
 const props = defineProps<Props>()
 
-const title = computed(() => {
-  const type = String(props.event.payload.payloads[0]?.type || 'Unknown type').replace(/_/g, ' ')
-  return type[0].toUpperCase() + type.slice(1)
-})
+const { sections } = useRaySections(() => props.event)
+const title = computed(() => rayTitle(props.event.payload.payloads ?? []))
+const tags = computed(() => props.event.labels.map(String).filter((label) => label !== title.value))
 </script>
 
 <template>
-  <EventDetailLayout
+  <EventView
+    :type="event.type"
     :title="title"
     :date="event.date"
+    :sections="sections"
+    stacked
   >
-    <EventDetailSection>
-      <RayPayloads :payloads="event.payload.payloads" />
-    </EventDetailSection>
-
-    <EventDetailSection title="Origin">
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, name) in event.payload.payloads[0].origin"
-          :key="name"
-          :title="String(name)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-
-    <EventDetailSection title="Meta">
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, name) in event.payload.meta"
-          :key="name"
-          :title="String(name)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-  </EventDetailLayout>
+    <template #facts>
+      <EventTag
+        v-for="tag in tags"
+        :key="tag"
+      >
+        {{ tag }}
+      </EventTag>
+    </template>
+  </EventView>
 </template>
