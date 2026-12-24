@@ -1,6 +1,6 @@
 import type { LocationQuery, RouteLocationRaw } from 'vue-router'
+import { useNavVariant } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
-import { useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 
 const MOVED: Partial<Record<RouteName, string>> = {
@@ -17,7 +17,7 @@ const told = new Set<RouteName>()
 export const sentryTabToKindPage =
   (page: RouteName.Traces | RouteName.Logs) =>
   (to: { query: LocationQuery }): RouteLocationRaw | true => {
-    if (useSettingsStore().navVariant !== 'b') return true
+    if (useNavVariant().value !== 'b') return true
     if (!told.has(page)) {
       told.add(page)
       showToast(MOVED[page]!, 4000)

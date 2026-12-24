@@ -2,7 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import PageEventHeader from './page-event-header.vue'
+import EventControls from './event-controls.vue'
 
 const removeById = vi.fn((_id: string) => Promise.resolve(true))
 
@@ -23,8 +23,8 @@ const makeRouter = () =>
 const clickDelete = async () => {
   const router = makeRouter()
   await router.push('/smtp/abc-123')
-  await mount(PageEventHeader, {
-    props: { title: 'SMTP', eventId: 'abc-123' },
+  await mount(EventControls, {
+    props: { eventId: 'abc-123', list: '/smtp' },
     global: { plugins: [router] },
   })
     .get('button[aria-label="Delete event"]')
@@ -33,7 +33,7 @@ const clickDelete = async () => {
   return router
 }
 
-describe('PageEventHeader: Delete', () => {
+describe('EventControls: Delete', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     removeById.mockClear()
@@ -52,7 +52,7 @@ describe('PageEventHeader: Delete', () => {
     expect(router.currentRoute.value.path).toBe('/smtp/abc-123')
   })
 
-  it('deletes after confirmation and goes back to the list it came from', async () => {
+  it('deletes after confirmation and goes to the list the page names', async () => {
     vi.stubGlobal('confirm', vi.fn(() => true))
 
     const router = await clickDelete()
@@ -72,29 +72,9 @@ describe('PageEventHeader: Delete', () => {
   })
 })
 
-describe('PageEventHeader: rows (#6737 A)', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia())
-  })
-
-  it('row 1 only: crumbs and actions; with tabs a row 2 for the event page to fill', async () => {
-    const router = makeRouter()
-    await router.push('/smtp/abc-123')
-    const one = mount(PageEventHeader, { props: { title: 'SMTP', eventId: 'abc-123' }, global: { plugins: [router] } })
-    expect(one.find('[data-test="app-header-toolbar"]').exists()).toBe(false)
-    expect(one.get('.app-header__row').find('button[aria-label="Delete event"]').exists()).toBe(true)
-
-    const two = mount(PageEventHeader, {
-      props: { title: 'SMTP', eventId: 'abc-123', tabs: true },
-      global: { plugins: [router] },
-    })
-    expect(two.get('[data-test="app-header-toolbar"]').attributes('id')).toBe('app-header-toolbar')
-  })
-})
-
 // #6772: a link to this event for a teammate; with sign-in on, the login page
 // brings them back here (return_to).
-describe('PageEventHeader: Copy link', () => {
+describe('EventControls: Copy link', () => {
   beforeEach(() => setActivePinia(createPinia()))
   afterEach(() => vi.unstubAllGlobals())
 
@@ -103,8 +83,8 @@ describe('PageEventHeader: Copy link', () => {
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     const router = makeRouter()
     await router.push('/smtp/abc-123?tab=html')
-    const wrapper = mount(PageEventHeader, {
-      props: { title: 'SMTP', eventId: 'abc-123' },
+    const wrapper = mount(EventControls, {
+      props: { eventId: 'abc-123', list: '/smtp' },
       global: { plugins: [router] },
     })
 

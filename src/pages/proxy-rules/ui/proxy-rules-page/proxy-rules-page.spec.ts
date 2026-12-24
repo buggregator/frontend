@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, h, ref, type Slots } from 'vue'
+import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { ProxyRule } from '@/entities/http-dump'
 import { emptyProxyRule } from '../../lib'
@@ -20,8 +20,7 @@ vi.mock('@/shared/lib/use-events', () => ({ useEvents: () => ({ events: { items:
 vi.mock('@/widgets/ui', async () => ({
   SetupGuide: (await import('@/widgets/ui/setup-guide')).SetupGuide,
   SetupHelpButton: (await import('@/widgets/ui/setup-guide')).SetupHelpButton,
-  LayoutBase: { name: 'LayoutBase', setup: (_: unknown, { slots }: { slots: Slots }) => () => h('div', [slots.header?.(), slots.default?.()]) },
-  LayoutSidebar: { name: 'LayoutSidebar', render: () => h('nav') },
+  PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
   useSetupValues: () => ({ values: ref({ host: 'shop.local', proxy_port: '8080' }), resolved: ref({ off: new Set() }) })
 }))
 

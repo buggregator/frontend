@@ -2,7 +2,7 @@
 import { useEventListener, useMediaQuery, useTitle } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar } from '@/widgets/ui'
+import { PageFrame } from '@/widgets/ui'
 import {
   CallIndex,
   ChatSummary,
@@ -20,7 +20,7 @@ import { listVisit, updateVisit, useCallDetail, useChat, useChatQuery, useChatSc
 import { CallPanel } from '../call-panel'
 import CallsDrawer from './calls-drawer.vue'
 import ChatFloat from './chat-float.vue'
-import LlmChatHeader from './llm-chat-header.vue'
+import LlmChatControls from './llm-chat-controls.vue'
 import { useChatView } from './use-chat-view'
 
 // A whole chat with a model (#11947, design #11945): its text once, top to
@@ -187,15 +187,13 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <LayoutBase :heading="title">
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <LlmChatHeader
-        :title="title"
-        :list="listRoute"
+  <PageFrame
+    :title="title"
+    :title-hint="title"
+    :crumbs="[{ label: 'LLM calls', to: listRoute }]"
+  >
+    <template #controls>
+      <LlmChatControls
         :previous="place.previous"
         :next="place.next"
         @go="goToChat"
@@ -327,7 +325,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

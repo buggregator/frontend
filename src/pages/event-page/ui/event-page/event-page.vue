@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { KeyHintBar, LayoutBase, LayoutSidebar, PageEventHeader } from '@/widgets/ui'
+import { EventControls, KeyHintBar, PageFrame } from '@/widgets/ui'
 import { EventPageMapper, hasEventTabs } from '@/widgets/ui/event-page-mapper'
 import { PAGES_SETTINGS } from '@/shared/constants'
 import { describeLoadError } from '@/shared/lib/io'
@@ -10,7 +10,6 @@ import { logger } from '@/shared/lib/logger'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { useEventUpdates, useEvents } from '@/shared/lib/use-events'
 import { type EventId, type PageEventTypes, type ServerEvent, isEventType } from '@/shared/types'
-import { provideHeaderToolbar } from '@/shared/ui/app-header'
 import { SkeletonLoader } from '@/shared/ui/skeleton-loader'
 import { StatusPanel } from '@/shared/ui/status-panel'
 
@@ -45,7 +44,6 @@ useTitle(computed(() => `${title.value || 'Event'} > ${eventId.value} | Buggrega
 // Row 1: crumbs and actions; row 2: the event's tabs, which the event's own
 // page puts there (design #6737 A). Shown with the event, so it never waits
 // empty under a load error.
-provideHeaderToolbar()
 const withTabs = computed(() => !!serverEvent.value && hasEventTabs(resolvedType.value))
 
 // A missing event and a failed load are different answers: the first is
@@ -106,19 +104,18 @@ watch(
 </script>
 
 <template>
-  <LayoutBase
+  <PageFrame
     class="events-list-page"
+    :title="eventId.substring(0, 8)"
+    :title-hint="eventId"
     :heading="`${title || 'Event'} event`"
+    :crumbs="[{ label: title, to: listPath }]"
+    :toolbar="withTabs"
   >
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <PageEventHeader
-        :title="title"
+    <template #controls>
+      <EventControls
         :event-id="eventId"
-        :tabs="withTabs"
+        :list="listPath"
       />
     </template>
 
@@ -156,7 +153,7 @@ watch(
       aria-hidden="true"
     />
     <KeyHintBar bar="event-page" />
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

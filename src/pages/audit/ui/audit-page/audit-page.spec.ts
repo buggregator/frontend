@@ -5,9 +5,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { RouteName } from '@/shared/types'
 import { AuditPage } from '.'
 
-vi.mock('@/widgets/ui', () => ({
-  LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
-  LayoutSidebar: { template: '<nav />' },
+vi.mock('@/widgets/ui', async () => ({
+  PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
 }))
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))

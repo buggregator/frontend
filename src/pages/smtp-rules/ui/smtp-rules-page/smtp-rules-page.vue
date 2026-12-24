@@ -3,7 +3,7 @@ import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar } from '@/widgets/ui'
+import { PageFrame } from '@/widgets/ui'
 import {
   emptyRule,
   recentReplies,
@@ -22,8 +22,8 @@ import {
 } from '@/entities/smtp'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
-import { RouteName, type ServerEvent } from '@/shared/types'
-import { AppHeader, SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
+import { type ServerEvent } from '@/shared/types'
+import { SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
 import { SmtpRuleEditor } from '../smtp-rule-editor'
 import { SmtpRuleRow } from '../smtp-rule-row'
 
@@ -162,55 +162,31 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
 })
+
+const crumbs = [{ label: 'SMTP', to: '/smtp' }]
 </script>
 
 <template>
-  <LayoutBase heading="SMTP rules">
-    <template #sidebar>
-      <LayoutSidebar />
+  <PageFrame title="Rules" heading="SMTP rules" :crumbs="crumbs">
+    <template #tabs>
+      <SmtpSectionTabs
+        current="rules"
+        :mails="mails.length"
+      />
     </template>
-
-    <template #header>
-      <AppHeader>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="nav__crumb"
-        >
-          Home
-        </RouterLink>
-        <span
-          class="nav__sep"
-          aria-hidden="true"
-        >/</span>
-        <RouterLink
-          to="/smtp"
-          class="nav__crumb nav__current"
-        >
-          SMTP
-        </RouterLink>
-
-        <template #tabs>
-          <SmtpSectionTabs
-            current="rules"
-            :mails="mails.length"
-          />
-        </template>
-
-        <template #controls>
-          <button
-            v-if="state === 'ready'"
-            type="button"
-            class="rule-btn rule-btn--primary rules-page__head-btn"
-            data-test="smtp-new-rule"
-            @click="newRule()"
-          >
-            <IconSvg
-              name="plus"
-              size="sm"
-            /> <span class="rules-page__hide-xs">New rule</span>
-          </button>
-        </template>
-      </AppHeader>
+    <template #controls>
+      <button
+        v-if="state === 'ready'"
+        type="button"
+        class="rule-btn rule-btn--primary rules-page__head-btn"
+        data-test="smtp-new-rule"
+        @click="newRule()"
+      >
+        <IconSvg
+          name="plus"
+          size="sm"
+        /> <span class="rules-page__hide-xs">New rule</span>
+      </button>
     </template>
 
     <div class="rules-page">
@@ -418,7 +394,7 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

@@ -26,9 +26,9 @@ vi.mock('@/entities/genai', async (original) => ({
   onGenAIStored: (cb: () => void) => { stored = cb }
 }))
 
-vi.mock('@/widgets/ui', () => {
+vi.mock('@/widgets/ui', async () => {
   const slots = { template: '<div><slot name="header" /><slot /></div>' }
-  return { LayoutBase: slots, LayoutSidebar: slots, SetupGuide: slots, SetupHelpButton: slots }
+  return { PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame, SetupGuide: slots, SetupHelpButton: slots }
 })
 
 const Slots = { template: '<div><slot name="tabs" /><slot name="toolbar" /><slot name="controls" /><slot name="header" /><slot /></div>' }
@@ -53,6 +53,8 @@ describe('LlmCallsPage', () => {
     vi.clearAllMocks()
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width'), addEventListener: () => {}, removeEventListener: () => {} }))
     setActivePinia(createPinia())
+    // jsdom has no scrolling.
+    Element.prototype.scrollTo = vi.fn()
   })
   afterEach(() => {
     vi.unstubAllGlobals()

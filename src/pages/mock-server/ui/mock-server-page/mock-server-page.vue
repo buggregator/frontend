@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { LayoutBase, LayoutSidebar, SetupGuide, SetupHelpButton } from '@/widgets/ui'
+import { PageFrame, SetupGuide, SetupHelpButton } from '@/widgets/ui'
 import {
   emptyDraft,
   groupHeaderAt,
@@ -29,7 +29,6 @@ import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import {
-  AppHeader,
   IconSvg,
   SegmentedControl,
   SkeletonLoader,
@@ -378,62 +377,53 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <LayoutBase>
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <AppHeader>
-        <h1 class="mock-page__title">
-          Mock server
-        </h1>
-        <!-- Empty: the guide below shows the address with Copy. -->
-        <span
-          v-if="!isEmpty"
-          class="mock-page__url"
-          title="Base URL for your client"
+  <PageFrame title="Mock server">
+    <template #title>
+      <!-- Empty: the guide below shows the address with Copy. -->
+      <span
+        v-if="!isEmpty"
+        class="mock-page__url"
+        title="Base URL for your client"
+      >
+        <code>{{ baseUrl }}</code>
+        <button
+          type="button"
+          class="mock-page__icon"
+          :aria-label="COPY_LABELS[urlCopy]"
+          @click="copyBaseUrl"
         >
-          <code>{{ baseUrl }}</code>
-          <button
-            type="button"
-            class="mock-page__icon"
-            :aria-label="COPY_LABELS[urlCopy]"
-            @click="copyBaseUrl"
-          >
-            <IconSvg
-              :name="urlCopy === 'copied' ? 'check' : 'copy'"
-              size="sm"
-            />
-          </button>
-        </span>
-        <template
-          v-if="!isEmpty"
-          #controls
-        >
-          <button
-            type="button"
-            class="mock-page__btn mock-page__btn--head"
-            @click="openImport"
-          >
-            Import <span class="mock-page__hide-xs">OpenAPI</span>
-          </button>
-          <button
-            type="button"
-            class="mock-page__btn mock-page__btn--primary mock-page__btn--head"
-            @click="newRule"
-          >
-            <IconSvg
-              name="plus"
-              size="sm"
-            /> <span class="mock-page__hide-xs">New rule</span>
-          </button>
-          <SetupHelpButton
-            section-id="mock-server"
-            section-title="Mock server"
+          <IconSvg
+            :name="urlCopy === 'copied' ? 'check' : 'copy'"
+            size="sm"
           />
-        </template>
-      </AppHeader>
+        </button>
+      </span>
+    </template>
+    <template
+      v-if="!isEmpty"
+      #controls
+    >
+      <button
+        type="button"
+        class="mock-page__btn mock-page__btn--head"
+        @click="openImport"
+      >
+        Import <span class="mock-page__hide-xs">OpenAPI</span>
+      </button>
+      <button
+        type="button"
+        class="mock-page__btn mock-page__btn--primary mock-page__btn--head"
+        @click="newRule"
+      >
+        <IconSvg
+          name="plus"
+          size="sm"
+        /> <span class="mock-page__hide-xs">New rule</span>
+      </button>
+      <SetupHelpButton
+        section-id="mock-server"
+        section-title="Mock server"
+      />
     </template>
 
     <div class="mock-page">
@@ -954,16 +944,12 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>
 .mock-page {
   @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
-}
-
-.mock-page__title {
-  @apply text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap;
 }
 
 .mock-page__url {

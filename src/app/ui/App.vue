@@ -9,6 +9,7 @@ import { useAppBadge } from '@/shared/lib/use-app-badge'
 import { useEventsStore, useLookStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { StatusPanel } from '@/shared/ui'
 import { useSettingsSync } from '../lib/settings-sync'
+import { useShellOfLook } from '../lib/shells'
 
 const { initialize } = useEventsStore()
 const { token } = storeToRefs(useProfileStore())
@@ -20,6 +21,7 @@ settingsStore.watchSystemTheme()
 // The skin is on <html> since index.html; this keeps it right where that
 // script did not run (Storybook, a strict CSP).
 useLookStore().reloadStoredLook()
+useShellOfLook()
 // Signed in: preferences follow the person (#6772); signed out or auth off,
 // they stay in this browser only.
 useSettingsSync()

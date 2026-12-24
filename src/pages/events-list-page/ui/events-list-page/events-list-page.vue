@@ -4,16 +4,16 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ChannelPanel,
-  PageHeader,
+  FeedControls,
   LayoutPreviewEvents,
-  LayoutBase,
-  LayoutSidebar,
+  PageFrame,
   dumpSourceOptions,
   useEmptyHome
 } from '@/widgets/ui'
 import { HttpSectionTabs } from '@/entities/http-dump'
 import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
+import { useNavVariant } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { useSettingsStore } from '@/shared/stores'
 import {
@@ -65,7 +65,8 @@ watch(
 const typeTitle = (t: string) => PAGES_SETTINGS[t as EventTypes]?.title ?? t
 // Dumps: Ray · VarDumper, each its own page (menu variant B, #9246).
 const router = useRouter()
-const { navVariant, availableEvents } = storeToRefs(useSettingsStore())
+const { availableEvents } = storeToRefs(useSettingsStore())
+const navVariant = useNavVariant()
 const dumpSource = computed<BarFilter[]>(() => {
   const isDumps = navVariant.value === 'b' && !isFavorites.value
   const options = isDumps
@@ -157,21 +158,22 @@ const count = ref({ shown: 0, total: 0 })
 </script>
 
 <template>
-  <LayoutBase class="events-list-page" :heading="showChannels ? '' : title || 'All events'">
-    <template #sidebar>
-      <LayoutSidebar />
+  <PageFrame
+    class="events-list-page"
+    :title="title || 'All events'"
+    :heading="showChannels ? '' : undefined"
+    :headless="showChannels"
+    :count="count.total ? count : null"
+  >
+    <template v-if="sectionTabs" #tabs>
+      <component
+        :is="sectionTabs.is"
+        v-bind="sectionTabs.props"
+        class="events-list-page__header-tabs"
+      />
     </template>
-
-    <template v-if="!showChannels" #header>
-      <PageHeader :type="type" :title="title" :shown="count.shown" :total="count.total">
-        <template v-if="sectionTabs" #tabs>
-          <component
-            :is="sectionTabs.is"
-            v-bind="sectionTabs.props"
-            class="events-list-page__header-tabs"
-          />
-        </template>
-      </PageHeader>
+    <template #controls>
+      <FeedControls :type="type" :title="title" />
     </template>
 
     <ChannelPanel v-if="showChannels" @open-list="openList" />
@@ -200,7 +202,7 @@ const count = ref({ shown: 0, total: 0 })
       @count="(shown, total) => (count = { shown, total })"
       @clear-filter="setValues({ type: [], status: [] })"
     />
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

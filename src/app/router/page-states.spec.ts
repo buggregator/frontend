@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { ShellToday } from '@/widgets/ui/shell-today'
+import { setShell } from '@/shared/lib/shell'
 import { useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { routes } from './routes'
@@ -86,9 +88,11 @@ const open = async (path: string) => {
 describe('the state of every list page', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    setShell({ component: ShellToday })
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   })
   afterEach(() => {
+    setShell(null)
     vi.unstubAllGlobals()
     document.body.innerHTML = ''
   })
