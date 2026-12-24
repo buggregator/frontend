@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { PALETTES, SKINNED_FAMILIES } from './palette.mjs'
 
@@ -30,9 +30,11 @@ const withoutComments = (text: string) =>
   text.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
 
 it('writes a shade of the palette as its variable, so that it follows the skin', () => {
-  const files = globSync('src/**/*.{vue,css,scss,ts}').filter(
-    (file) => !/\.(spec|stories)\.ts$|\/mocks?\/|\.d\.ts$/.test(file) && !OWN_COLOURS.some((path) => file.startsWith(path))
-  )
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
+    .map((name) => `src/${name}`)
+    .filter((file) => /\.(vue|css|scss|ts)$/.test(file))
+    .filter((file) => !/\.(spec|stories)\.ts$|\/mocks?\/|\.d\.ts$/.test(file) && !OWN_COLOURS.some((path) => file.startsWith(path)))
+
   const found = files.flatMap((file) =>
     [...withoutFallbacks(withoutComments(readFileSync(file, 'utf8'))).matchAll(/#[0-9a-f]{6}\b/gi)]
       .filter(([hex]) => MOVED.has(hex.toLowerCase()))
