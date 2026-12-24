@@ -14,7 +14,8 @@
   - `lazy: true` для тяжёлых частей: строятся при открытии. Остальные живут и скрытыми, их состояние не теряется.
   - Часть собирай из `SectionCard` (`flush` снимает рамку с кода, дерева и дампа внутри), `KeyValues`, `EventNote` (плашка с важным), `CopyButton`; строки без значения `KeyValues` убирает сам. Пустую часть в список не клади.
   - «Same request» и «Around the same time» встают в колонку сами у каждого типа: их даёт `EventPageMapper` через `provideExtraSections`, данные берёт `useRequestContext` (`src/shared/lib/request-context`). В списке типа их не повторяй.
-  - Новый тип: нормализатор в `event-normalizers`, карточка и страница в мапперах, при вкладках ещё `tabbed-types.ts`.
+  - Новый тип: нормализатор в `event-normalizers`, карточка и страница в мапперах, при вкладках ещё `tabbed-types.ts`, строка списка в `event-summary`.
+- Строка списка у всех типов одна: `EventRow`. Что в ней сказано, тип отдаёт простой функцией `<тип>Summary(payload)`: `kind`, `title`, `line`, `state` с `tone`. Читает её `eventSummary(event)`.
 - Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.
 - `index.html` ставит тему и скин до первой отрисовки; `src/app/lib/first-paint.spec.ts` держит его равным сторам.
 
