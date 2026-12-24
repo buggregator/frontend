@@ -22,7 +22,12 @@ const desk = (): Promise<Shell> =>
     component: m.ShellDesk,
     root: m.DeskRoot,
     navVariant: 'a',
-    hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id],
+    // Its menu shows only what is new.
+    hiddenSettings: [
+      SETTINGS_ITEMS.navVariant.id,
+      SETTINGS_ITEMS.pinHeader.id,
+      SETTINGS_ITEMS.eventCounts.id
+    ],
     pageName: (id) => m.deskName(id as Parameters<typeof m.deskName>[0])
   }))
 

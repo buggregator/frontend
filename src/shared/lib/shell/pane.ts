@@ -1,5 +1,6 @@
-import { useTitle } from '@vueuse/core'
+import { useMediaQuery, useTitle } from '@vueuse/core'
 import {
+  computed,
   inject,
   provide,
   toRef,
@@ -27,6 +28,7 @@ export type PaneList = {
 
 export type Pane = {
   name: PaneName
+  width: Ref<number>
   // The event, trace, job… in the detail; the list marks it.
   openId: ComputedRef<string | undefined>
   // The address is of this pane's page: it names the browser tab.
@@ -41,6 +43,15 @@ const PANE: InjectionKey<Pane> = Symbol('pane')
 
 export const providePane = (pane: Pane) => provide(PANE, pane)
 export const usePane = () => inject(PANE, undefined)
+
+// Whether the page has room for a wide layout: of a pane its own width decides,
+// of a page alone on screen the window's.
+export const useRoomFor = (width: { pane: number; window: number }) => {
+  const pane = usePane()
+  return pane
+    ? computed(() => pane.width.value >= width.pane)
+    : useMediaQuery(`(min-width: ${width.window}px)`)
+}
 
 // The title of the browser tab. Of two pages on screen the addressed one says it.
 export const usePaneTitle = (title: MaybeRefOrGetter<string>) => {

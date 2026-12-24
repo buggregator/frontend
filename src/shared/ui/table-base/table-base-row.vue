@@ -50,7 +50,7 @@ const copyRow = () => {
 
 <style lang="scss" scoped>
 .table-row {
-  @apply flex flex-col md:flex-row md:items-center;
+  @apply flex flex-col;
   @apply py-1.5 px-3 text-xs;
   @apply bg-white dark:bg-gray-800;
 
@@ -61,12 +61,11 @@ const copyRow = () => {
 
 .table-row__name {
   @apply font-medium text-gray-500 dark:text-gray-400;
-  @apply md:w-1/4 md:pr-3 truncate flex-shrink-0;
-  @apply md:border-r md:border-gray-200 md:dark:border-gray-700;
+  @apply truncate flex-shrink-0;
 }
 
 .table-row__value {
-  @apply break-all md:w-3/4 md:pl-3 font-mono text-gray-700 dark:text-gray-200;
+  @apply break-all font-mono text-gray-700 dark:text-gray-200;
   @apply flex items-center gap-1;
 }
 
@@ -83,5 +82,19 @@ const copyRow = () => {
 
 .table-row__copy--active {
   @apply opacity-100 text-green-600 dark:text-green-400;
+}
+
+@container table-base (min-width: 560px) {
+  .table-row {
+    @apply flex-row items-center;
+  }
+
+  .table-row__name {
+    @apply w-1/4 pr-3 border-r border-gray-200 dark:border-gray-700;
+  }
+
+  .table-row__value {
+    @apply w-3/4 pl-3;
+  }
 }
 </style>

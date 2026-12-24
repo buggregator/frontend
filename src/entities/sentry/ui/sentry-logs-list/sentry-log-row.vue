@@ -251,10 +251,9 @@ const hasDetails = computed(
   @apply grid gap-2;
 }
 
-@media (min-width: 768px) {
-  .log-row__details--split {
-    @apply grid-cols-2;
-  }
+// Two columns where the list has room for both.
+.log-row__details--split {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
 }
 
 .log-row__side {

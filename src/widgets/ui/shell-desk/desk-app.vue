@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core'
+import { useElementSize, useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
@@ -100,6 +100,7 @@ const keys = useDeskKeys({
 })
 const paneOf = (name: PaneName): Pane => ({
   name,
+  width: useElementSize(name === 'list' ? listEl : detailEl, { width: 400, height: 0 }).width,
   openId,
   list: paneList,
   isAddressed: computed(() => (place.value === 'list') === (name === 'list')),

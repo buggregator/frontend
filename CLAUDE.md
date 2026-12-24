@@ -16,6 +16,10 @@
   - «Same request» и «Around the same time» встают в колонку сами у каждого типа: их даёт `EventPageMapper` через `provideExtraSections`, данные берёт `useRequestContext` (`src/shared/lib/request-context`). В списке типа их не повторяй.
   - Новый тип: нормализатор в `event-normalizers`, карточка и страница в мапперах, при вкладках ещё `tabbed-types.ts`.
 - Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.
+- Оболочка вида: `src/app/lib/shells.ts`. У «Рабочего стола» (`shell-desk`) есть `root`: он стоит вокруг `RouterView` и держит на экране две страницы, список и открытое из него. Где стоит новый маршрут (`list`, `detail`, `full`), скажи в `desk-layout.ts`, `menu-reach.spec.ts` это проверяет.
+  - Страница про панель не знает: `useRoute()` и `useRouter()` внутри уже её собственные. `router.currentRoute` и `window.location` дадут чужой адрес, не бери их.
+  - Нужна ширина в скрипте: `useRoomFor({ pane, window })`. Заголовок вкладки страницы, которая бывает в панели: `usePaneTitle`. Клавиша на `document`: сначала `usePane()?.ownsKey(e)`. Список сообщает `pane.list`, что из него можно открыть.
+  - Размер под палец (40 px, шрифт 16) остаётся за шириной окна, раскладка за шириной панели.
 - `index.html` ставит тему и скин до первой отрисовки; `src/app/lib/first-paint.spec.ts` держит его равным сторам.
 
 ## Storybook
