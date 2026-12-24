@@ -216,7 +216,7 @@ thead {
 }
 
 .top-fn__sort:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid rgb(var(--blue-500));
   outline-offset: 2px;
 }
 

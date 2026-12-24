@@ -2,7 +2,7 @@
 import moment from 'moment'
 import { ref, computed, nextTick, watch } from 'vue'
 import { shortcutFor } from '@/shared/lib/shortcuts'
-import { AppButton, CodeSnippet } from '@/shared/ui'
+import { AppButton, CodeSnippet, SectionCard, SegmentedControl } from '@/shared/ui'
 import type { SentryBreadcrumb } from '../../types'
 
 type Props = {
@@ -13,11 +13,24 @@ const props = withDefaults(defineProps<Props>(), {
   breadcrumbs: () => [] as SentryBreadcrumb[]
 })
 
+type Shown = 'all' | 'errors'
+const shown = ref<Shown>('all')
+const isError = (b: SentryBreadcrumb) => ['error', 'fatal'].includes(String(b.level).toLowerCase())
+const errors = computed(() => props.breadcrumbs.filter(isError))
+const crumbs = computed(() => (shown.value === 'errors' ? errors.value : props.breadcrumbs))
+// What the name does not say: the type beside a category, and the level.
+const moreOf = (b: SentryBreadcrumb) =>
+  [b.category && b.type !== 'default' && b.type !== b.category && b.type, b.level].filter(Boolean).join(', ')
+const views = computed(() => [
+  { value: 'all' as const, label: 'All' },
+  { value: 'errors' as const, label: 'Errors', count: errors.value.length }
+])
+
 const selectedIndex = ref<number | null>(null)
 
 const hasPrev = computed(() => selectedIndex.value !== null && selectedIndex.value > 0)
 const hasNext = computed(
-  () => selectedIndex.value !== null && selectedIndex.value < props.breadcrumbs.length - 1
+  () => selectedIndex.value !== null && selectedIndex.value < crumbs.value.length - 1
 )
 
 function select(index: number) {
@@ -62,7 +75,7 @@ function scrollToSelected() {
 }
 
 watch(
-  () => props.breadcrumbs,
+  crumbs,
   () => {
     selectedIndex.value = null
   }
@@ -72,253 +85,171 @@ watch(
 const formatDate = (timestamp?: number | string): string => {
   if (!timestamp) return ''
   const time = typeof timestamp === 'number' ? moment.unix(timestamp) : moment(timestamp)
-  return time.isValid() ? time.fromNow() : ''
+  return time.isValid() ? time.format('HH:mm:ss.SSS') : ''
 }
 </script>
 
 <template>
-  <section
+  <SectionCard
+    title="What happened before"
+    :count="crumbs.length"
     class="breadcrumbs"
     tabindex="0"
+    flush
     @keydown="onKeydown"
   >
-    <div class="breadcrumbs__title-row">
-      <h3 class="breadcrumbs__title">
-        Breadcrumbs
-        <span class="breadcrumbs__count">{{ breadcrumbs.length }}</span>
-      </h3>
-
-      <div
-        v-if="selectedIndex !== null"
-        class="breadcrumbs__nav"
-      >
-        <span class="breadcrumbs__nav-position">
-          {{ selectedIndex + 1 }} / {{ breadcrumbs.length }}
-        </span>
+    <template #actions>
+      <template v-if="selectedIndex !== null">
+        <span class="breadcrumbs__nav-position">{{ selectedIndex + 1 }} / {{ crumbs.length }}</span>
         <AppButton
+          size="sm"
+          variant="quiet"
           icon="chevron-up"
           icon-only
-          :disabled="!hasPrev"
           label="Previous breadcrumb"
-          title="Previous (↑)"
+          :disabled="!hasPrev"
           @click="prev"
         />
         <AppButton
+          size="sm"
+          variant="quiet"
           icon="chevron-down"
           icon-only
-          :disabled="!hasNext"
           label="Next breadcrumb"
-          title="Next (↓)"
+          :disabled="!hasNext"
           @click="next"
         />
-      </div>
-    </div>
+      </template>
+      <SegmentedControl
+        v-if="errors.length"
+        v-model="shown"
+        size="sm"
+        label="Which breadcrumbs"
+        :options="views"
+      />
+    </template>
 
-    <div class="breadcrumbs__table">
-      <!-- Header -->
-      <div class="breadcrumbs__header">
-        <span class="breadcrumbs__header-cell breadcrumbs__header-cell--desc">Description</span>
-        <span class="breadcrumbs__header-cell breadcrumbs__header-cell--level">Level</span>
-        <span class="breadcrumbs__header-cell breadcrumbs__header-cell--time">Time</span>
-      </div>
-
-      <!-- Rows -->
-      <div class="breadcrumbs__body">
-        <div
-          v-for="(b, i) in breadcrumbs"
-          :key="i"
-          class="breadcrumbs__row"
-          :class="{ 'breadcrumbs__row--selected': selectedIndex === i }"
-          @click="select(i)"
-        >
-          <div class="breadcrumbs__cell breadcrumbs__cell--desc">
-            <p
-              v-if="b.message"
-              class="breadcrumbs__message"
-            >
-              {{ b.message }}
-            </p>
-
-            <CodeSnippet
-              v-if="b.data"
-              class="breadcrumbs__data"
-              language="json"
-              :code="b.data"
-            />
-
-            <div
-              v-if="b.type || b.category"
-              class="breadcrumbs__details"
-            >
-              <span
-                v-if="b.type"
-                class="breadcrumbs__detail"
-              >
-                <span class="breadcrumbs__detail-key">type</span>
-                <span class="breadcrumbs__detail-val">{{ b.type }}</span>
-              </span>
-              <span
-                v-if="b.category"
-                class="breadcrumbs__detail"
-              >
-                <span class="breadcrumbs__detail-key">category</span>
-                <span class="breadcrumbs__detail-val">{{ b.category }}</span>
-              </span>
-            </div>
-          </div>
-
-          <div class="breadcrumbs__cell breadcrumbs__cell--level">
-            <span
-              v-if="b.level"
-              class="breadcrumbs__level"
-              :class="`breadcrumbs__level--${b.level.toLowerCase()}`"
-            >{{ b.level }}</span>
-          </div>
-
-          <div class="breadcrumbs__cell breadcrumbs__cell--time">
-            {{ formatDate(b.timestamp) }}
-          </div>
+    <ol>
+      <li
+        v-for="(b, i) in crumbs"
+        :key="i"
+        class="breadcrumbs__row"
+        :class="{ 'breadcrumbs__row--selected': selectedIndex === i }"
+        @click="select(i)"
+      >
+        <time class="breadcrumbs__time">{{ formatDate(b.timestamp) }}</time>
+        <span
+          class="breadcrumbs__kind"
+          :class="`breadcrumbs__kind--${String(b.level || 'info').toLowerCase()}`"
+        >{{ b.category || b.type }}<small
+          v-if="moreOf(b)"
+          class="breadcrumbs__more"
+        >{{ moreOf(b) }}</small></span>
+        <div class="breadcrumbs__what">
+          <p v-if="b.message">
+            {{ b.message }}
+          </p>
+          <CodeSnippet
+            v-if="b.data"
+            class="breadcrumbs__data"
+            language="json"
+            :code="b.data"
+          />
         </div>
-      </div>
-    </div>
-  </section>
+      </li>
+    </ol>
+  </SectionCard>
 </template>
 
 <style lang="scss" scoped>
 .breadcrumbs {
-  @apply outline-none;
-}
+  container-type: inline-size;
 
-.breadcrumbs__title-row {
-  @apply flex items-center justify-between mb-3;
-}
-
-.breadcrumbs__title {
-  @apply text-xs font-mono font-semibold uppercase tracking-wider;
-  @apply text-gray-500 dark:text-gray-400;
-  @apply flex items-center gap-2;
-}
-
-.breadcrumbs__count {
-  @apply text-2xs px-1.5 py-0.5 rounded-full;
-  @apply bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300;
-}
-
-.breadcrumbs__nav {
-  @apply flex items-center gap-1.5;
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+  }
 }
 
 .breadcrumbs__nav-position {
-  @apply text-2xs font-mono text-gray-500 dark:text-gray-400 mr-1;
-}
+  @apply font-mono;
 
-.breadcrumbs__table {
-  @apply rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
-  max-height: 600px;
-  @apply flex flex-col;
-}
-
-/* Header */
-.breadcrumbs__header {
-  @apply flex text-2xs font-medium uppercase tracking-wide;
-  @apply text-gray-500 dark:text-gray-400;
-  @apply bg-gray-50 dark:bg-gray-900;
-  @apply border-b border-gray-200 dark:border-gray-700;
-  @apply flex-shrink-0;
-}
-
-.breadcrumbs__header-cell {
-  @apply px-3 py-2;
-}
-
-.breadcrumbs__header-cell--desc {
-  @apply flex-1;
-}
-
-.breadcrumbs__header-cell--level {
-  @apply w-24;
-}
-
-.breadcrumbs__header-cell--time {
-  @apply w-32;
-}
-
-/* Body */
-.breadcrumbs__body {
-  @apply overflow-y-auto flex-1;
-  @apply divide-y divide-gray-100 dark:divide-gray-700/50;
+  color: var(--text-3);
+  font-size: 12px;
 }
 
 .breadcrumbs__row {
-  @apply flex text-xs cursor-pointer;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors;
+  @apply font-mono;
+
+  display: grid;
+  grid-template-columns: 92px 110px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+
+  & + & {
+    border-top: 1px solid var(--edge);
+  }
+
+  &:hover {
+    background: var(--field);
+  }
 }
 
-.breadcrumbs__row--selected {
-  @apply bg-blue-50 dark:bg-blue-500/10;
-  @apply border-l-2 border-l-blue-500;
+.breadcrumbs__row--selected,
+.breadcrumbs__row--selected:hover {
+  background: var(--chosen);
 }
 
-.breadcrumbs__cell {
-  @apply px-3 py-2;
+.breadcrumbs__time {
+  color: var(--text-3);
 }
 
-.breadcrumbs__cell--desc {
-  @apply flex-1 min-w-0;
+.breadcrumbs__kind {
+  color: var(--info);
+  overflow-wrap: anywhere;
 }
 
-.breadcrumbs__cell--level {
-  @apply w-24 flex-shrink-0;
+.breadcrumbs__more {
+  display: block;
+  font-size: 11px;
 }
 
-.breadcrumbs__cell--time {
-  @apply w-32 flex-shrink-0 font-mono text-gray-500 dark:text-gray-400;
+.breadcrumbs__kind--debug {
+  color: var(--text-3);
 }
 
-.breadcrumbs__message {
-  @apply font-medium;
+.breadcrumbs__kind--warning {
+  color: var(--warn);
+}
+
+.breadcrumbs__kind--error,
+.breadcrumbs__kind--fatal {
+  color: var(--err);
+}
+
+.breadcrumbs__what {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .breadcrumbs__data {
-  @apply mt-1.5 rounded overflow-hidden;
+  overflow: hidden;
+  border-radius: 6px;
+
+  p + & {
+    margin-top: 6px;
+  }
 }
 
-.breadcrumbs__details {
-  @apply flex flex-wrap gap-1 mt-1.5;
-}
+@container (max-width: 560px) {
+  .breadcrumbs__row {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
 
-.breadcrumbs__detail {
-  @apply inline-flex items-center text-2xs rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
-}
-
-.breadcrumbs__detail-key {
-  @apply px-1.5 py-0.5 text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800;
-}
-
-.breadcrumbs__detail-val {
-  @apply px-1.5 py-0.5 font-mono;
-}
-
-/* Level badges */
-.breadcrumbs__level {
-  @apply uppercase text-2xs font-semibold px-1.5 py-0.5 rounded;
-}
-
-.breadcrumbs__level--debug {
-  @apply bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400;
-}
-
-.breadcrumbs__level--info {
-  @apply bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400;
-}
-
-.breadcrumbs__level--warning {
-  @apply bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400;
-}
-
-.breadcrumbs__level--error {
-  @apply bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400;
+  .breadcrumbs__what {
+    grid-column: 1 / -1;
+  }
 }
 </style>

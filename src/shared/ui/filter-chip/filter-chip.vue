@@ -59,7 +59,7 @@ const removeName = computed(
   --chip-text: rgb(var(--gray-600));
   --chip-strong: rgb(var(--gray-900));
   --chip-hover: rgb(var(--gray-200));
-  --chip-neg: #b91c1c;
+  --chip-neg: var(--kit-err, #b91c1c);
   --chip-focus: var(--f-focus);
 
   display: inline-flex;
@@ -81,7 +81,7 @@ const removeName = computed(
     --chip-text: rgb(var(--gray-400));
     --chip-strong: rgb(var(--gray-100));
     --chip-hover: var(--chip-over, rgb(var(--gray-800)));
-    --chip-neg: #fca5a5;
+    --chip-neg: var(--kit-err, #fca5a5);
   }
 }
 

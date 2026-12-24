@@ -1,0 +1,51 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
+import EventView from './event-view.vue'
+import type { EventSection } from './types'
+
+// A part with a state of its own: a counter.
+const Part = defineComponent({
+  props: { name: { type: String, default: '' } },
+  setup(props) {
+    const n = ref(0)
+    return () => h('button', { class: 'part', onClick: () => n.value++ }, `${props.name}:${n.value}`)
+  }
+})
+const section = (id: string, place: EventSection['place'], over: Partial<EventSection> = {}): EventSection => ({
+  id, label: id, component: Part, props: { name: id }, place, ...over
+})
+const open = (sections: EventSection[]) =>
+  mount(EventView, { props: { type: 'sentry', title: 'TypeError', sections }, attachTo: document.body })
+const tab = (w: ReturnType<typeof open>, name: string) =>
+  w.findAll('[role="tab"]').find((t) => t.text().startsWith(name))!
+
+describe('EventView', () => {
+  it('main parts are tabs with counts; top and side stay whichever is open', async () => {
+    const w = open([section('note', 'top'), section('a', 'main', { count: 2 }), section('b', 'main'), section('where', 'side')])
+    expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual(['a 2', 'b'])
+    await tab(w, 'b').trigger('click')
+    expect(w.get('.event-view__side').text()).toContain('where')
+    expect(w.text()).toContain('note')
+    expect(w.get('[data-section="a"]').isVisible()).toBe(false)
+    expect(w.get('[data-section="b"]').isVisible()).toBe(true)
+    w.unmount()
+  })
+
+  it('a part keeps its state over a switch; a lazy one is built when opened', async () => {
+    const w = open([section('a', 'main'), section('big', 'main', { lazy: true })])
+    await w.get('.part').trigger('click')
+    expect(w.find('[data-section="big"]').exists()).toBe(false)
+    await tab(w, 'big').trigger('click')
+    expect(w.find('[data-section="big"]').exists()).toBe(true)
+    await tab(w, 'a').trigger('click')
+    expect(w.get('[data-section="a"]').text()).toBe('a:1')
+    w.unmount()
+  })
+
+  it('has no side column without parts for it', () => {
+    const w = open([section('a', 'main')])
+    expect(w.find('aside').exists()).toBe(false)
+    w.unmount()
+  })
+})

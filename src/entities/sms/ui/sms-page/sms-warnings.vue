@@ -81,7 +81,7 @@ const gatewayName = computed(() => NAMES[props.gateway] ?? 'The gateway')
     margin-right: 5px;
     padding: 1px 5px;
     border-radius: 3px;
-    background: rgba(190, 18, 60, 0.1);
+    background: rgb(var(--rose-700) / 0.1);
     font-family: 'JetBrains Mono Variable', monospace;
     font-size: 12px;
   }

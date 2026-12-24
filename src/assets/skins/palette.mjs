@@ -48,6 +48,12 @@ const BRAND_DARK = {
   gray: { ...INK, 300: '#c1cde2', 400: '#94a3bf', 500: '#6c7c9b', 600: '#3a4863', 700: '#2a3650', 800: '#151c2a', 900: '#11151e', 950: '#0c0e14' }
 }
 
+// Shades that are too weak as text on the brand's tinted grounds, and the
+// colour the kit writes with there: links, states and quiet text
+// (kit-values.md, #12459). Only text takes them: a button stays blue-600.
+const TEXT_SHADES = { gray: 400, blue: 600, rose: 600, amber: 600, green: 600, emerald: 600 }
+const BRAND_LIGHT_TEXT = { gray: '#596a88', blue: BLUE[700], rose: ROSE[700], amber: AMBER[700], green: GREEN[700], emerald: GREEN[700] }
+
 const triplet = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')
 
 const toVars = (families) =>
@@ -56,6 +62,8 @@ const toVars = (families) =>
       Object.entries(shades).map(([shade, hex]) => [`--${family}-${shade}`, triplet(hex)])
     )
   )
+
+const toTextVars = (hexOf) => Object.fromEntries(Object.keys(TEXT_SHADES).map((family) => [`--${family}-text`, triplet(hexOf(family))]))
 
 const TODAY = Object.fromEntries(SKINNED_FAMILIES.map((family) => [family, colors[family]]))
 
@@ -70,14 +78,17 @@ export const PALETTES = {
   brand: { light: withToday(BRAND_LIGHT), dark: withToday(BRAND_DARK) }
 }
 
+const todayText = (family) => colors[family][TEXT_SHADES[family]]
+
 // For Tailwind's addBase: the values of each skin on <html>.
 export const paletteRules = {
-  ':root': toVars(TODAY),
-  ":root[data-skin='brand']": toVars(BRAND_LIGHT),
+  ':root': { ...toVars(TODAY), ...toTextVars(todayText) },
+  ":root[data-skin='brand']": { ...toVars(BRAND_LIGHT), ...toTextVars((family) => BRAND_LIGHT_TEXT[family]) },
   // Only the families that differ from the light ones.
-  ":root.dark[data-skin='brand']": toVars(
-    Object.fromEntries(Object.entries(BRAND_DARK).filter(([family, shades]) => !isSame(shades, BRAND_LIGHT[family])))
-  )
+  ":root.dark[data-skin='brand']": {
+    ...toVars(Object.fromEntries(Object.entries(BRAND_DARK).filter(([family, shades]) => !isSame(shades, BRAND_LIGHT[family])))),
+    ...toTextVars((family) => BRAND_DARK[family]?.[TEXT_SHADES[family]] ?? todayText(family))
+  }
 }
 
 // For the Tailwind theme: every shade reads its variable.
@@ -87,3 +98,11 @@ export const skinnedColors = Object.fromEntries(
     Object.fromEntries(Object.keys(colors[family]).map((shade) => [shade, `rgb(var(--${family}-${shade}) / <alpha-value>)`]))
   ])
 )
+
+// For Tailwind's textColor: the shades above, under the names the classes use.
+const textColor = (family) => ({ [TEXT_SHADES[family]]: `rgb(var(--${family}-text) / <alpha-value>)` })
+export const skinnedTextColors = {
+  ...Object.fromEntries(Object.keys(TEXT_SHADES).map((family) => [family, textColor(family)])),
+  red: textColor('rose'),
+  orange: textColor('amber')
+}

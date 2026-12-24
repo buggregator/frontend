@@ -394,6 +394,6 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
-  background: rgb(3 7 18 / 50%);
+  background: rgb(var(--gray-950) / 50%);
 }
 </style>

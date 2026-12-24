@@ -1,41 +1,41 @@
 // Colours of the SMS page and its feed card (design #11861). Plain CSS with
 // tokens, as in seg-tokens: dark variants would double every rule.
 @mixin tokens {
-  --sms-line: #e5e7eb;
+  --sms-line: rgb(var(--gray-200));
   --sms-card: #fff;
-  --sms-soft: #f3f4f6;
-  --sms-soft-hover: #e5e7eb;
-  --sms-text: #1f2937;
-  --sms-strong: #111827;
-  --sms-muted: #4b5563;
-  --sms-accent: #2563eb;
-  --sms-accent-bg: #dbeafe;
-  --sms-accent-text: #1d4ed8;
-  --sms-good: #047857;
-  --sms-warn: #92400e;
-  --sms-warn-bg: #fffbeb;
-  --sms-warn-line: #fde68a;
-  --sms-err: #be123c;
-  --sms-err-bg: #fff1f2;
-  --sms-err-line: #fecdd3;
+  --sms-soft: rgb(var(--gray-100));
+  --sms-soft-hover: rgb(var(--gray-200));
+  --sms-text: rgb(var(--gray-800));
+  --sms-strong: rgb(var(--gray-900));
+  --sms-muted: rgb(var(--gray-600));
+  --sms-accent: rgb(var(--blue-600));
+  --sms-accent-bg: rgb(var(--blue-100));
+  --sms-accent-text: rgb(var(--blue-700));
+  --sms-good: var(--kit-ok, #047857);
+  --sms-warn: var(--kit-warn, rgb(var(--amber-800)));
+  --sms-warn-bg: var(--kit-warn-bg, rgb(var(--amber-50)));
+  --sms-warn-line: var(--kit-warn-line, rgb(var(--amber-200)));
+  --sms-err: var(--kit-err, rgb(var(--rose-700)));
+  --sms-err-bg: var(--kit-err-bg, rgb(var(--rose-50)));
+  --sms-err-line: var(--kit-err-line, rgb(var(--rose-200)));
 
   .dark & {
-    --sms-line: #374151;
-    --sms-card: #1f2937;
-    --sms-soft: #374151;
-    --sms-soft-hover: #4b5563;
-    --sms-text: #f3f4f6;
-    --sms-strong: #f9fafb;
-    --sms-muted: #9ca3af;
-    --sms-accent: #60a5fa;
-    --sms-accent-bg: #172554;
-    --sms-accent-text: #93c5fd;
-    --sms-good: #6ee7b7;
-    --sms-warn: #fcd34d;
-    --sms-warn-bg: #3a2f1a;
-    --sms-warn-line: #92400e;
-    --sms-err: #fda4af;
-    --sms-err-bg: #3b1d2a;
-    --sms-err-line: #9f1239;
+    --sms-line: rgb(var(--gray-700));
+    --sms-card: rgb(var(--gray-800));
+    --sms-soft: rgb(var(--gray-700));
+    --sms-soft-hover: rgb(var(--gray-600));
+    --sms-text: rgb(var(--gray-100));
+    --sms-strong: rgb(var(--gray-50));
+    --sms-muted: rgb(var(--gray-400));
+    --sms-accent: rgb(var(--blue-400));
+    --sms-accent-bg: rgb(var(--blue-950));
+    --sms-accent-text: rgb(var(--blue-300));
+    --sms-good: var(--kit-ok, #6ee7b7);
+    --sms-warn: var(--kit-warn, rgb(var(--amber-300)));
+    --sms-warn-bg: var(--kit-warn-bg, #3a2f1a);
+    --sms-warn-line: var(--kit-warn-line, rgb(var(--amber-800)));
+    --sms-err: var(--kit-err, rgb(var(--rose-300)));
+    --sms-err-bg: var(--kit-err-bg, #3b1d2a);
+    --sms-err-line: var(--kit-err-line, rgb(var(--rose-800)));
   }
 }

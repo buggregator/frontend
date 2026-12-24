@@ -243,7 +243,7 @@ const hasErrors = computed(() => props.run.calls.some((c) => c.error))
 }
 
 .run-timeline__bar--error {
-  border: 1.5px solid #e11d48;
+  border: 1.5px solid rgb(var(--rose-600));
   background: transparent;
 }
 

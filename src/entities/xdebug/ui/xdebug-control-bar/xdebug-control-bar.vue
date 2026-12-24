@@ -206,7 +206,7 @@ const send = (command: XdebugCommand) => {
 
 .xdebug-ctl__bar {
   @apply flex items-center gap-1 h-10 px-2 min-w-0 border-b border-gray-200 bg-white;
-  @apply dark:border-gray-700 dark:bg-[#111a2a];
+  @apply dark:border-gray-700 dark:bg-[var(--kit-page,#111a2a)];
 
   @media (max-width: 767px) {
     @apply h-[52px] gap-1.5;

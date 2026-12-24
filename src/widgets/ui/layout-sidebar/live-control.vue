@@ -104,13 +104,13 @@ const toggle = () => {
 }
 
 .live-control--lost {
-  @apply bg-rose-50 dark:bg-[#3b1d2a];
+  @apply bg-rose-50 dark:bg-[var(--kit-err-bg,#3b1d2a)];
 
   box-shadow: inset 0 2px 0 var(--f-err);
   color: var(--f-err);
 
   &:hover {
-    @apply bg-rose-50 dark:bg-[#3b1d2a];
+    @apply bg-rose-50 dark:bg-[var(--kit-err-bg,#3b1d2a)];
   }
 }
 

@@ -5,6 +5,7 @@ import {
   EmailHtmlFrame,
   EmailPreview,
   EmailPreviewDevice,
+  SectionCard,
   SegmentedControl,
   type SegmentedOption,
 } from '@/shared/ui'
@@ -38,7 +39,7 @@ const device = computed(() =>
 </script>
 
 <template>
-  <div class="smtp-part">
+  <SectionCard flush>
     <div class="smtp-part__bar">
       <span class="smtp-part__type">{{ part.type }}</span>
       <span
@@ -81,36 +82,45 @@ const device = computed(() =>
       v-else
       class="smtp-part__text"
     >{{ part.content }}</pre>
-  </div>
+  </SectionCard>
 </template>
 
 <style lang="scss" scoped>
 .smtp-part__bar {
-  @apply flex flex-wrap items-center gap-2 px-3 py-2;
-  @apply bg-gray-50 dark:bg-gray-900;
-  @apply border-b border-gray-200 dark:border-gray-700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 12px;
 }
 
 .smtp-part__type {
-  @apply text-2xs font-mono text-gray-500 dark:text-gray-400;
+  @apply font-mono;
+
+  color: var(--text-3);
 }
 
 .smtp-part__note {
-  @apply text-2xs text-amber-700 dark:text-amber-400;
+  color: var(--warn);
 }
 
 .smtp-part__switch {
-  @apply ml-auto;
+  margin-left: auto;
 }
 
 .smtp-part__frame {
-  @apply w-full h-full;
+  width: 100%;
+  height: 100%;
 }
 
 .smtp-part__text {
-  @apply text-sm font-mono p-4 whitespace-pre-wrap break-words;
-  @apply text-gray-700 dark:text-gray-200;
-  @apply bg-white dark:bg-gray-800;
-  @apply min-h-[300px];
+  @apply font-mono;
+
+  padding: 12px 14px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>

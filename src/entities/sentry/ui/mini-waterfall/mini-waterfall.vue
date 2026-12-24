@@ -87,7 +87,7 @@ const truncate = (text: string, max: number) => {
 }
 
 .mini-wf__bar--error {
-  outline: 1.5px solid #e24b4a;
+  outline: 1.5px solid var(--kit-err, #e24b4a);
   // inside the bar: the track clips anything outside it
   outline-offset: -1.5px;
 }

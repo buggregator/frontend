@@ -1,0 +1,52 @@
+/* Colours of highlighted code, for every element with the class `code-theme`.
+   highlight.js ships one theme (github-dark); on a light ground its colours
+   fall to 1.9-3:1. Today's look has GitHub Light and GitHub Dark, the brand
+   skin the code colours of its kit (--kit-code-*). One rule per line of
+   selectors: code-theme.spec.ts reads them so. */
+.code-theme {
+  --hl-key: var(--kit-code-key, #cf222e);
+  --hl-title: var(--kit-code-text, #8250df);
+  --hl-value: var(--kit-code-num, #0550ae);
+  --hl-head: var(--kit-code-key, #0550ae);
+  --hl-string: var(--kit-code-str, #0a3069);
+  --hl-name: var(--kit-code-num, #953800);
+  --hl-list: var(--kit-code-num, #953800);
+  --hl-note: var(--kit-code-dim, #57606a);
+  --hl-tag: var(--kit-code-key, #116329);
+  --hl-text: var(--kit-code-text, rgb(var(--gray-700)));
+}
+
+.dark .code-theme {
+  --hl-key: var(--kit-code-key, #ff7b72);
+  --hl-title: var(--kit-code-text, #d2a8ff);
+  --hl-value: var(--kit-code-num, #79c0ff);
+  --hl-head: var(--kit-code-key, #1f6feb);
+  --hl-string: var(--kit-code-str, #a5d6ff);
+  --hl-name: var(--kit-code-num, #ffa657);
+  --hl-list: var(--kit-code-num, #f2cc60);
+  --hl-note: var(--kit-code-dim, #8b949e);
+  --hl-tag: var(--kit-code-key, #7ee787);
+  --hl-text: var(--kit-code-text, #c9d1d9);
+}
+
+/* prettier-ignore */
+.code-theme :is(.hljs-keyword, .hljs-doctag, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-meta .hljs-keyword, .hljs-variable.language_) { color: var(--hl-key); }
+/* prettier-ignore */
+.code-theme :is(.hljs-title, .hljs-title.class_, .hljs-title.function_) { color: var(--hl-title); }
+/* prettier-ignore */
+.code-theme :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id) { color: var(--hl-value); }
+/* prettier-ignore */
+.code-theme .hljs-section { color: var(--hl-head); }
+/* prettier-ignore */
+.code-theme :is(.hljs-regexp, .hljs-string, .hljs-meta .hljs-string) { color: var(--hl-string); }
+/* prettier-ignore */
+.code-theme :is(.hljs-built_in, .hljs-symbol) { color: var(--hl-name); }
+/* prettier-ignore */
+.code-theme .hljs-bullet { color: var(--hl-list); }
+/* prettier-ignore */
+.code-theme :is(.hljs-comment, .hljs-code, .hljs-formula) { color: var(--hl-note); }
+/* prettier-ignore */
+.code-theme :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo) { color: var(--hl-tag); }
+/* Plain text inside a token, e.g. the {…} of a template string. */
+/* prettier-ignore */
+.code-theme :is(.hljs-subst, .hljs-emphasis, .hljs-strong) { color: var(--hl-text); }

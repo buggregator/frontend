@@ -1,5 +1,6 @@
-import { useDocumentVisibility, useMutationObserver } from '@vueuse/core'
+import { useDocumentVisibility } from '@vueuse/core'
 import { onBeforeUnmount, watch, type Ref } from 'vue'
+import { onSkinChange } from '@/shared/lib/skin-colors'
 import type { Pt, ServiceMapModel } from '../../lib/service-map/service-map-model'
 import { createTraffic, placeOn } from '../../lib/service-map/traffic'
 
@@ -26,7 +27,7 @@ export const useTrafficCanvas = ({ canvas, model, lit, running }: Options) => {
   let syncFrame = 0
   let last = 0
   let disposed = false
-  // Colours come from the theme tokens: read on a model or theme change, not per frame.
+  // Colours come from the theme tokens: read on a model, theme or skin change, not per frame.
   let colors: { dot: string; err: string; ring: string } | null = null
   const readColors = (el: HTMLCanvasElement) => {
     const css = getComputedStyle(el)
@@ -36,14 +37,10 @@ export const useTrafficCanvas = ({ canvas, model, lit, running }: Options) => {
       ring: css.getPropertyValue('--tg-canvas').trim() || '#111827'
     }
   }
-  useMutationObserver(
-    () => document.documentElement,
-    () => {
-      colors = null
-      if (!frame) draw()
-    },
-    { attributes: true, attributeFilter: ['class'] }
-  )
+  onSkinChange(() => {
+    colors = null
+    if (!frame) draw()
+  })
 
   const rebuild = () => {
     const m = model.value
