@@ -2,21 +2,18 @@
 import { ref } from 'vue'
 import { IconSvg, type IconName } from '@/shared/ui'
 import type { SmtpFinding, FindingSeverity } from '../../lib/use-smtp-analytics'
-
-type InsightGroup = {
-  title: string
-  findings: SmtpFinding[]
-}
+import type { InsightGroup } from './types'
 
 type Props = {
   groups: InsightGroup[]
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const SEVERITY_ICON: Record<FindingSeverity, IconName> = { pass: 'check', info: 'info', warning: 'alert', error: 'error' }
 
-const openSections = ref<Record<string, boolean>>({})
+// The first one is open, so it is clear what the others hold.
+const openSections = ref<Record<string, boolean>>({ [props.groups[0]?.title]: true })
 
 const toggle = (title: string) => {
   openSections.value[title] = !openSections.value[title]
@@ -41,7 +38,9 @@ const issueCount = (findings: SmtpFinding[]): number =>
       class="insights__group"
     >
       <button
+        type="button"
         class="insights__group-header"
+        :aria-expanded="!!openSections[group.title]"
         @click="toggle(group.title)"
       >
         <span
@@ -52,7 +51,6 @@ const issueCount = (findings: SmtpFinding[]): number =>
         <span
           v-if="issueCount(group.findings) > 0"
           class="insights__group-num"
-          :class="`insights__group-num--${worstSeverity(group.findings)}`"
         >{{ issueCount(group.findings) }}</span>
         <IconSvg
           class="insights__chevron"
@@ -90,68 +88,55 @@ const issueCount = (findings: SmtpFinding[]): number =>
 </template>
 
 <style lang="scss" scoped>
-.insights__group {
-  @apply border-b border-gray-100 dark:border-gray-700/50;
+$tones: (pass: --ok, info: --info, warning: --warn, error: --err);
 
-  &:last-child {
-    @apply border-b-0;
-  }
+.insights__group + .insights__group {
+  border-top: 1px solid var(--edge);
 }
 
 .insights__group-header {
-  @apply w-full flex items-center gap-2 px-4 py-2.5;
-  @apply text-xs font-medium;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-800/50;
-  @apply cursor-pointer transition-colors;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 14px;
+  font-size: 13px;
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 
 .insights__severity-dot {
-  @apply w-2 h-2 rounded-full flex-shrink-0;
-}
-
-.insights__severity-dot--pass {
-  @apply bg-green-500;
-}
-
-.insights__severity-dot--info {
-  @apply bg-blue-500;
-}
-
-.insights__severity-dot--warning {
-  @apply bg-amber-500;
-}
-
-.insights__severity-dot--error {
-  @apply bg-red-500;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .insights__group-title {
-  @apply flex-1 text-left;
+  flex: 1;
+  text-align: left;
 }
 
 .insights__group-num {
-  @apply text-2xs font-normal tabular-nums;
-}
+  @apply font-mono;
 
-.insights__group-num--warning {
-  @apply text-amber-500 dark:text-amber-400;
-}
-
-.insights__group-num--error {
-  @apply text-red-500 dark:text-red-400;
-}
-
-.insights__group-num--info {
-  @apply text-blue-500 dark:text-blue-400;
-}
-
-.insights__group-num--pass {
-  @apply text-green-500 dark:text-green-400;
+  color: var(--text-2);
+  font-size: 11.5px;
 }
 
 .insights__chevron {
-  @apply w-3.5 h-3.5 text-gray-500 dark:text-gray-400 flex-shrink-0;
-  transition: transform 0.15s ease;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+  transition: transform 0.12s;
 }
 
 .insights__chevron--open {
@@ -159,43 +144,45 @@ const issueCount = (findings: SmtpFinding[]): number =>
 }
 
 .insights__findings {
-  @apply divide-y divide-gray-100 dark:divide-gray-700/30;
+  display: grid;
+  gap: 8px;
+  padding: 2px 14px 10px;
 }
 
 .insights__finding {
-  @apply flex gap-2.5 items-start;
-  @apply px-4 py-2;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
 }
 
 .insights__finding-icon {
+  flex: none;
   margin-top: 2px;
 }
 
-.insights__finding-icon--pass {
-  @apply text-green-600 dark:text-green-400;
-}
+@each $severity, $tone in $tones {
+  .insights__severity-dot--#{$severity} {
+    background: var(#{$tone});
+  }
 
-.insights__finding-icon--info {
-  @apply text-blue-600 dark:text-blue-400;
-}
-
-.insights__finding-icon--warning {
-  @apply text-amber-600 dark:text-amber-400;
-}
-
-.insights__finding-icon--error {
-  @apply text-red-600 dark:text-red-400;
+  .insights__finding-icon--#{$severity} {
+    color: var(#{$tone});
+  }
 }
 
 .insights__finding-body {
-  @apply flex flex-col gap-0.5;
+  display: grid;
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .insights__finding-title {
-  @apply text-xs;
+  font-weight: 500;
 }
 
 .insights__finding-detail {
-  @apply text-2xs text-gray-500 dark:text-gray-400;
+  color: var(--text-2);
+  font-size: 12.5px;
 }
 </style>

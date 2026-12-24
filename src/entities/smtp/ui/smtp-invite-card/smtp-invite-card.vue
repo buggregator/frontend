@@ -147,98 +147,127 @@ const isLink = (value?: string) => !!value && /^https?:\/\//i.test(value)
 
 <style lang="scss" scoped>
 .smtp-invite {
-  @apply rounded-lg overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
+  container: invite / inline-size;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
 }
 
 .smtp-invite__head {
-  @apply flex items-center gap-2 px-4 py-2.5;
-  @apply bg-gray-50 dark:bg-gray-900;
-  @apply border-b border-gray-200 dark:border-gray-700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px 0;
 }
 
 .smtp-invite__state {
-  @apply text-xs font-semibold uppercase tracking-wider;
-  @apply text-blue-700 dark:text-blue-300;
+  color: var(--info);
+  font-weight: 600;
 
   .smtp-invite--cancelled & {
-    @apply text-red-700 dark:text-red-400;
+    color: var(--err);
   }
 }
 
 .smtp-invite__method {
-  @apply ml-auto text-2xs font-mono px-1.5 py-0.5 rounded;
-  @apply bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300;
+  @apply font-mono;
+
+  color: var(--text-3);
+  font-size: 11.5px;
 }
 
 .smtp-invite__body {
-  @apply px-4 py-3;
+  padding: 4px 18px 18px;
 }
 
 .smtp-invite__summary {
-  @apply text-base font-semibold mb-2;
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 
   .smtp-invite--cancelled & {
-    @apply line-through text-gray-500 dark:text-gray-400;
+    color: var(--text-2);
+    text-decoration: line-through;
   }
 }
 
 .smtp-invite__rows {
-  @apply flex flex-col gap-1.5 text-sm;
+  display: grid;
+  gap: 5px;
 }
 
 .smtp-invite__row {
-  @apply flex flex-col sm:flex-row gap-0.5 sm:gap-3;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 0 10px;
 
   dt {
-    @apply text-xs font-medium text-gray-500 dark:text-gray-400 sm:w-24 flex-shrink-0 sm:pt-0.5;
+    color: var(--text-3);
   }
 
   dd {
-    @apply min-w-0 break-words;
+    overflow-wrap: anywhere;
   }
 }
 
 .smtp-invite__muted {
-  @apply text-gray-500 dark:text-gray-400;
-}
-
-.smtp-invite__mono {
-  @apply font-mono text-xs;
+  color: var(--text-3);
 }
 
 .smtp-invite__link {
-  @apply text-blue-600 dark:text-blue-400 hover:underline break-all;
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .smtp-invite__guests {
-  @apply flex flex-col gap-1;
+  display: grid;
+  gap: 4px;
 }
 
 .smtp-invite__guest {
-  @apply flex flex-wrap items-center gap-2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 
 .smtp-invite__rsvp {
-  @apply text-2xs font-medium px-1.5 py-0.5 rounded;
-  @apply bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300;
+  color: var(--text-2);
 }
 
 .smtp-invite__rsvp--accepted {
-  @apply bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-400;
+  color: var(--ok);
 }
 
 .smtp-invite__rsvp--declined {
-  @apply bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400;
+  color: var(--err);
 }
 
 .smtp-invite__rsvp--tentative {
-  @apply bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400;
+  color: var(--warn);
 }
 
 .smtp-invite__description {
-  @apply mt-3 pt-3 border-t border-gray-100 dark:border-gray-700/50;
-  @apply text-xs text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words;
-  @apply max-h-48 overflow-y-auto;
+  max-height: 12rem;
+  margin-top: 12px;
+  padding-top: 12px;
+  overflow-y: auto;
+  border-top: 1px solid var(--edge);
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@container invite (max-width: 420px) {
+  .smtp-invite__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
