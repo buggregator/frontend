@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import moment from 'moment'
 import { computed, watch } from 'vue'
+import { usePane } from '@/shared/lib/shell'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventTag, EventView } from '@/shared/ui'
 import { isSentryMessage, resolveExceptionValues, sentryMessageText } from '../../lib/resolve-exceptions'
@@ -15,7 +16,13 @@ type Props = {
 const props = defineProps<Props>()
 
 const { markOpened } = useOpenedErrors()
-watch(() => props.event.id, markOpened, { immediate: true })
+// Shown beside the list by itself it is not opened yet.
+const pane = usePane()
+watch(
+  () => (pane?.isAddressed.value === false ? undefined : props.event.id),
+  (id) => id && markOpened(id),
+  { immediate: true }
+)
 
 const { sections } = useSentrySections(() => props.event)
 

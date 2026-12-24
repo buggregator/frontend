@@ -1,6 +1,7 @@
 import { useTitle } from '@vueuse/core'
 import {
   inject,
+  onBeforeUnmount,
   provide,
   toRef,
   toValue,
@@ -41,6 +42,17 @@ const PANE: InjectionKey<Pane> = Symbol('pane')
 
 export const providePane = (pane: Pane) => provide(PANE, pane)
 export const usePane = () => inject(PANE, undefined)
+
+// The page is a list: says to the shell what can be opened from it.
+export const usePaneList = (list: () => PaneList) => {
+  const pane = usePane()
+  if (pane?.name !== 'list') return
+  let own: PaneList | undefined
+  watch(list, (value) => (pane.list.value = own = value), { immediate: true })
+  onBeforeUnmount(() => {
+    if (pane.list.value === own) pane.list.value = undefined
+  })
+}
 
 // The title of the browser tab. Of two pages on screen the addressed one says it.
 export const usePaneTitle = (title: MaybeRefOrGetter<string>) => {

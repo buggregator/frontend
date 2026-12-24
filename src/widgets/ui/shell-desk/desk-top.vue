@@ -51,6 +51,7 @@ const pageName = computed(() => {
 // On a phone the words are behind the name of the page, and so are these two.
 const allWords = computed<ShownWord[]>(() => [
   ...props.words,
+  ...props.waiting,
   ...(['favorites', 'settings'] as const).map((id) => ({
     id,
     label: menuEntry(id).label,

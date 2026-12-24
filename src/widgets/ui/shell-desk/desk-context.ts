@@ -7,6 +7,8 @@ export type Desk = {
   isHeadless: Ref<boolean>
   // The list takes the whole width: there is nothing to open from it.
   isAlone: ComputedRef<boolean>
+  // Something is shown beside the list; it has the h1.
+  hasDetail: ComputedRef<boolean>
   step: (by: 1 | -1) => void
   back: () => void
 }

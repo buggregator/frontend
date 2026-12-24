@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { refDebounced } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { PAGE_TYPES, PAGES_SETTINGS } from '@/shared/constants'
 import { copyTextToClipboard, copyBlobToClipboard } from '@/shared/lib/clipboard'
 import { facetLabel, useFeedFiltersRoute } from '@/shared/lib/feed-filters'
-import { usePane, usePaneTitle } from '@/shared/lib/shell'
+import { usePane, usePaneList, usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
 import { UNFAVORITED_STICKY, useStickyEvents } from '@/shared/lib/sticky-events'
@@ -256,27 +256,32 @@ const { focusedId, select, step } = useKeyboardNav(navIds, {
 
 if (pane?.name === 'list') {
   watch(pane.openId, (id) => select(id ?? null), { immediate: true })
-  // Events kept on top come last: the newest one is offered first.
-  watch(
-    [visibleEvents, stickyEvents, listState],
-    () => {
-      pane.list.value = {
-        offers: [...visibleEvents.value, ...stickyEvents.value].map((event) => ({
-          id: event.uuid,
-          to: linkTo(event)
-        })),
-        isLoading: listState.value === 'loading',
-        step: (by) => {
-          step(by)
-          const event = focusedId.value && findEvent(focusedId.value)
-          if (event && event.uuid !== pane.openId.value) router.push(linkTo(event))
-        }
-      }
+  // Opened by a link, or after a reload: its row is in sight.
+  const stop = watch(
+    [scroller, eventUuids],
+    async () => {
+      const id = pane.openId.value
+      if (!scroller.value) return
+      await nextTick()
+      stop()
+      if (id && pane.isAddressed.value === false) await scrollToKey(id, 'auto')
     },
-    { immediate: true }
+    { flush: 'post' }
   )
-  onBeforeUnmount(() => (pane.list.value = undefined))
 }
+// Events kept on top come last: the newest one is offered first.
+usePaneList(() => ({
+  offers: [...visibleEvents.value, ...stickyEvents.value].map((event) => ({
+    id: event.uuid,
+    to: linkTo(event)
+  })),
+  isLoading: listState.value === 'loading',
+  step: (by) => {
+    step(by)
+    const event = focusedId.value && findEvent(focusedId.value)
+    if (event && event.uuid !== pane?.openId.value) router.push(linkTo(event))
+  }
+}))
 
 // Favorites count the pinned events, not the whole feed.
 // The same number as the page header: every pinned event, search or not.
