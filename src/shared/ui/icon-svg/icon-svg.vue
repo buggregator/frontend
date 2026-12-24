@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ICONS, type IconName } from './icons'
+import { hasIconAccent, iconPaths } from './icon-set'
 
 // The one icon component. `name` is an interface icon from icons.ts (outline,
-// one stroke) or, drawn below, a logo or the mark of a vendor (Sentry, Ray).
+// one stroke; the brand skin has its own drawings, icon-set.ts) or, drawn below,
+// a logo or the mark of a vendor (Sentry, Ray).
 // `size`: for an icon in a line of text or a button: xs 12, sm 14, md 16 px.
 // Without it the icon fills the box its class gives it.
 // `filled`: an interface icon that is on (the star of an event in favorites).
+// A place that wants the accent detail of a brand icon sets --icon-accent.
 // Always decorative: the control around an icon carries the name.
 type Props = {
   name: string
@@ -16,9 +18,8 @@ type Props = {
 
 const props = defineProps<Props>()
 
-const paths = computed<readonly string[] | undefined>(() =>
-  props.name in ICONS ? ICONS[props.name as IconName] : undefined
-)
+const paths = computed(() => iconPaths(props.name))
+const accentIndex = computed(() => (hasIconAccent(props.name) ? paths.value!.length - 1 : -1))
 </script>
 
 <template>
@@ -39,8 +40,9 @@ const paths = computed<readonly string[] | undefined>(() =>
       focusable="false"
     >
       <path
-        v-for="d in paths"
+        v-for="(d, i) in paths"
         :key="d"
+        :class="{ 'icon-svg__accent': i === accentIndex }"
         :d="d"
       />
     </svg>
@@ -262,6 +264,10 @@ const paths = computed<readonly string[] | undefined>(() =>
   svg {
     @apply block w-full h-full;
   }
+}
+
+.icon-svg__accent {
+  stroke: var(--icon-accent, currentColor);
 }
 
 // In a line of text the middle of the icon is on the middle of the letters

@@ -1,10 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '../../constants'
-import { ICONS, IconSvg, type IconName } from '.'
+import { ICONS, IconSvg } from '.'
 
 describe('IconSvg', () => {
-  it.each(Object.keys(ICONS) as IconName[])('%s: drawn, hidden from screen readers', (name) => {
+  it.each(Object.keys(ICONS) as (keyof typeof ICONS)[])('%s: drawn, hidden from screen readers', (name) => {
     const wrapper = mount(IconSvg, { props: { name } })
     expect(wrapper.findAll('path')).toHaveLength(ICONS[name].length)
     expect(wrapper.attributes('aria-hidden')).toBe('true')
