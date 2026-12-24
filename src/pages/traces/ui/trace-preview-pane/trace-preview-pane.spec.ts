@@ -51,18 +51,18 @@ describe('TracePreviewPane', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('the trace in short: status, request, duration, services, failing span first', async () => {
+  it('the trace in short: status, request, duration, services, its spans', async () => {
     fetchMock.mockResolvedValue(json(related))
     const wrapper = mountPane()
     await flushPromises()
 
-    expect(wrapper.get('.trace-preview__status').text()).toBe('internal_error')
     expect(wrapper.get('h2').text()).toBe('POST /checkout')
-    expect(wrapper.get('.trace-preview__meta').text()).toContain('1.8 s · 3 spans · checkout-api to inventory-svc')
+    expect(wrapper.get('.trace-preview__meta').text()).toContain('1.8 s · 3 spans · checkout-api, inventory-svc')
+    expect(wrapper.get('.trace-preview__meta').text()).toContain('internal_error')
     expect(wrapper.text()).toContain('inventory.Reserve')
   })
 
-  it('errors first, each a link to its exception; the Logs tab lists the lines', async () => {
+  it('errors first, each a link to its exception; the logs under them', async () => {
     fetchMock.mockResolvedValue(json(related))
     const wrapper = mountPane()
     await flushPromises()
@@ -75,29 +75,30 @@ describe('TracePreviewPane', () => {
       params: { id: 'e1' }
     })
 
-    await wrapper.get('[data-test="trace-preview-tab-logs"]').trigger('click')
     const logs = wrapper.findAll('[data-test="trace-preview-log"]')
     expect(logs).toHaveLength(2)
     expect(logs[0].text()).toContain('inventory reservation failed')
   })
 
-  it('«Logs of this trace» opens Logs filtered to it, with the count', async () => {
+  it('«All logs of this trace» opens Logs filtered to it', async () => {
     fetchMock.mockResolvedValue(json(related))
     const wrapper = mountPane()
     await flushPromises()
 
     const link = wrapper.get('[data-test="trace-preview-logs"]')
-    expect(link.text()).toBe('Logs of this trace · 2')
+    expect(link.text()).toBe('All logs of this trace')
+    expect(wrapper.findAll('.trace-preview__count').at(-1)?.text()).toBe('2')
     expect(link.findComponent(RouterLinkStub).props('to')).toEqual({ name: RouteName.Logs, query: { trace: 'abc123', window: 'all' } })
     expect(
       wrapper.get('[data-test="trace-preview-open"]').findComponent(RouterLinkStub).props('to')
     ).toEqual({ name: RouteName.SentryTraceDetail, params: { traceId: 'abc123' } })
   })
 
-  it('no errors: the Logs tab opens first', async () => {
+  it('no errors: only the logs', async () => {
     fetchMock.mockResolvedValue(json({ ...related, exceptions: [] }))
     const wrapper = mountPane()
     await flushPromises()
+    expect(wrapper.findAll('.trace-preview__heading').map((h) => h.text())).toEqual(['Logs 2'])
     expect(wrapper.findAll('[data-test="trace-preview-log"]')).toHaveLength(2)
   })
 

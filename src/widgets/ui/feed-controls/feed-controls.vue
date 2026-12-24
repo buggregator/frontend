@@ -61,7 +61,7 @@ const hasEvents = computed(() =>
     <span class="header-word">Clear</span>
   </AppButton>
 
-  <!-- An empty section shows the guide itself. -->
+  <!-- An empty section has the same help on its own button. -->
   <SetupHelpButton
     v-if="hasSetupHelp(type) && hasEvents"
     :section-id="type"
