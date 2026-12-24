@@ -129,5 +129,8 @@ it.each(THEMES)('keeps the names of the brand skin out of the look of today: %s'
 it.each(THEMES)('writes a dump readably in the brand skin: %s', (theme) => {
   const names = ['--kit-code-text', '--kit-code-key', '--kit-code-str', '--kit-code-num', '--kit-code-dim', '--kit-warn', '--kit-err']
   const text = Object.fromEntries(names.map((name) => [name, ['--code', '--kit-code-bg']]))
-  expect(weakPairs({ ...rolesOf('brand', theme), '--code': CODE[theme] }, text)).toEqual([])
+  // Its search bar and its menu.
+  const bar = { '--kit-quiet': ['--kit-card', '--kit-field'], '--kit-code-text': ['--kit-card', '--kit-field'] }
+  const vars = { ...rolesOf('brand', theme), '--code': CODE[theme] }
+  expect([...weakPairs(vars, text), ...weakPairs(vars, bar)]).toEqual([])
 })
