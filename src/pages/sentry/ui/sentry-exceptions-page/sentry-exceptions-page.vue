@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
-import { LayoutPreviewEvents, SetupGuide } from '@/widgets/ui'
+import { LayoutPreviewEvents, NoEventsYet } from '@/widgets/ui'
 import {
   useSentryExceptions,
   onSentryEvent,
@@ -12,7 +12,7 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
-import { useEventsStore } from '@/shared/stores'
+import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
@@ -71,7 +71,8 @@ watch(grouped, () => {
 
 // Refetch on a project or period change: both are mixed into the request in
 // use-sentry-requests, but neither triggers reactivity on its own.
-const { activeProjectKey, period } = storeToRefs(useEventsStore())
+const eventsStore = useEventsStore()
+const { activeProjectKey, period } = storeToRefs(eventsStore)
 
 watch([activeProjectKey, period], () => {
   page.value = 1
@@ -120,13 +121,17 @@ onSentryEvent(() => {
         @action="fetchList"
       />
 
-      <template v-else-if="groupedItems.length > 0">
-        <SentryExceptionGroupCard
+      <ul
+        v-else-if="groupedItems.length > 0"
+        class="sentry-exceptions-page__groups"
+      >
+        <li
           v-for="group in groupedItems"
           :key="group.fingerprint"
-          :group="group"
-        />
-      </template>
+        >
+          <SentryExceptionGroupCard :group="group" />
+        </li>
+      </ul>
 
       <!-- No exception yet: how to send the first one (#5941). A level that
            matches nothing says so, with a way back (the level sits behind the
@@ -140,17 +145,27 @@ onSentryEvent(() => {
         data-test="sentry-counts-wait"
       />
 
+      <StatusPanel
+        v-else-if="!sentryFilters.exceptionsLevel && period !== DEFAULT_PERIOD"
+        title="No errors in this period"
+        text="There are older ones, or none came yet."
+        action-label="Show all time"
+        data-test="grouped-period-empty"
+        @action="eventsStore.setPeriod(DEFAULT_PERIOD)"
+      />
+
       <SentryNoExceptions
         v-else-if="!sentryFilters.exceptionsLevel && otherTelemetry"
         :traces="counts.traces"
         :logs="counts.logs"
       />
 
-      <SetupGuide
+      <NoEventsYet
         v-else-if="!sentryFilters.exceptionsLevel"
         section-id="sentry"
         section-title="Sentry"
-        kicker="Sentry · Exceptions"
+        title="No errors yet"
+        text="Good news, or your app is not connected."
       />
 
       <StatusPanel
@@ -165,7 +180,11 @@ onSentryEvent(() => {
         v-if="!isInitialLoading && total > 0"
         class="sentry-exceptions-page__footer"
       >
-        {{ total }} group{{ total !== 1 ? 's' : '' }}
+        {{ total }} group{{ total !== 1 ? 's' : '' }}{{
+          groupedItems.length > 0
+            ? '. An orange bar: you have not opened the error this row leads to.'
+            : ''
+        }}
       </div>
     </div>
 
@@ -175,12 +194,12 @@ onSentryEvent(() => {
       :type="EventTypes.Sentry"
       title="Sentry Exceptions"
       :filter="levelFilter"
-      @count="(shown, total) => (feed = { shown, total })"
       :filter-empty="{
         title: `No ${sentryFilters.exceptionsLevel} exceptions`,
         text: 'The level is matched over the events loaded on this page. Group by type searches all of them.',
         action: 'Show all levels'
       }"
+      @count="(shown, total) => (feed = { shown, total })"
       @clear-filter="sentryFilters.exceptionsLevel = ''"
     >
       <template
@@ -210,17 +229,33 @@ onSentryEvent(() => {
 }
 
 .sentry-exceptions-page__list {
-  @apply flex-1 overflow-auto;
-  @apply divide-y divide-gray-200 dark:divide-gray-700;
+  flex: 1;
+  overflow: auto;
 }
 
-.sentry-exceptions-page__empty {
-  @apply flex items-center justify-center py-12;
-  @apply text-sm text-gray-500 dark:text-gray-400;
+.sentry-exceptions-page__groups {
+  max-width: 1400px;
+  margin: 12px 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
+  container-type: inline-size;
+
+  > li + li {
+    border-top: 1px solid var(--edge);
+  }
 }
 
 .sentry-exceptions-page__footer {
-  @apply text-center py-3 text-xs text-gray-500 dark:text-gray-400;
-  @apply border-t border-gray-200 dark:border-gray-700;
+  padding: 10px 16px 16px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .sentry-exceptions-page__groups {
+    margin: 10px 10px 0;
+  }
 }
 </style>
