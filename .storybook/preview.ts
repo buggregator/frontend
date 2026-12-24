@@ -6,8 +6,13 @@ import "../src/assets/index.css";
 import "./stories.css"
 import {createAppRouter} from "../src/app/router";
 import {LOOK_DEFAULT, LOOK_SKINS, type Look} from "../src/shared/stores/look";
+import {showIconSet} from "../src/shared/ui/icon-svg";
+
+const skinOf = (look: unknown) => LOOK_SKINS[(look as Look) ?? LOOK_DEFAULT]
 
 const preview: Preview = {
+  // The icons of the look are there before the story is drawn.
+  loaders: [({ globals }) => showIconSet(skinOf(globals?.look))],
   decorators: [
     (_, { parameters, globals }) => {
       const html = window?.document?.querySelector('html');
@@ -35,7 +40,7 @@ const preview: Preview = {
       }
 
       // The skin of the look picked in the toolbar, as index.html does in the app.
-      if (html) html.dataset.skin = LOOK_SKINS[(globals?.look as Look) ?? LOOK_DEFAULT]
+      if (html) html.dataset.skin = skinOf(globals?.look)
 
       // In Storybook iframe, sidebar is not position:fixed — it's a flex child.
       // sidebar-collapsed/navbar-fixed classes add left offsets meant for fixed sidebar,

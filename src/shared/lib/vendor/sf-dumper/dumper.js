@@ -1,8 +1,10 @@
-export function SfdumpWrap(doc) {
+// `drawIcon(name, size)`: the markup of an icon in another look, or undefined for
+// the drawings below. Asked each time an icon is drawn, the look may change.
+export function SfdumpWrap(doc, drawIcon = () => undefined) {
   // SVG icons (16x16 viewBox, stroke-based, 1.5px stroke)
   var svgAttrs =
     'xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
-  var icons = {
+  var ownIcons = {
     chevronRight: '<svg ' + svgAttrs + '><polyline points="9 18 15 12 9 6"/></svg>',
     chevronDown: '<svg ' + svgAttrs + '><polyline points="6 9 12 15 18 9"/></svg>',
     expandAll:
@@ -29,6 +31,24 @@ export function SfdumpWrap(doc) {
     strCollapse:
       '<svg ' + svgAttrs + ' width="10" height="10"><polyline points="15 18 9 12 15 6"/></svg>'
   }
+
+  const SET_NAMES = {
+    chevronRight: ['chevron-right', 12],
+    chevronDown: ['chevron-down', 12],
+    expandAll: ['expand-all', 12],
+    collapseAll: ['collapse-all', 12],
+    copy: ['copy', 12],
+    check: ['check', 12],
+    info: ['info', 12],
+    arrowUp: ['chevron-up', 12],
+    arrowDown: ['chevron-down', 12],
+    strExpand: ['chevron-right', 10],
+    strCollapse: ['chevron-left', 10]
+  }
+  const icons = {}
+  Object.keys(ownIcons).forEach((key) =>
+    Object.defineProperty(icons, key, { get: () => drawIcon(...SET_NAMES[key]) ?? ownIcons[key] })
+  )
 
   let refStyle = doc.createElement('style'),
     rxEsc = /([.*+?^${}()|\[\]\/\\])/g,
