@@ -8,15 +8,15 @@ import HtmlPage from './html-page.vue'
 const mountPage = () => mount(HtmlPage, { props: { event: normalizeHtmlEvent(htmlReportMock) } })
 
 describe('HtmlPage', () => {
-  it('puts the title and size in the shared header', () => {
+  it('puts the title and size in the head', () => {
     const w = mountPage()
-    expect(w.find('.event-detail__title').text()).toBe('Nightly report')
-    expect(w.find('[data-test="event-detail-subtitle"]').text()).toMatch(/b$/i)
+    expect(w.find('h2').text()).toBe('Nightly report')
+    expect(w.find('[data-test="html-size"]').text()).toMatch(/b$/i)
   })
 
-  it('has Preview and Source tabs, Preview first', () => {
+  it('has Page and Source tabs, Page first', () => {
     const w = mountPage()
-    expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Preview', 'Source'])
+    expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Page', 'Source'])
     expect(w.find('iframe').isVisible()).toBe(true)
   })
 

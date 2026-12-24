@@ -55,6 +55,13 @@ describe('EventView', () => {
     expect(w.get('.event-view__main').text()).toBe('context:0extra:0')
   })
 
+  it('says when it happened, and nothing for a date it cannot read', () => {
+    const at = (date: Date | null) => mount(EventView, { props: { type: 'sms', title: 'Hi', date, sections: [] } })
+    expect(at(new Date(2026, 0, 2, 3, 4, 5)).get('time').text()).toBe('02.01.2026 03:04:05')
+    expect(at(new Date('nope')).find('time').exists()).toBe(false)
+    expect(at(null).find('time').exists()).toBe(false)
+  })
+
   it('keeps the tab in the address when asked to', async () => {
     window.history.replaceState(null, '', '/http-dump/1#b')
     const w = mount(EventView, { props: { type: 'http-dump', title: 'GET /', urlFragment: true, sections: [section('a', 'main'), section('b', 'main')] } })

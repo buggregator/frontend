@@ -1,67 +1,49 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { mount, RouterLinkStub } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
 import { useMonolog } from '../../lib'
 import { monologMock, monologWithExtraMock } from '../../mocks'
+import type { Monolog } from '../../types'
 import MonologPage from './monolog-page.vue'
 
 const { normalizeMonologEvent } = useMonolog()
 
-const sectionTitles = (wrapper: ReturnType<typeof mount>) =>
-  wrapper.findAll('.event-section__title').map((el) => el.text().trim())
-
-// The JSON tree is loaded on demand: wait for it, a fixed sleep is flaky under load.
-const loaded = (wrapper: ReturnType<typeof mount>) =>
-  vi.waitFor(() => expect(wrapper.find('.json-tree-view').exists()).toBe(true))
+const page = (mock: { payload: unknown }, over: Partial<Monolog> = {}) =>
+  mount(MonologPage, {
+    props: { event: normalizeMonologEvent({ ...mock, payload: { ...(mock.payload as object), ...over } } as never) },
+    global: { stubs: { RouterLink: RouterLinkStub } }
+  })
+const titles = (w: ReturnType<typeof page>) => w.findAll('h3').map((h) => h.text())
+const linesTo = (w: ReturnType<typeof page>) => w.getComponent(RouterLinkStub).props('to')
 
 describe('MonologPage', () => {
   // https://github.com/buggregator/frontend/issues/288
-  it('shows the extra object once, in the message box', async () => {
-    const wrapper = mount(MonologPage, {
-      props: { event: normalizeMonologEvent(monologWithExtraMock) },
-    })
-    await loaded(wrapper)
-
-    const extra = wrapper.findAll('.monolog-box [aria-label="Extra"]')
-    expect(extra).toHaveLength(1)
-    expect(extra[0]!.text()).toContain('uid')
-    expect(extra[0]!.text()).toContain('156865')
-    expect(sectionTitles(wrapper)).not.toContain('Extra')
+  it('shows the extra object once', () => {
+    const w = page(monologWithExtraMock)
+    expect(titles(w).filter((t) => t === 'Extra')).toHaveLength(1)
+    expect(w.text()).toContain('156865')
   })
 
-  it('hides the Extra section when extra is empty', () => {
-    const wrapper = mount(MonologPage, {
-      props: { event: normalizeMonologEvent(monologMock) },
-    })
-
-    expect(wrapper.text()).not.toContain('Extra')
-  })
-})
-
-describe('MonologPage context', () => {
-  const withContext = (context: Record<string, unknown>) => normalizeMonologEvent({
-    ...monologMock,
-    payload: { ...monologMock.payload, context },
+  it('an empty context or extra has no block', () => {
+    expect(titles(page(monologMock, { context: [] as never, extra: [] }))).toEqual([])
   })
 
-  it('shows message, context and extra in one box, like the feed (frontend#283)', async () => {
-    const wrapper = mount(MonologPage, {
-      props: { event: withContext({ user_id: 5, roles: ['admin'] }) },
-    })
-    await loaded(wrapper)
-    const box = wrapper.get('.monolog-box')
-    const section = box.get('[aria-label="Context"]')
-    expect(box.findAll('.code-snippet')).toHaveLength(1)
-    expect(section.find('.json-tree-view').exists()).toBe(true)
-    expect(section.text()).toContain('user_id')
-    expect(section.text()).toContain('"admin"')
+  it('a short message is the title alone; a long one has a block of its own', () => {
+    expect(titles(page(monologMock, { message: 'Paid' }))).not.toContain('Message')
+    const w = page(monologMock, { message: 'Failed\n#0 a.php' })
+    expect(w.get('h2').text()).toBe('Failed')
+    expect(titles(w)[0]).toBe('Message')
+    expect(w.text()).toContain('#0 a.php')
   })
 
-  it('starts a big context folded to its top-level keys', async () => {
-    const big = { order: { lines: Array.from({ length: 80 }, (_, i) => ({ sku: `SKU-${i}`, qty: i })) } }
-    const wrapper = mount(MonologPage, { props: { event: withContext(big) } })
-    await loaded(wrapper)
-    const section = wrapper.get('.monolog-box [aria-label="Context"]')
-    expect(section.text()).toContain('order')
-    expect(section.text()).not.toContain('SKU-1')
+  it('starts a big context folded to its top-level keys', () => {
+    const lines = Array.from({ length: 80 }, (_, i) => ({ sku: `SKU-${i}`, qty: i }))
+    const w = page(monologMock, { context: { order: { lines } } })
+    expect(w.text()).toContain('order')
+    expect(w.text()).not.toContain('SKU-1')
+  })
+
+  it('leads to the lines of its request, or of its channel', () => {
+    expect(linesTo(page(monologMock, { extra: { trace_id: 'abc' } }))).toMatchObject({ path: '/logs', query: { trace: 'abc' } })
+    expect(linesTo(page(monologMock, { context: {}, extra: {}, channel: 'shop' }))).toMatchObject({ query: { channel: 'shop' } })
   })
 })
