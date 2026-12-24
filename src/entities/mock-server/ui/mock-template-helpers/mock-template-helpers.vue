@@ -123,12 +123,10 @@ const clearSearch = () => {
                 <code class="mock-helpers__usage">{{ h.usage }}</code>
                 <span class="mock-helpers__actions">
                   <AppButton
-                    size="sm"
                     :aria-label="`Insert ${h.name}`"
                     @click="emit('insert', `{{ ${h.usage} }}`)"
                   >Insert</AppButton>
                   <AppButton
-                    size="sm"
                     :aria-label="`Insert the ${h.name} example`"
                     @click="emit('insert', h.example)"
                   >Example</AppButton>
@@ -183,7 +181,6 @@ const clearSearch = () => {
               <span class="mock-helpers__category">{{ f.category }}</span>
               <span class="mock-helpers__actions">
                 <AppButton
-                  size="sm"
                   :aria-label="`Insert fake ${f.name}`"
                   @click="emit('insert', fakeSnippet(f))"
                 >Insert</AppButton>
