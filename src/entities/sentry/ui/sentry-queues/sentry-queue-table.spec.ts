@@ -35,29 +35,29 @@ const render = (jobs: QueueJob[]) =>
   mount(SentryQueueTable, { props: { jobs, now }, global: { stubs: { RouterLink: RouterLinkStub } } })
 
 describe('SentryQueueTable', () => {
-  it('a row: class name, status in words, queue chip, attempts, duration, finished', () => {
+  it('a row: class name, status in words, queue, tries, took, waited, ended', () => {
     const row = render([job('m1')]).get('[data-test="queue-row"]')
     const text = row.text()
     expect(row.get('a').text()).toBe('SendInvoice')
     expect(text).toContain('App\\Jobs')
     expect(row.get('[data-status]').text()).toContain('Done')
-    expect(row.get('.queue-table__chip').text()).toBe('emails')
+    expect(row.get('.queue-table__queue').text()).toBe('emails')
     expect(text).toContain('400 ms')
+    expect(row.get('.queue-table__waited').text()).toBe('20 ms')
     expect(text).toContain('2 min ago')
   })
 
-  it('failed and retried jobs: the word, the icon, how many attempts failed', () => {
+  it('failed and retried jobs: the word, how many tries failed', () => {
     const w = render([
       job('a', { failed: true, status: 'internal_error', attempts: 3, failed_attempts: 3 }),
       job('b', { attempts: 2, failed_attempts: 1, retried: true })
     ])
     const [a, b] = w.findAll('[data-test="queue-row"]')
     expect(a.get('[data-status]').text()).toBe('Failed')
-    expect(a.find('[data-status] [data-icon="error"]').exists()).toBe(true)
-    expect(a.get('.queue-table__attempts').text()).toBe('33 failed')
+    expect(a.get('.queue-table__tries').text()).toBe('3 tries')
+    expect(a.get('.queue-table__tries').attributes('title')).toBe('3 failed')
     expect(b.get('[data-status]').text()).toBe('Retried')
-    expect(b.find('[data-status] [data-icon="refresh"]').exists()).toBe(true)
-    expect(b.get('.queue-table__attempts').text()).toBe('21 failed')
+    expect(b.get('.queue-table__tries').attributes('title')).toBe('1 failed')
   })
 
   it('the duration bar is a share of the slowest job shown', () => {
@@ -75,12 +75,12 @@ describe('SentryQueueTable', () => {
   it('a click anywhere on the row opens the job; Ctrl opens a new tab', async () => {
     push.mockClear()
     const w = render([job('m1')])
-    await w.get('.queue-table__duration').trigger('click')
+    await w.get('.queue-table__took').trigger('click')
     expect(push).toHaveBeenCalledWith({ name: 'sentry-queue-job', params: { id: 'm1' } })
 
     push.mockClear()
     const openTab = vi.spyOn(window, 'open').mockReturnValue(null)
-    await w.get('.queue-table__duration').trigger('click', { ctrlKey: true })
+    await w.get('.queue-table__took').trigger('click', { ctrlKey: true })
     expect(push).not.toHaveBeenCalled()
     expect(openTab).toHaveBeenCalledWith('/sentry/queues/m1', '_blank', 'noopener')
     openTab.mockRestore()

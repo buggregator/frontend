@@ -61,7 +61,7 @@ describe('SentryCronJobPage', () => {
     )
     const w = await render()
     expect(fetchMock.mock.calls.every(([u]) => String(u).includes('project=blog'))).toBe(true)
-    expect(w.get('h2').text()).toBe('backup')
+    expect(w.emitted('name')).toEqual([['backup']])
   })
 
   it('an unknown job: «not found» with a way back', async () => {

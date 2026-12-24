@@ -55,14 +55,14 @@ const render = (props: Partial<InstanceType<typeof SentryCronJob>['$props']> = {
   })
 
 describe('SentryCronJob', () => {
-  it('the head: name, status, schedule, margin, max runtime, environment, source', () => {
-    const text = render().get('header').text()
-    expect(text).toContain('orders-sync')
+  it('the facts: status, plan, grace, max runtime, environment, source', () => {
+    const text = render().get('.cron-job__facts').text()
     expect(text).toContain('Failed')
     expect(text).toContain('Every 5 minutes')
-    expect(text).toContain('margin 1 min')
-    expect(text).toContain('max runtime 2 min')
-    expect(text).toContain('env local')
+    expect(text).toContain('*/5 * * * *')
+    expect(text).toContain('Grace 1 min')
+    expect(text).toContain('At most 2 min')
+    expect(text).toContain('Environment local')
     expect(text).toContain('Sentry SDK')
   })
 
@@ -99,22 +99,19 @@ describe('SentryCronJob', () => {
     expect(row.text()).toContain('No check-in by 02:31')
   })
 
-  it('four numbers', () => {
-    const text = render().get('.cron-job__kpis').text()
-    expect(text).toContain('runs OK (last 2)')
-    expect(text).toContain('1 / 2')
+  it('the facts: runs on time, durations, the next run', () => {
+    const text = render().get('.cron-job__facts').text()
+    expect(text).toContain('On time 1 of 2')
     expect(text).toContain('8.4 s')
     expect(text).toContain('in 3 min')
   })
 
-  it('runs OK leaves «Missed?» slots out, the label names what is loaded', () => {
-    const text = render({
+  it('«On time» leaves «Missed?» slots out, its hint names what is loaded', () => {
+    const fact = render({
       checkins: [checkIn('1'), checkIn('2', { status: 'unknown', duration_ms: null, server_made: true })]
     })
-      .get('.cron-job__kpis')
-      .text()
-    expect(text).toContain('runs OK (last 2)')
-    expect(text).toContain('1 / 1')
+      .get('.cron-job__facts [title="Of the last 2 check-ins"]')
+    expect(fact.text()).toBe('On time 1 of 1')
   })
 
   it('no check-ins yet: a compact status panel', () => {
@@ -125,9 +122,9 @@ describe('SentryCronJob', () => {
 
   it('«Show older check-ins» asks for more', async () => {
     const w = render({ hasOlder: true })
-    await w.get('.cron-job__more-btn').trigger('click')
+    await w.get('.cron-job__more').trigger('click')
     expect(w.emitted('loadOlder')).toHaveLength(1)
-    expect(render().find('.cron-job__more-btn').exists()).toBe(false)
+    expect(render().find('.cron-job__more').exists()).toBe(false)
   })
 
   it('a ping job without a schedule: how to give it one, and its ping URLs', () => {
@@ -141,7 +138,7 @@ describe('SentryCronJob', () => {
 
   it('panels use the shared section heading', () => {
     const titles = render({ monitor: monitor({ source: 'ping' }) })
-      .findAll('.event-section__title')
+      .findAll('.section-card__title')
       .map((t) => t.text())
     expect(titles).toEqual(['Last 2 runs', 'Check-ins', 'Ping URLs of this job'])
   })

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { jobName, SentryQueueJob, useCronClock, useQueueJob } from '@/entities/sentry'
 import { RouteName } from '@/shared/types'
@@ -13,6 +13,10 @@ const id = computed(() => String(route.params.id ?? ''))
 
 const { job, hasLoaded, error, notFound, reload } = useQueueJob(id)
 const now = useCronClock()
+
+// The header names the page by the job.
+const emit = defineEmits<{ name: [name: string] }>()
+watch(job, (j) => j && emit('name', jobName(j.job).short), { immediate: true })
 
 useTitle(computed(() => `${job.value ? jobName(job.value.job).short : 'Job'} · Sentry Queues | Buggregator`))
 </script>

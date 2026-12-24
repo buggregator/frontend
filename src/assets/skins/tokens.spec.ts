@@ -10,10 +10,6 @@ const PARTS: Record<string, Part> = {
     file: 'src/shared/ui/time-chart/_chart-tokens.scss',
     text: { '--chart-text': ['--chart-surface'], '--chart-muted': ['--chart-surface'] }
   },
-  'crons and queues': {
-    file: 'src/entities/sentry/ui/sentry-crons/_cron-tokens.scss',
-    text: Object.fromEntries(['ok', 'err', 'miss', 'run', 'wait'].map((state) => [`--cr-${state}`, ['--panel']]))
-  },
   'LLM calls': {
     file: 'src/entities/genai/ui/genai.scss',
     text: {

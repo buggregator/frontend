@@ -55,21 +55,22 @@ const render = (job = detail()) =>
 const links = (w: ReturnType<typeof render>) => w.findAllComponents(RouterLinkStub).map((l) => [l.text(), l.props('to')])
 
 describe('SentryQueueJob', () => {
-  it('the header: name, status in words, queue and connection', () => {
+  it('the facts: status in words, tries, queue and connection', () => {
     const w = render()
-    expect(w.get('h2').text()).toBe('SendInvoice')
     expect(w.get('[data-test="queue-headline"]').text()).toBe('Failed after 3 attempts')
-    expect(w.find('[data-test="queue-headline"] [data-icon="error"]').exists()).toBe(true)
-    expect(w.get('.queue-job__meta').text()).toContain('emails · redis')
-    expect(w.get('.queue-job__kpis').text()).toContain('3 · 3 failed')
+    const facts = w.get('.queue-job__facts').text()
+    expect(facts).toContain('Tries 3')
+    expect(facts).toContain('Failed 3')
+    expect(facts).toContain('Queue emails')
+    expect(w.get('.key-values').text()).toContain('redis')
   })
 
-  it('«Dispatched from» links the request trace; says so when unknown', () => {
+  it('«sent by» links the request trace; says so when unknown', () => {
     expect(links(render())).toContainEqual([
       'POST /invoices',
       { name: 'sentry-trace-detail', params: { traceId: 'tr0' } }
     ])
-    expect(render(detail({ dispatched_by: null })).get('[data-test="queue-dispatched"]').text()).toContain('not known')
+    expect(render(detail({ dispatched_by: null })).get('[data-test="queue-dispatched"]').text()).toContain('not stored here')
   })
 
   it('the attempts on a scale, the pauses between them, each with its trace and exception', () => {
@@ -77,14 +78,14 @@ describe('SentryQueueJob', () => {
     expect(w.findAll('.queue-job__bar')).toHaveLength(3)
     expect(w.findAll('.queue-job__gap').map((g) => g.text())).toEqual(['9.0 s', '8.0 s'])
     expect(w.findAll('[data-test="queue-pause"]').map((p) => p.text())).toEqual([
-      'paused 9.0 s before this attempt',
-      'paused 8.0 s before this attempt'
+      'after a pause of 9.0 s',
+      'after a pause of 8.0 s'
     ])
     const all = links(w)
-    expect(all).toContainEqual(['Trace of attempt #2', { name: 'sentry-trace-detail', params: { traceId: 'tr2' } }])
+    expect(all).toContainEqual(['Trace', { name: 'sentry-trace-detail', params: { traceId: 'tr2' } }])
     expect(all).toContainEqual(['RuntimeException: SMTP down', { name: 'sentry-exception-detail', params: { id: 'e1' } }])
     // A failed attempt without a stored exception says so.
-    expect(w.findAll('[data-test="queue-attempt"]')[1].text()).toContain('No exception of this attempt was stored.')
+    expect(w.findAll('[data-test="queue-attempt"]')[1].text()).toContain('No exception of this try was stored.')
   })
 
   it('one attempt: no scale', () => {
@@ -101,8 +102,8 @@ describe('SentryQueueJob', () => {
   it('says what Buggregator does not do and what Sentry does not send', () => {
     const w = render()
     expect(w.get('[data-test="queue-retry-note"]').text()).toContain(
-      'Retries are run by your queue worker. Buggregator shows them; it does not retry jobs.'
+      'Your queue worker runs the retries, Buggregator only shows them.'
     )
-    expect(w.text()).toContain('Sentry does not send the job payload.')
+    expect(w.text()).toContain('Sentry does not send it')
   })
 })

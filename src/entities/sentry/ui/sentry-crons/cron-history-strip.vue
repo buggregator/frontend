@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { CronStripCell } from '../../lib/crons'
 
-// The recent runs, oldest first: filled = OK, red = failed or timed out,
-// hollow amber = missed, blue = running, dashed = unknown or no runs yet.
-defineProps<{ cells: CronStripCell[]; summary: string; bad?: boolean }>()
+// The recent runs, oldest first: blue = OK, red = failed or timed out,
+// hollow = missed, orange = running, dashed = unknown or no runs yet.
+defineProps<{ cells: CronStripCell[]; summary: string }>()
 </script>
 
 <template>
@@ -12,6 +12,7 @@ defineProps<{ cells: CronStripCell[]; summary: string; bad?: boolean }>()
       class="cron-strip__cells"
       role="img"
       :aria-label="`Recent runs: ${summary}`"
+      :title="summary"
     >
       <template v-if="cells.length">
         <span
@@ -30,22 +31,10 @@ defineProps<{ cells: CronStripCell[]; summary: string; bad?: boolean }>()
         />
       </template>
     </div>
-    <div
-      class="cron-strip__summary"
-      :class="{ 'cron-strip__summary--bad': bad }"
-    >
-      {{ summary }}
-    </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-@use 'src/entities/sentry/ui/sentry-crons/cron-tokens' as cr;
-
-.cron-strip {
-  @include cr.tokens;
-}
-
 .cron-strip__cells {
   display: flex;
   gap: 2px;
@@ -61,27 +50,26 @@ defineProps<{ cells: CronStripCell[]; summary: string; bad?: boolean }>()
 }
 
 .cron-strip__cell--ok {
-  background: var(--cr-ok);
-  opacity: 0.85;
+  background: rgb(var(--blue-500));
 }
 
 .cron-strip__cell--err {
-  background: var(--cr-err);
+  background: var(--err);
 }
 
 .cron-strip__cell--miss {
-  border: 1.5px solid var(--cr-miss);
+  border: 1.5px solid var(--warn);
 }
 
 .cron-strip__cell--run {
-  background: var(--cr-run);
+  background: var(--accent);
   animation: cron-pulse 1.4s ease-in-out infinite;
 }
 
 .cron-strip__cell--wait,
 .cron-strip__cell--none {
-  background: var(--cr-track);
-  border: 1px dashed var(--cr-future);
+  background: transparent;
+  border: 1px dashed var(--text-3);
 }
 
 @keyframes cron-pulse {
@@ -96,16 +84,4 @@ defineProps<{ cells: CronStripCell[]; summary: string; bad?: boolean }>()
   }
 }
 
-.cron-strip__summary {
-  @apply text-gray-500 dark:text-gray-400;
-
-  margin-top: 4px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.cron-strip__summary--bad {
-  color: var(--cr-err);
-  font-weight: 600;
-}
 </style>
