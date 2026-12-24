@@ -23,7 +23,7 @@ describe('logsParams', () => {
 
   it('sends every filter as the server names it, lists comma-separated', () => {
     expect(decodeURIComponent(logsParams(f, 'shop').toString())).toBe(
-      'project=shop&window=3h&trace_id=t1&source=sentry,otel&level=warn,error&channel=payments&service=checkout-api&search=order'
+      'window=3h&trace_id=t1&source=sentry,otel&level=warn,error&channel=payments&service=checkout-api&search=order'
     )
   })
 

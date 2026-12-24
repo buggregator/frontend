@@ -40,7 +40,9 @@ export const logsParams = (
   { search = true }: Narrow = {}
 ) => {
   const params = new URLSearchParams()
-  if (project) params.set('project', project)
+  // A trace may cross projects: its lines are shown whichever one is chosen, as
+  // on the page of the trace.
+  if (project && !f.trace) params.set('project', project)
   // Always sent, «all» too: without it the server applies ui.default_window.
   params.set('window', f.window)
   if (f.trace) params.set('trace_id', f.trace)
