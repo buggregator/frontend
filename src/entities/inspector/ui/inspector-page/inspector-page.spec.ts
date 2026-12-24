@@ -41,6 +41,12 @@ describe('InspectorPage', () => {
     expect(page.find('.timeline__details').exists()).toBe(false)
   })
 
+  it('opens without a host and a duration', () => {
+    const text = open({ host: undefined, duration: undefined }).text()
+    expect(text).not.toMatch(/NaN|outside|undefined/)
+    expect(text).toContain('Where the time went')
+  })
+
   it('says that no parts were sent', () => {
     expect(open({}, []).text()).toContain('no parts')
   })

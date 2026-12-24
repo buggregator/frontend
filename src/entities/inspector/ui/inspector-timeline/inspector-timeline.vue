@@ -19,7 +19,9 @@ const toggle = (i: number) => (opened.value = opened.value === i ? null : i)
 
 const summary = computed(() => {
   const count = props.rows.length
-  return `${count} ${count === 1 ? 'part' : 'parts'}, ${msText(timeOutside(props.rows, props.duration))} outside of ${count === 1 ? 'it' : 'them'}`
+  const parts = `${count} ${count === 1 ? 'part' : 'parts'}`
+  if (!props.duration) return parts
+  return `${parts}, ${msText(timeOutside(props.rows, props.duration))} outside of ${count === 1 ? 'it' : 'them'}`
 })
 const details = (row: SegmentRow) => [
   { label: 'Starts at', value: msText(row.start) },

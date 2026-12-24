@@ -28,6 +28,20 @@ describe('readSegments', () => {
     expect(row).toMatchObject({ kind: 'pgsql', label: 'select ?', sql: 'select ?\n-- ["a",2]', connection: 'main' })
   })
 
+  it('shows named values of a query, and a part without a type', () => {
+    const [named, untyped] = readSegments(payload(
+      segment('db', 1, 1, { context: { db: { query: 'select :id', bindings: { id: 7 } } } }),
+      segment('x', 1, 1, { type: undefined, label: undefined })
+    ))
+    expect(named.sql).toBe('select :id\n-- {"id":7}')
+    expect(untyped).toMatchObject({ kind: 'part', label: 'part' })
+  })
+
+  it('reads numbers sent as text', () => {
+    const rows = readSegments([{ ...transaction, duration: '100' }, segment('x', '10' as never, '50' as never)] as unknown as Inspector)
+    expect(rows[0]).toMatchObject({ start: 10, duration: 50, left: 10, width: 50 })
+  })
+
   it('survives parts without numbers and a transaction without duration', () => {
     const rows = readSegments([{ ...transaction, duration: 0 }, segment('x', undefined, 0)] as unknown as Inspector)
     expect(rows[0]).toMatchObject({ start: 0, left: 0, width: 0, isLongest: false })

@@ -3,12 +3,14 @@ import { ruleFamily } from './csp-report'
 
 // How to allow one inline script and nothing else: its hash in the policy.
 
-// Browsers send the first 40 characters: a shorter sample is the whole code.
+// Browsers send the first 40 UTF-16 units: a shorter sample is the whole code,
+// but Chromium cuts the spaces around it, which the hash of a policy counts. A
+// report cannot tell if there were any: the card says so.
 const SAMPLE_MAX = 40
 
 /** The code of a blocked `<script>` or `<style>`, if the report has all of it. */
 export const wholeInlineCode = ({ blocked, directive, sample = '' }: CspReport): string =>
-  blocked === 'inline' && /^(?:script|style)-src-elem$/.test(directive ?? '') && [...sample].length < SAMPLE_MAX ? sample : ''
+  blocked === 'inline' && /^(?:script|style)-src-elem$/.test(directive ?? '') && sample.length < SAMPLE_MAX ? sample : ''
 
 const readPolicy = (policy = '') =>
   new Map(
@@ -16,6 +18,8 @@ const readPolicy = (policy = '') =>
       .split(';')
       .map((rule) => rule.trim().split(/\s+/))
       .filter(([name]) => name)
+      // Of a rule written twice browsers take the first, a Map the last.
+      .reverse()
       .map(([name, ...sources]) => [name.toLowerCase(), sources])
   )
 

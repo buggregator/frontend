@@ -50,6 +50,8 @@ describe('CspPage', () => {
     const w = await mountPage([{ ...violation, blocked: 'inline', sample: 'console.log(1)', line: 121 }])
     await expect.poll(() => w.find('[data-test="csp-allow"]').exists()).toBe(true)
     expect(w.get('[data-test="csp-allow"]').text()).toContain("script-src 'self' 'sha256-CihokcEcBW4atb/CW/XWsvWwbTjqwQlE9nj9ii5ww5M='")
+    // Chromium cuts the spaces around the code, the hash counts them.
+    expect(w.get('[data-test="csp-allow"]').text()).toContain('no space or line break')
     expect(w.text()).toContain('121')
     expect((await mountPage([violation])).find('[data-test="csp-allow"]').exists()).toBe(false)
   })

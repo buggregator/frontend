@@ -18,33 +18,35 @@ export type SegmentRow = {
   connection: string
 }
 
-type DbContext = { connection?: string; query?: string; bindings?: unknown[] }
+type DbContext = { connection?: string; query?: string; bindings?: unknown[] | Record<string, unknown> }
 
-const number = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
+/** A number, also one sent as text; 0 for anything else. */
+export const toNumber = (value: unknown) => (Number.isFinite(Number(value)) ? Number(value) : 0)
 const percent = (part: number, whole: number) => (whole > 0 ? Math.min(100, (part / whole) * 100) : 0)
 
 export const transactionOf = (payload: Inspector) => payload[0] as InspectorTransaction
 
 const withValues = ({ query = '', bindings }: DbContext) =>
-  query && bindings?.length ? `${query}\n-- ${JSON.stringify(bindings)}` : query
+  query && bindings && Object.keys(bindings).length ? `${query}\n-- ${JSON.stringify(bindings)}` : query
 
 export const readSegments = (payload: Inspector): SegmentRow[] => {
   const transaction = transactionOf(payload)
-  const whole = number(transaction?.duration)
+  const whole = toNumber(transaction?.duration)
   const segments = (payload as (InspectorTransaction | InspectorSegment)[]).filter(
     (item): item is InspectorSegment =>
-      item.model === 'segment' && (item as InspectorSegment).transaction?.hash === transaction.hash
+      item.model === 'segment' && (item as InspectorSegment).transaction?.hash === transaction?.hash
   )
-  const longest = Math.max(0, ...segments.map((s) => number(s.duration)))
+  const longest = Math.max(0, ...segments.map((s) => toNumber(s.duration)))
 
   return segments.map((segment) => {
+    const type = segment.type || 'part'
     const db = (segment.context as { db?: DbContext } | undefined)?.db ?? {}
-    const [start, duration] = [number(segment.start), number(segment.duration)]
+    const [start, duration] = [toNumber(segment.start), toNumber(segment.duration)]
     const left = percent(start, whole)
     return {
-      kind: segment.type.split('.')[0],
-      type: segment.type,
-      label: db.query || segment.label || segment.name || segment.type,
+      kind: type.split('.')[0],
+      type,
+      label: db.query || segment.label || segment.name || type,
       start,
       duration,
       left,

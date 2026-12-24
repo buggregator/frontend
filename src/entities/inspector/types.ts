@@ -41,7 +41,7 @@ export interface InspectorTransaction {
 
 export interface InspectorSegment {
   model: 'segment',
-  type: string,
+  type?: string,
   label?: string,
   host: {
     hostname: string,
