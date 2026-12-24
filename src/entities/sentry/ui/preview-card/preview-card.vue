@@ -4,6 +4,7 @@ import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { CodeLines, PreviewCard } from '@/shared/ui'
 import {
   frameSnippet,
+  isSentryMessage,
   resolveExceptionValues,
   sentryMessageText,
   topFrame,
@@ -21,8 +22,12 @@ const props = defineProps<Props>()
 const exception = computed(() => resolveExceptionValues(props.event.payload)[0])
 const message = computed(() => sentryMessageText(props.event.payload))
 
-const title = computed(() => exception.value?.type || message.value || 'Unknown error')
-const subtitle = computed(() => exception.value?.value || '')
+// A message is its own title, with a stack attached to it or not.
+const isMessage = computed(() => isSentryMessage(props.event.payload))
+const title = computed(() =>
+  isMessage.value ? message.value : exception.value?.type || 'Unknown error'
+)
+const subtitle = computed(() => (isMessage.value ? '' : exception.value?.value || ''))
 
 const snippet = computed(() => frameSnippet(topFrame(exception.value)))
 
