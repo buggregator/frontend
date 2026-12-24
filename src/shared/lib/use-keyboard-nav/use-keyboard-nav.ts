@@ -3,6 +3,7 @@ import { ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
 import { useSettingsStore } from '../../stores'
 import type { EventId } from '../../types'
 import { shortcutFor } from '../shortcuts'
+import { showToast } from '../toast'
 import { hasCommandModifier, isControlFocused, isModalOpen, isTextFieldFocused } from './keyboard-guards'
 
 export type KeyboardNavCallbacks = {
@@ -19,16 +20,6 @@ export type KeyboardNavCallbacks = {
 
 // Shared state for screenshot mode — cards hide controls when their id is here
 export const screenshotingEventId = ref<string | null>(null)
-
-// Toast state — shared so any component can display it
-export const toastMessage = ref('')
-let toastTimer: ReturnType<typeof setTimeout> | null = null
-
-export function showToast(message: string, duration = 2000) {
-  toastMessage.value = message
-  if (toastTimer) clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { toastMessage.value = '' }, duration)
-}
 
 const ACTION_IDS = new Set(['list-delete', 'list-pin', 'list-sticky', 'list-copy', 'list-screenshot'])
 

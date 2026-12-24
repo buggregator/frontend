@@ -11,6 +11,7 @@ import {
   type ProxyRuleInput
 } from '@/entities/http-dump'
 import { useEvents } from '@/shared/lib/use-events'
+import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { emptyProxyRule, PROXY_RULE_TEMPLATES, toInput, useProxyRules } from '../../lib'
 import { ProxyRuleEditor } from '../proxy-rule-editor'
@@ -89,6 +90,7 @@ watch(
   }
 )
 
+useReturnFocus(() => editor.value?.key ?? null)
 const closeEditor = () => {
   editor.value = null
   mobilePane.value = 'rules'

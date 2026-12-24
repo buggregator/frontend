@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useNow, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, provide, ref } from 'vue'
+import { computed, onMounted, provide, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { UpdatePanel, useServerUpdateStore } from '@/entities/server-update'
 import { SmtpRelayStatus } from '@/entities/smtp'
@@ -138,16 +138,15 @@ const clearSearch = () => {
 const router = useRouter()
 const route = useRoute()
 // The news of an older server are in About: links to #updates lead there.
-const hash = computed(() => {
-  const value = route?.hash ?? ''
-  return value === '#updates' && isUpdateSupported.value === false ? '#about' : value
-})
+const sectionOf = (hash: string) =>
+  hash === '#updates' && isUpdateSupported.value === false ? 'about' : hash.slice(1)
 const { active: activeSection, setActive } = useSectionSpy(
   () => sections.value.map((s) => s.id),
-  () => hash.value
+  () => route?.hash ?? '',
+  sectionOf
 )
 const main = ref<HTMLElement | null>(null)
-useHashTarget(() => hash.value, main)
+useHashTarget(() => route?.hash ?? '', main, sectionOf)
 const goToSection = (id: string) => {
   const el = document.getElementById(id)
   if (!el) return
@@ -156,6 +155,16 @@ const goToSection = (id: string) => {
   el.focus({ preventScroll: true })
   router.replace({ hash: `#${id}` })
 }
+
+// On a phone the chosen one of three long names may stand out of the control.
+onMounted(() => {
+  for (const box of main.value?.querySelectorAll<HTMLElement>('.s-wide') ?? []) {
+    const chosen = box.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!chosen) continue
+    const [a, b] = [box.getBoundingClientRect(), chosen.getBoundingClientRect()]
+    box.scrollLeft += b.left - a.left - (a.width - b.width) / 2
+  }
+})
 
 const LIMIT_OPTIONS = Array.from({ length: STICKY_LIMIT_MAX }, (_, i) => ({ value: String(i + 1) }))
 const EDITOR_OPTIONS = Object.entries(IDE_TITLES_TO_KEYS_MAP).map(([value, label]) => ({ value, label }))

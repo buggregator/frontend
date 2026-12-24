@@ -51,6 +51,34 @@ describe('useSectionSpy', () => {
     return api
   }
 
+  // Another look makes the page anew within one update.
+  it('a page made anew does not mark the section of the link again once the person moved', async () => {
+    const hash = ref('#updates')
+    const key = ref(0)
+    let spy!: ReturnType<typeof useSectionSpy>
+    const Content = defineComponent({
+      setup() {
+        spy = useSectionSpy(() => ['appearance', 'updates'], () => hash.value)
+        return () => h('div', { id: 'appearance' })
+      }
+    })
+    const page = mount(
+      defineComponent({ setup: () => () => h('div', { style: 'overflow-y: auto' }, [h(Content, { key: key.value })]) }),
+      { attachTo: document.body }
+    )
+    expect(spy.active.value).toBe('updates')
+    page.element.dispatchEvent(new Event('wheel'))
+
+    key.value++
+    await nextTick()
+    expect(spy.active.value).toBe('appearance')
+
+    await nextTick()
+    key.value++
+    await nextTick()
+    page.unmount()
+  })
+
   // The header pill and the menu dot open /settings#updates.
   it('marks the section named in the address', () => {
     const spy = mountSpy(ref('#updates'))

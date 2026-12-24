@@ -35,6 +35,22 @@ type TListLoad = {
   pins: Record<EventId, boolean>
 }
 
+// A «Clear» whose request has not left yet (use-clear.ts): its events are off
+// the screen, and no list of the server brings them back.
+export type PendingClear = {
+  type?: EventType
+  project: string | undefined
+  ids: Set<EventId>
+  // The server's time of the click; null until it is known.
+  until: number | null
+  // The time of the newest event that went, for a page that is left at once.
+  newest: number | undefined
+  // The list as it was, to give it back.
+  before: ServerEvent<unknown>[]
+  question: string
+  pause: { keptIds: EventId[] | null, keptFor: string, storedWhilePaused: number }
+}
+
 // The selection that shows every project. Not a project of the server:
 // requests leave `project` out instead (activeProjectKey is undefined then).
 export const ALL_PROJECTS = '*';
@@ -92,6 +108,7 @@ export const useEventsStore = defineStore("eventsStore", {
     // time: without it the server returns everything stored for the project,
     // which on a busy instance is tens of megabytes per request.
     period: getStoredPeriod() || DEFAULT_PERIOD,
+    clears: [] as PendingClear[],
     listLoadSeq: 0,
     listLoad: null as TListLoad | null,
     // The feed's load from the server: the page shows loading and error
@@ -126,6 +143,9 @@ export const useEventsStore = defineStore("eventsStore", {
       }
       return countsMap.get(eventType) ?? 0;
     },
+    // The list may show less than the project has.
+    isNarrowed: ({ filters, period, searchQuery }) =>
+      filters.length > 0 || period !== DEFAULT_PERIOD || searchQuery.trim() !== '',
     isPaused: ({ keptIds }) => keptIds !== null,
     // The «N new» of the pause: one number for the whole app.
     newWhilePaused: ({ events, keptIds, storedWhilePaused }): number => {
@@ -193,12 +213,60 @@ export const useEventsStore = defineStore("eventsStore", {
         logger(['Store: Failed to fetch projects', e]);
       }
     },
+    // clears
+    beginClear(type?: EventType): PendingClear {
+      const locked = new Set(this.lockedIds);
+      const gone = this.events.filter((e) => !locked.has(e.uuid) && (!type || e.type === type));
+      const times = gone.map(({ timestamp }) => timestamp).filter(Boolean);
+      const clear = markRaw<PendingClear>({
+        type,
+        project: this.activeProjectKey,
+        ids: new Set(gone.map(({ uuid }) => uuid)),
+        until: null,
+        newest: times.length ? Math.max(...times) : undefined,
+        before: [...this.events],
+        question: this.listQuestion(),
+        pause: { keptIds: this.keptIds, keptFor: this.keptFor, storedWhilePaused: this.storedWhilePaused },
+      });
+      this.clears.push(clear);
+
+      if (type) this.removeByType(type);
+      else this.removeAll();
+
+      return clear;
+    },
+    endClear(clear: PendingClear) {
+      this.clears = this.clears.filter((c) => c !== clear);
+    },
+    // Another project, period or filter is on screen by now: its list has to
+    // come from the server.
+    undoClear(clear: PendingClear) {
+      this.endClear(clear);
+      if (this.listQuestion() !== clear.question) return;
+
+      const now = new Map(this.events.map((e) => [e.uuid, e]));
+      const before = new Set(clear.before.map(({ uuid }) => uuid));
+      const back = clear.before
+        .filter((e) => now.has(e.uuid) || (clear.ids.has(e.uuid) && !this.isCleared(e)))
+        .map((e) => now.get(e.uuid) ?? e);
+      this.events = [...this.events.filter(({ uuid }) => !before.has(uuid)), ...back].slice(0, MAX_EVENTS_COUNT);
+      this.rebuildCountsMap();
+      if (clear.pause.keptIds) Object.assign(this, clear.pause);
+    },
+    isCleared({ uuid, type, project, timestamp }: ServerEvent<unknown>): boolean {
+      if (!this.clears.length || this.lockedIds.includes(uuid)) return false;
+
+      // Later than the click: updated in place since, the server keeps it.
+      return this.clears.some((c) => (c.ids.has(uuid) && !(c.until !== null && timestamp > c.until)) || (
+        c.until !== null && timestamp <= c.until && (!c.type || c.type === type) && (!c.project || c.project === project)
+      ));
+    },
     // events
     initializeEvents (events: ServerEvent<unknown>[]): void {
       const inFeed = feedFilter();
 
       this.events = events
-        .filter((el) => inFeed(el.type))
+        .filter((el) => inFeed(el.type) && !this.isCleared(el))
         .slice(0, MAX_EVENTS_COUNT);
 
       this.rebuildCountsMap();
@@ -209,7 +277,7 @@ export const useEventsStore = defineStore("eventsStore", {
       const existingIds = new Set(this.events.map(e => e.uuid));
 
       events
-        .filter((el) => inFeed(el.type))
+        .filter((el) => inFeed(el.type) && !this.isCleared(el))
         .filter((el) => {
           if (existingIds.has(el.uuid) || matchesFilters(el.facets, this.filters)) {
             delete this.hiddenNew[el.uuid];
@@ -276,6 +344,8 @@ export const useEventsStore = defineStore("eventsStore", {
     // whether pinned or not.
     dropByIds(eventUuids: EventId[]) {
       const dropped = new Set(eventUuids);
+      // «Undo» does not bring back what the server no longer has.
+      this.clears.forEach(({ ids }) => dropped.forEach((uuid) => ids.delete(uuid)));
 
       if (this.lockedIds.some((uuid) => dropped.has(uuid))) {
         dropped.forEach((uuid) => this.recordPin(uuid, false));
