@@ -55,7 +55,7 @@ const submit = async () => {
   <div class="http-replay">
     <AppButton
       variant="primary"
-      size="sm"
+      icon="replay"
       title="Send this request again"
       data-test="http-replay-open"
       @click="open"

@@ -89,4 +89,19 @@ withDefaults(defineProps<Props>(), { title: '', count: null })
 .section-card__head + .section-card__flush {
   border-top: 1px solid var(--edge);
 }
+
+// The card is the frame: code, a tree or a dump in it draws none of its own.
+.section-card__flush {
+  :deep(.code-snippet),
+  :deep(.json-tree-view),
+  :deep(.value-dump__html) {
+    border: 0;
+    border-radius: 0;
+    background: var(--code-bg);
+  }
+
+  :deep(.json-tree-view) {
+    padding: 8px 14px;
+  }
+}
 </style>
