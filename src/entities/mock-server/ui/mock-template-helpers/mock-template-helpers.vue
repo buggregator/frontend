@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { IconSvg, SearchField, SelectField } from '@/shared/ui'
+import { AppButton, IconSvg, SearchField, SegmentedControl, SelectField } from '@/shared/ui'
 import { fakeCategories, fakeSnippet, filterFakes } from '../../lib/mock-template'
 import { useMockHelpers } from '../../lib/use-mock-template'
 import type { MockHelperGroup } from '../../types'
@@ -21,6 +21,10 @@ const { helpers, fakes, state, load } = useMockHelpers()
 onMounted(load)
 
 const tab = ref<'functions' | 'fake'>('functions')
+const tabs = computed(() => [
+  { value: 'functions' as const, label: 'Functions' },
+  { value: 'fake' as const, label: 'Fake data', count: fakes.value.length }
+])
 const query = ref('')
 const category = ref('')
 const shown = ref(FAKES_PAGE)
@@ -47,29 +51,13 @@ const clearSearch = () => {
     class="mock-helpers"
     aria-label="Template helpers"
   >
-    <div
-      class="mock-helpers__tabs"
-      role="group"
-      aria-label="Show"
-    >
-      <button
-        id="mock-helpers-tab-functions"
-        type="button"
-        class="mock-helpers__tab"
-        :aria-pressed="tab === 'functions'"
-        @click="tab = 'functions'"
-      >
-        Functions
-      </button>
-      <button
-        id="mock-helpers-tab-fake"
-        type="button"
-        class="mock-helpers__tab"
-        :aria-pressed="tab === 'fake'"
-        @click="tab = 'fake'"
-      >
-        Fake data <span class="mock-helpers__count">{{ fakes.length }}</span>
-      </button>
+    <div class="mock-helpers__tabs">
+      <SegmentedControl
+        v-model="tab"
+        label="Show"
+        test-prefix="mock-helpers-"
+        :options="tabs"
+      />
     </div>
 
     <!-- Above the panel: its scroll would cut the open list. -->
@@ -134,18 +122,16 @@ const clearSearch = () => {
               <div class="mock-helpers__head">
                 <code class="mock-helpers__usage">{{ h.usage }}</code>
                 <span class="mock-helpers__actions">
-                  <button
-                    type="button"
-                    class="mock-helpers__insert"
+                  <AppButton
+                    size="sm"
                     :aria-label="`Insert ${h.name}`"
                     @click="emit('insert', `{{ ${h.usage} }}`)"
-                  >Insert</button>
-                  <button
-                    type="button"
-                    class="mock-helpers__insert"
+                  >Insert</AppButton>
+                  <AppButton
+                    size="sm"
                     :aria-label="`Insert the ${h.name} example`"
                     @click="emit('insert', h.example)"
-                  >Example</button>
+                  >Example</AppButton>
                 </span>
               </div>
               <p class="mock-helpers__desc">
@@ -196,12 +182,11 @@ const clearSearch = () => {
               <code class="mock-helpers__usage">{{ f.name }}</code>
               <span class="mock-helpers__category">{{ f.category }}</span>
               <span class="mock-helpers__actions">
-                <button
-                  type="button"
-                  class="mock-helpers__insert"
+                <AppButton
+                  size="sm"
                   :aria-label="`Insert fake ${f.name}`"
                   @click="emit('insert', fakeSnippet(f))"
-                >Insert</button>
+                >Insert</AppButton>
               </span>
             </div>
             <p class="mock-helpers__desc">
@@ -244,25 +229,7 @@ const clearSearch = () => {
 }
 
 .mock-helpers__tabs {
-  @apply flex gap-1 px-2 pt-2 border-b border-gray-300 dark:border-gray-600;
-}
-
-.mock-helpers__tab {
-  @apply h-8 px-3 text-xs font-medium rounded-t border-b-2 border-transparent;
-  @apply text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  &[aria-pressed='true'] {
-    @apply border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-400;
-  }
-
-  @media (max-width: 639px) {
-    @apply h-11;
-  }
-}
-
-.mock-helpers__count {
-  @apply ml-1 text-2xs text-gray-500 dark:text-gray-400;
+  @apply p-2 border-b border-gray-300 dark:border-gray-600;
 }
 
 .mock-helpers__panel {
@@ -295,16 +262,6 @@ const clearSearch = () => {
 
 .mock-helpers__actions {
   @apply ml-auto flex shrink-0 gap-1;
-}
-
-.mock-helpers__insert {
-  @apply h-7 px-2 rounded text-xs border border-gray-400 dark:border-gray-500;
-  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply h-11 px-3;
-  }
 }
 
 .mock-helpers__desc,

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { bodyCode } from '@/shared/lib/highlight'
-import { CodeSnippet, IconSvg } from '@/shared/ui'
+import { AppButton, CodeSnippet, IconSvg } from '@/shared/ui'
 import { delayText, NEAR_REASON_TEXT, toCurl } from '../../lib/mock-format'
 import { draftFromRequest, requestPath, withQuery } from '../../lib/mock-rule'
 import type { MockRequestEvent, MockRule, MockRuleInput } from '../../types'
@@ -110,13 +110,11 @@ const copyCurl = async () => {
           class="mock-request-detail__yaml"
         >yaml</span>
         <span class="mock-request-detail__spacer" />
-        <button
-          type="button"
-          class="mock-request-detail__btn"
+        <AppButton
           @click="emit('edit-rule', rule)"
         >
           {{ rule.read_only ? 'Open rule' : 'Edit rule' }}
-        </button>
+        </AppButton>
       </template>
       <span v-else> {{ mock.rule_name || 'a rule' }} <i>(deleted since)</i> </span>
     </div>
@@ -171,16 +169,14 @@ const copyCurl = async () => {
         </li>
       </ul>
       <div class="mock-request-detail__actions">
-        <button
-          type="button"
-          class="mock-request-detail__btn mock-request-detail__btn--primary"
+        <AppButton
+          variant="primary"
+          icon="plus"
+          data-test="mock-create-rule"
           @click="emit('create-rule', draft, `${req.method.toUpperCase()} /mock${path}`)"
         >
-          <IconSvg
-            name="plus"
-            size="sm"
-          /> Create rule for {{ draft.method }} {{ draft.path }}
-        </button>
+          Create rule for {{ draft.method }} {{ draft.path }}
+        </AppButton>
       </div>
     </template>
 
@@ -285,13 +281,11 @@ const copyCurl = async () => {
     </div>
 
     <div class="mock-request-detail__actions">
-      <button
-        type="button"
-        class="mock-request-detail__btn"
+      <AppButton
         @click="copyCurl"
       >
         {{ copied ? 'Copied' : 'Copy as cURL' }}
-      </button>
+      </AppButton>
       <RouterLink
         class="mock-request-detail__btn"
         :to="`/http-dump/${event.uuid}`"
@@ -372,16 +366,6 @@ const copyCurl = async () => {
 
 .mock-request-detail__actions {
   @apply flex flex-wrap gap-2;
-}
-
-.mock-request-detail__btn {
-  @apply inline-flex items-center gap-1 h-7 px-3 rounded text-xs font-medium;
-  @apply border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-900;
-  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700;
-}
-
-.mock-request-detail__btn--primary {
-  @apply bg-blue-600 border-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500;
 }
 
 .mock-request-detail__cols {

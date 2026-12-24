@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { CheckField, FileField, SelectField, TextArea, TextField } from '@/shared/ui'
+import { CheckField, FileField, SegmentedControl, SelectField, TextArea, TextField } from '@/shared/ui'
 import { buildImport, emptyImportDraft } from '../../lib/mock-openapi'
 import type { MockOpenAPIErrors, MockOpenAPIImport, MockOpenAPIResult } from '../../types'
 
@@ -26,6 +26,11 @@ const emit = defineEmits<{ submit: [input: MockOpenAPIImport] }>()
 
 // The server takes up to 5 MB of spec text.
 const MAX_SPEC_BYTES = 5 * 1024 * 1024
+
+const SOURCES = [
+  { value: 'paste' as const, label: 'Paste or file' },
+  { value: 'url' as const, label: 'URL' }
+]
 
 const draft = ref(emptyImportDraft())
 const fileError = ref('')
@@ -135,28 +140,13 @@ const submit = async () => {
       <legend class="mock-import__legend">
         Spec
       </legend>
-      <div
-        class="mock-import__tabs"
-        role="group"
-        aria-label="Spec source"
-      >
-        <button
-          type="button"
-          class="mock-import__tab"
-          :aria-pressed="draft.source === 'paste'"
-          @click="draft.source = 'paste'"
-        >
-          Paste or file
-        </button>
-        <button
-          type="button"
-          class="mock-import__tab"
-          :aria-pressed="draft.source === 'url'"
-          @click="draft.source = 'url'"
-        >
-          URL
-        </button>
-      </div>
+      <SegmentedControl
+        v-model="draft.source"
+        class="mock-import__source"
+        label="Spec source"
+        test-prefix="mock-import-"
+        :options="SOURCES"
+      />
 
       <template v-if="draft.source === 'paste'">
         <TextArea
@@ -279,22 +269,8 @@ const submit = async () => {
   @apply mb-1 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300;
 }
 
-.mock-import__tabs {
-  @apply flex gap-1 border-b border-gray-300 dark:border-gray-600;
-}
-
-.mock-import__tab {
-  @apply h-8 px-3 text-xs font-medium rounded-t border-b-2 border-transparent;
-  @apply text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  &[aria-pressed='true'] {
-    @apply border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-400;
-  }
-
-  @media (max-width: 639px) {
-    @apply h-11;
-  }
+.mock-import__source {
+  @apply self-start;
 }
 
 .mock-import__row {

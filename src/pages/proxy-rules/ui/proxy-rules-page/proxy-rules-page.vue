@@ -10,7 +10,7 @@ import {
   type ProxyRuleInput
 } from '@/entities/http-dump'
 import { useEvents } from '@/shared/lib/use-events'
-import { SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { emptyProxyRule, PROXY_RULE_TEMPLATES, toInput, useProxyRules } from '../../lib'
 import { ProxyRuleEditor } from '../proxy-rule-editor'
 import { ProxyRuleRow } from '../proxy-rule-row'
@@ -136,7 +136,11 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
 </script>
 
 <template>
-  <PageFrame title="Rules" heading="Proxy rules" :crumbs="crumbs">
+  <PageFrame
+    title="Rules"
+    heading="Proxy rules"
+    :crumbs="crumbs"
+  >
     <template #tabs>
       <HttpSectionTabs
         current="rules"
@@ -144,18 +148,17 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
       />
     </template>
     <template #controls>
-      <button
+      <AppButton
         v-if="state === 'ready'"
-        type="button"
-        class="rule-btn rule-btn--primary rules-page__head-btn"
+        variant="primary"
+        size="form"
+        icon="plus"
+        class="rules-page__head-btn"
         data-test="proxy-new-rule"
         @click="newRule()"
       >
-        <IconSvg
-          name="plus"
-          size="sm"
-        /> <span class="rules-page__hide-xs">New rule</span>
-      </button>
+        <span class="rules-page__hide-xs">New rule</span>
+      </AppButton>
       <SetupHelpButton
         v-if="state === 'ready' && !isSetupShown"
         section-id="http-proxy"
@@ -290,16 +293,13 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
                   @move="(delta) => runAction(() => list.move(rule.id, delta))"
                 />
                 <div class="rules-page__pad">
-                  <button
-                    type="button"
-                    class="rule-btn"
+                  <AppButton
+                    size="form"
+                    icon="plus"
                     @click="newRule()"
                   >
-                    <IconSvg
-                      name="plus"
-                      size="sm"
-                    /> New rule
-                  </button>
+                    New rule
+                  </AppButton>
                 </div>
               </template>
             </div>

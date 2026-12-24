@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { IconSvg, SwitchField } from '@/shared/ui'
+import { AppButton, IconSvg, SwitchField } from '@/shared/ui'
 import { conditionsCountText, conditionText } from '../../lib/mock-conditions'
 import { delayText } from '../../lib/mock-format'
 import type { MockRule } from '../../types'
@@ -120,45 +120,27 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
     </span>
 
     <span class="mock-rule-row__actions">
-      <button
-        type="button"
-        class="mock-rule-row__icon"
-        :aria-label="rule.read_only ? `Open ${label}` : `Edit ${label}`"
-        :title="rule.read_only ? 'Open (read-only)' : 'Edit'"
+      <AppButton
+        icon="edit"
+        icon-only
+        :label="rule.read_only ? `Open ${label}` : `Edit ${label}`"
         @click="emit('edit', rule)"
-      >
-        <IconSvg
-          name="edit"
-          size="sm"
-        />
-      </button>
+      />
       <template v-if="!rule.read_only">
-        <button
-          type="button"
-          class="mock-rule-row__icon"
-          :aria-label="`Move ${label} up`"
-          title="Move up"
+        <AppButton
+          icon="arrow-up"
+          icon-only
+          :label="`Move ${label} up`"
           :disabled="!canMoveUp"
           @click="emit('move', rule, -1)"
-        >
-          <IconSvg
-            name="arrow-up"
-            size="sm"
-          />
-        </button>
-        <button
-          type="button"
-          class="mock-rule-row__icon"
-          :aria-label="`Move ${label} down`"
-          title="Move down"
+        />
+        <AppButton
+          icon="arrow-down"
+          icon-only
+          :label="`Move ${label} down`"
           :disabled="!canMoveDown"
           @click="emit('move', rule, 1)"
-        >
-          <IconSvg
-            name="arrow-down"
-            size="sm"
-          />
-        </button>
+        />
       </template>
     </span>
   </div>
@@ -259,12 +241,4 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
   @apply flex justify-end gap-0.5;
 }
 
-.mock-rule-row__icon {
-  @apply w-6 h-6 rounded text-xs text-gray-600 dark:text-gray-300;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed;
-
-  @media (max-width: 639px) {
-    @apply w-10 h-10;
-  }
-}
 </style>

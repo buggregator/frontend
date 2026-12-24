@@ -371,29 +371,25 @@ onMounted(() => {
             aria-label="Quick codes"
           >
             <span class="smtp-codes__label">4xx · retry later</span>
-            <button
+            <AppButton
               v-for="q in tempCodes"
               :key="q.code"
-              type="button"
-              class="rule-chip"
-              :aria-pressed="draft.reply.code === q.code"
+              :pressed="draft.reply.code === q.code"
               :title="`${q.enhanced} ${q.message}`"
               @click="editor.pickCode(q.code)"
             >
               {{ q.code }}
-            </button>
+            </AppButton>
             <span class="smtp-codes__label">5xx · permanent</span>
-            <button
+            <AppButton
               v-for="q in permCodes"
               :key="q.code"
-              type="button"
-              class="rule-chip"
-              :aria-pressed="draft.reply.code === q.code"
+              :pressed="draft.reply.code === q.code"
               :title="`${q.enhanced} ${q.message}`"
               @click="editor.pickCode(q.code)"
             >
               {{ q.code }}
-            </button>
+            </AppButton>
           </div>
           <p class="rule-field__hint">
             {{ codeMeaning(draft.reply.code) }}

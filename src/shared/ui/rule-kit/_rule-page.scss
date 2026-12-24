@@ -9,7 +9,7 @@
   @apply sr-only sm:not-sr-only;
 }
 
-.rules-page__head-btn {
+.app-button.rules-page__head-btn {
   // the header bar is 36 px: the button stays inside, the hit area reaches 44
   @media (max-width: 639px) {
     @apply h-9;

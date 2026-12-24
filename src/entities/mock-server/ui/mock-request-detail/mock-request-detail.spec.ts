@@ -37,7 +37,7 @@ describe('MockRequestDetail', () => {
     expect(near[0]).toContain('the method differs')
     expect(near[1]).toContain('the rule is disabled')
 
-    await w.find('.mock-request-detail__btn--primary').trigger('click')
+    await w.get('[data-test="mock-create-rule"]').trigger('click')
     const [draft, from] = w.emitted('create-rule')![0] as [{ method: string; path: string }, string]
     expect(draft).toMatchObject({ method: 'DELETE', path: '/users/{id}' })
     expect(from).toBe('DELETE /mock/users/7')

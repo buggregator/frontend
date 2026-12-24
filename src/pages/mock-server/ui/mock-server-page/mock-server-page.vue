@@ -28,13 +28,7 @@ import {
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
-import {
-  IconSvg,
-  SegmentedControl,
-  SkeletonLoader,
-  StatusPanel,
-  useCopyCode
-} from '@/shared/ui'
+import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel, useCopyCode } from '@/shared/ui'
 import { FilterBar } from '@/shared/ui/fields/filter-bar'
 import { useRequestFilter } from '../../lib/use-request-filter'
 
@@ -386,40 +380,32 @@ onBeforeUnmount(() => {
         title="Base URL for your client"
       >
         <code>{{ baseUrl }}</code>
-        <button
-          type="button"
-          class="mock-page__icon"
-          :aria-label="COPY_LABELS[urlCopy]"
+        <AppButton
+          :icon="urlCopy === 'copied' ? 'check' : 'copy'"
+          icon-only
+          :label="COPY_LABELS[urlCopy]"
           @click="copyBaseUrl"
-        >
-          <IconSvg
-            :name="urlCopy === 'copied' ? 'check' : 'copy'"
-            size="sm"
-          />
-        </button>
+        />
       </span>
     </template>
     <template
       v-if="!isEmpty"
       #controls
     >
-      <button
-        type="button"
-        class="mock-page__btn mock-page__btn--head"
+      <AppButton
+        class="mock-page__head-btn"
         @click="openImport"
       >
         Import <span class="mock-page__hide-xs">OpenAPI</span>
-      </button>
-      <button
-        type="button"
-        class="mock-page__btn mock-page__btn--primary mock-page__btn--head"
+      </AppButton>
+      <AppButton
+        variant="primary"
+        icon="plus"
+        class="mock-page__head-btn"
         @click="newRule"
       >
-        <IconSvg
-          name="plus"
-          size="sm"
-        /> <span class="mock-page__hide-xs">New rule</span>
-      </button>
+        <span class="mock-page__hide-xs">New rule</span>
+      </AppButton>
       <SetupHelpButton
         section-id="mock-server"
         section-title="Mock server"
@@ -461,23 +447,18 @@ onBeforeUnmount(() => {
           section-title="Mock server"
         >
           <template #actions>
-            <button
-              type="button"
-              class="mock-page__btn mock-page__btn--primary"
+            <AppButton
+              variant="primary"
+              icon="plus"
               @click="newRule"
             >
-              <IconSvg
-                name="plus"
-                size="sm"
-              /> Create first rule
-            </button>
-            <button
-              type="button"
-              class="mock-page__btn"
+              Create first rule
+            </AppButton>
+            <AppButton
               @click="openImport"
             >
               Import an OpenAPI spec
-            </button>
+            </AppButton>
           </template>
         </SetupGuide>
       </div>
@@ -562,18 +543,12 @@ onBeforeUnmount(() => {
                     <code :title="rule.group">{{ rule.group }}</code>
                     <span class="mock-page__muted">{{ groupSizes.get(rule.group || '') }}</span>
                     <span class="mock-page__spacer" />
-                    <button
-                      type="button"
-                      class="mock-page__icon mock-page__group-del"
-                      :aria-label="`Delete group ${rule.group}`"
-                      title="Delete group"
+                    <AppButton
+                      icon="trash-bin"
+                      icon-only
+                      :label="`Delete group ${rule.group}`"
                       @click="removeGroup(rule.group || '')"
-                    >
-                      <IconSvg
-                        name="trash-bin"
-                        size="sm"
-                      />
-                    </button>
+                    />
                   </div>
                   <MockRuleRow
                     :rule="rule"
@@ -597,23 +572,17 @@ onBeforeUnmount(() => {
                   No rules yet. Every request gets a 404 until one matches.
                 </p>
                 <div class="mock-page__pad mock-page__row">
-                  <button
-                    type="button"
-                    class="mock-page__btn"
+                  <AppButton
+                    icon="plus"
                     @click="newRule"
                   >
-                    <IconSvg
-                      name="plus"
-                      size="sm"
-                    /> New rule
-                  </button>
-                  <button
-                    type="button"
-                    class="mock-page__btn"
+                    New rule
+                  </AppButton>
+                  <AppButton
                     @click="openImport"
                   >
                     Import OpenAPI
-                  </button>
+                  </AppButton>
                 </div>
               </template>
             </div>
@@ -632,19 +601,13 @@ onBeforeUnmount(() => {
                   Requests <span class="mock-page__count">{{ visibleRequests.length }}</span>
                 </h2>
                 <span class="mock-page__spacer" />
-                <button
-                  type="button"
-                  class="mock-page__icon"
-                  aria-label="Clear requests"
-                  title="Clear"
+                <AppButton
+                  icon="trash-bin"
+                  icon-only
+                  label="Clear requests"
                   :disabled="!requests.length"
                   @click="clearRequests"
-                >
-                  <IconSvg
-                    name="trash-bin"
-                    size="sm"
-                  />
-                </button>
+                />
               </div>
               <FilterBar
                 label="requests"
@@ -686,16 +649,13 @@ onBeforeUnmount(() => {
             <!-- request detail -->
             <template v-else-if="view.kind === 'detail'">
               <div class="mock-page__ph">
-                <button
-                  type="button"
-                  class="mock-page__btn mock-page__btn--ghost"
+                <AppButton
+                  variant="quiet"
+                  icon="arrow-left"
                   @click="showTraffic"
                 >
-                  <IconSvg
-                    name="arrow-left"
-                    size="sm"
-                  /> All requests
-                </button>
+                  All requests
+                </AppButton>
                 <h2
                   class="sr-only"
                   tabindex="-1"
@@ -703,30 +663,20 @@ onBeforeUnmount(() => {
                   Request details
                 </h2>
                 <span class="mock-page__spacer" />
-                <button
-                  type="button"
-                  class="mock-page__icon"
-                  aria-label="Newer request"
+                <AppButton
+                  icon="arrow-up"
+                  icon-only
+                  label="Newer request"
                   :disabled="currentIndex <= 0"
                   @click="step(-1)"
-                >
-                  <IconSvg
-                    name="arrow-up"
-                    size="sm"
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="mock-page__icon"
-                  aria-label="Older request"
+                />
+                <AppButton
+                  icon="arrow-down"
+                  icon-only
+                  label="Older request"
                   :disabled="currentIndex < 0 || currentIndex >= visibleRequests.length - 1"
                   @click="step(1)"
-                >
-                  <IconSvg
-                    name="arrow-down"
-                    size="sm"
-                  />
-                </button>
+                />
               </div>
               <div class="mock-page__scroll">
                 <MockRequestDetail
@@ -749,16 +699,13 @@ onBeforeUnmount(() => {
             <!-- OpenAPI import -->
             <template v-else-if="view.kind === 'import'">
               <div class="mock-page__ph">
-                <button
-                  type="button"
-                  class="mock-page__btn mock-page__btn--ghost"
+                <AppButton
+                  variant="quiet"
+                  icon="arrow-left"
                   @click="showTraffic"
                 >
-                  <IconSvg
-                    name="arrow-left"
-                    size="sm"
-                  /> Requests
-                </button>
+                  Requests
+                </AppButton>
                 <span class="mock-page__spacer" />
                 <h2
                   class="mock-page__edit-title"
@@ -789,38 +736,32 @@ onBeforeUnmount(() => {
                 <div class="mock-page__foot">
                   <span class="mock-page__spacer" />
                   <template v-if="importResult">
-                    <button
-                      type="button"
-                      class="mock-page__btn"
+                    <AppButton
                       @click="openImport"
                     >
                       Import another
-                    </button>
-                    <button
-                      type="button"
-                      class="mock-page__btn mock-page__btn--primary"
+                    </AppButton>
+                    <AppButton
+                      variant="primary"
                       @click="showTraffic"
                     >
                       Done
-                    </button>
+                    </AppButton>
                   </template>
                   <template v-else>
-                    <button
-                      type="button"
-                      class="mock-page__btn"
+                    <AppButton
                       @click="showTraffic"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </AppButton>
+                    <AppButton
+                      variant="primary"
                       type="submit"
                       form="mock-import-form"
-                      class="mock-page__btn mock-page__btn--primary"
-                      :disabled="importing"
-                      :aria-busy="importing"
+                      :busy="importing"
                     >
                       {{ importing ? 'Importing…' : 'Import' }}
-                    </button>
+                    </AppButton>
                   </template>
                 </div>
               </div>
@@ -829,16 +770,13 @@ onBeforeUnmount(() => {
             <!-- rule editor -->
             <template v-else>
               <div class="mock-page__ph">
-                <button
-                  type="button"
-                  class="mock-page__btn mock-page__btn--ghost"
+                <AppButton
+                  variant="quiet"
+                  icon="arrow-left"
                   @click="closeEditor"
                 >
-                  <IconSvg
-                    name="arrow-left"
-                    size="sm"
-                  /> {{ view.back?.kind === 'detail' ? 'Back to request' : 'Requests' }}
-                </button>
+                  {{ view.back?.kind === 'detail' ? 'Back to request' : 'Requests' }}
+                </AppButton>
                 <span class="mock-page__spacer" />
                 <h2
                   class="mock-page__edit-title"
@@ -895,47 +833,40 @@ onBeforeUnmount(() => {
                     class="mock-page__muted mock-page__foot-note"
                   >Filled from <code>{{ view.from }}</code> — numbers and UUIDs became
                     <code>{id}</code></span>
-                  <button
+                  <AppButton
                     v-if="view.ruleId && !readOnly"
-                    type="button"
-                    class="mock-page__btn mock-page__btn--danger"
+                    variant="danger"
                     @click="removeRule"
                   >
                     Delete
-                  </button>
+                  </AppButton>
                   <span class="mock-page__spacer" />
                   <template v-if="readOnly && editing">
-                    <button
-                      type="button"
-                      class="mock-page__btn"
+                    <AppButton
                       @click="duplicate(editing)"
                     >
                       Duplicate as editable
-                    </button>
-                    <button
-                      type="button"
-                      class="mock-page__btn mock-page__btn--primary"
+                    </AppButton>
+                    <AppButton
+                      variant="primary"
                       @click="closeEditor"
                     >
                       Close
-                    </button>
+                    </AppButton>
                   </template>
                   <template v-else>
-                    <button
-                      type="button"
-                      class="mock-page__btn"
+                    <AppButton
                       @click="closeEditor"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </AppButton>
+                    <AppButton
+                      variant="primary"
                       type="submit"
-                      class="mock-page__btn mock-page__btn--primary"
-                      :disabled="saving"
-                      :aria-busy="saving"
+                      :busy="saving"
                     >
                       {{ saving ? 'Saving…' : view.ruleId ? 'Save rule' : 'Create rule' }}
-                    </button>
+                    </AppButton>
                   </template>
                 </div>
               </form>
@@ -1043,14 +974,6 @@ onBeforeUnmount(() => {
   }
 }
 
-.mock-page__icon.mock-page__group-del {
-  @apply shrink-0;
-
-  @media (max-width: 639px) {
-    @apply w-11 h-11;
-  }
-}
-
 .mock-page__row {
   @apply flex flex-wrap gap-2;
 }
@@ -1059,55 +982,15 @@ onBeforeUnmount(() => {
   @apply px-1 rounded normal-case bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400;
 }
 
-.mock-page__icon {
-  @apply inline-flex items-center justify-center w-7 h-7 rounded text-xs text-gray-600 dark:text-gray-300;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed;
-
-  @media (max-width: 639px) {
-    @apply w-10 h-10;
-  }
-}
-
-.mock-page__btn {
-  @apply inline-flex items-center justify-center gap-1 h-7 px-3 rounded text-xs font-medium whitespace-nowrap;
-  @apply border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-200;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply h-11 min-w-11;
-  }
-}
-
-.mock-page__btn--head {
+.app-button.mock-page__head-btn {
   // the header bar is 36 px: the button stays inside, the hit area reaches 44
   @media (max-width: 639px) {
-    @apply relative h-9;
+    @apply h-9;
 
-    // The bar sits at the top edge, so the extra room goes down: placed from
-    // the padding box, -12px makes the tap area about 45 px tall.
-    &::after {
-      content: '';
-      @apply absolute inset-x-0 top-0 -bottom-3;
+    &::before {
+      @apply inset-x-0 top-0 -bottom-2;
     }
   }
-}
-
-.mock-page__btn--primary {
-  @apply bg-blue-600 border-blue-600 text-white dark:text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500;
-
-  &[aria-busy='true'] {
-    cursor: progress;
-  }
-}
-
-.mock-page__btn--ghost {
-  @apply bg-transparent border-transparent dark:bg-transparent;
-}
-
-.mock-page__btn--danger {
-  @apply bg-transparent dark:bg-transparent border-red-700 text-red-700 dark:border-red-400 dark:text-red-400;
-  @apply hover:bg-red-50 dark:hover:bg-red-500/10;
 }
 
 .mock-page__callout {
@@ -1148,7 +1031,7 @@ onBeforeUnmount(() => {
   @apply bg-white dark:bg-gray-800;
 
   @media (max-width: 639px) {
-    .mock-page__btn {
+    .app-button {
       @apply flex-1;
     }
 
