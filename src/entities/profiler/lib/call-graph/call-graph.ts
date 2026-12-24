@@ -34,7 +34,7 @@ export const readCallGraph = (data: Pick<ProfilerCallGraph, 'nodes' | 'edges'>):
     return {
       id,
       name,
-      shortName: name.split('\\').pop() || name,
+      shortName: name.slice(name.lastIndexOf('\\') + 1) || name,
       cost,
       percents: (d.metrics as { percents?: number } | undefined)?.percents ?? 0,
       recursive: Number(COUNT.exec(full)?.[1] ?? 0) || (loops.has(id) ? cost.ct || 1 : 0)

@@ -116,9 +116,9 @@ const graphHeight = computed(() => Math.floor(paneHeight.value))
   >
     <div class="call-graph__bar">
       <SegmentedControl
-        class="call-graph__metrics"
         v-if="metrics.length > 1"
         v-model="metric"
+        class="call-graph__metrics"
         :options="metrics"
         label="Metric"
         size="sm"

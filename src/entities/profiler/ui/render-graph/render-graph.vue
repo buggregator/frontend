@@ -5,6 +5,7 @@ import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import type { CallGraph } from '../../lib/call-graph'
 import { formatCost } from '../../lib/metric-format'
+import { countText, useProfileTraits } from '../../lib/profile-traits'
 import { mapToVueFlow, NODE_HEIGHT, NODE_WIDTH } from '../../lib/vue-flow'
 import BackEdge from './back-edge.vue'
 import CallGraphNodeComponent from './call-graph-node.vue'
@@ -48,6 +49,10 @@ const most = computed(() => Math.max(1, ...props.graph.nodes.map((n) => n.cost[p
 // A count has no whole: it is measured against the function called most.
 const shareOf = ({ cost, percents }: CallGraph['nodes'][number]) =>
   props.metric === 'ct' ? (cost.ct || 0) / most.value : percents / 100
+
+const traits = useProfileTraits()
+const valueOf = (cost: Record<string, number>) =>
+  props.metric === 'ct' ? countText(traits.value, cost.ct || 0) : formatCost(props.metric, cost[props.metric] || 0)
 
 const MAX_FIT = { maxZoom: 1, padding: 0.08 }
 const center = (id: string) => {
@@ -108,7 +113,7 @@ defineExpose({
       <template #node-callGraphNode="{ id, data }">
         <CallGraphNodeComponent
           :data="data"
-          :value="metric === 'ct' ? `${formatCost('ct', data.cost.ct || 0)} calls` : formatCost(metric, data.cost[metric] || 0)"
+          :value="valueOf(data.cost)"
           :share="shareOf(data)"
           :selected="id === selected"
           :hot="onPath.has(id)"

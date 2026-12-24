@@ -96,8 +96,8 @@ const rows = computed(() => {
 <template>
   <div class="top-fn">
     <SegmentedControl
-      class="top-fn__metrics"
       v-if="metrics.length > 1"
+      class="top-fn__metrics"
       :model-value="metric"
       :options="metrics"
       label="Metric"

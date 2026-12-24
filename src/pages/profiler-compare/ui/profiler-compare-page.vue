@@ -30,7 +30,11 @@ const crumbs = [{ label: 'Profiler', to: { name: RouteName.EventList, params: { 
 </script>
 
 <template>
-  <PageFrame title="Comparison" heading="Profile comparison" :crumbs="crumbs">
+  <PageFrame
+    title="Comparison"
+    heading="Profile comparison"
+    :crumbs="crumbs"
+  >
     <template #controls>
       <AppButton
         icon="times"

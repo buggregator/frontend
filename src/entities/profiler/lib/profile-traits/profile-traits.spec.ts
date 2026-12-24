@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { costFacts } from '../profile-facts'
-import { openingMetric, profileNote, profileTraits, samplingNote } from './profile-traits'
+import { openingMetric, profileNote, countText, profileTraits, samplingNote } from './profile-traits'
 
 const xhprofPeaks = { ct: 10, wt: 100, cpu: 90, mu: 2048, pmu: 4096 }
 
@@ -101,5 +101,16 @@ describe('profile traits', () => {
     it('views open on the first measured metric when there is one', () => {
       expect(openingMetric(profileTraits({ metrics: ['mu', 'wt'] }))).toBe('mu')
     })
+  })
+})
+
+describe('countText', () => {
+  it.each([
+    [{}, 1, '1 call'],
+    [{}, 4015, '4,015 calls'],
+    [{ sampled: true }, 9, '9 samples'],
+    [{ count_type: 'alloc_objects' }, 1, '1 alloc object']
+  ])('%o, %i', (payload, count, text) => {
+    expect(countText(profileTraits(payload), count)).toBe(text)
   })
 })

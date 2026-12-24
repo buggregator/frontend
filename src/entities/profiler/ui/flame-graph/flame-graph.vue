@@ -319,9 +319,9 @@ onBeforeUnmount(() => {
   <div class="flame">
     <div class="flame__bar">
       <SegmentedControl
-        class="flame__metrics"
         v-if="toolbar.length > 1"
         v-model="metric"
+        class="flame__metrics"
         :options="toolbar"
         label="Metric"
         size="sm"

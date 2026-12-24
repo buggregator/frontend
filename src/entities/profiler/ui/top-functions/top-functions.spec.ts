@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TopFunctions from './top-functions.vue'
 
@@ -21,7 +21,7 @@ const mountTable = async () => {
   await flushPromises()
   return wrapper
 }
-const header = (wrapper: Awaited<ReturnType<typeof mountTable>>, label: string) =>
+const header = (wrapper: Pick<VueWrapper, 'findAll'>, label: string) =>
   wrapper.findAll('th').find((th) => th.text().startsWith(label))!
 const firstColumn = (wrapper: Awaited<ReturnType<typeof mountTable>>) =>
   wrapper.findAll('.top-fn__row').map((row) => row.find('.top-fn__td').text())

@@ -60,7 +60,9 @@ const compare = () => {
           <b>{{ note.lead }}</b><template
             v-for="detail in note.details"
             :key="detail"
-          > · {{ detail }}</template>
+          >
+            · {{ detail }}
+          </template>
         </template>
         <RouterLink
           v-if="traceId"

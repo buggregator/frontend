@@ -66,6 +66,12 @@ export const profileTraits = (payload: unknown): ProfileTraits => {
 // else the count (a counts-only profile, frontend#429).
 export const openingMetric = (traits: ProfileTraits): ProfileMetric | 'ct' => traits.metrics[0] ?? 'ct'
 
+/** «1 call», «4,015 calls», «9 samples»: a count with what it counts. */
+export const countText = ({ countLabel }: ProfileTraits, count: number): string => {
+  const word = countLabel.toLowerCase()
+  return `${count.toLocaleString('en')} ${count === 1 ? word.replace(/s$/, '') : word}`
+}
+
 // «120 samples, one every 10.1 ms»
 export const samplingNote = (payload: { samples?: unknown; period_ns?: unknown }): string => {
   const { samples, period_ns: period } = payload
