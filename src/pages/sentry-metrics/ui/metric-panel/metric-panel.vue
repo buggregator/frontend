@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { AppButton, AppDialog, Tabs, tabIdOf, type TabItem } from '@/shared/ui'
 import { stepText } from '@/shared/ui/time-chart'
 import {
@@ -41,7 +41,7 @@ const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 onMounted(() => dialog.value?.open(undefined, '.app-dialog__head button'))
 
 const {
-  values, total, loading, error, traces, tracesTotal, tracesLoading, hasMore, load, loadMore
+  values, total, loading, error, traces, tracesTotal, tracesError, tracesLoading, hasMore, load, loadMore
 } = useMetricValues()
 
 const valuesRange = computed<MetricRange>(() =>
@@ -85,7 +85,7 @@ const parts = computed<TabItem[]>(() => [
   {
     id: 'traces',
     label: 'Traces at this time',
-    ...(props.picked && !tracesLoading.value && { count: tracesTotal.value })
+    ...(props.picked && tracesTotal.value !== null && { count: tracesTotal.value })
   },
   { id: 'values', label: 'Single values', ...(total.value && { count: total.value }) }
 ])
@@ -97,7 +97,24 @@ watch(
   },
   { immediate: true }
 )
+const tracesNote = computed(() => {
+  if (tracesLoading.value && !traces.value.length) return ''
+  if (!traces.value.length) return tracesError.value ? '' : 'No traces at this time.'
+  const shown = traces.value.length
+  const of = tracesTotal.value !== null && tracesTotal.value > shown ? `${shown} of ${tracesTotal.value} shown. ` : ''
+  return `${of}Traces of ${props.item.service || 'any service'} at the same time, failed and slowest first. A metric does not say which request it came from.`
+})
 const PANEL = 'metric-part'
+// The pressed time goes with its table: the focus moves to the tab that opened.
+const pickNumber = async (time: number, step: number) => {
+  pickStep(time, step)
+  await nextTick()
+  if (part.value !== 'numbers') {
+    dialog.value?.el
+      ?.querySelector<HTMLElement>(`[data-test="metric-part-${part.value}"]`)
+      ?.focus({ preventScroll: true })
+  }
+}
 </script>
 
 <template>
@@ -130,7 +147,7 @@ const PANEL = 'metric-part'
     </div>
 
     <MetricChartDetails
-      v-slot="{ data, suffix }"
+      v-slot="{ data, suffix, failed, loading: chartLoading }"
       :item="item"
       :choice="choice"
       :picked="picked?.time ?? null"
@@ -186,13 +203,13 @@ const PANEL = 'metric-part'
             :data="data"
             :suffix="suffix"
             :picked="picked?.time ?? null"
-            @pick="pickStep"
+            @pick="pickNumber"
           />
           <p
             v-else
             class="metric-panel__note"
           >
-            No numbers in this period.
+            {{ chartLoading ? 'Loading…' : failed ? 'The chart did not load, so its numbers are not known.' : 'No numbers in this period.' }}
           </p>
         </template>
 
@@ -207,9 +224,12 @@ const PANEL = 'metric-part'
               Press a step on the chart, or its time in Numbers, to see the traces of these minutes.
             </template>
             <template v-else>
-              {{ traces.length || tracesLoading ? '' : 'No traces at this time. ' }}Traces of
-              {{ item.service || 'any service' }} at the same time, errors and slowest first. A metric does
-              not say which request it came from.
+              <span
+                v-if="tracesError"
+                class="metric-panel__failed"
+                role="alert"
+              >Could not load {{ traces.length ? 'all traces' : 'the traces' }}. {{ tracesError }}</span>
+              {{ tracesNote }}
             </template>
           </p>
         </template>
@@ -295,6 +315,10 @@ const PANEL = 'metric-part'
   overflow: auto;
   border: 1px solid var(--edge);
   border-radius: 6px;
+}
+
+.metric-panel__failed {
+  color: var(--err);
 }
 
 .metric-panel__note {

@@ -44,7 +44,7 @@ const tiles = computed(() => {
     {
       label: 'Events received',
       value: n(sum(events.received)),
-      note: events.errors ? `${n(events.errors)} could not be read` : 'all were read',
+      note: events.errors ? `${n(events.errors)} could not be saved` : 'all were saved',
       bad: events.errors > 0
     },
     { label: 'Events kept', value: n(sum(events.stored)), note: 'in the database now' },
@@ -162,7 +162,7 @@ const types = computed(() => {
               v-else
               class="server-metrics__none"
             >
-              None: no Monolog, mail or VarDumper client is connected now.
+              None: no Monolog or VarDumper client is connected now.
             </p>
           </SectionCard>
         </div>

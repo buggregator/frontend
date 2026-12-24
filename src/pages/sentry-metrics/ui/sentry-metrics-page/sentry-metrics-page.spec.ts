@@ -136,12 +136,34 @@ describe('Metrics page', () => {
     page.unmount()
   })
 
+  it('Back closes the window, the focus goes to the card', async () => {
+    const { page, router } = await open()
+    await page.find('.metric-card__name').trigger('click')
+    await settle()
+    router.back()
+    await settle()
+    expect(panelOf(page).exists()).toBe(false)
+    expect(document.activeElement?.className).toContain('metric-card__name')
+    page.unmount()
+  })
+
+  it('a chart or traces that did not load are not «none»', async () => {
+    api.getMetricCharts.mockRejectedValue(new Error('offline'))
+    const failed = await open({ metric: 'checkout/checkout.requests' })
+    expect(panelOf(failed.page).text()).toContain('its numbers are not known')
+    expect(panelOf(failed.page).text()).not.toContain('No numbers in this period')
+    failed.page.unmount()
+  })
+
   it('the numbers of the chart are a table; a press on a time opens its traces', async () => {
     const { page } = await open({ metric: 'checkout/checkout.requests' })
     expect(page.findAll('[data-test="metric-number"]').length).toBeGreaterThan(0)
     await page.get('[data-test="metric-number"] button').trigger('click')
     await settle()
-    expect(page.get('[data-test="metric-part-traces"]').attributes('aria-selected')).toBe('true')
+    const tab = page.get('[data-test="metric-part-traces"]')
+    expect(tab.attributes('aria-selected')).toBe('true')
+    // The pressed time is gone with its table.
+    expect(document.activeElement).toBe(tab.element)
     expect(page.find('[data-test="metric-picked"]').exists()).toBe(true)
     expect(api.getTraces).toHaveBeenCalled()
     page.unmount()

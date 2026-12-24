@@ -180,8 +180,10 @@ const openTrace = (traceId: string) =>
     />
 
     <slot
-      :data="all"
+      :data="all && !isEmptyChart(all) ? all : null"
       :suffix="suffix"
+      :failed="failed"
+      :loading="!chart && !failed"
     />
   </div>
 </template>

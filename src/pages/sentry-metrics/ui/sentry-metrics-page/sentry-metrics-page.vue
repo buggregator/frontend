@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { computed, nextTick } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import { useSentryShown } from '@/entities/sentry'
 import { StatusPanel } from '@/shared/ui'
@@ -49,17 +49,16 @@ useSentryShown('metrics', () =>
   state.value === 'ready' && narrowed.value ? shown.value.length : undefined
 )
 
-// Closed: the focus goes back to the metric's card.
-const closePanel = async () => {
-  const { metric } = query.value
-  close()
+// Closed, by the browser's Back too: the focus goes to the metric's card.
+watch(openItem, async (now, before) => {
+  if (now || !before) return
   await nextTick()
   const cards = [...document.querySelectorAll<HTMLElement>('[data-metric]')]
   cards
-    .find((card) => card.dataset.metric === metric)
+    .find((card) => card.dataset.metric === before.id)
     ?.querySelector('button')
     ?.focus({ preventScroll: true })
-}
+})
 </script>
 
 <template>
@@ -145,7 +144,7 @@ const closePanel = async () => {
         :picked="picked"
         :has-previous="openIndex > 0"
         :has-next="openIndex >= 0 && openIndex < shown.length - 1"
-        @close="closePanel"
+        @close="close"
         @step="openNext"
         @choose="choices.setChoice(openItem, $event)"
         @pick="picked = $event"
