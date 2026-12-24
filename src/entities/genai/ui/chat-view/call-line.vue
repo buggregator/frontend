@@ -4,7 +4,6 @@ import { IconSvg } from '@/shared/ui'
 import { callOutcome, formatCost, formatMs, formatTokenPair, isUsualFinish, modelName } from '../../lib'
 import type { GenAICall } from '../../types'
 import { GenaiLabel } from '../genai-label'
-import { ProviderGlyph } from '../provider-glyph'
 
 // A call at its place in the text: a button that opens its details.
 type Props = {
@@ -39,7 +38,6 @@ const numbers = computed(() => {
   >
     <span class="call-line__number"><span class="sr-only">Call </span>#{{ number }}</span>
     <span class="call-line__model">
-      <ProviderGlyph :provider="call.provider" />
       <span>{{ modelName(call) }}</span>
     </span>
     <GenaiLabel

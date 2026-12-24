@@ -63,7 +63,7 @@ describe('LlmChatPage', () => {
 
   it('shows the conversation, its sums and its calls', async () => {
     const { wrapper } = await render()
-    expect(wrapper.get('.chat-summary').text()).toMatch(/5 calls · 2 failed/)
+    expect(wrapper.get('.chat-summary').text()).toMatch(/5 calls, 2 failed/)
     expect(wrapper.findAll('[data-turn]')).toHaveLength(5)
     expect(wrapper.findAll('[data-index-call]')).toHaveLength(5)
     expect(wrapper.get('.chat-view').text()).toContain('Can they leave it with my neighbour?')
