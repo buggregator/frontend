@@ -162,7 +162,7 @@ onUnmounted(() => {
   padding: 2px 5px;
   border-radius: 3px;
   background: rgb(128 128 128 / 0.24);
-  color: var(--f-label);
+  color: var(--text-2);
   font-size: 11px;
 
   @media (max-width: 639px) {

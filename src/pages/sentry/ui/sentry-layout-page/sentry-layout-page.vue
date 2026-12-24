@@ -125,22 +125,34 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
       />
     </template>
 
-    <ObservabilityTabs
-      v-if="isObservability && isPhone"
-      class="sentry-layout__obs-tabs"
-      block
-    />
-    <!-- A bar per list: its undo is not for the next one. -->
-    <SentryBar
-      v-if="barTab"
-      :key="barTab"
-      :tab="barTab"
-    />
-    <RouterView />
+    <!-- The errors and a trace scroll in a pane of their own, under the bar. -->
+    <div :class="{ 'sentry-layout__pane': tab === 'exceptions' || isTrace }">
+      <ObservabilityTabs
+        v-if="isObservability && isPhone"
+        class="sentry-layout__obs-tabs"
+        block
+      />
+      <!-- A bar per list: its undo is not for the next one. -->
+      <SentryBar
+        v-if="barTab"
+        :key="barTab"
+        :tab="barTab"
+      />
+      <RouterView />
+    </div>
   </PageFrame>
 </template>
 
 <style lang="scss" scoped>
+// As tall as the window leaves: the page in it takes what the bar does not.
+.sentry-layout__pane {
+  @apply flex flex-col h-full;
+
+  > :last-child {
+    @apply flex-1 min-h-0;
+  }
+}
+
 .sentry-layout__obs-tabs {
   @apply px-4 pt-3;
 }
