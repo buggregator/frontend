@@ -1,21 +1,19 @@
 <script lang="ts" setup>
 import { useMediaQuery, useTitle } from '@vueuse/core'
-import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  LayoutBase,
-  LayoutSidebar,
   OBSERVABILITY_PHONE_QUERY,
   ObservabilityTabs,
+  PageFrame,
   SetupHelpButton,
-  observabilityTabOf
+  observabilityTabOf,
+  type FrameLink
 } from '@/widgets/ui'
 import { SentrySubNav, type SentryTab } from '@/entities/sentry'
+import { useNavVariant } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
-import { useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
-import { AppHeader, provideHeaderToolbar } from '@/shared/ui'
 import { SentryBar } from '../sentry-bar'
 
 useTitle('Sentry | Buggregator')
@@ -44,12 +42,36 @@ const TAB_OF_ROUTE: Partial<Record<string, SentryTab>> = {
   [RouteName.SentryQueues]: 'queues',
   [RouteName.SentryQueueJob]: 'queues'
 }
+// The visible title. «Exceptions» are «Errors» wherever a menu names them.
+const TITLES: Partial<Record<string, string>> = {
+  [RouteName.SentryExceptions]: 'Errors',
+  [RouteName.SentryTraces]: 'Traces',
+  [RouteName.SentryTraceDetail]: 'Trace',
+  [RouteName.SentryLogs]: 'Logs',
+  [RouteName.SentryMetrics]: 'Metrics',
+  [RouteName.SentryFeedback]: 'User feedback',
+  [RouteName.SentryCrons]: 'Crons',
+  [RouteName.SentryCronJob]: 'Cron job',
+  [RouteName.SentryQueues]: 'Queues',
+  [RouteName.SentryQueueJob]: 'Queue job'
+}
+// The list a page of one thing belongs to.
+const LISTS: Partial<Record<string, FrameLink>> = {
+  [RouteName.SentryTraceDetail]: { label: 'Traces', to: { name: RouteName.Traces } },
+  [RouteName.SentryCronJob]: { label: 'Crons', to: { name: RouteName.SentryCrons } },
+  [RouteName.SentryQueueJob]: { label: 'Queues', to: { name: RouteName.SentryQueues } }
+}
 const route = useRoute()
+const title = computed(() => TITLES[String(route.name)] ?? 'Sentry')
+const crumbs = computed(() => {
+  const list = LISTS[String(route.name)]
+  return list ? [list] : []
+})
 const heading = computed(() => HEADINGS[String(route.name)] ?? '')
 const tab = computed(() => TAB_OF_ROUTE[String(route.name)] ?? '')
 // Menu variant C (#9246): the exceptions list opened as the Errors tab, and
 // the trace page, sit under «Observability» with its tabs.
-const { navVariant } = storeToRefs(useSettingsStore())
+const navVariant = useNavVariant()
 const isObservability = computed(
   () => navVariant.value === 'c' && observabilityTabOf(route.name, route.query) !== null
 )
@@ -76,66 +98,31 @@ const OWN_SETUP: Partial<Record<SentryTab, { id: string; title: string }>> = {
 }
 const ownSetup = computed(() => (tab.value ? OWN_SETUP[tab.value] : undefined))
 const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Sentry' })
-
-// Row 2 of the header is the trace page's: it puts its views there itself.
-provideHeaderToolbar()
 </script>
 
 <template>
-  <LayoutBase :heading="heading">
-    <template #sidebar>
-      <LayoutSidebar />
+  <PageFrame
+    :title="title"
+    :crumbs="crumbs"
+    :heading="heading"
+    :toolbar="isTrace"
+  >
+    <!-- The sections; on a phone they fill row 1 and scroll sideways. -->
+    <template #tabs>
+      <ObservabilityTabs v-if="isObservability && !isPhone" />
+      <SentrySubNav
+        v-else-if="!isObservability"
+        :current="tab"
+      />
     </template>
 
-    <template #header>
-      <AppHeader>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="nav__crumb"
-        >
-          Home
-        </RouterLink>
-
-        <span
-          class="nav__sep"
-          aria-hidden="true"
-        >/</span>
-
-        <span
-          v-if="isObservability"
-          class="nav__crumb nav__current"
-        >Observability</span>
-        <RouterLink
-          v-else
-          to="/sentry/exceptions"
-          class="nav__crumb nav__current"
-        >
-          Sentry
-        </RouterLink>
-
-        <!-- The sections; on a phone they fill row 1 and scroll sideways. -->
-        <template #tabs>
-          <ObservabilityTabs v-if="isObservability && !isPhone" />
-          <SentrySubNav
-            v-else-if="!isObservability"
-            :current="tab"
-          />
-        </template>
-
-        <template #controls>
-          <SetupHelpButton
-            v-if="hasSentryEvents || ownSetup"
-            :key="setupSection.id"
-            :section-id="setupSection.id"
-            :section-title="setupSection.title"
-          />
-        </template>
-
-        <template
-          v-if="isTrace"
-          #toolbar
-        />
-      </AppHeader>
+    <template #controls>
+      <SetupHelpButton
+        v-if="hasSentryEvents || ownSetup"
+        :key="setupSection.id"
+        :section-id="setupSection.id"
+        :section-title="setupSection.title"
+      />
     </template>
 
     <ObservabilityTabs
@@ -150,7 +137,7 @@ provideHeaderToolbar()
       :tab="barTab"
     />
     <RouterView />
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

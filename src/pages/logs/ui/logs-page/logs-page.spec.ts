@@ -13,8 +13,7 @@ beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 vi.mock('@/widgets/ui', async () => ({
   // The real row: the page's specs read its lines.
   LogLineRow: (await import('@/widgets/ui/log-line-row/log-line-row.vue')).default,
-  LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
-  LayoutSidebar: { template: '<nav />' },
+  PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
   SetupGuide: { props: ['sectionId'], template: '<div :data-section="sectionId" />' },
   ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
   OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',

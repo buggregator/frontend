@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import { onMounted } from 'vue'
-import { LayoutBase, LayoutSidebar } from '@/widgets/ui'
-import { RouteName } from '@/shared/types'
-import { AppHeader, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { PageFrame } from '@/widgets/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { auditActionLabel, auditTime, isAuditFailure, isAuditRoute, useAuditLog } from '../../lib'
 
 // Who did what on this server (#6772): sign-ins, sign-outs, deletions and
@@ -17,26 +16,7 @@ onMounted(load)
 </script>
 
 <template>
-  <LayoutBase heading="Audit log">
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <AppHeader keep-title>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="audit-page__crumb"
-        >
-          Home
-        </RouterLink>
-        <span
-          class="audit-page__sep"
-          aria-hidden="true"
-        >/</span>
-        <span class="audit-page__current">Audit log</span>
-      </AppHeader>
-    </template>
+  <PageFrame title="Audit log">
 
     <div class="audit-page">
       <p class="audit-page__intro">
@@ -152,23 +132,10 @@ onMounted(load)
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>
-.audit-page__crumb {
-  @apply hidden sm:inline text-sm text-gray-500 dark:text-gray-400;
-  @apply hover:text-gray-800 dark:hover:text-gray-200 transition-colors;
-}
-
-.audit-page__sep {
-  @apply hidden sm:inline text-gray-300 dark:text-gray-700 mx-1.5 text-sm;
-}
-
-.audit-page__current {
-  @apply text-sm font-medium text-gray-800 dark:text-gray-200;
-}
-
 .audit-page {
   @apply flex flex-col gap-3 p-3 md:p-4;
 }

@@ -57,6 +57,12 @@ export default defineConfig({
         moduleSideEffects: (id: string) => !id.includes('node_modules/@dagrejs'),
       },
       output: {
+        // A shell's chunk has its name: scripts/check-bundle-size.mjs counts
+        // the first load of each look by it.
+        chunkFileNames: ({ facadeModuleId }) => {
+          const shell = facadeModuleId?.match(/\/widgets\/ui\/(shell-[a-z]+)\//)?.[1];
+          return `assets/${shell ?? '[name]'}-[hash].js`;
+        },
         manualChunks(id: string) {
           // Only vue-flow's JS: its stylesheet is imported by the profiler
           // graph, and a CSS module in this chunk made the feed preload the

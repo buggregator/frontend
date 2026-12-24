@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar, SetupGuide, SetupHelpButton } from '@/widgets/ui'
+import { PageFrame, SetupGuide, SetupHelpButton } from '@/widgets/ui'
 import {
   HttpSectionTabs,
   proxyRuleHits,
@@ -10,8 +10,7 @@ import {
   type ProxyRuleInput
 } from '@/entities/http-dump'
 import { useEvents } from '@/shared/lib/use-events'
-import { RouteName } from '@/shared/types'
-import { AppHeader, SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
+import { SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
 import { emptyProxyRule, PROXY_RULE_TEMPLATES, toInput, useProxyRules } from '../../lib'
 import { ProxyRuleEditor } from '../proxy-rule-editor'
 import { ProxyRuleRow } from '../proxy-rule-row'
@@ -132,60 +131,36 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
 })
+
+const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
 </script>
 
 <template>
-  <LayoutBase heading="Proxy rules">
-    <template #sidebar>
-      <LayoutSidebar />
+  <PageFrame title="Rules" heading="Proxy rules" :crumbs="crumbs">
+    <template #tabs>
+      <HttpSectionTabs
+        current="rules"
+        :requests="dumps.length"
+      />
     </template>
-
-    <template #header>
-      <AppHeader>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="nav__crumb"
-        >
-          Home
-        </RouterLink>
-        <span
-          class="nav__sep"
-          aria-hidden="true"
-        >/</span>
-        <RouterLink
-          to="/http-dump"
-          class="nav__crumb nav__current"
-        >
-          HTTP dumps
-        </RouterLink>
-
-        <template #tabs>
-          <HttpSectionTabs
-            current="rules"
-            :requests="dumps.length"
-          />
-        </template>
-
-        <template #controls>
-          <button
-            v-if="state === 'ready'"
-            type="button"
-            class="rule-btn rule-btn--primary rules-page__head-btn"
-            data-test="proxy-new-rule"
-            @click="newRule()"
-          >
-            <IconSvg
-              name="plus"
-              size="sm"
-            /> <span class="rules-page__hide-xs">New rule</span>
-          </button>
-          <SetupHelpButton
-            v-if="state === 'ready' && !isSetupShown"
-            section-id="http-proxy"
-            section-title="HTTP proxy"
-          />
-        </template>
-      </AppHeader>
+    <template #controls>
+      <button
+        v-if="state === 'ready'"
+        type="button"
+        class="rule-btn rule-btn--primary rules-page__head-btn"
+        data-test="proxy-new-rule"
+        @click="newRule()"
+      >
+        <IconSvg
+          name="plus"
+          size="sm"
+        /> <span class="rules-page__hide-xs">New rule</span>
+      </button>
+      <SetupHelpButton
+        v-if="state === 'ready' && !isSetupShown"
+        section-id="http-proxy"
+        section-title="HTTP proxy"
+      />
     </template>
 
     <div class="rules-page">
@@ -372,7 +347,7 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

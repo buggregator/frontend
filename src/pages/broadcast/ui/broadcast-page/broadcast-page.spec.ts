@@ -19,10 +19,9 @@ vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({ events: { items, getAll, getItem } })
 }))
 // The page's frame and the setup help have tests of their own.
-vi.mock('@/widgets/ui', () => ({
-  LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
-  LayoutSidebar: { template: '<nav />' },
-  PageHeader: { template: '<header class="header-stub" />' },
+vi.mock('@/widgets/ui', async () => ({
+  PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
+  FeedControls: { template: '<i />' },
   SetupGuide: {
     props: ['sectionId', 'sectionTitle'],
     template: '<div class="guide-stub" :data-section="sectionId" :data-title="sectionTitle" />'

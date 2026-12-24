@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, h, type Slots } from 'vue'
+import { computed } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { emptyRule, type SmtpRule } from '@/entities/smtp'
 import SmtpRulesPage from './smtp-rules-page.vue'
@@ -15,9 +15,8 @@ vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({ events: { items: computed(() => mails) } })
 }))
 
-vi.mock('@/widgets/ui', () => ({
-  LayoutBase: { name: 'LayoutBase', setup: (_: unknown, { slots }: { slots: Slots }) => () => h('div', [slots.header?.(), slots.default?.()]) },
-  LayoutSidebar: { name: 'LayoutSidebar', render: () => h('nav') }
+vi.mock('@/widgets/ui', async () => ({
+  PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
 }))
 
 const rule = (id: string, over: Partial<SmtpRule> = {}): SmtpRule => ({

@@ -1,8 +1,8 @@
 // Fails the build when the first load grows past its budget (audit 2.1, 2.2).
 // The first load is what dist/index.html pulls in: the entry script, its
 // modulepreloads and the stylesheets. Sizes are raw bytes after minification.
-// All looks (#12462) share it: both skins are in the one stylesheet. When a
-// shell becomes a chunk of its own, count it here, each look by itself.
+// Each look (#12462) adds the chunk of its shell, loaded before the first page
+// with what that chunk needs: every look is counted by itself.
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -24,16 +24,29 @@ if (!refs.some((r) => r.kind === 'js')) {
   process.exit(1)
 }
 
-const total = { js: 0, css: 0 }
-for (const { path, kind } of refs) total[kind] += statSync(join(DIST, path)).size
+// How Vite writes a lazy import into the entry: the list of files once, and by
+// each import the numbers of those it needs.
+const entry = readFileSync(join(DIST, refs.find((r) => r.kind === 'js').path), 'utf8')
+const files = JSON.parse(entry.match(/m\.f=(\[[^\]]*\])/)?.[1] ?? '[]')
+const shells = [...entry.matchAll(/import\([`"']\.\/(shell-[a-z]+)-[^)]+\)\s*,\s*__vite__mapDeps\(\[([\d,]*)\]\)/g)].map(
+  ([, name, needs]) => ({ name, paths: needs.split(',').map((i) => files[Number(i)]) })
+)
+if (!shells.length) {
+  console.error('bundle size: no shell-* chunk in the entry script, the check cannot measure the looks')
+  process.exit(1)
+}
 
 const errors = []
-for (const kind of ['js', 'css']) {
-  const kb = total[kind] / 1000
-  console.log(`first load ${kind}, every look: ${kb.toFixed(1)} kB (budget ${BUDGET_KB[kind]} kB)`)
-  if (kb > BUDGET_KB[kind]) errors.push(`${kind} is ${kb.toFixed(1)} kB, over the ${BUDGET_KB[kind]} kB budget`)
+const loaded = new Set(refs.map((r) => r.path))
+for (const { name, paths } of shells) {
+  const all = new Set([...loaded, ...paths])
+  for (const kind of ['js', 'css']) {
+    const kb = [...all].filter((p) => p.endsWith(`.${kind}`)).reduce((n, p) => n + statSync(join(DIST, p)).size, 0) / 1000
+    console.log(`first load ${kind}, ${name}: ${kb.toFixed(1)} kB (budget ${BUDGET_KB[kind]} kB)`)
+    if (kb > BUDGET_KB[kind]) errors.push(`${name}: ${kind} is ${kb.toFixed(1)} kB, over the ${BUDGET_KB[kind]} kB budget`)
+  }
 }
-for (const { path } of refs) {
+for (const path of new Set([...loaded, ...shells.flatMap((s) => s.paths)])) {
   if (LAZY_ONLY.some((re) => re.test(path))) errors.push(`${path} is loaded on start, it should load with its page`)
 }
 

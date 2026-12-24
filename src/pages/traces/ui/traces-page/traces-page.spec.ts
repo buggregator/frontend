@@ -9,9 +9,8 @@ import TracesPage from './traces-page.vue'
 // The list of a field is a chunk of its own, fetched before the click.
 beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 
-vi.mock('@/widgets/ui', () => ({
-  LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
-  LayoutSidebar: { template: '<nav />' },
+vi.mock('@/widgets/ui', async () => ({
+  PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
   ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
   OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',
   SetupGuide: { props: ['sectionId'], template: '<div data-test="setup-guide">{{ sectionId }}</div>' }
@@ -111,7 +110,7 @@ describe('TracesPage (#9245)', () => {
     const { w } = await render()
 
     expect(w.findAll('[data-test="trace-row"]')).toHaveLength(2)
-    expect(w.get('[data-test="traces-total"]').text()).toBe('2')
+    expect(w.get('[data-test="header-count"]').text()).toBe('2')
   })
 
   // Its own guide: OTLP and Sentry SDKs with tracing on (#9320).
@@ -186,7 +185,6 @@ describe('TracesPage (#9245)', () => {
       screen(1440)
       const { w, router } = await render()
       expect(w.get('[data-test="obs-tabs"]').attributes('data-block')).toBe('no')
-      expect(w.text()).toContain('Observability')
 
       await w.findAll('[data-test="trace-row"]')[1].trigger('click', { button: 0 })
       await flushPromises()

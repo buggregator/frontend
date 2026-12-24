@@ -22,7 +22,7 @@ const TRIGGERS = [
   /^index\.html$/,
   /^\.storybook\//,
   /^src\/shared\/stores\/look\/(?!.*\.spec\.ts$)/,
-  /^src\/widgets\/ui\/layout-(base|sidebar)\/.+\.vue$/
+  /^src\/widgets\/ui\/(layout-(base|sidebar)|page-frame|shell-[a-z]+)\/.+\.vue$/
 ]
 
 export const needsReferences = (files) => files.some((file) => TRIGGERS.some((re) => re.test(file)))

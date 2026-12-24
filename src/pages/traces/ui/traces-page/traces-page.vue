@@ -3,18 +3,15 @@ import { useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
-  LayoutBase,
-  LayoutSidebar,
+  PageFrame,
   OBSERVABILITY_PHONE_QUERY,
   ObservabilityTabs,
   SetupGuide
 } from '@/widgets/ui'
 import { onSentryEvent, TraceTable, useSentryTraces } from '@/entities/sentry'
-import { useEventsStore, useSettingsStore } from '@/shared/stores'
-import { RouteName } from '@/shared/types'
+import { useNavVariant } from '@/shared/lib/shell'
+import { useEventsStore } from '@/shared/stores'
 import {
-  AppHeader,
-  HeaderCount,
   PeriodSelect,
   SelectField,
   SkeletonLoader,
@@ -37,7 +34,7 @@ import { TracePreviewPane } from '../trace-preview-pane'
 useTitle('Traces | Buggregator')
 
 // Menu variant C (#9246): the page is the Traces tab of «Observability».
-const { navVariant } = storeToRefs(useSettingsStore())
+const navVariant = useNavVariant()
 const isObservability = computed(() => navVariant.value === 'c')
 const isPhone = useMediaQuery(OBSERVABILITY_PHONE_QUERY)
 
@@ -190,49 +187,18 @@ const view = computed(() => {
   if (!traces.value.length) return narrowed.value ? 'no-match' : 'empty'
   return 'list'
 })
+const count = computed(() =>
+  view.value === 'list' || view.value === 'no-match' ? { shown: total.value } : null
+)
 </script>
 
 <template>
-  <LayoutBase heading="Traces">
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <AppHeader keep-title>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="traces-page__crumb"
-        >
-          Home
-        </RouterLink>
-        <span
-          class="traces-page__sep"
-          aria-hidden="true"
-        >/</span>
-        <template v-if="isObservability">
-          <span class="traces-page__current">Observability</span>
-        </template>
-        <template v-else>
-          <span class="traces-page__crumb">Observe</span>
-          <span
-            class="traces-page__sep"
-            aria-hidden="true"
-          >/</span>
-          <span class="traces-page__current">Traces</span>
-        </template>
-        <HeaderCount
-          v-if="view === 'list' || view === 'no-match'"
-          :shown="total"
-          data-test="traces-total"
-        />
-        <template
-          v-if="isObservability && !isPhone"
-          #tabs
-        >
-          <ObservabilityTabs />
-        </template>
-      </AppHeader>
+  <PageFrame title="Traces" :count="count">
+    <template
+      v-if="isObservability && !isPhone"
+      #tabs
+    >
+      <ObservabilityTabs />
     </template>
 
     <div class="traces-page">
@@ -322,25 +288,12 @@ const view = computed(() => {
         />
       </div>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>
 .traces-page {
   @apply flex flex-col;
-}
-
-.traces-page__crumb {
-  @apply text-gray-500 dark:text-gray-400;
-}
-a.traces-page__crumb:hover {
-  @apply text-gray-900 dark:text-gray-100;
-}
-.traces-page__sep {
-  @apply mx-1.5 text-gray-400 dark:text-gray-500;
-}
-.traces-page__current {
-  @apply font-semibold text-gray-900 dark:text-gray-100;
 }
 
 .traces-page__body--pane {
