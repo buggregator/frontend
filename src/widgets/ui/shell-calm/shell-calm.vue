@@ -56,7 +56,6 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
   </div>
 </template>
 
-<style lang="scss" src="./calm-tokens.scss"></style>
 <style lang="scss">
 .calm {
   // Pages measure the height above them by these (as in layout-base).

@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import { rolesOf, tokensOf, toRgb, weakPairs, type Vars } from './read-roles'
+
+// Text drawn with the tokens of a part of the app, over the grounds it has there.
+// `known`: weaker than 4.5 in today's look, which stays as it is.
+type Part = { file: string; text: Record<string, string[]>; known?: string[] }
+
+const PARTS: Record<string, Part> = {
+  charts: {
+    file: 'src/shared/ui/time-chart/_chart-tokens.scss',
+    text: { '--chart-text': ['--chart-surface'], '--chart-muted': ['--chart-surface'] }
+  }
+}
+
+const SKINS = ['today', 'brand'] as const
+const THEMES = ['light', 'dark'] as const
+
+describe.each(Object.entries(PARTS))('tokens of %s', (_, { file, text, known = [] }) => {
+  it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('are readable: %s, %s', (skin, theme) => {
+    const weak = weakPairs(tokensOf(file, skin, theme), text).map((pair) => `${theme}: ${pair}`)
+    expect(weak).toEqual(skin === 'today' ? known.filter((pair) => pair.startsWith(theme)) : [])
+  })
+})
+
+it('draws the lines and errors of a chart in the colours of the kit', () => {
+  const colours = (vars: Vars) => ['--chart-p99', '--chart-p95', '--chart-p50', '--chart-error'].map((name) => toRgb(vars, `var(${name})`))
+  const kit = (vars: Vars) => ['--l1', '--l2', '--l3', '--lbad'].map((name) => toRgb(vars, vars[name]))
+  for (const theme of THEMES) {
+    expect(colours(tokensOf(PARTS.charts.file, 'brand', theme))).toEqual(kit(rolesOf('brand', theme)))
+  }
+})
+
+// text-blue-600 and its like: colours of links and states as text.
+it.each(THEMES)('writes links, states and quiet text readably on every ground of the brand skin: %s', (theme) => {
+  const vars = rolesOf('brand', theme)
+  const names = ['gray', 'blue', 'rose', 'amber', 'green'].map((family) => `rgb(var(--${family}-text))`)
+  const grounds = ['--card', '--page', '--field']
+  // In the dark theme the classes take a lighter shade: only the quiet text is written with its own.
+  const text = Object.fromEntries((theme === 'light' ? names : names.slice(0, 1)).map((name) => [name, grounds]))
+  expect(weakPairs(vars, text)).toEqual([])
+})
+
+// They fall back to today's own shades where they are used: a value here would recolour today's look.
+it.each(THEMES)('keeps the names of the brand skin out of the look of today: %s', (theme) => {
+  const names = Object.keys(rolesOf('today', theme)).filter((name) => /^--(kit-|l\d$|lbad$)/.test(name))
+  expect(names).toEqual([])
+})

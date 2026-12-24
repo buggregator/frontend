@@ -133,6 +133,21 @@
   --focus: rgb(var(--blue-600));
   --accent: #f35e35;
   --on-accent: rgb(var(--gray-950));
+  --accent-text: #b23713;
+  --ok: rgb(var(--green-700));
+  --warn: rgb(var(--amber-700));
+  --err: rgb(var(--rose-700));
+  --err-bg: rgb(var(--rose-50));
+  --l1: rgb(var(--blue-800));
+  --l2: rgb(var(--blue-500));
+  --l3: rgb(var(--blue-300));
+  --lbad: #d11f45;
+  /* The same states for the parts where today's look has shades of its own:
+     var(--kit-err, #dc2626). Never set them outside this skin. */
+  --kit-accent: var(--accent);
+  --kit-ok: var(--ok);
+  --kit-warn: var(--warn);
+  --kit-err: var(--err);
 
   --f-bg: var(--field);
   --f-hover: var(--field-hover);
@@ -260,6 +275,14 @@
   --on-chosen: rgb(var(--blue-300));
   --focus: rgb(var(--blue-300));
   --accent: #ff875d;
+  --accent-text: var(--accent);
+  --ok: rgb(var(--green-400));
+  --warn: rgb(var(--amber-400));
+  --err: rgb(var(--rose-400));
+  --err-bg: rgb(var(--rose-950));
+  --l1: rgb(var(--blue-200));
+  --l3: rgb(var(--blue-700));
+  --lbad: #e4556e;
 
   --f-err: rgb(var(--rose-400));
   --btn-bad: rgb(var(--rose-400));
