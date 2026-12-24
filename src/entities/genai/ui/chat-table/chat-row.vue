@@ -7,6 +7,7 @@ import {
   formatMs,
   formatTokens,
   formatTokenSums,
+  isUsualFinish,
   modelName
 } from '../../lib'
 import type { GenAIChat } from '../../types'
@@ -30,33 +31,51 @@ const model = computed(() =>
     : { provider: props.chat.models[0].provider, name: props.chat.models[0].model }
 )
 const underModel = computed(() => {
-  const { models, tool_calls: tools } = props.chat
+  const { models } = props.chat
   const { source, stream } = last.value
   const others = models.slice(1).map((m) => m.model)
   return [
     !isOne.value && others.length ? `+ ${others.join(', ')}` : model.value.provider,
     isOne.value && source === 'span' && 'span',
-    isOne.value && stream && 'stream',
-    tools && countOf(tools, 'tool call')
+    isOne.value && stream && 'stream'
   ]
     .filter(Boolean)
     .join(', ')
 })
+// Apart from the names: they are cut when the column is narrow, the count is not.
+const tools = computed(() => {
+  const { tool_calls: count } = props.chat
+  return count ? countOf(count, 'tool call') : ''
+})
+const phoneCounts = computed(() =>
+  [!isOne.value && countOf(props.chat.calls, 'call'), tools.value].filter(Boolean).join(', ')
+)
 const modelTitle = computed(() => {
-  if (!isOne.value) return props.chat.models.map((m) => `${m.model}: ${countOf(m.calls, 'call')}`).join('\n')
+  if (!isOne.value) {
+    return props.chat.models
+      .map((m) => `${m.model} (${m.provider}): ${countOf(m.calls, 'call')}`)
+      .join('\n')
+  }
   const { model: answered, request_model: asked } = last.value
   return answered === model.value.name ? answered : `${answered} (asked for ${asked})`
 })
 
 const outcome = computed(() => callOutcome(last.value))
+// An unusual end of the only call: «length» is an answer cut short.
+const oddFinish = computed(() => {
+  const { failed, text } = outcome.value
+  return isOne.value && !failed && !isUsualFinish(text) ? text : ''
+})
 // What went wrong, beside the number of calls; nothing when nothing did.
 const labels = computed(() => {
   const { errors } = props.chat
   const { failed, text } = outcome.value
   // Next to the last one's error only when there are others.
-  return [failed && text, errors > (failed ? 1 : 0) && `${errors} failed`].filter(
-    (label): label is string => !!label
-  )
+  return [
+    { text: failed ? text : '', tone: 'error' as const },
+    { text: errors > (failed ? 1 : 0) ? `${errors} failed` : '', tone: 'error' as const },
+    { text: oddFinish.value, tone: 'warn' as const }
+  ].filter((label) => label.text)
 })
 
 const name = computed(
@@ -82,6 +101,7 @@ const name = computed(
       <GenaiLabel
         v-if="mark"
         tone="new"
+        class="chat-row__mark"
       >
         {{ mark }}
       </GenaiLabel>
@@ -114,9 +134,9 @@ const name = computed(
           <span class="chat-row__name">{{ model.name }}</span>
         </button>
         <span
-          v-if="!isOne"
+          v-if="phoneCounts"
           class="chat-row__count"
-        >{{ countOf(chat.calls, 'call') }}</span>
+        >{{ phoneCounts }}</span>
       </div>
       <span
         v-if="layout === 'phone' && labels.length"
@@ -124,9 +144,9 @@ const name = computed(
       >
         <GenaiLabel
           v-for="label in labels"
-          :key="label"
-          tone="error"
-        >{{ label }}</GenaiLabel>
+          :key="label.text"
+          :tone="label.tone"
+        >{{ label.text }}</GenaiLabel>
       </span>
     </td>
 
@@ -138,9 +158,9 @@ const name = computed(
         <span class="chat-row__calls">
           <GenaiLabel
             v-for="label in labels"
-            :key="label"
-            tone="error"
-          >{{ label }}</GenaiLabel>
+            :key="label.text"
+            :tone="label.tone"
+          >{{ label.text }}</GenaiLabel>
           {{ chat.calls.toLocaleString('en-US') }}
         </span>
       </td>
@@ -154,7 +174,16 @@ const name = computed(
         >
           <span class="chat-row__name">{{ model.name }}</span>
         </button>
-        <span class="chat-row__sub">{{ underModel }}</span>
+        <span
+          class="chat-row__under-model"
+          :title="[underModel, tools].filter(Boolean).join(', ')"
+        >
+          <span class="chat-row__sub">{{ underModel }}</span>
+          <span
+            v-if="tools"
+            class="chat-row__tools"
+          >, {{ tools }}</span>
+        </span>
       </td>
     </template>
 
@@ -230,6 +259,27 @@ const name = computed(
   color: var(--g-muted);
 }
 
+// On a line of its own; a long count takes two lines, never a cut number.
+.chat-row__mark {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  min-height: 18px;
+  margin-top: 2px;
+  white-space: normal;
+}
+
+.chat-row__under-model {
+  display: flex;
+  font-size: 11px;
+  color: var(--g-muted);
+}
+
+.chat-row__tools {
+  flex: none;
+}
+
 .chat-row__line {
   @include g.ellipsis;
 }
@@ -255,8 +305,9 @@ const name = computed(
 
 .chat-row__under {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 6px;
   margin-top: 2px;
   font-size: 12px;
 }

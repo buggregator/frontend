@@ -30,14 +30,14 @@ describe('ChatTable', () => {
     expect(text).toBe('Where is my order A-1063? Done: they will leave it at number 14.')
     expect([calls, model, duration]).toEqual([
       '2 failed 5',
-      `claude-sonnet-4-5 anthropic, ${countOf(genaiSupportChat.chat.tool_calls, 'tool call')}`,
+      `claude-sonnet-4-5 anthropic , ${countOf(genaiSupportChat.chat.tool_calls, 'tool call')}`,
       '1 min 4 s'
     ])
   })
 
   it('a chat of one call reads as that call', () => {
     const [, , calls, model, tokens, cost, duration] = cells(single('a5e9c8f0'))
-    expect([calls, model, duration]).toEqual(['1', 'claude-sonnet-4-5 anthropic, stream, 1 tool call', '6.42 s'])
+    expect([calls, model, duration]).toEqual(['1', 'claude-sonnet-4-5 anthropic, stream , 1 tool call', '6.42 s'])
     expect(tokens).toBe('3,810 / 412 3,290 cached')
     expect(cost).toBe('≈$0.0087')
   })
@@ -59,6 +59,28 @@ describe('ChatTable', () => {
     const [, , , model, , cost] = cells(chat)
     expect(model).toBe('gpt-5.1 + flash')
     expect(cost).toContain('+ 2 no price')
+  })
+
+  it('the number of tool calls stands apart from the names that may be cut, and on a phone too', () => {
+    const chat = { ...genaiSupportChat.chat, tool_calls: 31 }
+    expect(render([chat]).get('.chat-row__tools').text()).toBe(', 31 tool calls')
+    expect(cells(chat, { layout: 'phone' })[1]).toContain('5 calls, 31 tool calls')
+    expect(cells({ ...single('a5e9c8f0'), tool_calls: 4 }, { layout: 'phone' })[1]).toContain('4 tool calls')
+  })
+
+  it('one model of two providers: the tooltip tells them apart', () => {
+    const models = [{ provider: 'openai', model: 'gpt-4o', calls: 5 }, { provider: 'azure', model: 'gpt-4o', calls: 4 }]
+    const title = render([{ ...genaiSupportChat.chat, models }]).get('tbody button').attributes('title')
+    expect(title).toBe('gpt-4o (openai): 5 calls\ngpt-4o (azure): 4 calls')
+  })
+
+  it('an only answer that was cut short says so, a usual end does not', () => {
+    const ended = (finish_reason: string) => {
+      const chat = single('a5e9c8f0')
+      return cells({ ...chat, last_call: { ...chat.last_call, finish_reason } })[2]
+    }
+    expect(ended('length')).toBe('length 1')
+    expect(ended('stop')).toBe('1')
   })
 
   it('marks what the last update brought', () => {

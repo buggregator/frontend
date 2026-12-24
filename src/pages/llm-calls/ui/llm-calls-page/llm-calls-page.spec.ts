@@ -69,7 +69,6 @@ describe('LlmCallsPage', () => {
     expect(wrapper.find('.model-table').exists()).toBe(false)
     await wrapper.get('[data-test="genai-by-model"]').trigger('click')
     expect(wrapper.find('.model-table').exists()).toBe(true)
-    expect(wrapper.find('.model-table').exists()).toBe(true)
   })
 
   it('a row opens the whole chat; the filters go along for the way back', async () => {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useMediaQuery, useTitle } from '@vueuse/core'
+import { useElementSize, useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -50,15 +50,17 @@ const {
 const showEverything = () => setFilters({ ...NO_FILTERS, window: 'all' })
 
 const isPhone = useMediaQuery('(max-width: 767px)')
-// The full table leaves no room for the prompt here.
-const isTablet = useMediaQuery('(max-width: 1023px)')
+const body = ref<HTMLElement | null>(null)
+// By the room of the page, not of the window: the menu beside it is wide in one
+// look and narrow in another. The columns of numbers take 760 px of the full
+// table and 454 px of the narrow one; the rest is for the prompt.
+const { width } = useElementSize(body, { width: 1040, height: 0 })
 const layout = computed(() => {
-  if (isPhone.value) return 'phone'
-  return isTablet.value ? 'narrow' : 'full'
+  if (isPhone.value || width.value < 640) return 'phone'
+  return width.value < 1000 ? 'narrow' : 'full'
 })
 
 // ---- to a chat and back -------------------------------------------------------
-const body = ref<HTMLElement | null>(null)
 const scroller = () => body.value?.closest('main')
 
 const openChat = (chat: GenAIChat) => {

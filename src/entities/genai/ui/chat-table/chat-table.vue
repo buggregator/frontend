@@ -19,7 +19,7 @@ const emit = defineEmits<{ select: [chat: GenAIChat] }>()
 type Column = { label: string; width?: string; right?: boolean }
 const COLUMNS: Record<ChatTableLayout, Column[]> = {
   full: [
-    { label: 'Last call', width: '92px' },
+    { label: 'Last call', width: '100px' },
     { label: 'First prompt' },
     { label: 'Calls', width: '132px', right: true },
     { label: 'Model', width: '196px' },
