@@ -1,0 +1,195 @@
+<script lang="ts" setup>
+import { computed } from 'vue'
+import { EventTabs } from '../event-tabs'
+import { EventTile } from '../event-tile'
+import type { TabItem } from '../tabs'
+import type { EventSection } from './types'
+
+// The page of one event, the same for every type: what it is, then its parts.
+type Props = {
+  type: string
+  title: string
+  subtitle?: string
+  sections: EventSection[]
+  tabsLabel?: string
+}
+
+const props = withDefaults(defineProps<Props>(), { subtitle: '', tabsLabel: 'Event sections' })
+
+const at = (place: EventSection['place']) => props.sections.filter((s) => s.place === place)
+const top = computed(() => at('top'))
+const main = computed(() => at('main'))
+const side = computed(() => at('side'))
+
+const tabs = computed<TabItem[]>(() =>
+  main.value.map(({ id, label, count }) => ({ id, label, count }))
+)
+</script>
+
+<template>
+  <article class="event-view">
+    <component
+      :is="section.component"
+      v-for="section in top"
+      :key="section.id"
+      class="event-view__top"
+      v-bind="section.props"
+    />
+
+    <header class="event-view__head">
+      <EventTile
+        class="event-view__tile"
+        :type="type"
+        size="l"
+      />
+      <div class="event-view__about">
+        <h2 class="event-view__title">
+          {{ title }}
+        </h2>
+        <slot name="subtitle">
+          <p
+            v-if="subtitle"
+            class="event-view__subtitle"
+          >
+            {{ subtitle }}
+          </p>
+        </slot>
+        <div
+          v-if="$slots.facts"
+          class="event-view__facts"
+        >
+          <slot name="facts" />
+        </div>
+        <div
+          v-if="$slots.actions"
+          class="event-view__facts"
+        >
+          <slot name="actions" />
+        </div>
+      </div>
+    </header>
+
+    <div
+      class="event-view__cols"
+      :class="{ 'event-view__cols--side': side.length }"
+    >
+      <!-- A part that was opened stays, hidden: its scroll and what is unfolded
+           in it survive a switch. A lazy one is there only while it is open. -->
+      <EventTabs
+        v-if="main.length"
+        v-slot="{ tab }"
+        class="event-view__main"
+        :tabs="tabs"
+        :label="tabsLabel"
+      >
+        <template
+          v-for="section in main"
+          :key="section.id"
+        >
+          <div
+            v-if="!section.lazy || tab === section.id"
+            v-show="tab === section.id"
+            :data-section="section.id"
+          >
+            <component
+              :is="section.component"
+              v-bind="section.props"
+            />
+          </div>
+        </template>
+      </EventTabs>
+
+      <aside
+        v-if="side.length"
+        class="event-view__side"
+        aria-label="More about the event"
+      >
+        <component
+          :is="section.component"
+          v-for="section in side"
+          :key="section.id"
+          v-bind="section.props"
+        />
+      </aside>
+    </div>
+  </article>
+</template>
+
+<style lang="scss" scoped>
+.event-view {
+  container: event-view / inline-size;
+  padding: 18px 24px 64px;
+  color: var(--text);
+}
+
+.event-view__top {
+  margin-bottom: 16px;
+}
+
+.event-view__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.event-view__about {
+  flex: 1;
+  min-width: 0;
+}
+
+.event-view__title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.event-view__subtitle {
+  @apply font-mono;
+
+  margin-top: 3px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.event-view__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.event-view__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.event-view__side {
+  display: grid;
+  gap: 12px;
+}
+
+@container event-view (min-width: 850px) {
+  .event-view__cols--side {
+    grid-template-columns: minmax(0, 1fr) 312px;
+  }
+}
+
+@container event-view (max-width: 640px) {
+  .event-view__tile {
+    display: none;
+  }
+
+  .event-view__title {
+    font-size: 20px;
+  }
+}
+</style>

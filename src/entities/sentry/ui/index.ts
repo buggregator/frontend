@@ -8,7 +8,6 @@ export * from './service-chain';
 export * from './trace-preview-card';
 export * from './trace-table';
 export * from './trace-waterfall';
-export * from './trace-context-block';
 export * from './service-map';
 export * from './sentry-logs-list';
 export * from './sentry-metrics-list';

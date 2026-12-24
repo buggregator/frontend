@@ -24,7 +24,7 @@ describe('SentryPage: tabs (#6737 A)', () => {
     const list = w.get('[role="tablist"]')
     expect(list.attributes('aria-label')).toBe('Event sections')
     const names = w.findAll('[role="tab"]').map((t) => t.text())
-    expect(names[0]).toMatch(/^Exceptions \d+$/)
+    expect(names[0]).toMatch(/^Exception \d+$/)
     expect(w.findAll('[role="tab"]')[0].attributes('aria-selected')).toBe('true')
     expect(w.find('.tabs-component').exists()).toBe(false)
 
@@ -33,7 +33,7 @@ describe('SentryPage: tabs (#6737 A)', () => {
     await request.trigger('click')
     expect(w.get('sentry-page-request-stub').isVisible()).toBe(true)
     // The other panels stay mounted, hidden: their state survives a switch.
-    expect(w.get('.sentry-exceptions').isVisible()).toBe(false)
+    expect(w.get('[data-section="exceptions"]').isVisible()).toBe(false)
     expect(w.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe(request.attributes('id'))
     w.unmount()
   })
@@ -55,7 +55,7 @@ describe('SentryPage: a sentry-go message event (#7098)', () => {
       attachTo: document.body,
     })
     await flushPromises()
-    expect(w.get('.sentry-header').text()).toContain('Payment gateway slow')
+    expect(w.get('h2').text()).toBe('Payment gateway slow')
     const names = w.findAll('[role="tab"]').map((t) => t.text())
     expect(names).toContain('Breadcrumbs 1')
     // The frame's file: sentry-go sends only abs_path.
@@ -66,8 +66,8 @@ describe('SentryPage: a sentry-go message event (#7098)', () => {
   })
 })
 
-// The trace link sits in the header, not only in the Context tab (#9237).
-describe('SentryPage: trace link in the header', () => {
+// The trace stands beside the tabs, whichever is open (#9237).
+describe('SentryPage: trace beside the tabs', () => {
   const withTrace = () => {
     const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
     event.payload.contexts = { ...(event.payload.contexts ?? {}), trace: { trace_id: mockTraceDetail.trace_id } }
@@ -94,7 +94,7 @@ describe('SentryPage: trace link in the header', () => {
     const w = mountPage()
     await flushPromises()
 
-    const link = w.get('[data-test="sentry-header-trace"]')
+    const link = w.get('[data-test="sentry-trace-link"]')
     expect(link.text()).toBe('Trace · 5 spans · 234 ms')
     expect(link.findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'sentry-trace-detail',
@@ -107,7 +107,7 @@ describe('SentryPage: trace link in the header', () => {
     const w = mountPage()
     await flushPromises()
 
-    expect(w.find('[data-test="sentry-header-trace"]').exists()).toBe(false)
+    expect(w.find('[data-test="sentry-trace-link"]').exists()).toBe(false)
   })
 })
 
@@ -140,14 +140,31 @@ describe('SentryPage: a chained exception (#9406)', () => {
     })
     await flushPromises()
 
-    expect(w.get('.sentry-header').text()).toContain('PaymentDeclinedException')
-    expect(w.get('.sentry-header').text()).not.toContain('RuntimeException')
-    // Handled or not is the thrown exception's mechanism, not the cause's.
-    expect(w.get('.sentry-header').text()).toContain('Unhandled')
-    const cards = w.findAll('.sentry-exceptions__card')
-    expect(cards.map((c) => c.get('.exc-stub').text())).toEqual(['PaymentDeclinedException', 'RuntimeException'])
-    expect(cards[0].find('.sentry-exceptions__caused').exists()).toBe(false)
-    expect(cards[1].get('.sentry-exceptions__caused').text()).toBe('Caused by')
+    expect(w.get('h2').text()).toBe('PaymentDeclinedException')
+    expect(w.findAll('.exc-stub').map((c) => c.text())).toEqual(['PaymentDeclinedException', 'RuntimeException'])
+    expect(w.findAll('.exceptions__cause').map((c) => c.text())).toEqual(['caused by'])
+    w.unmount()
+  })
+})
+
+describe('SentryPage: a message without a stack', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"error":"not found"}', { status: 404 }))))
+  })
+
+  it('is titled by its text, and says why there is no exception', async () => {
+    const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
+    Object.assign(event.payload, { exception: null, threads: undefined, message: 'Payment gateway slow', level: 'warning' })
+    const w = mount(SentryPage, {
+      props: { event: normalizeSentryEvent(event) },
+      global: { stubs: { SentryEventFeedback: true, RouterLink: true } }
+    })
+    await flushPromises()
+    expect(w.get('h2').text()).toBe('Payment gateway slow')
+    expect(w.text()).toContain('a message at level warning')
+    expect(w.get('[data-test="sentry-no-exception"]').isVisible()).toBe(true)
+    expect(w.findAll('[role="tab"]')[0].text()).toBe('Exception')
     w.unmount()
   })
 })

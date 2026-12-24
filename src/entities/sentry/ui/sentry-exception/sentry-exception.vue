@@ -1,130 +1,143 @@
 <script lang="ts" setup>
-import { computed, withDefaults } from 'vue'
+import { computed, ref } from 'vue'
+import { copyTextToClipboard } from '@/shared/lib/clipboard'
+import { AppButton, EventTag, IconSvg, SectionCard } from '@/shared/ui'
+import { frameGroups, traceText } from '../../lib/frame-groups'
 import type { SentryException } from '../../types'
 import SentryExceptionFrame from './sentry-exception-frame.vue'
 
 type Props = {
   exception: SentryException
   maxFrames?: number
+  // The message is in the head of the page already.
+  hideMessage?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  maxFrames: 0
-})
+const props = withDefaults(defineProps<Props>(), { maxFrames: 0 })
 
-const exceptionFrames = computed(() => {
-  const frames = props.exception?.stacktrace?.frames || []
-
-  if (props.maxFrames > 0) {
-    return frames.slice(0 - props.maxFrames).reverse()
-  }
-
-  return frames.slice().reverse()
-})
+const frames = computed(() =>
+  (props.exception?.stacktrace?.frames ?? []).slice(-props.maxFrames).reverse()
+)
 
 // Open the most relevant frame by default: the first one carrying source code,
 // then the first application frame, then the top frame. JS stacktraces often put
 // a library/anonymous frame on top, so opening index 0 would show no code.
-const openFrameIndex = computed(() => {
-  const frames = exceptionFrames.value
-  const withCode = frames.findIndex(
+const openFrame = computed(() => {
+  const withCode = frames.value.findIndex(
     (f) => f.context_line || f.pre_context?.length || f.post_context?.length
   )
   if (withCode !== -1) return withCode
-
-  const inApp = frames.findIndex((f) => f.in_app)
-  return inApp !== -1 ? inApp : 0
+  return Math.max(0, frames.value.findIndex((f) => f.in_app))
 })
+
+const groups = computed(() => frameGroups(frames.value, openFrame.value))
+const unfolded = ref(new Set<number>())
+
+const mechanism = computed(() => props.exception.mechanism)
+
+const copied = ref(false)
+const copyTrace = async () => {
+  await copyTextToClipboard(traceText(props.exception))
+  copied.value = true
+  setTimeout(() => (copied.value = false), 1500)
+}
 </script>
 
 <template>
-  <div class="exception">
-    <slot>
-      <header class="exception__header">
-        <h3 class="exception__title">
-          {{ exception.type }}
-        </h3>
-        <pre class="exception__message">{{ exception.value }}</pre>
-
-        <div
-          v-if="exception.mechanism"
-          class="exception__mechanism"
-        >
-          <span class="exception__mechanism-type">{{ exception.mechanism.type }}</span>
-          <span
-            v-if="exception.mechanism.handled !== undefined"
-            class="exception__mechanism-handled"
-            :class="
-              exception.mechanism.handled
-                ? 'exception__mechanism-handled--yes'
-                : 'exception__mechanism-handled--no'
-            "
-          >
-            {{ exception.mechanism.handled ? 'Handled' : 'Unhandled' }}
-          </span>
-        </div>
-      </header>
-    </slot>
-
-    <div
-      v-if="exceptionFrames.length"
-      class="exception__frames"
-    >
-      <template
-        v-for="(frame, index) in exceptionFrames"
-        :key="`${index}:${frame.filename ?? ''}:${frame.context_line ?? ''}`"
+  <SectionCard
+    :title="exception.type"
+    flush
+  >
+    <template #tags>
+      <EventTag v-if="mechanism?.type">
+        {{ mechanism.type }}
+      </EventTag>
+      <EventTag
+        v-if="mechanism?.handled !== undefined"
+        :tone="mechanism.handled ? 'ok' : 'err'"
       >
+        {{ mechanism.handled ? 'Handled' : 'Unhandled' }}
+      </EventTag>
+    </template>
+    <template
+      v-if="frames.length"
+      #actions
+    >
+      <AppButton
+        size="sm"
+        variant="quiet"
+        :icon="copied ? 'check' : 'copy'"
+        :label="copied ? 'Copied' : 'Copy trace'"
+        @click="copyTrace"
+      />
+    </template>
+
+    <pre
+      v-if="exception.value && !hideMessage"
+      class="exception__message"
+    >{{ exception.value }}</pre>
+
+    <template
+      v-for="group in groups"
+      :key="group.frames[0].index"
+    >
+      <button
+        v-if="group.library && !unfolded.has(group.frames[0].index)"
+        type="button"
+        class="exception__library"
+        @click="unfolded.add(group.frames[0].index)"
+      >
+        <IconSvg
+          name="chevron-down"
+          size="sm"
+        />
+        {{ group.frames.length }} frames of libraries
+      </button>
+      <template v-else>
         <SentryExceptionFrame
+          v-for="{ frame, index } in group.frames"
+          :key="index"
           :frame="frame"
-          :is-open="index === openFrameIndex"
+          :is-open="index === openFrame"
         />
       </template>
-    </div>
-  </div>
+    </template>
+  </SectionCard>
 </template>
 
 <style lang="scss" scoped>
-.exception {
-  @apply flex flex-col rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
-}
-
-.exception__header {
-  @apply bg-gray-50 dark:bg-gray-900 p-3;
-}
-
-.exception__title {
-  @apply mb-2 font-semibold text-sm;
-}
-
 .exception__message {
-  @apply text-xs break-words whitespace-pre-wrap;
-  @apply p-2 rounded font-mono;
-  @apply bg-gray-100 dark:bg-gray-800;
-  @apply text-gray-600 dark:text-gray-300;
+  @apply font-mono;
+
+  padding: 10px 14px 12px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.exception__mechanism {
-  @apply flex items-center gap-2 mt-2;
-}
+.exception__library {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--text-3);
+  font-size: 12.5px;
 
-.exception__mechanism-type {
-  @apply text-2xs font-mono px-1.5 py-0.5 rounded;
-  @apply bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400;
-}
+  &:last-child {
+    border-bottom: 0;
+  }
 
-.exception__mechanism-handled--yes {
-  @apply text-2xs font-semibold px-1.5 py-0.5 rounded;
-  @apply bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400;
-}
+  &:hover {
+    background: var(--field);
+  }
 
-.exception__mechanism-handled--no {
-  @apply text-2xs font-semibold px-1.5 py-0.5 rounded;
-  @apply bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400;
-}
-
-.exception__frames {
-  @apply flex flex-col;
-  @apply border-t border-gray-200 dark:border-gray-700;
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 </style>
