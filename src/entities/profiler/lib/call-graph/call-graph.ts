@@ -52,7 +52,7 @@ export const longestPath = ({ nodes, calls }: CallGraph): string[] => {
 
   const roots = nodes.filter((n) => !called.has(n.id)).map((n) => n.id)
   const path: string[] = []
-  let current = dearest(roots) ?? nodes[0]?.id
+  let current: string | undefined = dearest(roots) ?? nodes[0]?.id
   while (current !== undefined) {
     path.push(current)
     const from = current
