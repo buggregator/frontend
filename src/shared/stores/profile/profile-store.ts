@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import {REST_API_URL} from "../../lib/io/constants";
+import { sendWaitingClears } from "../../lib/waiting-clears";
 import type {TProfile} from "../../types";
 import {getStoredToken, removeStoredToken, setStoredToken} from "./local-storage-actions";
 
@@ -74,6 +75,8 @@ export const useProfileStore = defineStore("profileStore", {
     // open sockets), then forgets it here. A failed call still signs out here.
     async logout(): Promise<void> {
       if (this.isAuthenticated) {
+        // They need the token.
+        await sendWaitingClears();
         try {
           await fetch(`${REST_API_URL}/api/auth/logout`, {
             method: 'POST',

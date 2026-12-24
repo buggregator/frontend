@@ -51,10 +51,10 @@ export const usePaletteCommands = () => {
   const { availableEvents, themeMode, isAuthEnabled } = storeToRefs(settingsStore)
   const { isAdmin } = storeToRefs(useProfileStore())
   const eventsStore = useEventsStore()
-  const { projectChoices, isMultipleProjects, activeProjectKey, activeProject } = storeToRefs(eventsStore)
+  const { projectChoices, isMultipleProjects, activeProject } = storeToRefs(eventsStore)
   const updateStore = useServerUpdateStore()
   const xdebugEnabled = useXdebugEnabled()
-  const { events, lockedIds } = useEvents()
+  const { events } = useEvents()
   // Counts only: nothing on screen is marked as seen from here.
   const { newCount } = useSeenEvents(ref([]))
 
@@ -140,15 +140,6 @@ export const usePaletteCommands = () => {
     () => updateStore.supported === true && updateStore.status?.check_enabled !== false
   )
 
-  // Clear cannot be undone: it asks first, like the Clear button.
-  const clearAll = () => {
-    const favorites = lockedIds.items.value.length > 0 ? ' Events in favorites stay.' : ''
-    const where = activeProjectKey.value ? 'this project' : 'every project'
-    if (window.confirm(`Delete all events in ${where}? This cannot be undone.${favorites}`)) {
-      events.removeAll()
-    }
-  }
-
   const themeCommand = (mode: 'light' | 'dark' | 'system', label: string): Command => ({
     id: `theme-${mode}`,
     group: 'actions',
@@ -165,7 +156,8 @@ export const usePaletteCommands = () => {
       label: 'Clear all events',
       keywords: ['delete', 'remove'],
       icon: 'trash-bin',
-      run: clearAll
+      // No question, as on the button: the notice offers «Undo».
+      run: () => events.clear()
     },
     ...(canCheckUpdates.value
       ? [

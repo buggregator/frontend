@@ -4,13 +4,13 @@ import { LOOK_DEFAULT, LOOK_SKINS, LOOKS, type Look } from './constants'
 
 const isLook = (value: unknown): value is Look => LOOKS.includes(value as Look)
 
-// Nothing stored, or a look this version does not know: the default.
-const getStoredLook = (): Look => {
+// null: nothing stored, or a look this version does not know.
+const getStoredLook = (): Look | null => {
   try {
     const stored = window.localStorage.getItem(LocalStorageKeys.Look)
-    return isLook(stored) ? stored : LOOK_DEFAULT
+    return isLook(stored) ? stored : null
   } catch {
-    return LOOK_DEFAULT
+    return null
   }
 }
 
@@ -31,17 +31,29 @@ const applyLook = (look: Look) => {
 // everything else is coloured by the skin and does not know the look
 // (ESLint rule no-look).
 export const useLookStore = defineStore('lookStore', {
-  state: () => ({ look: getStoredLook() }),
+  state: () => {
+    const stored = getStoredLook()
+    // chosen: by the person, not the default.
+    return { look: stored ?? LOOK_DEFAULT, isChosen: stored !== null }
+  },
+  getters: {
+    // A new look the person did not ask for: it says so, and how to go back.
+    // Never while the default is the look everybody knows.
+    isNoteDue: ({ look, isChosen }) => !isChosen && look !== 'today'
+  },
   actions: {
     setLook(look: Look) {
       this.look = look
+      this.isChosen = true
       setStoredLook(look)
       applyLook(look)
     },
     // Shown, not written back: a missing key stays missing, so the person
     // follows the default.
     reloadStoredLook() {
-      this.look = getStoredLook()
+      const stored = getStoredLook()
+      this.look = stored ?? LOOK_DEFAULT
+      this.isChosen = stored !== null
       applyLook(this.look)
     }
   }

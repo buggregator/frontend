@@ -42,6 +42,23 @@ describe('lookStore', () => {
     expect(useLookStore().look).toBe(LOOK_DEFAULT)
   })
 
+  it('has nothing to say about a look that is the default everybody knows', () => {
+    expect(useLookStore().isNoteDue).toBe(false)
+  })
+
+  it('a new look nobody chose has a note, until the first choice', () => {
+    const store = useLookStore()
+    // As it is once the default is another look.
+    store.look = 'a'
+    expect(store.isNoteDue).toBe(true)
+
+    store.setLook('a')
+    expect(store.isNoteDue).toBe(false)
+    // The next start of the app.
+    setActivePinia(createPinia())
+    expect(useLookStore().isNoteDue).toBe(false)
+  })
+
   it('works with the storage blocked', () => {
     const refuse = () => {
       throw new Error('SecurityError')
