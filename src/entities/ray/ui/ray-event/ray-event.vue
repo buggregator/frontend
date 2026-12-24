@@ -1,22 +1,22 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { ValueDump } from '@/shared/ui'
 import type { RayContentEvent } from '../../types'
 import { RayBox } from '../ray-box'
+import { RayDump } from '../ray-dump'
 
 const props = defineProps<{ content: RayContentEvent }>()
 
 const dumps = computed(() =>
   [
     props.content.class_based_event ? props.content.event : '',
-    props.content.payload ? String(props.content.payload) : ''
+    props.content.payload
   ].filter(Boolean)
 )
 </script>
 
 <template>
   <RayBox :facts="dumps.length ? [{ name: 'event', value: content.name }] : []">
-    <ValueDump
+    <RayDump
       v-for="(dump, i) in dumps"
       :key="i"
       :value="dump"
