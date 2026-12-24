@@ -121,6 +121,12 @@ describe('SmsPage', () => {
     expect(at('sms-thread-caption').text()).toBe('Could not load earlier SMS.')
   })
 
+  it('says that one letter makes the SMS dearer, and shows each part', () => {
+    wrapper = open(event('now', { message: `Can’t ${'a'.repeat(140)}` }))
+    expect(at('sms-saving').text()).toBe('3 parts cost three times one SMS. Without ’ the same text fits in one.')
+    expect(wrapper.findAll('.sms-text__start').map((s) => s.text())).toEqual(['part 2', 'part 3'])
+  })
+
   it('says what is missing and draws an empty phone', () => {
     wrapper = open(event('now', { from: '', message: '', gateway: 'twilio', warnings: ['From|MessagingServiceSid', 'Body'] }))
     expect(at('sms-missing').text()).toContain('Twilio would refuse this SMS.')

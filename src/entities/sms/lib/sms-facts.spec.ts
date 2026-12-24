@@ -44,7 +44,8 @@ describe('smsFacts: links, template, sender', () => {
 
   it('finds variables the app did not fill, each once', () => {
     expect(facts('Hi {{ name }}, ${total} for {{ name }}').unfilled).toEqual(['{{ name }}', '${total}'])
-    expect(facts('{ name } {{}} $5').unfilled).toEqual([])
+    expect(facts('Order :order_id is ready').unfilled).toEqual([':order_id'])
+    expect(facts('{ name } {{}} $5, at 14:00 or a :smile: https://a.example').unfilled).toEqual([])
   })
 
   it.each([
