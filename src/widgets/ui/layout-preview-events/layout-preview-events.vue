@@ -12,13 +12,12 @@ import { UNFAVORITED_STICKY, useStickyEvents } from '@/shared/lib/sticky-events'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
-import { useEventsStore, useSettingsStore } from '@/shared/stores'
-import { type PageEventTypes, type ServerEvent, RouteName } from '@/shared/types'
-import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { DEFAULT_PERIOD, useEventsStore, useSettingsStore } from '@/shared/stores'
+import { EventTypes, type PageEventTypes, type ServerEvent, RouteName } from '@/shared/types'
+import { EventTile, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { EventCardMapper } from '../event-card-mapper'
 import { KeyHintBar } from '../key-hint-bar'
-import { PagePlaceholder } from '../page-placeholder'
-import { SetupGuide, hasSetupHelp } from '../setup-guide'
+import { NoEventsYet, hasSetupHelp } from '../setup-guide'
 
 // Its own chunk: the first load does not grow with it. The filters
 // themselves are in the page header (row 2).
@@ -56,7 +55,8 @@ const {
   listState,
   listError,
   keptIds,
-  filters: feedFilters
+  filters: feedFilters,
+  period
 } = storeToRefs(eventsStore)
 
 const allEvents = computed(() => {
@@ -263,6 +263,15 @@ const titleCount = computed(() => {
 // One title source; it gives the page's own title back on unmount.
 useTitle(computed(() => `${props.title || 'Events'}: ${titleCount.value} | Buggregator`))
 
+// «HTTP dumps», but «SMTP events».
+const nothingYet = computed(() => {
+  if (props.type === EventTypes.Sentry) {
+    return { title: 'No errors yet', text: 'Good news, or your app is not connected.' }
+  }
+  const name = PAGES_SETTINGS[props.type].sidebarTitle
+  return { title: `No ${name.endsWith('s') ? name : `${name} events`} yet` }
+})
+
 // What the page shows when the feed has no card to show. A failed or running
 // load is not "waiting for events", and an empty search or empty favorites
 // say so instead of the SDK setup welcome.
@@ -415,6 +424,16 @@ const clearSearch = () => {
         data-test="sticky-only"
       />
 
+      <!-- Before «nothing yet»: that is not known while a period is chosen. -->
+      <StatusPanel
+        v-else-if="period !== DEFAULT_PERIOD"
+        title="No events in this period"
+        text="There are older ones, or none came yet."
+        action-label="Show all time"
+        data-test="empty-period"
+        @action="eventsStore.setPeriod(DEFAULT_PERIOD)"
+      />
+
       <!-- A page's own empty state (Sentry exceptions with traces or logs
            arrived, #9237) in place of the setup welcome. -->
       <slot
@@ -422,22 +441,26 @@ const clearSearch = () => {
         name="empty"
       />
 
-      <section
-        v-else
-        class="layout-preview-events__welcome"
-        :class="{ 'layout-preview-events__welcome--dots': !hasSetupHelp(type) }"
+      <!-- «How to connect» opens the setup help of the section (#5941). -->
+      <NoEventsYet
+        v-else-if="hasSetupHelp(type)"
+        :section-id="type"
+        :section-title="PAGES_SETTINGS[type].sidebarTitle"
+        v-bind="nothingYet"
       >
-        <!-- A section with setup help shows how to send its first event (#5941). -->
-        <SetupGuide
-          v-if="hasSetupHelp(type)"
-          :section-id="type"
-          :section-title="PAGES_SETTINGS[type].sidebarTitle"
-        />
-        <PagePlaceholder
-          v-else
-          class="layout-preview-events__tips"
-        />
-      </section>
+        <template #mark>
+          <EventTile
+            :type="type"
+            size="l"
+          />
+        </template>
+      </NoEventsYet>
+
+      <StatusPanel
+        v-else
+        title="No events yet"
+        text="They show up here by themselves, the moment your app sends one."
+      />
     </template>
   </div>
 </template>
@@ -515,9 +538,5 @@ const clearSearch = () => {
   .preview-card__in {
     box-shadow: inset 0 0 0 2px var(--focus);
   }
-}
-
-.layout-preview-events__welcome {
-  @apply flex-1 flex flex-col items-center;
 }
 </style>

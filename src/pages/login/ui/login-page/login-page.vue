@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { safeReturnTo, withReturnTo } from '@/shared/lib/return-to'
 import { useProfileStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import beetle1122 from '../../assets/login-beetle-1122.webp'
 import beetle640 from '../../assets/login-beetle-640.webp'
 import beetleJpg from '../../assets/login-beetle-960.jpg'
@@ -115,50 +115,36 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Right panel — auth form -->
-    <div class="login-form">
-      <div class="login-form__inner">
-        <div
-          class="login-form__card"
-          :class="{ 'is-visible': ready }"
+    <!-- Right panel: sign in -->
+    <main class="login-form">
+      <div
+        class="login-form__card"
+        :class="{ 'is-visible': ready }"
+      >
+        <IconSvg
+          class="login-form__logo"
+          name="logo"
+        />
+        <h1 class="login-form__title">
+          Sign in
+        </h1>
+        <p class="login-form__text">
+          Your team’s errors, mail, logs and dumps are behind this door.
+        </p>
+        <AppButton
+          class="login-form__button"
+          variant="primary"
+          size="lg"
+          icon="user"
+          @click="redirect"
         >
-          <IconSvg
-            class="login-form__logo"
-            name="logo"
-          />
-
-          <h1 class="login-form__title">
-            Welcome back
-          </h1>
-
-          <p class="login-form__subtitle">
-            Sign in to continue to your dashboard
-          </p>
-
-          <button
-            class="login-form__sso-btn"
-            @click="redirect"
-          >
-            <span class="login-form__sso-btn-content">
-              <IconSvg
-                class="login-form__sso-btn-icon"
-                name="lock"
-                fill="currentcolor"
-              />
-              Continue with SSO
-            </span>
-          </button>
-
-          <div class="login-form__divider">
-            <span>Secure authentication</span>
-          </div>
-
-          <p class="login-form__hint">
-            You will be redirected to your identity provider to complete the sign-in process.
-          </p>
-        </div>
+          Continue with single sign-on
+        </AppButton>
+        <p class="login-form__hint">
+          The sign-in service is the one your admin set up.
+        </p>
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
@@ -172,7 +158,7 @@ onMounted(() => {
 .login-hero {
   @apply hidden lg:flex relative flex-col justify-between;
   @apply w-1/2 xl:w-[55%] p-12 xl:p-16;
-  background: #0a0a0f;
+  background: rgb(var(--gray-950));
   overflow: hidden;
 }
 
@@ -308,23 +294,21 @@ onMounted(() => {
   }
 }
 
-/* ── Right form panel ─────────────────────────────────────── */
+/* ── Right side ───────────────────────────────────────────── */
 .login-form {
-  @apply flex-1 flex items-center justify-center;
-  @apply bg-white dark:bg-gray-900;
-  @apply px-6 py-12 sm:px-12;
-}
-
-.login-form__inner {
-  @apply w-full max-w-sm flex flex-col items-center;
-  min-height: 480px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding: 40px clamp(24px, 7vw, 100px);
+  background: var(--nav);
 }
 
 .login-form__card {
-  @apply w-full flex flex-col items-center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
   opacity: 0;
   transform: translateY(16px);
   transition:
@@ -339,118 +323,38 @@ onMounted(() => {
 }
 
 .login-form__logo {
-  @apply w-40 mb-10;
-  @apply text-gray-800 dark:text-gray-100;
+  width: auto;
+  height: 30px;
+  color: var(--text);
 }
 
 .login-form__title {
-  @apply text-2xl font-semibold text-center;
-  @apply text-gray-900 dark:text-gray-50;
-  @apply mb-2;
-  letter-spacing: -0.02em;
+  margin-top: 22px;
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 
-.login-form__subtitle {
-  @apply text-sm text-center;
-  @apply text-gray-500 dark:text-gray-400;
-  @apply mb-10;
+.login-form__text {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-/* ── SSO Button with gradient border ─────────────────────── */
-.login-form__sso-btn {
-  @apply relative w-full;
-  padding: 2px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4, #3b82f6);
-  background-size: 300% 300%;
-  animation: btnGlow 4s ease-in-out infinite;
-  cursor: pointer;
-  border: none;
-  transition:
-    transform 200ms ease,
-    box-shadow 300ms ease;
-  box-shadow: 0 0 20px -6px rgba(59, 130, 246, 0.25);
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 0 32px -4px rgba(59, 130, 246, 0.4);
-  }
-
-  &:active {
-    transform: translateY(0);
-  }
+.login-form__button {
+  margin-top: 10px;
 }
 
-.login-form__sso-btn-content {
-  @apply flex items-center justify-center gap-2.5;
-  @apply font-medium text-sm;
-  padding: 12px 24px;
-  border-radius: 10px;
-  background: white;
-  color: #1e293b;
-  transition: background 200ms ease;
-
-  :global(.dark) & {
-    background: #111827;
-    color: #f1f5f9;
-  }
-
-  .login-form__sso-btn:hover & {
-    background: #f8fafc;
-
-    :global(.dark) & {
-      background: #1a2332;
-    }
-  }
-}
-
-.login-form__sso-btn-icon {
-  @apply w-4 h-4;
-  color: #3b82f6;
-}
-
-@keyframes btnGlow {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-/* ── Divider ──────────────────────────────────────────────── */
-.login-form__divider {
-  @apply w-full flex items-center gap-3 my-6;
-
-  &::before,
-  &::after {
-    content: '';
-    @apply flex-1 h-px bg-gray-200 dark:bg-gray-700;
-  }
-
-  span {
-    @apply text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap;
-  }
-}
-
-/* ── Hint ─────────────────────────────────────────────────── */
 .login-form__hint {
-  @apply text-xs text-center leading-relaxed;
-  @apply text-gray-500 dark:text-gray-400;
-  max-width: 280px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 /* ── Reduced motion ───────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .login-form__sso-btn {
-    animation: none;
-  }
-
-  .login-form__sso-btn:hover {
-    transform: none;
-  }
-
   .login-hero__headline,
   .login-hero__tagline,
   .login-hero__cta,
@@ -459,17 +363,6 @@ onMounted(() => {
     opacity: 1;
     transform: none;
     transition: none;
-  }
-}
-
-/* ── Mobile: single column ────────────────────────────────── */
-@media (max-width: 1023px) {
-  .login-page {
-    @apply bg-white dark:bg-gray-900;
-  }
-
-  .login-form {
-    @apply min-h-screen;
   }
 }
 </style>

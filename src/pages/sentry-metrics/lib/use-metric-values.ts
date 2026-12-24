@@ -101,7 +101,9 @@ export const useMetricValues = () => {
   const loading = ref(false)
   const error = ref('')
   const traces = ref<SentryTrace[]>([])
-  const tracesTotal = ref(0)
+  // null: not known yet, or it could not be asked.
+  const tracesTotal = ref<number | null>(null)
+  const tracesError = ref('')
   const tracesLoading = ref(false)
   let lastTraces = 0
   // The question asked: a metric and a range. Answers to older ones are dropped.
@@ -124,8 +126,9 @@ export const useMetricValues = () => {
     const scope = traceParams(item, range)
     const show = () => (traces.value = pickTraces(failed, slowest))
     tracesLoading.value = true
-    // Beside the values, not instead of them: a failed list is left out.
-    await Promise.allSettled([
+    // One of the two lists is better than none: what came is shown, and what
+    // did not is said.
+    const answers = await Promise.allSettled([
       getTraces({ ...scope, has_errors: '1', sort: 'duration' }).then(({ data }) => {
         if (request !== lastTraces) return
         failed = data
@@ -138,7 +141,10 @@ export const useMetricValues = () => {
         show()
       })
     ])
-    if (request === lastTraces) tracesLoading.value = false
+    if (request !== lastTraces) return
+    const lost = answers.find((a) => a.status === 'rejected')
+    tracesError.value = lost ? describeLoadError(lost.reason) : ''
+    tracesLoading.value = false
   }
 
   // The request tells whether its answer counted: an outdated one says nothing
@@ -173,7 +179,8 @@ export const useMetricValues = () => {
       failed = []
       slowest = []
       traces.value = []
-      tracesTotal.value = 0
+      tracesTotal.value = null
+      tracesError.value = ''
       tracesLoading.value = false
       lastTraces++
     }
@@ -222,5 +229,7 @@ export const useMetricValues = () => {
 
   const hasMore = computed(() => pagesRead.value * PAGE < total.value)
 
-  return { values, total, loading, error, traces, tracesTotal, tracesLoading, hasMore, load, loadMore }
+  return {
+    values, total, loading, error, traces, tracesTotal, tracesError, tracesLoading, hasMore, load, loadMore
+  }
 }

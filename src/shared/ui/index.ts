@@ -23,6 +23,7 @@ export * from './copy-button';
 export * from './section-card';
 export * from './key-values';
 export * from './skeleton-loader';
+export * from './bug-pattern';
 export * from './status-panel';
 export * from './highlight-text';
 export * from './json-tree-view';
