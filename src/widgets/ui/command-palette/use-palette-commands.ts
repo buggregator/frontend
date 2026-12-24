@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update'
 import { useXdebugEnabled } from '@/entities/xdebug'
-import { GENAI_MODULE, MENU_EVENT_GROUPS, PAGES_SETTINGS, SETTINGS_SECTIONS, typePageLink } from '@/shared/constants'
+import { PAGES_SETTINGS, SETTINGS_SECTIONS } from '@/shared/constants'
 import type { Command } from '@/shared/lib/command-palette'
 import { useShell } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
@@ -11,29 +11,44 @@ import { isShortcutsOverlayOpen } from '@/shared/lib/use-global-shortcuts'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
 import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
+import { menuEntry, type MenuEntryId } from '../menu/registry'
 
-// Words people look for an event type by: not shown.
-const TYPE_KEYWORDS: Partial<Record<string, string[]>> = {
-  sentry: ['errors', 'exceptions', 'crash'],
-  profiler: ['performance', 'xhprof', 'slow'],
-  inspector: ['apm', 'performance'],
-  smtp: ['mail', 'email'],
-  sms: ['text message', 'phone'],
-  broadcast: ['pusher', 'reverb', 'websocket', 'echo', 'channels'],
-  csp: ['content security policy', 'report-uri', 'reporting api', 'violation', 'browser report'],
-  'http-dump': ['request', 'webhook'],
-  'var-dump': ['dump', 'symfony'],
-  monolog: ['logs', 'logging'],
-  ray: ['debug', 'spatie'],
-  'xdebug-trace': ['xdebug', 'function trace']
-}
+// The pages in the order of the menu, and words people look for them by: not
+// shown. Traces and Logs are looked for by these, not by «Sentry» (#9237).
+type PageRow = { id: MenuEntryId; words?: string[] }
+const PAGES: PageRow[] = [
+  { id: 'home', words: ['home'] },
+  { id: 'errors', words: ['sentry', 'exceptions', 'crash'] },
+  { id: 'traces', words: ['trace', 'span', 'otel', 'opentelemetry', 'sentry'] },
+  { id: 'logs', words: ['monolog', 'search', 'lines', 'otel', 'opentelemetry', 'sentry', 'trace'] },
+  { id: 'metrics', words: ['numbers', 'otel', 'opentelemetry', 'sentry'] },
+  { id: 'crons', words: ['cron', 'schedule', 'monitors', 'sentry'] },
+  {
+    id: 'llm-calls',
+    words: ['ai', 'genai', 'openai', 'anthropic', 'claude', 'gemini', 'ollama', 'prompts', 'tokens', 'cost']
+  },
+  { id: 'smtp', words: ['mail', 'email'] },
+  { id: 'sms', words: ['text message', 'phone'] },
+  { id: 'http-dump', words: ['request', 'webhook'] },
+  { id: 'ray', words: ['debug', 'spatie'] },
+  { id: 'var-dump', words: ['dump', 'symfony'] },
+  { id: 'html' },
+  { id: 'monolog', words: ['logs', 'logging'] },
+  { id: 'broadcast', words: ['pusher', 'reverb', 'websocket', 'echo', 'channels'] },
+  { id: 'profiler', words: ['performance', 'xhprof', 'slow'] },
+  { id: 'inspector', words: ['apm', 'performance'] },
+  { id: 'csp', words: ['content security policy', 'report-uri', 'reporting api', 'violation', 'browser report'] },
+  { id: 'xdebug-trace', words: ['xdebug', 'function trace'] },
+  { id: 'mock-server' },
+  { id: 'xdebug', words: ['debugger', 'breakpoints'] }
+]
 
 // Everything the Ctrl/⌘+K window offers, from the same sources as the menu
 // and the Settings page, so it cannot drift from them.
 export const usePaletteCommands = () => {
   const router = useRouter()
   const settingsStore = useSettingsStore()
-  const { availableEvents, themeMode, isMockServerAvailable, isAuthEnabled } = storeToRefs(settingsStore)
+  const { availableEvents, themeMode, isAuthEnabled } = storeToRefs(settingsStore)
   const { isAdmin } = storeToRefs(useProfileStore())
   const eventsStore = useEventsStore()
   const { projectChoices, isMultipleProjects, activeProjectKey, activeProject } = storeToRefs(eventsStore)
@@ -43,117 +58,52 @@ export const usePaletteCommands = () => {
   // Counts only: nothing on screen is marked as seen from here.
   const { newCount } = useSeenEvents(ref([]))
 
+  const shell = useShell()
+
+  const isOnServer = (module: string) =>
+    module === 'xdebug' ? xdebugEnabled.value : availableEvents.value.includes(module)
+  // As the menu on screen calls it.
+  const nameOf = (id: MenuEntryId) => shell.value?.pageName?.(id) ?? menuEntry(id).label
+  const pageOf = ({ id, words = [] }: PageRow): Command => {
+    const entry = menuEntry(id)
+    const n = entry.types.reduce((sum, type) => sum + newCount(type), 0)
+    return {
+      id: `page-${id}`,
+      group: 'pages',
+      label: nameOf(id),
+      note: n > 0 ? `${n > 99 ? '99+' : n} new` : undefined,
+      keywords: [entry.label, ...entry.types.flatMap((type) => [PAGES_SETTINGS[type].title, type]), ...words],
+      icon: entry.icon as Command['icon'],
+      run: () => router.push(entry.to)
+    }
+  }
+  const subPage = (
+    name: RouteName,
+    label: string,
+    icon: Command['icon'],
+    keywords: string[]
+  ): Command => ({ id: `page-${name}`, group: 'pages', label, icon, keywords, run: () => router.push({ name }) })
+
   const pages = computed<Command[]>(() => [
-    {
-      id: 'page-home',
-      group: 'pages',
-      label: 'All events',
-      keywords: ['home'],
-      icon: 'events',
-      run: () => router.push({ name: RouteName.Home })
-    },
-    ...MENU_EVENT_GROUPS.flatMap((group) => group.types)
-      .filter((type) => availableEvents.value.includes(type))
-      .map<Command>((type) => {
-        const n = newCount(type)
-        return {
-          id: `page-${type}`,
-          group: 'pages',
-          label: PAGES_SETTINGS[type].sidebarTitle,
-          note: n > 0 ? `${n > 99 ? '99+' : n} new` : undefined,
-          keywords: [PAGES_SETTINGS[type].title, type, ...(TYPE_KEYWORDS[type] ?? [])],
-          icon: PAGES_SETTINGS[type].iconName,
-          run: () => router.push(typePageLink(type))
-        }
-      }),
-    {
-      id: 'page-favorites',
-      group: 'pages',
-      label: 'Favorites',
-      keywords: ['star', 'starred', 'pinned'],
-      icon: 'star',
-      run: () => router.push({ name: RouteName.Favorites })
-    },
-    // Traces and the one Logs stream have their own pages (#9216); people look
-    // for them by these words, not by «Sentry» (#9237). Every navigation
-    // variant routes them by name.
+    // Also what Settings › Menu hides: this is the way to it.
+    ...PAGES.filter(({ id }) => {
+      const { modules } = menuEntry(id)
+      return !modules.length || modules.some(isOnServer)
+    }).map(pageOf),
+    ...(availableEvents.value.includes(EventTypes.Smtp)
+      ? [subPage(RouteName.SmtpRules, `${nameOf('smtp')} rules`, 'filters', ['mail rules', 'smtp', 'email', 'reject', 'delay'])]
+      : []),
+    ...(availableEvents.value.includes(EventTypes.HttpDump)
+      ? [subPage(RouteName.ProxyRules, 'Proxy rules', 'filters', ['http', 'delay', 'error', 'mock'])]
+      : []),
     ...(availableEvents.value.includes(EventTypes.Sentry)
-      ? [
-          {
-            id: 'page-traces',
-            group: 'pages',
-            label: 'Traces',
-            keywords: ['trace', 'span', 'otel', 'opentelemetry', 'sentry'],
-            icon: 'trace',
-            run: () => router.push({ name: RouteName.Traces })
-          } satisfies Command
-        ]
+      ? [subPage(RouteName.SentryQueues, 'Queues', 'queue', ['jobs', 'worker', 'sentry'])]
       : []),
-    // Monolog, Sentry and OTel lines in one stream: shown when either feeds it.
-    ...(availableEvents.value.includes(EventTypes.Monolog) ||
-    availableEvents.value.includes(EventTypes.Sentry)
-      ? [
-          {
-            id: 'page-logs',
-            group: 'pages',
-            label: 'Logs',
-            keywords: ['monolog', 'search', 'lines', 'otel', 'opentelemetry', 'sentry', 'trace'],
-            icon: 'logs',
-            run: () => router.push({ name: RouteName.Logs })
-          } satisfies Command
-        ]
-      : []),
-    ...(availableEvents.value.includes(GENAI_MODULE)
-      ? [
-          {
-            id: 'page-llm-calls',
-            group: 'pages',
-            label: 'LLM calls',
-            keywords: ['ai', 'genai', 'openai', 'anthropic', 'claude', 'gemini', 'ollama', 'prompts', 'tokens', 'cost'],
-            icon: 'llm',
-            run: () => router.push({ name: RouteName.LlmCalls })
-          } satisfies Command
-        ]
-      : []),
-    ...(isMockServerAvailable.value
-      ? [
-          <Command>{
-            id: 'page-mock-server',
-            group: 'pages',
-            label: 'Mock server',
-            icon: 'mock-server',
-            run: () => router.push({ name: RouteName.MockServer })
-          }
-        ]
-      : []),
-    ...(xdebugEnabled.value
-      ? [
-          {
-            id: 'page-xdebug',
-            group: 'pages',
-            label: 'Xdebug',
-            icon: 'bug',
-            run: () => router.push({ name: RouteName.Xdebug })
-          } satisfies Command
-        ]
-      : []),
-    {
-      id: 'page-settings',
-      group: 'pages',
-      label: 'Settings',
-      icon: 'settings',
-      run: () => router.push({ name: RouteName.Settings })
-    },
+    pageOf({ id: 'favorites', words: ['star', 'starred', 'pinned'] }),
+    pageOf({ id: 'settings' }),
     ...(isAuthEnabled.value && isAdmin.value
       ? [
-          {
-            id: 'page-audit',
-            group: 'pages',
-            label: 'Audit log',
-            keywords: ['who', 'sign-in', 'login', 'history', 'security'],
-            icon: 'lock',
-            run: () => router.push({ name: RouteName.Audit })
-          } satisfies Command
+          subPage(RouteName.Audit, 'Audit log', 'lock', ['who', 'sign-in', 'login', 'history', 'security'])
         ]
       : [])
   ])
@@ -172,9 +122,9 @@ export const usePaletteCommands = () => {
   )
 
   // As on the page: not those the shell in use has no use for.
-  const shell = useShell()
   const settings = computed<Command[]>(() =>
-    SETTINGS_SECTIONS.flatMap((section) =>
+    // «Updates» needs GET /api/update, older servers have none.
+    SETTINGS_SECTIONS.filter((section) => section.id !== 'updates' || updateStore.supported !== false).flatMap((section) =>
       section.items.filter((item) => !shell.value?.hiddenSettings?.includes(item.id)).map<Command>((item) => ({
         id: `setting-${item.id}`,
         group: 'settings',

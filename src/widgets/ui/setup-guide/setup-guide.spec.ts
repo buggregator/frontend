@@ -371,20 +371,21 @@ describe('SetupHelpButton', () => {
     const wrapper = mount(SetupHelpButton, { props: { sectionId: 'smtp', sectionTitle: 'SMTP' }, attachTo: document.body })
     const button = wrapper.get('[data-test="setup-help-button"]')
 
-    expect(button.attributes('aria-label')).toBe('How to set up')
-    expect(button.attributes('title')).toBe('How to set up')
+    expect(button.attributes('aria-label')).toBe('How to connect')
+    expect(button.attributes('title')).toBe('How to connect')
     ;(button.element as HTMLElement).focus()
     await button.trigger('click')
     await vi.dynamicImportSettled()
     await flushPromises()
 
-    const dialog = document.querySelector('[data-test="setup-panel"]') as HTMLElement
-    expect(dialog.getAttribute('role')).toBe('dialog')
-    expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent?.trim()).toBe('How to set up SMTP')
+    const dialog = document.querySelector('[data-test="setup-panel"]') as HTMLDialogElement
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent?.trim()).toBe('How to connect SMTP')
     expect(button.attributes('aria-expanded')).toBe('true')
     expect(document.activeElement?.getAttribute('role')).toBe('tab')
 
-    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    // What the browser does on Escape.
+    dialog.close()
     await flushPromises()
     expect(document.querySelector('[data-test="setup-panel"]')).toBeNull()
     expect(document.activeElement).toBe(button.element)

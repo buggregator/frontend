@@ -1,0 +1,58 @@
+// The lists a menu opens over the page: projects, the signed-in person.
+.menu-popup {
+  @apply z-popover;
+
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 250px;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--pop-line);
+  border-radius: var(--pop-r);
+  background: var(--pop);
+  box-shadow: 0 16px 36px -14px rgb(0 0 0 / 0.45);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.menu-popup__item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  text-align: left;
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  @media (max-width: 700px) {
+    min-height: 44px;
+  }
+}
+
+.menu-popup__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-2);
+}
+
+.menu-popup__line {
+  flex: none;
+  height: 1px;
+  margin: 3px 0;
+  background: var(--edge);
+}

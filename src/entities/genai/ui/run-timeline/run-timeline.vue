@@ -4,7 +4,6 @@ import { axisTicks, callOutcome, formatMs, modelName, type Run } from '../../lib
 import type { GenAICall } from '../../types'
 import { GenaiCost } from '../genai-cost'
 import { GenaiLabel } from '../genai-label'
-import { ProviderGlyph } from '../provider-glyph'
 
 // The calls of a run and the tools between them on one time line. Tools only
 // as the app measured them (its spans): a gap between calls is no measurement.
@@ -63,8 +62,7 @@ const hasErrors = computed(() => props.run.calls.some((c) => c.error))
             class="run-timeline__step run-timeline__open"
             @click="emit('select', step.call)"
           >
-            <ProviderGlyph :provider="step.call.provider" />
-            <b>{{ modelName(step.call) }}</b>
+            <b :title="step.call.provider">{{ modelName(step.call) }}</b>
             <GenaiLabel
               v-if="step.call.error"
               tone="error"

@@ -19,6 +19,8 @@ export type AuditEntry = {
 type AuditState = 'loading' | 'ready' | 'error' | 'forbidden'
 
 const PAGE = 100
+// The most the server gives at once.
+const PAGE_MAX = 500
 
 class AuditError extends Error {
   constructor(readonly status: number) {
@@ -35,8 +37,8 @@ export const createAuditLog = (getToken: () => string, base: string = REST_API_U
   const loadingMore = ref(false)
   const moreError = ref('')
 
-  const fetchPage = async (before?: number): Promise<AuditEntry[]> => {
-    const query = before ? `limit=${limit}&before=${before}` : `limit=${limit}`
+  const request = async (size: number, before?: number): Promise<AuditEntry[]> => {
+    const query = before ? `limit=${size}&before=${before}` : `limit=${size}`
     const response = await fetch(`${base}/api/audit?${query}`, {
       headers: { 'X-Auth-Token': getToken() || '' },
     })
@@ -45,7 +47,11 @@ export const createAuditLog = (getToken: () => string, base: string = REST_API_U
     const body = (await response.json().catch(() => null)) as { data?: unknown } | null
     // Auth off or an older server: the web page comes back, not a log.
     if (!Array.isArray(body?.data)) throw new Error('The server does not keep an audit log.')
-    const page = body.data as AuditEntry[]
+    return body.data as AuditEntry[]
+  }
+
+  const fetchPage = async (before?: number) => {
+    const page = await request(limit, before)
     hasMore.value = page.length === limit
     return page
   }
@@ -80,7 +86,17 @@ export const createAuditLog = (getToken: () => string, base: string = REST_API_U
     }
   }
 
-  return { state, error, rows, hasMore, loadingMore, moreError, load, loadMore }
+  // The whole log, not only what is on screen: for a file.
+  const fetchAll = async (): Promise<AuditEntry[]> => {
+    const all: AuditEntry[] = []
+    for (;;) {
+      const page = await request(PAGE_MAX, all.at(-1)?.id)
+      all.push(...page)
+      if (page.length < PAGE_MAX) return all
+    }
+  }
+
+  return { state, error, rows, hasMore, loadingMore, moreError, load, loadMore, fetchAll }
 }
 
 // Reads the token at request time.

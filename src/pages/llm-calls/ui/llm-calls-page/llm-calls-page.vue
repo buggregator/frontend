@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useMediaQuery, useTitle } from '@vueuse/core'
+import { useElementSize, useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -16,7 +16,7 @@ import {
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { AppButton, IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { listVisit, NO_FILTERS, takeVisit, toLlmQuery, useLlmChats, useLlmQuery } from '../../lib'
 import LlmCallsBar from './llm-calls-bar.vue'
 import LlmCallsControls from './llm-calls-controls.vue'
@@ -50,15 +50,17 @@ const {
 const showEverything = () => setFilters({ ...NO_FILTERS, window: 'all' })
 
 const isPhone = useMediaQuery('(max-width: 767px)')
-// The full table leaves no room for the prompt here.
-const isTablet = useMediaQuery('(max-width: 1023px)')
+const body = ref<HTMLElement | null>(null)
+// By the room of the page, not of the window: the menu beside it is wide in one
+// look and narrow in another. The columns of numbers take 760 px of the full
+// table and 454 px of the narrow one; the rest is for the prompt.
+const { width } = useElementSize(body, { width: 1040, height: 0 })
 const layout = computed(() => {
-  if (isPhone.value) return 'phone'
-  return isTablet.value ? 'narrow' : 'full'
+  if (isPhone.value || width.value < 640) return 'phone'
+  return width.value < 1000 ? 'narrow' : 'full'
 })
 
 // ---- to a chat and back -------------------------------------------------------
-const body = ref<HTMLElement | null>(null)
 const scroller = () => body.value?.closest('main')
 
 const openChat = (chat: GenAIChat) => {
@@ -102,7 +104,7 @@ const toNewChats = async () => {
 }
 
 // ---- totals and clear ---------------------------------------------------------
-const isByModel = ref(true)
+const isByModel = ref(false)
 
 const { clear } = useGenAIApi()
 const clearCalls = async () => {
@@ -124,7 +126,10 @@ const count = computed(() =>
 </script>
 
 <template>
-  <PageFrame title="LLM calls" :count="count">
+  <PageFrame
+    title="LLM calls"
+    :count="count"
+  >
     <template #controls>
       <LlmCallsControls
         :with-help="state !== 'empty'"
@@ -177,17 +182,16 @@ const count = computed(() =>
             v-if="totals"
             :total="totals.total"
           >
-            <AppButton
+            <button
               v-if="!isPhone"
+              type="button"
+              class="llm-calls__by-model"
               :aria-expanded="isByModel"
+              data-test="genai-by-model"
               @click="isByModel = !isByModel"
             >
-              By model
-              <IconSvg
-                :name="isByModel ? 'chevron-up' : 'chevron-down'"
-                size="xs"
-              />
-            </AppButton>
+              {{ isByModel ? 'Hide models' : 'By model' }}
+            </button>
           </TotalsStrip>
           <ModelTable
             v-if="totals && isByModel && !isPhone"
@@ -246,9 +250,10 @@ const count = computed(() =>
 .llm-calls__main {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  max-width: 1432px;
   min-width: 0;
-  padding: 14px 20px 20px;
+  padding: 12px 16px 20px;
 
   @media (max-width: 767px) {
     padding: 10px 0 20px;
@@ -263,6 +268,17 @@ const count = computed(() =>
   }
 }
 
+.llm-calls__by-model {
+  @include g.focus;
+
+  color: var(--g-accent);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .llm-calls__pending {
   position: sticky;
   top: 53px;
@@ -270,6 +286,7 @@ const count = computed(() =>
   display: flex;
   justify-content: center;
   height: 0;
+  margin-block: -6px;
 }
 
 .llm-calls__new {

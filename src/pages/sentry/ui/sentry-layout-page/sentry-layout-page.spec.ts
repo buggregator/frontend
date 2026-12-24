@@ -39,7 +39,7 @@ describe('SentryLayoutPage header (#6737 A)', () => {
   })
   afterEach(() => vi.clearAllMocks())
 
-  it('one row: crumbs, the sections, «How to set up»; the bar of the list under it', async () => {
+  it('one row: crumbs, the sections, «How to connect»; the bar of the list under it', async () => {
     sentryCount.value = 3
     const w = render()
     await flush()
@@ -56,7 +56,7 @@ describe('SentryLayoutPage header (#6737 A)', () => {
     expect(w.find('.sentry-layout__phone-tabs').exists()).toBe(false)
   })
 
-  it('no Sentry events: no «How to set up»; trace page: row 2 is left to the trace page', async () => {
+  it('no Sentry events: no «How to connect»; trace page: row 2 is left to the trace page', async () => {
     routeName.value = 'sentry-trace-detail'
     const w = render()
     const header = w.get('header')

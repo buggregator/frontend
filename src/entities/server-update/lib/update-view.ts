@@ -1,6 +1,6 @@
 import type { UpdateCommand, UpdatePhase, UpdateStatus } from '../types'
 
-// What the Settings › About & updates block shows for a status: one pure
+// What the Settings › Updates block shows for a status: one pure
 // mapping, so every state is tested without mounting anything.
 
 export const REPORT_ISSUE_URL = 'https://github.com/buggregator/server/issues/new'

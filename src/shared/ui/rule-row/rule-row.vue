@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { ref } from 'vue'
+import { useMovedFocus } from '../../lib/use-moved-focus'
 import { AppButton } from '../app-button'
 import { SwitchField } from '../fields'
 import { IconSvg } from '../icon-svg'
@@ -44,15 +46,22 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{ edit: []; toggle: []; move: [delta: -1 | 1] }>()
 
+const main = ref<HTMLButtonElement | null>(null)
+const { hold } = useMovedFocus(() => props.order, main)
+const move = (delta: -1 | 1) => {
+  hold()
+  emit('move', delta)
+}
+
 // Alt+↑/↓ moves the rule; the buttons do the same.
 const onKey = (e: KeyboardEvent) => {
   if (!e.altKey || props.readOnly) return
   if (e.key === 'ArrowUp' && props.canMoveUp) {
     e.preventDefault()
-    emit('move', -1)
+    move(-1)
   } else if (e.key === 'ArrowDown' && props.canMoveDown) {
     e.preventDefault()
-    emit('move', 1)
+    move(1)
   }
 }
 </script>
@@ -74,6 +83,7 @@ const onKey = (e: KeyboardEvent) => {
     />
 
     <button
+      ref="main"
       type="button"
       class="rule-row__main"
       :aria-pressed="selected"
@@ -140,7 +150,7 @@ const onKey = (e: KeyboardEvent) => {
 
     <span
       v-if="!readOnly"
-      class="rule-row__actions"
+      class="rule-row__actions rule-row__moves"
     >
       <AppButton
         icon="arrow-up"
@@ -148,7 +158,7 @@ const onKey = (e: KeyboardEvent) => {
         :label="`Move ${label} up`"
         title="Move up (Alt+↑)"
         :disabled="!canMoveUp"
-        @click="emit('move', -1)"
+        @click="move(-1)"
       />
       <AppButton
         icon="arrow-down"
@@ -156,116 +166,69 @@ const onKey = (e: KeyboardEvent) => {
         :label="`Move ${label} down`"
         title="Move down (Alt+↓)"
         :disabled="!canMoveDown"
-        @click="emit('move', 1)"
+        @click="move(1)"
       />
     </span>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.rule-row {
-  @apply relative grid items-center gap-x-2 px-3 py-2;
-  @apply border-b border-gray-200 dark:border-gray-700;
-  @apply hover:bg-gray-100 dark:hover:bg-white/5;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'switch main right'
-    'switch main actions';
-}
+@use 'src/shared/ui/rule-kit/rule-list-row' as *;
 
-// A thin ring, no bar on the left (design A).
-.rule-row--selected {
-  @apply bg-blue-50 dark:bg-blue-500/10;
-  box-shadow: inset 0 0 0 1px theme('colors.blue.600');
-}
-
-.rule-row--off {
-  .rule-row__main,
-  .rule-row__right {
-    @apply opacity-60;
-  }
-}
-
-.rule-row__switch {
-  grid-area: switch;
-}
-
-.rule-row__main {
-  grid-area: main;
-  @apply flex flex-col gap-1 min-w-0 text-left rounded;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
-}
-
-.rule-row__top {
-  @apply flex items-center gap-2 min-w-0;
-}
-
-.rule-row__order {
-  @apply w-4 text-right text-2xs font-mono text-gray-500 dark:text-gray-400 shrink-0;
-}
+@include rule-list-row('.rule-row');
 
 .rule-row__lead {
-  @apply px-1 rounded text-2xs font-mono font-semibold shrink-0;
-  @apply bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300;
+  @apply font-mono;
+
+  flex: none;
+  color: var(--info);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .rule-row__cond {
-  @apply font-mono text-xs truncate text-gray-900 dark:text-gray-100;
+  @apply font-mono truncate;
+
+  font-size: 12.5px;
   font-variant-ligatures: none;
 }
 
 .rule-row__cond--any {
-  @apply italic text-gray-500 dark:text-gray-400;
-}
-
-.rule-row__sub {
-  @apply flex flex-wrap items-center gap-1.5 pl-6 text-xs text-gray-600 dark:text-gray-300;
-}
-
-.rule-row__name {
-  @apply truncate max-w-[12rem];
+  color: var(--text-3);
+  font-style: italic;
 }
 
 .rule-row__tag {
-  @apply px-1 rounded text-2xs bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
-}
-
-.rule-row__tag--yaml {
-  @apply bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300;
-}
-
-.rule-row__right {
-  grid-area: right;
-  @apply flex flex-col items-end gap-0.5;
+  white-space: nowrap;
 }
 
 .rule-row__code {
-  @apply px-1.5 rounded border text-2xs font-mono font-semibold whitespace-nowrap;
+  @apply font-mono;
+
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .rule-row__code--temp {
-  @apply text-amber-700 bg-amber-50 border-amber-200 dark:text-amber-300 dark:bg-amber-500/[.12] dark:border-amber-500/30;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .rule-row__code--perm {
-  @apply text-rose-700 bg-rose-50 border-rose-200 dark:text-rose-300 dark:bg-rose-500/[.12] dark:border-rose-500/30;
+  background: var(--err-bg);
+  color: var(--err);
 }
 
 .rule-row__code--drop {
-  @apply text-violet-700 bg-violet-50 border-violet-200 dark:text-violet-300 dark:bg-violet-500/[.14] dark:border-violet-500/30;
+  background: var(--field);
+  color: var(--text-2);
 }
 
 .rule-row__code--accept {
-  @apply text-green-700 bg-green-50 border-green-200 dark:text-green-300 dark:bg-green-500/10 dark:border-green-500/30;
+  background: var(--ok-bg);
+  color: var(--ok);
 }
-
-.rule-row__hits {
-  @apply text-2xs font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap;
-}
-
-.rule-row__actions {
-  grid-area: actions;
-  @apply flex justify-end gap-0.5;
-}
-
 </style>

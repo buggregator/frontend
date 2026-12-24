@@ -186,9 +186,9 @@ describe('ChannelPanel', () => {
     expect(wrapper.get('[data-test="channel-http-proxy"]').find('a').exists()).toBe(false)
 
     const help = smtp.get('[data-test="channel-help"]')
-    expect(help.attributes('aria-label')).toBe('How to set up SMTP')
+    expect(help.attributes('aria-label')).toBe('How to connect SMTP')
     await help.trigger('click')
-    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).not.toBeNull())
+    await vi.waitFor(() => expect(document.body.querySelector('dialog[open]')).not.toBeNull())
     wrapper.unmount()
   })
 

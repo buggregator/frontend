@@ -1,15 +1,16 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { type Command, filterCommands, hiddenMatch } from '@/shared/lib/command-palette'
-import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
-import { HighlightText, IconSvg } from '@/shared/ui'
+import { AppDialog, HighlightText, IconSvg } from '@/shared/ui'
 import { usePaletteCommands } from './use-palette-commands'
 
 const emit = defineEmits<{ close: [] }>()
 
-const dialog = ref<HTMLElement | null>(null)
+// Open as long as it is mounted.
+const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 const list = ref<HTMLElement | null>(null)
-useDialogFocus(dialog, () => emit('close'))
+onMounted(() => dialog.value?.open())
+onBeforeUnmount(() => dialog.value?.close())
 
 const uid = useId()
 const listId = `${uid}-list`
@@ -50,10 +51,16 @@ const move = async (step: number) => {
 }
 
 // Close first: focus goes back to where it was, then the command moves on.
+let chosen: Command | undefined
 const run = (command: Command | undefined) => {
   if (!command) return
+  chosen = command
+  dialog.value?.close()
+}
+const onClosed = () => {
   emit('close')
-  command.run()
+  chosen?.run()
+  chosen = undefined
 }
 
 const onKeydown = (e: KeyboardEvent) => {
@@ -72,18 +79,16 @@ const onKeydown = (e: KeyboardEvent) => {
 
 <template>
   <Teleport to="body">
-    <div
-      class="palette-backdrop"
+    <AppDialog
+      ref="dialog"
+      title="Go to"
+      width="sm"
+      bare
+      light
       data-test="command-palette"
-      @click.self="$emit('close')"
+      @closed="onClosed"
     >
-      <div
-        ref="dialog"
-        class="palette"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Go to"
-      >
+      <div class="palette">
         <div class="palette__search">
           <IconSvg
             class="palette__search-icon"
@@ -99,7 +104,7 @@ const onKeydown = (e: KeyboardEvent) => {
             :aria-controls="listId"
             :aria-activedescendant="flat.length ? optionId(activeIndex) : undefined"
             aria-label="Go to a page, project, setting or action"
-            placeholder="Go to a page, project, setting or action…"
+            placeholder="Page, project, setting or action"
             autocomplete="off"
             spellcheck="false"
             @keydown="onKeydown"
@@ -108,7 +113,7 @@ const onKeydown = (e: KeyboardEvent) => {
             type="button"
             class="palette__close"
             aria-label="Close"
-            @click="$emit('close')"
+            @click="dialog?.close()"
           >
             Esc
           </button>
@@ -189,125 +194,180 @@ const onKeydown = (e: KeyboardEvent) => {
           {{ status }}
         </p>
       </div>
-    </div>
+    </AppDialog>
   </Teleport>
 </template>
 
 <style lang="scss" scoped>
-.palette-backdrop {
-  @apply fixed inset-0 z-modal flex justify-center items-start;
-  @apply bg-gray-950/60;
-  padding: 12vh 1rem 1rem;
-}
-
 .palette {
-  @apply w-full max-w-xl flex flex-col overflow-hidden rounded-xl shadow-2xl;
-  @apply bg-white dark:bg-gray-800;
-  @apply border border-gray-200 dark:border-gray-700;
-  max-height: min(32rem, 76vh);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--text);
 }
 
 .palette__search {
-  @apply flex items-center gap-3 px-4 h-12 flex-none;
-  @apply border-b border-gray-200 dark:border-gray-700;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  margin: 10px;
+  padding: 0 10px;
+  border-radius: 6px;
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  background: var(--field);
 }
 
 .palette__search-icon {
-  @apply w-4 h-4 flex-none text-gray-500 dark:text-gray-400;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-3);
 }
 
 .palette__input {
-  @apply flex-1 min-w-0 bg-transparent outline-none text-sm;
-  @apply text-gray-900 dark:text-gray-100;
-  @apply placeholder-gray-500 dark:placeholder-gray-400;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+
+  &::placeholder {
+    color: var(--text-3);
+  }
+
+  // 16 px: iOS zooms into a smaller field.
+  @media (max-width: 639px) {
+    font-size: 16px;
+  }
+}
+
+.palette__close,
+.palette__kbd {
+  @apply font-mono;
+
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 17px;
 }
 
 .palette__close {
-  @apply flex-none font-mono text-2xs px-1.5 py-0.5 rounded;
-  @apply text-gray-600 dark:text-gray-300;
-  @apply border border-gray-300 dark:border-gray-600;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-700;
+  flex: none;
+
+  &:hover {
+    background: var(--field-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 639px) {
+    min-width: 44px;
+    height: 38px;
+    border: 0;
+  }
 }
 
 .palette__list {
-  @apply flex-1 overflow-y-auto py-1;
+  flex: 1;
+  max-height: 380px;
+  padding: 0 10px 10px;
+  overflow-y: auto;
   overscroll-behavior: contain;
+
+  @media (max-width: 639px) {
+    max-height: none;
+  }
 }
 
 .palette__group {
-  @apply px-4 pt-3 pb-1 text-2xs font-semibold uppercase tracking-wider;
-  @apply text-gray-500 dark:text-gray-400;
+  padding: 8px 8px 3px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .palette__item {
-  @apply flex items-center gap-3 mx-2 px-2 py-2 rounded-md cursor-pointer text-sm;
-  @apply text-gray-800 dark:text-gray-200;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+
+  @media (max-width: 639px) {
+    min-height: 44px;
+  }
 }
 
 .palette__item--active {
-  @apply bg-blue-50 text-gray-900 dark:bg-gray-700 dark:text-gray-100;
-  box-shadow: inset 2px 0 0 theme('colors.blue.500');
+  background: var(--chosen);
+  color: var(--on-chosen);
+  font-weight: 500;
+
+  .palette__item-icon,
+  .palette__item-note {
+    color: inherit;
+  }
 }
 
 .palette__item-icon {
-  @apply w-4 h-4 flex-none flex items-center justify-center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-2);
 }
 
 .palette__icon {
-  @apply w-4 h-4 text-gray-500 dark:text-gray-400;
+  width: 16px;
+  height: 16px;
 }
 
 .palette__item-label {
-  @apply flex-1 min-w-0 truncate;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .palette__item-note {
-  @apply flex-none text-xs text-gray-500 dark:text-gray-400;
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .palette__empty {
-  @apply px-4 py-6 text-sm text-center text-gray-500 dark:text-gray-400;
+  padding: 24px 16px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
 }
 
+// No key hints on a phone: no keyboard.
 .palette__footer {
-  @apply flex gap-5 px-4 py-2 flex-none text-xs;
-  @apply text-gray-500 dark:text-gray-400;
-  @apply border-t border-gray-200 dark:border-gray-700;
-}
+  display: flex;
+  flex: none;
+  gap: 18px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--edge);
+  color: var(--text-3);
+  font-size: 12px;
 
-.palette__kbd {
-  @apply font-mono text-2xs px-1 mr-1 rounded;
-  @apply border border-gray-300 dark:border-gray-600 border-b-2;
-}
-
-// Phone: at the top, 44 px rows; no key hints (no keyboard).
-@media (max-width: 639px) {
-  .palette-backdrop {
-    padding: 0.5rem;
-  }
-
-  .palette {
-    max-height: calc(100dvh - 1rem);
-  }
-
-  .palette__search {
-    @apply h-12;
-  }
-
-  .palette__input {
-    @apply text-base;
-  }
-
-  .palette__close {
-    @apply min-h-[44px] min-w-[44px];
-  }
-
-  .palette__item {
-    @apply min-h-[44px];
-  }
-
-  .palette__footer {
-    @apply hidden;
+  @media (max-width: 639px) {
+    display: none;
   }
 }
 </style>

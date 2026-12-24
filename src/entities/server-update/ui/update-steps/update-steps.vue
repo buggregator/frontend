@@ -49,57 +49,76 @@ const SR_STATE: Record<StepState, string> = {
 
 <style lang="scss" scoped>
 .update-steps {
-  @apply flex flex-col gap-0.5 m-0 p-0 list-none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .update-steps__step {
-  @apply grid items-center gap-2.5 py-1.5 text-[13px];
-  @apply text-gray-500 dark:text-gray-400;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-3);
+  font-size: 13px;
 }
 
 .update-steps__mark {
-  @apply w-[18px] h-[18px] rounded-full grid place-items-center;
-  @apply border-[1.5px] border-gray-300 dark:border-gray-600;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
 }
 
 .update-steps__mark-icon {
-  @apply w-3 h-3;
+  width: 10px;
+  height: 10px;
 }
 
 .update-steps__step--done {
-  @apply text-gray-700 dark:text-gray-300;
+  color: var(--text);
 
   .update-steps__mark {
-    @apply border-green-700 text-green-700 dark:border-green-400 dark:text-green-400;
+    border-color: var(--ok);
+    color: var(--ok);
   }
 }
 
 .update-steps__step--now {
-  @apply font-medium text-gray-900 dark:text-gray-100;
+  color: var(--text);
+  font-weight: 500;
 
   .update-steps__mark {
-    @apply border-blue-700 dark:border-blue-400;
-    border-top-color: transparent !important;
+    border-color: var(--link);
+    border-top-color: transparent;
     animation: update-steps-spin 0.9s linear infinite;
   }
 }
 
 .update-steps__step--failed {
-  @apply font-medium text-red-700 dark:text-red-400;
+  color: var(--err);
+  font-weight: 500;
 
   // The error icon has a ring of its own.
   .update-steps__mark {
-    @apply border-0 text-red-700 dark:text-red-400;
+    border: 0;
   }
 
   .update-steps__mark-icon {
-    @apply w-full h-full;
+    width: 100%;
+    height: 100%;
   }
 }
 
 .update-steps__aux {
-  @apply font-mono text-xs text-gray-500 dark:text-gray-400 text-right;
+  @apply font-mono;
+
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
 }
 
 @keyframes update-steps-spin {

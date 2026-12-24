@@ -126,9 +126,6 @@ const what = computed(() => {
   if (props.sectionId === 'xdebug' || props.sectionId === 'xdebug-standalone') return 'session'
   return 'event'
 })
-
-const tabs = ref<InstanceType<typeof Tabs> | null>(null)
-defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
 </script>
 
 <template>
@@ -321,7 +318,6 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
 
     <Tabs
       v-if="current"
-      ref="tabs"
       class="setup-tabs"
       :tabs="section.stacks"
       :current="current.id"
@@ -403,11 +399,7 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
 
 .setup-guide--panel {
   --setup-surface: theme('colors.white');
-  @apply px-6 pt-4 pb-10;
-
-  @media (max-width: 639px) {
-    @apply px-4 pt-3 pb-8;
-  }
+  @apply pb-6;
 }
 
 .setup-guide__hero {

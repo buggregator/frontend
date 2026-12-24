@@ -5,7 +5,6 @@ import { callOutcome, formatClock, formatMs, formatTokenPair, modelName, type Ch
 import type { GenAITurn } from '../../types'
 import { GenaiCost } from '../genai-cost'
 import { GenaiLabel } from '../genai-label'
-import { ProviderGlyph } from '../provider-glyph'
 
 // Every call of a chat, to jump through a long one. The user's messages are
 // its headings: they come from the calls, so the text need not be loaded.
@@ -124,10 +123,9 @@ watch(() => props.viewId, keepInSight, { immediate: true })
           >
             <span class="call-index__number">#{{ tree.numbers.get(turn.id) }}</span>
             <span class="call-index__model">
-              <ProviderGlyph :provider="turn.provider" />
               <span
                 class="call-index__name"
-                :title="modelName(turn)"
+                :title="`${modelName(turn)}, ${turn.provider}`"
               >{{ modelName(turn) }}</span>
               <GenaiLabel
                 v-if="outcome.failed"

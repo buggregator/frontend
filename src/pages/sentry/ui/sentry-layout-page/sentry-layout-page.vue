@@ -90,7 +90,7 @@ const BAR_ROUTES: Partial<Record<string, SentryTab>> = {
 }
 const barTab = computed(() => BAR_ROUTES[String(route.name)])
 
-// «How to set up» on every Sentry tab once Sentry has events (#5941).
+// «How to connect» on every Sentry tab once Sentry has events (#5941).
 const { getItemsCount } = useEvents()
 const hasSentryEvents = computed(() => getItemsCount.value(EventTypes.Sentry) > 0)
 // Crons and Queues have their own setup help, always there.
