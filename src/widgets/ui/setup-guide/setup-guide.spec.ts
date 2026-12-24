@@ -272,6 +272,25 @@ describe('SetupGuide', () => {
     expect(wrapper.get('[data-test="setup-code"] code').text()).toContain('http://iris_app@')
   })
 
+  // sentry-sdk 3 stops the app on enable_logs, 2.x needs it for logs (#12186).
+  it.each(['sentry', 'traces'])('%s › Python: starts on sentry-sdk 3 and 2, enable_logs only in a comment', (id) => {
+    const { code } = content.sections.find((s) => s.id === id)!.stacks.find((s) => s.id === 'python')!
+    const live = code.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n')
+    expect(live).toContain('integrations=[LoggingIntegration()]')
+    expect(live).not.toContain('enable_logs')
+    expect(code).toContain('# sentry-sdk 2.x: write enable_logs=True')
+  })
+
+  // Django 6.1 refuses to start with both MAILERS and EMAIL_* (#12186).
+  it('SMTP › Django: MAILERS and EMAIL_* are two tabs, never one sample', () => {
+    const { stacks } = content.sections.find((s) => s.id === 'smtp')!
+    const codeOf = (id: string) => stacks.find((s) => s.id === id)!.code
+    expect(codeOf('django')).toContain('MAILERS = {')
+    expect(codeOf('django')).not.toContain('EMAIL_')
+    expect(codeOf('django-email')).toContain('EMAIL_HOST = ')
+    expect(codeOf('django-email')).not.toContain('MAILERS')
+  })
+
   it('stack tabs: arrows move and select, the choice is one for every section', async () => {
     const wrapper = render('smtp')
     const tabs = () => wrapper.findAll('[role="tab"]')
