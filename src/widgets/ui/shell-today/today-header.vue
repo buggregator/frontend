@@ -135,9 +135,9 @@ const title = computed(() => head.value.title ?? props.title)
     min-width: 220px;
   }
 
-  // All seven tabs of Sentry.
+  // As wide as its tabs: seven of Sentry, three in menu variant C.
   .app-header__tabs {
-    flex: 1 1 710px;
+    flex: 1 1 max-content;
   }
 
   @media (max-width: 767px) {
