@@ -128,27 +128,44 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
       />
     </template>
 
-    <ObservabilityTabs
-      v-if="isObservability && isPhone"
-      class="sentry-layout__obs-tabs"
-      block
-    />
-    <!-- A bar per list: its undo is not for the next one. -->
-    <SentryBar
-      v-if="barTab"
-      :key="barTab"
-      :tab="barTab"
-    />
-    <RouterView v-slot="{ Component }">
-      <component
-        :is="Component"
-        @name="ownName = $event"
+    <!-- The errors and a trace scroll in a pane of their own, under the bar. -->
+    <div :class="tab === 'exceptions' || isTrace ? 'sentry-layout__pane' : 'sentry-layout__flow'">
+      <ObservabilityTabs
+        v-if="isObservability && isPhone"
+        class="sentry-layout__obs-tabs"
+        block
       />
-    </RouterView>
+      <!-- A bar per list: its undo is not for the next one. -->
+      <SentryBar
+        v-if="barTab"
+        :key="barTab"
+        :tab="barTab"
+      />
+      <RouterView v-slot="{ Component }">
+        <component
+          :is="Component"
+          @name="ownName = $event"
+        />
+      </RouterView>
+    </div>
   </PageFrame>
 </template>
 
 <style lang="scss" scoped>
+// As tall as the window leaves: the page in it takes what the bar does not.
+.sentry-layout__pane {
+  @apply flex flex-col h-full;
+
+  > :last-child {
+    @apply flex-1 min-h-0;
+  }
+}
+
+// The window scrolls it: a page as tall as the window would stick out by the bar.
+.sentry-layout__flow > :last-child {
+  height: auto;
+}
+
 .sentry-layout__obs-tabs {
   @apply px-4 pt-3;
 }
