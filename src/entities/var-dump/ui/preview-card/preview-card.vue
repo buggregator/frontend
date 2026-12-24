@@ -27,10 +27,19 @@ const { value, label, source } = useDump(() => props.event)
     </SectionCard>
 
     <template
-      v-if="source"
+      v-if="source || value.type !== 'string'"
       #facts
     >
-      <VarDumpSource :source="source" />
+      <!-- A narrow card hides the labels at its top. -->
+      <b
+        v-if="value.type !== 'string'"
+        class="vd-card__type"
+        data-test="var-dump-card-type"
+      >{{ value.type }}</b>
+      <VarDumpSource
+        v-if="source"
+        :source="source"
+      />
     </template>
   </PreviewCard>
 </template>
@@ -38,5 +47,15 @@ const { value, label, source } = useDump(() => props.event)
 <style lang="scss" scoped>
 .vd-card {
   margin-top: 4px;
+}
+
+.vd-card__type {
+  display: none;
+}
+
+@container card (max-width: 640px) {
+  .vd-card__type {
+    display: inline;
+  }
 }
 </style>

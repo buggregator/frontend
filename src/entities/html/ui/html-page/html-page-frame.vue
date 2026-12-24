@@ -15,7 +15,7 @@ defineProps<{ html: string; title: string }>()
       :title="title"
       scripts
       fit
-      min-height="calc(100dvh - 14.5rem)"
+      min-height="calc(100dvh - 15.5rem)"
     />
   </SectionCard>
 </template>

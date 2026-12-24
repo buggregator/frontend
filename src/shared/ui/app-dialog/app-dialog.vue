@@ -136,6 +136,9 @@ defineExpose({ open, close, el: dialog })
 }
 
 .app-dialog__title {
+  // A name without a space must not push the window sideways.
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--dlg-title, 16px);
   font-weight: 600;
 }

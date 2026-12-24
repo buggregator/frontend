@@ -17,6 +17,9 @@ describe('useDump', () => {
     const markup = '<script>x()</script><pre class=sf-dump id=sf-dump-1>App\\Cart {<a class=sf-dump-ref>#4</a>}</pre>'
     expect(dump({ type: 'App\\Cart', value: markup }).text.value).toBe('App\\Cart {#4}')
     expect(dump({ type: 'string', value: 'a <b>' }).text.value).toBe('a <b>')
+    const page = 'page <b>x</b> <pre class=sf-dump>q</pre>'
+    expect(dump({ type: 'string', value: page }).text.value).toBe(page)
+    expect(dump({ type: 'code', value: page }).text.value).toBe(page)
   })
 
   it('a source without a line has no «:0»; an empty value stays empty', () => {

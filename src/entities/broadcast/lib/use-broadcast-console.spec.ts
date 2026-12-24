@@ -67,6 +67,9 @@ describe('listKeyTarget', () => {
     expect(listKeyTarget('ArrowDown', 0, 3)).toBe(1)
     expect(listKeyTarget('ArrowDown', 2, 3)).toBe(2)
     expect(listKeyTarget('ArrowUp', 0, 3)).toBe(0)
+    // The channels are a strip in a narrow pane.
+    expect(listKeyTarget('ArrowRight', 0, 3)).toBe(1)
+    expect(listKeyTarget('ArrowLeft', 2, 3)).toBe(1)
     expect(listKeyTarget('Home', 2, 3)).toBe(0)
     expect(listKeyTarget('End', 0, 3)).toBe(2)
     expect(listKeyTarget('Enter', 0, 3)).toBeNull()

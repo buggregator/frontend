@@ -41,6 +41,17 @@ describe('VarDumper list card: source link', () => {
     expect(link.text()).toBe(`${FILE}:48`)
   })
 
+  it('says the type among the facts: a narrow card hides the labels', () => {
+    const event = structuredClone(varDumpStringMock) as unknown as ServerEvent<VarDump>
+    event.payload.payload = { ...event.payload.payload, type: 'integer', value: '7' }
+    const w = mount(PreviewCard, {
+      props: { event: normalizeVarDumpEvent(event) },
+      global: { stubs: { PreviewCard: { template: '<div><slot name="facts" /></div>' } } },
+    })
+    expect(w.get('[data-test="var-dump-card-type"]').text()).toBe('integer')
+    expect(mountCard().find('[data-test="var-dump-card-type"]').exists()).toBe(false)
+  })
+
   it('uses the IDE chosen in Settings over the SDK link', () => {
     useSettingsStore().changeActiveCodeEditor(IDE_KEYS.SUBLIME_TEXT)
     const href = mountCard('phpstorm://open?file=/home/me/app/src/Controller/HomeController.php&line=48')

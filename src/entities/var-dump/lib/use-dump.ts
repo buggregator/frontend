@@ -26,10 +26,11 @@ export const useDump = (event: MaybeRefOrGetter<NormalizedEvent<VarDump>>) => {
     }
   })
 
-  // «dump» of a class is markup of the dumper; the copy is its text.
+  // «dump» of a class is markup of the dumper; the copy is its text. A string
+  // or a code may have such markup of its own.
   const text = computed(() => {
     const raw = String(value.value.value)
-    if (!raw.includes('sf-dump')) return raw
+    if (['string', 'code'].includes(value.value.type) || !raw.includes('sf-dump')) return raw
     const page = new DOMParser().parseFromString(raw, 'text/html')
     page.querySelectorAll('script, style').forEach((el) => el.remove())
     return page.body.textContent?.trim() ?? ''
