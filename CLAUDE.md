@@ -7,11 +7,12 @@
 - **Скин**: цвета. Их два: `today` и `brand` (общий для `a` и `b`), атрибут `data-skin` на `<html>`. Значения палитры лежат в `src/assets/skins/palette.mjs`, роли полей в `src/assets/index.css`.
 - В компонентах пиши классы палитры (`bg-gray-100`, `theme('colors.gray.100')`) или роли (`var(--f-bg)`), в своих токенах `rgb(var(--gray-100))`. Цвет, написанный руками, скин не перекрасит. Семейства под скином: gray, blue, red/rose, orange/amber, green.
 - Из чего сделана страница, называй именами макета: `--card`, `--edge`, `--text-2`, `--link`, `--err`, `--look`… Значения есть в обоих скинах (`src/assets/index.css`). Ширину спрашивай у панели (`@container`), а не у окна.
-- Карточка ленты у всех типов одна: `PreviewCard` (`title`, `subtitle`, `hot`, слоты `subtitle` и `facts`). Тип кладёт внутрь только своё.
+- Карточка ленты у всех типов одна: `PreviewCard` (`title`, `subtitle`, `hot`, слоты `subtitle` и `facts`). Тип кладёт внутрь только своё. В узкой карточке меток сверху не видно: уровень или статус повтори в `facts` (образцы: Monolog, HTTP).
 - Страница события состоит из частей. Тип отдаёт список `EventSection` из composable `use<Тип>Sections(event)`, страница кладёт его в `EventView`. Образцы: `use-sentry-sections.ts`, `use-smtp-sections.ts`.
   - `place: 'main'` это вкладка, `'side'` колонка сбоку, `'top'` стоит над открытой вкладкой. Важное до всего остального (письмо отклонено) идёт в слот `note`.
+  - Тип без вкладок (дамп, запись лога): `stacked`, части идут одна под другой; в `tabbed-types.ts` его нет. Дату отдавай в `date`, вкладку в адресе включает `url-fragment`.
   - `lazy: true` для тяжёлых частей: строятся при открытии. Остальные живут и скрытыми, их состояние не теряется.
-  - Часть собирай из `SectionCard` и `KeyValues`; строки без значения `KeyValues` убирает сам. Пустую часть в список не клади.
+  - Часть собирай из `SectionCard` (`flush` снимает рамку с кода, дерева и дампа внутри), `KeyValues`, `EventNote` (плашка с важным), `CopyButton`; строки без значения `KeyValues` убирает сам. Пустую часть в список не клади.
   - «Same request» и «Around the same time» встают в колонку сами у каждого типа: их даёт `EventPageMapper` через `provideExtraSections`, данные берёт `useRequestContext` (`src/shared/lib/request-context`). В списке типа их не повторяй.
   - Новый тип: нормализатор в `event-normalizers`, карточка и страница в мапперах, при вкладках ещё `tabbed-types.ts`.
 - Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.

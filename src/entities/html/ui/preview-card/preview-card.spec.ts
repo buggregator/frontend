@@ -8,17 +8,17 @@ import PreviewCard from './preview-card.vue'
 const mountCard = async (mock: Parameters<typeof normalizeHtmlEvent>[0]) => {
   const w = mount(PreviewCard, {
     props: { event: normalizeHtmlEvent(mock) },
-    global: { stubs: { RouterLink: RouterLinkStub, PreviewCard: { template: '<div><slot /></div>' } } }
+    global: { stubs: { RouterLink: RouterLinkStub, PreviewCard: { props: ['title', 'subtitle'], template: '<div><h2>{{ title }}</h2><p>{{ subtitle }}</p><slot /></div>' } } }
   })
   await flushPromises()
   return w
 }
 
 describe('html PreviewCard', () => {
-  it('shows the page itself, with no title bar around it', async () => {
+  it('shows the page itself under its name', async () => {
     const w = await mountCard(htmlReportMock)
     expect(w.find('[data-test="html-card"] iframe').exists()).toBe(true)
-    expect(w.text()).not.toContain('Nightly report')
+    expect(w.get('h2').text()).toBe('Nightly report')
   })
 
   it('runs no scripts in the feed: a picture of the page that opens the event', async () => {
@@ -36,7 +36,7 @@ describe('html PreviewCard', () => {
     const w = await mountCard(htmlTruncatedMock)
     expect(w.find('iframe').exists()).toBe(false)
     expect(w.findComponent(RouterLinkStub).props('to')).toBe(`/html/${htmlTruncatedMock.uuid}`)
-    expect(w.find('.html-card__text').text()).toContain('Coverage report')
+    expect(w.get('p').text()).toContain('Coverage report')
     expect(w.find('[data-test="html-card-truncated"]').exists()).toBe(true)
   })
 })

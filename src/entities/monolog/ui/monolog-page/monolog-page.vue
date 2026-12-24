@@ -1,16 +1,10 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
-import {
-  TableBase,
-  TableBaseRow,
-  EventDetailLayout,
-  EventDetailSection
-} from '@/shared/ui'
-import { hasEntries, jsonOpenDepth } from '../../lib'
+import { AppButton, CopyButton, EventTag, EventView } from '@/shared/ui'
+import { levelTone, messageTitle, monologLevelKey, monologTraceId } from '../../lib'
 import type { Monolog } from '../../types'
-import { MonologBody } from '../monolog-body'
-import { MonologLevelBadge } from '../monolog-level'
+import { useMonologSections } from './use-monolog-sections'
 
 type Props = {
   event: NormalizedEvent<Monolog>
@@ -18,86 +12,53 @@ type Props = {
 
 const props = defineProps<Props>()
 
-const hasExtra = computed(() => hasEntries(props.event.payload.extra))
-const hasContext = computed(() => hasEntries(props.event.payload.context))
+const { sections } = useMonologSections(() => props.event)
+
+const payload = computed(() => props.event.payload)
+const level = computed(() => monologLevelKey(payload.value.level, payload.value.level_name))
+
+// The lines it stands among: of its request when the record names one, else
+// of its channel.
+const lines = computed(() => {
+  const trace = monologTraceId(payload.value)
+  return trace
+    ? { label: 'Lines of this request', to: { path: '/logs', query: { trace, window: 'all' } } }
+    : { label: 'Lines of this channel', to: { path: '/logs', query: { channel: payload.value.channel, window: 'all' } } }
+})
 </script>
 
 <template>
-  <EventDetailLayout
-    :title="`Channel: ${event.payload.channel}`"
+  <EventView
+    :type="event.type"
+    :title="messageTitle(payload.message).title"
     :date="event.date"
+    :sections="sections"
+    stacked
   >
-    <template #header>
-      <div class="monolog-page-header">
-        <div class="monolog-page-header__top">
-          <h2 class="monolog-page-header__title">
-            Channel: {{ event.payload.channel }}
-          </h2>
-          <MonologLevelBadge
-            :level="event.payload.level"
-            :name="event.payload.level_name"
-          />
-        </div>
-      </div>
+    <template #facts>
+      <EventTag
+        :tone="levelTone(level)"
+        data-test="monolog-level"
+      >
+        {{ payload.level_name || level.toUpperCase() }}
+      </EventTag>
+      <EventTag v-if="payload.channel">
+        channel {{ payload.channel }}
+      </EventTag>
     </template>
 
-    <!-- One box, as in the feed: the message, then context and extra. -->
-    <EventDetailSection title="Message">
-      <MonologBody
-        :message="event.payload.message"
-        :context="hasContext ? event.payload.context : null"
-        :extra="hasExtra ? event.payload.extra : null"
-        :context-depth="jsonOpenDepth(event.payload.context)"
-        :extra-depth="jsonOpenDepth(event.payload.extra)"
+    <template #actions>
+      <AppButton
+        :to="lines.to"
+        icon="logs"
+        data-test="monolog-lines"
+      >
+        {{ lines.label }}
+      </AppButton>
+      <CopyButton
+        :text="payload.message"
+        label="Copy the message"
       />
-    </EventDetailSection>
-
-    <EventDetailSection
-      v-if="event.payload.context.source"
-      title="Source"
-    >
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, name) in event.payload.context.source"
-          :key="name"
-          :title="String(name)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-
-    <EventDetailSection
-      v-if="event.payload.context.request"
-      title="Request"
-    >
-      <TableBase>
-        <template
-          v-for="(value, name) in event.payload.context.request"
-          :key="name"
-        >
-          <TableBaseRow
-            v-if="name && value"
-            :title="String(name)"
-          >
-            {{ value }}
-          </TableBaseRow>
-        </template>
-      </TableBase>
-    </EventDetailSection>
-  </EventDetailLayout>
+    </template>
+  </EventView>
 </template>
-
-<style lang="scss" scoped>
-.monolog-page-header {
-  @apply flex flex-col gap-2;
-}
-
-.monolog-page-header__top {
-  @apply flex flex-col md:flex-row md:items-center gap-2;
-}
-
-.monolog-page-header__title {
-  @apply text-sm sm:text-base md:text-lg lg:text-xl font-semibold break-words;
-}
-</style>

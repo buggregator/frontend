@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import type { NormalizedEvent } from '@/shared/types'
@@ -43,7 +42,6 @@ const facts = computed(() =>
     formatText(payload.value)
   ].filter(Boolean)
 )
-const time = computed(() => moment(props.event.date).format('DD.MM.YYYY HH:mm:ss'))
 const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, payload.value)))
 </script>
 
@@ -51,6 +49,7 @@ const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, pa
   <EventView
     :type="event.type"
     :title="title"
+    :date="event.date"
     :sections="sections"
     tabs-label="Email body"
   >
@@ -100,7 +99,6 @@ const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, pa
       >
         {{ fact }}
       </EventTag>
-      <time class="mail-time">{{ time }}</time>
     </template>
 
     <template #actions>
@@ -136,11 +134,5 @@ const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, pa
   display: inline-block;
   color: var(--text-3);
   vertical-align: -1px;
-}
-
-.mail-time {
-  color: var(--text-3);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
 }
 </style>

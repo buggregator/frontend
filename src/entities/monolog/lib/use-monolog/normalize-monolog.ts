@@ -9,7 +9,7 @@ const levelColorMap: Record<string, LabelColor> = {
   WARNING: 'amber',
   ERROR: 'red',
   CRITICAL: 'red',
-  ALERT: 'orange',
+  ALERT: 'red',
   EMERGENCY: 'red',
 }
 

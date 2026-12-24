@@ -36,10 +36,10 @@ const subtitle = computed(() =>
 const TONES = { fatal: 'err', error: 'err', warning: 'warn', info: 'info' } as const
 const tone = computed(() => TONES[level.value as keyof typeof TONES])
 
-const time = computed(() => {
+const date = computed(() => {
   const ts = payload.value.timestamp
-  if (!ts) return ''
-  return (typeof ts === 'number' ? moment.unix(ts) : moment(ts)).format('DD.MM.YYYY HH:mm:ss')
+  if (!ts) return null
+  return (typeof ts === 'number' ? moment.unix(ts) : moment(ts)).toDate()
 })
 </script>
 
@@ -48,6 +48,7 @@ const time = computed(() => {
     :type="event.type"
     :title="title"
     :subtitle="subtitle"
+    :date="date"
     :sections="sections"
     class="sentry-page"
   >
@@ -61,15 +62,6 @@ const time = computed(() => {
       >
         {{ fact }}
       </EventTag>
-      <time class="sentry-page__time">{{ time }}</time>
     </template>
   </EventView>
 </template>
-
-<style lang="scss" scoped>
-.sentry-page__time {
-  color: var(--text-3);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-}
-</style>
