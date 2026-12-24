@@ -197,10 +197,12 @@ const send = (command: XdebugCommand) => {
 
 <style lang="scss" scoped>
 .xdebug-ctl {
-  @apply relative flex-none;
+  container-type: inline-size;
+  // Over the code: the question of «Stop» opens onto it.
+  @apply relative z-[3] flex-none;
 
   @media (max-width: 767px) {
-    @apply sticky top-0 z-[3];
+    @apply sticky top-0;
   }
 }
 
@@ -210,7 +212,7 @@ const send = (command: XdebugCommand) => {
   border-bottom: 1px solid var(--edge);
   background: var(--page);
 
-  // Below 480 px the state goes under the buttons.
+  // Where the bar itself is narrow the state goes under the buttons.
   @media (max-width: 767px) {
     @apply min-h-[52px] gap-1.5 py-1;
   }
@@ -240,7 +242,7 @@ const send = (command: XdebugCommand) => {
 
   // A row of its own, there also while it is empty: the code under the bar
   // must not jump at every step.
-  @media (max-width: 479px) {
+  @container (max-width: 479px) {
     @apply h-[26px] basis-full justify-end;
   }
 }
@@ -304,7 +306,7 @@ const send = (command: XdebugCommand) => {
 }
 
 .xdebug-ctl__confirm {
-  @apply absolute z-30 top-full left-2 mt-1 w-[340px] max-w-[calc(100vw-24px)] p-3.5 rounded-lg border shadow-xl text-xs;
+  @apply absolute z-30 top-full left-2 mt-1 w-[340px] max-w-[calc(100cqw-16px)] p-3.5 rounded-lg border shadow-xl text-xs;
 
   // Below `sm`: the content column's full width, 8 px from each edge
   // (the app sidebar stays at the left of the screen).

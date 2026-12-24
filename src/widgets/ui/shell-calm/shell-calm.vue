@@ -3,6 +3,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
+import { useLookStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { useSidebarDrawer } from '../layout-sidebar'
 import type { PageFrameProps } from '../page-frame'
@@ -23,6 +24,10 @@ const update = useServerUpdateStore()
 const UpdateRestartStrip = defineAsyncComponent(() =>
   import('../update-progress').then((m) => m.UpdateRestartStrip)
 )
+
+// Shown once: either answer is a choice, and it is kept.
+const lookStore = useLookStore()
+const LookNote = defineAsyncComponent(() => import('./look-note.vue'))
 
 const main = ref<HTMLElement | null>(null)
 const skip = () => main.value?.focus()
@@ -47,6 +52,11 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
         <p v-if="isLostWS && update.phase !== 'restarting'" class="calm__lost" role="alert">
           No connection to the server. New events will show when it is back; it is tried again by itself.
         </p>
+        <LookNote
+          v-if="lookStore.isNoteDue"
+          @keep="lookStore.setLook(lookStore.look)"
+          @back="lookStore.setLook('today')"
+        />
         <main id="main-content" ref="main" class="calm__main" tabindex="-1">
           <slot />
         </main>

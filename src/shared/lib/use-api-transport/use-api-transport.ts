@@ -3,7 +3,7 @@ import {useEventsStore, useConnectionStore, useProfileStore, useSettingsStore} f
 import type { ServerEvent } from '../../types';
 import type { EventId, EventType } from '../../types';
 import { useDesktopNotify } from "../desktop-notify";
-import { type DeleteOptions, type RpcReply, REST_API_URL, describeLoadError, useCentrifuge, useEventsRequests } from "../io";
+import { type DeleteOptions, type RpcReply, REST_API_URL, clearPayload, describeLoadError, useCentrifuge, useEventsRequests } from "../io";
 import { useAppBadge } from "../use-app-badge";
 import { useSettings } from "../use-settings";
 import { startEventsStream } from "./events-stream";
@@ -47,6 +47,7 @@ export const useApiTransport = () => {
     deleteList,
     deleteSingle,
     deleteByType,
+    getServerTime,
     pinEvent: pinEventRest,
     unpinEvent: unpinEventRest,
     releaseRayLock: releaseRayLockRest,
@@ -116,13 +117,14 @@ export const useApiTransport = () => {
   // Traces, logs and metrics of the current project; pinned errors stay.
   // Without `project` the server wipes every project's Sentry tables.
   // Resolves true when the server cleared them.
-  const clearSentryTables = (): Promise<boolean> => {
+  const clearSentryTables = ({ project: key, until, leaving }: DeleteOptions): Promise<boolean> => {
     const headers = { 'X-Auth-Token': token.value }
     const params = new URLSearchParams({
-      ...(project.value ? { project: project.value } : {}),
+      ...(key ? { project: key } : {}),
       keep_pinned: '1',
+      ...(until ? { until: String(until) } : {}),
     })
-    return fetch(`${REST_API_URL}/api/sentry/all?${params}`, { method: 'DELETE', headers })
+    return fetch(`${REST_API_URL}/api/sentry/all?${params}`, { method: 'DELETE', headers, ...(leaving ? { keepalive: true } : null) })
       .then((response) => {
         if (!response.ok) {
           console.error('Sentry clear failed', response.status)
@@ -137,21 +139,33 @@ export const useApiTransport = () => {
 
   // A clear counts only when both parts did: the events and, for Sentry, its
   // own tables. Both run together; a failed part makes the answer undefined.
-  const withSentryClear = async (clearSentry: boolean, request: () => Promise<unknown>) => {
+  const withSentryClear = async (clearSentry: boolean, options: DeleteOptions, request: () => Promise<unknown>) => {
     const [sentryOk, result] = await Promise.all([
-      clearSentry ? clearSentryTables() : Promise.resolve(true),
+      clearSentry ? clearSentryTables(options) : Promise.resolve(true),
       request(),
     ])
 
     return sentryOk ? result : undefined
   }
 
-  const keepPinnedPayload = ({ keepPinned = false }: DeleteOptions = {}) =>
-    (keepPinned ? { keep_pinned: true } : undefined)
+  // `project` may be named: a clear that waited for «Undo» is for the project
+  // it was asked in. A page that is left has only fetch to finish a request.
+  const clearEvents = (type: EventType | undefined, given: DeleteOptions = {}) => {
+    const options = { project: project.value, ...given }
 
-  const deleteEventsAll = (options?: DeleteOptions) => withSentryClear(true, () => (getWSConnection()
-    ? centrifuge.rpc(`delete:api/events`, createPayload(keepPinnedPayload(options)))
-    : deleteAll(options)))
+    return withSentryClear(!type || type === 'sentry', options, () => {
+      if (getWSConnection() && !options.leaving) {
+        return centrifuge.rpc(`delete:api/events`, {
+          token: token.value,
+          ...(type ? { type } : null),
+          ...clearPayload(options),
+        })
+      }
+      return type ? deleteByType(type, options) : deleteAll(options)
+    })
+  }
+
+  const deleteEventsAll = (options?: DeleteOptions) => clearEvents(undefined, options)
 
   const deleteEventsList = (uuids: EventId[]) => {
     if (!uuids.length) {
@@ -169,9 +183,7 @@ export const useApiTransport = () => {
     return deleteList(uuids);
   }
 
-  const deleteEventsByType = (type: EventType, options?: DeleteOptions) => withSentryClear(type === 'sentry', () => (getWSConnection()
-    ? centrifuge.rpc(`delete:api/events`, createPayload({ type, ...keepPinnedPayload(options) }))
-    : deleteByType(type, options)))
+  const deleteEventsByType = (type: EventType, options?: DeleteOptions) => clearEvents(type, options)
 
   const pinEvent = (eventId: EventId) => {
     if (getWSConnection()) {
@@ -207,6 +219,7 @@ export const useApiTransport = () => {
   return {
     getEventsAll: getAll,
     getEvent: getSingle,
+    getServerTime,
     deleteEvent,
     deleteEventsAll,
     deleteEventsList,

@@ -12,7 +12,22 @@ export class EventsLoadError extends Error {
 }
 
 // keepPinned: the server keeps every pinned event (buggregator/server #365).
-export type DeleteOptions = { keepPinned?: boolean }
+// project: another one than on screen now (undefined: every project).
+// until: only what came at that server time or before (server #594).
+// leaving: the page goes away, the browser finishes the request without it.
+export type DeleteOptions = {
+  keepPinned?: boolean
+  project?: string
+  until?: number
+  leaving?: boolean
+}
+
+// The options as the server reads them, over REST and the WebSocket.
+export const clearPayload = ({ keepPinned, project, until }: DeleteOptions) => ({
+  ...(project ? { project } : null),
+  ...(keepPinned ? { keep_pinned: true } : null),
+  ...(until ? { until } : null),
+})
 
 /** An HTTP reply as the WebSocket RPC bridge wraps it: status code and parsed body. */
 export type RpcReply = { code: number, data: unknown }
@@ -25,6 +40,7 @@ type TUseEventsRequests = () => {
   getAll: () => Promise<ServerEvent<unknown>[]>,
   getFacets: () => Promise<FacetCounts>,
   hasAny: () => Promise<boolean>,
+  getServerTime: () => Promise<number | null>,
   getSingle: (id: EventId) => Promise<ServerEvent<unknown> | null>,
   getByTrace: (traceId: string) => Promise<ServerEvent<unknown>[]>,
   deleteAll: (options?: DeleteOptions) => Promise<void | Response>,
@@ -113,6 +129,17 @@ export const useEventsRequests: TUseEventsRequests = () => {
       })
   }
 
+  // The server's clock, unix seconds. null: a server without this address, which
+  // answers 404 or its page; it knows no `until` either.
+  const getServerTime = () => fetch(`${REST_API_URL}/api/events/cursor`, { headers: headers() })
+    .then(async (response) => {
+      if (!response.ok && response.status !== 404) {
+        throw new EventsLoadError(response.status)
+      }
+      const body = response.ok ? await response.json().catch(() => null) : null
+      return typeof body?.timestamp === 'number' ? body.timestamp as number : null
+    })
+
   // Events of other modules that belong to one request (#6714): Monolog
   // records, mails and HTTP dumps that carry its trace id. Previews: the
   // timeline needs their headline only.
@@ -160,25 +187,24 @@ export const useEventsRequests: TUseEventsRequests = () => {
 
   // The server clears events only through `DELETE /api/events`; the body says
   // what to clear (no `type` and no `uuids`: every event of the project).
-  const deleteEvents = (body: { type?: EventType, uuids?: EventId[], keep_pinned?: boolean }) => fetch(getEventsRestUrl(), {
+  const deleteEvents = (body: { type?: EventType, uuids?: EventId[] }, options: DeleteOptions = {}) => fetch(getEventsRestUrl(), {
     method: 'DELETE',
+    ...(options.leaving ? { keepalive: true } : null),
     headers: { ...headers(), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...body,
-      ...(project.value ? { project: project.value } : null),
+      ...clearPayload({ project: project.value, ...options }),
     })
   })
     .catch((err) => {
       console.error('Fetch Error', err)
     })
 
-  const keepPinned = ({ keepPinned: keep = false }: DeleteOptions = {}) => (keep ? { keep_pinned: true } : {})
-
-  const deleteAll = (options?: DeleteOptions) => deleteEvents(keepPinned(options))
+  const deleteAll = (options?: DeleteOptions) => deleteEvents({}, options)
 
   const deleteList = (uuids: EventId[]) => deleteEvents({ uuids })
 
-  const deleteByType = (type: EventType, options?: DeleteOptions) => deleteEvents({ type, ...keepPinned(options) })
+  const deleteByType = (type: EventType, options?: DeleteOptions) => deleteEvents({ type }, options)
 
   const pinEvent = (id: EventId) => fetch(`${REST_API_URL}/api/event/${id}/pin`, {
     method: 'POST',
@@ -216,6 +242,7 @@ export const useEventsRequests: TUseEventsRequests = () => {
     getAll,
     getFacets,
     hasAny,
+    getServerTime,
     getSingle,
     getByTrace,
     deleteAll,

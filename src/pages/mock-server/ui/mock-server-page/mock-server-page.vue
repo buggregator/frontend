@@ -27,6 +27,7 @@ import {
 } from '@/entities/mock-server'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
+import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
 import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel, useCopyCode } from '@/shared/ui'
 import { FilterBar } from '@/shared/ui/fields/filter-bar'
@@ -161,6 +162,7 @@ const createFromRequest = (input: MockRuleInput, from: string) => openEditor(nul
 const duplicate = (rule: MockRule) =>
   openEditor(null, { ...toInput(rule), name: rule.name ? `${rule.name} (copy)` : '' })
 
+useReturnFocus(() => (view.value.kind === 'edit' ? formKey.value : null))
 const closeEditor = () => {
   view.value = (view.value.kind === 'edit' && view.value.back) || { kind: 'traffic' }
 }
