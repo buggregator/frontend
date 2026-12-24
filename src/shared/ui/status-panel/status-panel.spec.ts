@@ -10,4 +10,13 @@ describe('StatusPanel action', () => {
     const retry = mount(StatusPanel, { props: { title: 'Failed', actionLabel: 'Try again' } })
     expect(retry.find('button .icon-svg').exists()).toBe(false)
   })
+
+  it('a compact panel stands over content: no pattern, no mark', () => {
+    const page = mount(StatusPanel, { props: { title: 'Failed', tone: 'error' } })
+    expect(page.find('.bug-pattern').exists()).toBe(true)
+    expect(page.find('[data-icon="plug-off"]').exists()).toBe(true)
+    const compact = mount(StatusPanel, { props: { title: 'Failed', tone: 'error', compact: true } })
+    expect(compact.find('.bug-pattern').exists()).toBe(false)
+    expect(compact.find('[data-icon="plug-off"]').exists()).toBe(false)
+  })
 })
