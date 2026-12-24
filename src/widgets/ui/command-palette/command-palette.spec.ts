@@ -34,6 +34,7 @@ const setup = async () => {
   await router.push('/')
   useSettingsStore().availableEvents = Object.values(EventTypes)
   const wrapper = mount(CommandPalette, { global: { plugins: [router] }, attachTo: document.body })
+  await flushPromises()
   const input = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!
   const type = async (text: string) => {
     input().value = text
@@ -65,7 +66,7 @@ describe('CommandPalette', () => {
   it('is a labelled dialog with the focus in its search box', async () => {
     const { wrapper, input } = await setup()
 
-    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true')
+    expect(document.querySelector('dialog[aria-label="Go to"]')?.getAttribute('aria-modal')).toBe('true')
     expect(document.activeElement).toBe(input())
     expect(input().getAttribute('aria-activedescendant')).toBe(document.querySelector('[role="option"]')?.id)
     wrapper.unmount()
@@ -230,6 +231,31 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
+  it('names the pages as the menu on screen does, in its order', async () => {
+    setShell({ component: { template: '<div/>' }, pageName: (id) => (id === 'smtp' ? 'Mail' : undefined) })
+    const { wrapper, options } = await setup()
+
+    const labels = options().map((o) => o.querySelector('.palette__item-label')?.textContent?.trim())
+    expect(labels.slice(0, 7)).toEqual(['All events', 'Errors', 'Traces', 'Logs', 'Metrics', 'Crons, queues', 'Mail'])
+    setShell(null)
+    wrapper.unmount()
+  })
+
+  // The command may open another window: the focus must not be taken back after it.
+  it('gives the focus back before the command runs', async () => {
+    const opener = document.body.appendChild(document.createElement('button'))
+    opener.focus()
+    const { router, wrapper, type, key } = await setup()
+    let focused: Element | null = null
+    vi.spyOn(router, 'push').mockImplementation(async () => void (focused = document.activeElement))
+
+    await type('settings')
+    await key('Enter')
+
+    expect(focused).toBe(opener)
+    wrapper.unmount()
+  })
+
   it('does not offer a setting the shell in use hides', async () => {
     const { wrapper, type, options } = await setup()
     const labels = () => options().map((o) => o.textContent ?? '').filter((text) => text.includes('Pin header'))
@@ -244,9 +270,10 @@ describe('CommandPalette', () => {
   })
 
   it('closes with Escape', async () => {
-    const { wrapper, key } = await setup()
+    const { wrapper } = await setup()
 
-    await key('Escape')
+    // What the browser does on Escape.
+    document.querySelector('dialog')!.close()
 
     expect(wrapper.emitted('close')).toHaveLength(1)
     wrapper.unmount()

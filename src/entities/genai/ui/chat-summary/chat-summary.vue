@@ -2,13 +2,12 @@
 import { computed } from 'vue'
 import { countOf, formatClock, formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIChat } from '../../types'
-import { ProviderGlyph } from '../provider-glyph'
 
 // A chat in one line, above its text. Default slot: what stands first instead
 // of the number of calls when there is no room for their list.
 const props = defineProps<{ chat: GenAIChat }>()
 
-const failed = computed(() => (props.chat.errors ? ` · ${props.chat.errors} failed` : ''))
+const failed = computed(() => (props.chat.errors ? `, ${props.chat.errors} failed` : ''))
 const span = computed(() => {
   const [from, to] = [formatClock(props.chat.started_at), formatClock(props.chat.last_at)]
   return `${from.day} ${from.time}–${to.day === from.day ? '' : `${to.day} `}${to.time}`
@@ -24,9 +23,9 @@ const span = computed(() => {
       v-for="model in chat.models"
       :key="`${model.provider} ${model.model}`"
       class="chat-summary__model chat-summary__wide"
-      :title="countOf(model.calls, 'call')"
+      :title="`${model.provider}, ${countOf(model.calls, 'call')}`"
     >
-      <ProviderGlyph :provider="model.provider" />{{ model.model }}
+      {{ model.model }}
     </span>
     <span title="Every call sends the history again, and its tokens count every time">
       <b>{{ formatTokenSums(chat) }}</b> tok

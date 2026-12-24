@@ -127,7 +127,7 @@ describe('SettingsPageContent: new server release', () => {
   })
 })
 
-describe('SettingsPageContent: About & updates', () => {
+describe('SettingsPageContent: Updates and About', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage())
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
@@ -142,10 +142,11 @@ describe('SettingsPageContent: About & updates', () => {
     useServerUpdateStore().setStatus(availableStatus)
     const wrapper = mount(SettingsPageContent)
 
-    expect(wrapper.get('#updates h2').text()).toBe('About & updates')
+    expect(wrapper.get('#updates h2').text()).toBe('Updates')
+    expect(wrapper.get('#about h2').text()).toBe('About')
     expect(wrapper.find('[data-test="update-panel"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="update-available"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Client')
+    expect(wrapper.text()).toContain('Interface')
   })
 
   it('passes Check now and Update to the store', async () => {
@@ -168,19 +169,24 @@ describe('SettingsPageContent: About & updates', () => {
     useServerUpdateStore().setStatus(checkOffStatus)
     const wrapper = mount(SettingsPageContent)
 
-    expect(wrapper.get('[data-test="update-version"]').text()).toBe('v2.9.0')
+    expect(wrapper.get('[data-test="update-version"]').text()).toBe('2.9.0')
     expect(wrapper.find('[data-test="update-check"]').exists()).toBe(false)
   })
 
   // An older server answers 404: the About block stays as it was.
-  it('keeps the old About block without /api/update', () => {
+  it('keeps the old About block without /api/update', async () => {
     useServerUpdateStore().supported = false
     useSettingsStore().update = { current: '2.7.0', latest: '2.8.0', url: 'https://github.com/x', available: true }
     const wrapper = mount(SettingsPageContent)
 
     expect(wrapper.find('[data-test="update-panel"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="update-available"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('About')
+    expect(wrapper.find('#updates').exists()).toBe(false)
+    expect(wrapper.get('#about h2').text()).toBe('About')
+
+    // The news of a release are there, and so is the word for them.
+    await wrapper.get('input[aria-label="Search settings"]').setValue('update')
+    expect(wrapper.get('[role="status"]').text()).toBe('1 setting matches.')
   })
 })
 
@@ -212,13 +218,13 @@ describe('SettingsPageContent: theme, search, sections (#5874)', () => {
     expect(localStorage.getItem('theme')).toBe('system')
   })
 
-  it('lists the sections, About & updates included', () => {
+  it('lists the sections, Updates included', () => {
     useServerUpdateStore().setStatus(availableStatus)
     const wrapper = mount(SettingsPageContent)
 
     const links = wrapper.findAll('nav[aria-label="Settings sections"] a')
-    expect(links.map((a) => a.text())).toEqual(['Appearance', 'Notifications', 'Menu', 'Keyboard', 'Editor', 'Logs', 'Email relay', 'About & updates'])
-    expect(links.map((a) => a.attributes('href'))).toEqual(['#appearance', '#notifications', '#menu', '#keyboard', '#editor', '#logs', '#email', '#updates'])
+    expect(links.map((a) => a.text())).toEqual(['Appearance', 'Notifications', 'Menu', 'Keyboard', 'Editor', 'Logs', 'Email relay', 'Updates', 'About'])
+    expect(links.map((a) => a.attributes('href'))).toEqual(['#appearance', '#notifications', '#menu', '#keyboard', '#editor', '#logs', '#email', '#updates', '#about'])
     expect(links[0].attributes('aria-current')).toBe('true')
   })
 
@@ -232,7 +238,7 @@ describe('SettingsPageContent: theme, search, sections (#5874)', () => {
     expect(wrapper.get('[data-setting="pin-header"]').classes()).toContain('settings-row--dim')
     // «Desktop notifications» matches too: its long text says it «shows» a notification.
     // And «Show log context in the list».
-    expect(wrapper.get('[role="status"]').text()).toBe('6 settings match.')
+    expect(wrapper.get('[role="status"]').text()).toBe('7 settings match.')
   })
 
   it('says when nothing matches', async () => {
@@ -241,7 +247,7 @@ describe('SettingsPageContent: theme, search, sections (#5874)', () => {
     await wrapper.get('input[aria-label="Search settings"]').setValue('zzz')
 
     expect(wrapper.text()).toContain('No settings match «zzz».')
-    expect(wrapper.findAll('.settings-row--dim').length).toBe(14)
+    expect(wrapper.findAll('.settings-row--dim').length).toBe(15)
 
     await wrapper.get('.settings__empty button').trigger('click')
 

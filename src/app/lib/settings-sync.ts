@@ -3,7 +3,6 @@ import { onBeforeUnmount, onMounted, watch } from 'vue'
 import {
   reloadSentryFilters,
   SENTRY_FILTER_STORAGE_KEYS,
-  SERVICE_MAP_PAUSE_STORAGE,
   TRACE_VIEW_STORAGE,
 } from '@/entities/sentry'
 import { createSettingsRequests, createSettingsSync, type SettingsSync } from '@/shared/lib/settings-sync'
@@ -33,7 +32,6 @@ export const SYNCED_KEYS: readonly string[] = [
   LocalStorageKeys.Look,
   ...SENTRY_FILTER_STORAGE_KEYS,
   TRACE_VIEW_STORAGE,
-  SERVICE_MAP_PAUSE_STORAGE,
 ]
 
 // How often changes made here are looked for and sent.

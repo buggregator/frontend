@@ -22,8 +22,9 @@ export function useGlobalShortcuts() {
     // field and with single-key shortcuts off. Shift+Ctrl+K is left alone.
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
       e.preventDefault()
-      // A <dialog> is over everything: the window would open under it.
-      if (document.querySelector('dialog[open]') && !isShortcutsOverlayOpen.value) return
+      // Not over a dialog with something typed in it. The two of its own it may close.
+      const isOwn = isShortcutsOverlayOpen.value || isCommandPaletteOpen.value
+      if (document.querySelector('dialog[open]') && !isOwn) return
       isShortcutsOverlayOpen.value = false
       isCommandPaletteOpen.value = !isCommandPaletteOpen.value
       return

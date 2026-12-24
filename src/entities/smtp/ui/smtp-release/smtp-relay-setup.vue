@@ -74,7 +74,8 @@ const env = computed(() =>
 }
 
 .relay-setup__text {
-  @apply text-sm text-gray-700 dark:text-gray-300;
+  color: var(--text-2);
+  font-size: 13px;
 
   code {
     @apply font-mono text-xs;

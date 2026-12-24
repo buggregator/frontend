@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, useId, watch } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
-import { AppButton, IconSvg } from '@/shared/ui'
+import { AppButton, EventNote, IconSvg } from '@/shared/ui'
 import { reasonParts } from '../../lib/reason-text'
 import { renderReleaseNotes } from '../../lib/release-notes'
 import { toUpdateView } from '../../lib/update-view'
@@ -9,7 +9,7 @@ import type { UpdateStatus } from '../../types'
 import { UpdateCommands } from '../update-commands'
 import { UpdateSteps } from '../update-steps'
 
-// Settings › About & updates: the server version and everything about
+// Settings › Updates: the server version and everything about
 // updating it. Shows what the status says; the page passes the actions on.
 type Props = {
   status: UpdateStatus
@@ -122,51 +122,36 @@ const hasMiddle = computed(() => {
   >
     <div class="upd__top">
       <div class="upd__head">
-        <div class="upd__label">
-          Server
-        </div>
-        <div class="upd__ver">
-          <span
-            class="upd__now"
-            data-test="update-version"
-          >v{{ view.version }}</span>
-          <span
-            class="upd__badge"
-            :class="`upd__badge--${view.badge.tone}`"
-            role="status"
-            data-test="update-badge"
-          >
-            <span
-              v-if="view.badge.icon === 'spinner'"
-              class="upd__spinner upd__spinner--sm"
-              aria-hidden="true"
-            />
-            <IconSvg
-              v-else
-              :name="view.badge.icon"
-              class="upd__badge-icon"
-            />
-            {{ view.badge.text }}
-          </span>
-        </div>
-        <div
-          v-if="view.meta || view.canCheck"
-          class="upd__meta"
+        <p
+          class="upd__title"
+          :class="`upd__title--${view.badge.tone}`"
+          role="status"
+          data-test="update-badge"
         >
-          <span v-if="view.meta">{{ view.meta }}</span>
+          <span
+            v-if="view.badge.icon === 'spinner'"
+            class="upd__spinner"
+            aria-hidden="true"
+          />
+          <IconSvg
+            v-else
+            :name="view.badge.icon"
+            size="sm"
+            class="upd__title-icon"
+          />
+          {{ view.badge.text }}
+        </p>
+        <p class="upd__meta">
+          <span>This server runs <span
+            class="upd__version"
+            data-test="update-version"
+          >{{ view.version }}</span>.</span>
+          <span v-if="view.meta">{{ view.meta }}.</span>
           <template v-if="view.canCheck">
             <span
-              v-if="view.meta"
-              aria-hidden="true"
-            >·</span>
-            <span
               v-if="checking"
-              class="upd__checking"
               data-test="update-checking"
-            ><span
-              class="upd__spinner upd__spinner--sm"
-              aria-hidden="true"
-            />Checking…</span>
+            >Checking…</span>
             <button
               v-else
               type="button"
@@ -179,7 +164,7 @@ const hasMiddle = computed(() => {
               {{ checkWait > 0 ? `Check now (${checkWait} s)` : 'Check now' }}
             </button>
           </template>
-        </div>
+        </p>
         <p
           v-if="checkMessage"
           class="upd__check-message"
@@ -281,33 +266,25 @@ const hasMiddle = computed(() => {
       v-if="hasMiddle"
       class="upd__mid"
     >
-      <div
+      <EventNote
         v-if="actionError"
-        class="upd__callout upd__callout--danger"
+        tone="err"
+        icon="alert"
         role="alert"
         data-test="update-action-error"
       >
-        <IconSvg
-          name="alert"
-          size="md"
-          class="upd__callout-icon"
-        />
         <span>{{ actionError }}</span>
-      </div>
+      </EventNote>
 
-      <div
+      <EventNote
         v-if="view.memoryWarning"
-        class="upd__callout upd__callout--danger"
+        tone="err"
+        icon="alert"
         data-test="update-memory-warning"
       >
-        <IconSvg
-          name="alert"
-          size="md"
-          class="upd__callout-icon"
-        />
         <span><b>Updating deletes all events.</b> The database is in memory (<code>:memory:</code>) and
           the update restarts the server. Use a database file to keep events across updates.</span>
-      </div>
+      </EventNote>
 
       <p
         v-if="view.hint"
@@ -347,22 +324,18 @@ const hasMiddle = computed(() => {
         >Release notes<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
 
-      <div
+      <EventNote
         v-if="view.offReason"
         :id="offReasonId"
-        class="upd__callout upd__callout--info"
+        tone="info"
+        icon="lock"
         data-test="update-off-reason"
       >
-        <IconSvg
-          name="lock"
-          size="md"
-          class="upd__callout-icon"
-        />
         <span><template
           v-for="(part, index) in offReason"
           :key="index"
         ><code v-if="part.code">{{ part.text }}</code><template v-else>{{ part.text }}</template></template></span>
-      </div>
+      </EventNote>
 
       <div
         v-if="view.progress"
@@ -384,17 +357,13 @@ const hasMiddle = computed(() => {
             <i :style="{ width: `${view.progress.percent ?? 30}%` }" />
           </div>
 
-          <div
+          <EventNote
             v-if="restartGaveUp"
-            class="upd__callout upd__callout--danger upd__gap"
+            tone="err"
+            icon="alert"
             role="alert"
             data-test="update-gave-up"
           >
-            <IconSvg
-              name="alert"
-              size="md"
-              class="upd__callout-icon"
-            />
             <span class="upd__callout-body">
               <span><b>The server has not answered for 90 seconds.</b> Check the window or the log
                 where Buggregator runs; if it stopped, start it again. Then reload this page.</span>
@@ -406,22 +375,18 @@ const hasMiddle = computed(() => {
                 Reload
               </AppButton>
             </span>
-          </div>
-          <div
+          </EventNote>
+          <EventNote
             v-else-if="view.progress.restarting"
-            class="upd__callout upd__callout--info upd__gap"
+            tone="info"
+            icon="plug"
           >
-            <IconSvg
-              name="plug"
-              size="md"
-              class="upd__callout-icon"
-            />
             <span>The server is away for a few seconds; events sent now are not received. This page
               reloads by itself when {{ view.target }} answers.</span>
-          </div>
+          </EventNote>
           <p
             v-else
-            class="upd__hint upd__gap"
+            class="upd__hint"
           >
             You can leave this page; the update goes on in the server.
           </p>
@@ -433,21 +398,17 @@ const hasMiddle = computed(() => {
         v-if="view.failure"
         class="upd__progress"
       >
-        <div
-          class="upd__callout upd__callout--danger"
+        <EventNote
+          tone="err"
+          icon="error"
           role="alert"
           data-test="update-failure"
         >
-          <IconSvg
-            name="error"
-            size="md"
-            class="upd__callout-icon"
-          />
           <span><b>{{ view.failure.step || 'The update' }} failed.</b>
             <template v-if="view.failure.error">
               Error: <code>{{ view.failure.error }}</code>.</template>
             Nothing was changed; {{ view.failure.previous }} keeps running.</span>
-        </div>
+        </EventNote>
         <UpdateSteps :steps="view.steps" />
       </div>
 
@@ -455,16 +416,12 @@ const hasMiddle = computed(() => {
         v-if="view.rollback"
         class="upd__progress"
       >
-        <div
-          class="upd__callout upd__callout--warn"
+        <EventNote
+          tone="warn"
+          icon="undo"
           role="alert"
           data-test="update-rollback"
         >
-          <IconSvg
-            name="undo"
-            size="md"
-            class="upd__callout-icon"
-          />
           <span><b>{{ view.rollback.target }} did not start, {{ view.rollback.previous }} is back.</b>
             <template v-if="view.rollback.error">
               Error: <code>{{ view.rollback.error }}</code>.</template>
@@ -474,21 +431,17 @@ const hasMiddle = computed(() => {
                 : 'Your events are kept.'
             }}
             «Copy log» copies what {{ view.rollback.target }} printed, for a report.</span>
-        </div>
+        </EventNote>
         <UpdateSteps :steps="view.steps" />
       </div>
 
-      <div
+      <EventNote
         v-if="view.kind === 'restart_required'"
-        class="upd__callout upd__callout--warn"
+        tone="warn"
+        icon="terminal"
         role="status"
         data-test="update-restart-required"
       >
-        <IconSvg
-          name="terminal"
-          size="md"
-          class="upd__callout-icon"
-        />
         <div>
           <b>{{ view.target }} is installed — restart it yourself.</b>
           Buggregator runs in a console window, so it cannot restart itself.
@@ -501,25 +454,18 @@ const hasMiddle = computed(() => {
             <li>Start it again the same way.</li>
           </ol>
         </div>
-      </div>
+      </EventNote>
 
-      <div
+      <p
         v-if="view.kind === 'done'"
-        class="upd__callout upd__callout--ok"
+        class="upd__hint"
         role="status"
         data-test="update-done"
       >
-        <IconSvg
-          name="check"
-          size="md"
-          class="upd__callout-icon"
-        />
-        <span><b>Updated to {{ view.version }}.</b> {{ view.previous }} is kept as a backup until the
-          next update.
-          {{
-            status.memory_db ? 'The restart deleted all events: the database is in memory.' : ''
-          }}</span>
-      </div>
+        <b>Updated to {{ view.version }}.</b> {{ view.previous }} is kept as a backup until the next
+        update.
+        {{ status.memory_db ? 'The restart deleted all events: the database is in memory.' : '' }}
+      </p>
     </div>
 
     <section
@@ -574,273 +520,256 @@ const hasMiddle = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-
+// The card around it is the section of Settings.
 .upd {
-  @apply rounded-md border border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .upd__top {
-  @apply grid gap-4 items-center px-4 py-4 sm:px-[18px];
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 14px 14px;
 
   @media (max-width: 767px) {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
-.upd__label {
-  @apply text-2xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400;
+.upd__head {
+  min-width: 0;
 }
 
-.upd__ver {
-  @apply flex flex-wrap items-baseline gap-2.5;
+.upd__title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.upd__now {
-  @apply font-mono text-[22px] font-medium;
+.upd__title-icon {
+  flex: none;
 }
 
-.upd__badge {
-  @apply inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[13px] font-medium self-center;
+.upd__title--ok .upd__title-icon {
+  color: var(--ok);
 }
 
-.upd__badge-icon {
-  @apply w-3.5 h-3.5;
+.upd__title--new .upd__title-icon,
+.upd__title--new .upd__spinner {
+  color: var(--link);
 }
 
-.upd__badge--ok {
-  @apply text-green-700 bg-green-50 dark:text-green-400 dark:bg-green-500/10;
+.upd__title--warn .upd__title-icon {
+  color: var(--warn);
 }
 
-.upd__badge--new {
-  @apply text-blue-700 bg-blue-50 dark:text-blue-400 dark:bg-blue-500/10;
+.upd__title--muted .upd__title-icon {
+  color: var(--text-3);
 }
 
-.upd__badge--bad {
-  @apply text-red-700 bg-red-50 dark:text-red-400 dark:bg-red-500/10;
-}
-
-.upd__badge--warn {
-  @apply text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-500/10;
-}
-
-.upd__badge--muted {
-  @apply text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700;
+.upd__title--bad {
+  color: var(--err);
 }
 
 .upd__meta {
-  @apply flex flex-wrap items-center gap-1.5 mt-1 text-xs text-gray-500 dark:text-gray-400;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  margin-top: 2px;
+  color: var(--text-2);
 }
 
-.upd__checking {
-  @apply inline-flex items-center gap-1.5;
+.upd__version {
+  @apply font-mono;
+
+  font-size: 12.5px;
 }
 
 .upd__link-btn {
-  @apply text-xs underline underline-offset-2 text-blue-700 dark:text-blue-400 rounded-sm;
-  @apply hover:text-blue-900 dark:hover:text-blue-300;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
+  border-radius: 3px;
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
 
   // 44 px touch target on phones without moving the text.
   @media (max-width: 639px) {
-    @apply py-[15px] px-1.5 -my-[15px] -mx-1.5;
+    padding: 13px 6px;
+    margin: -13px -6px;
   }
 }
 
-.upd__link-btn--waiting {
-  @apply no-underline text-gray-500 dark:text-gray-400 cursor-not-allowed;
+.upd__link-btn--waiting,
+.upd__link-btn--waiting:hover {
+  color: var(--text-3);
+  text-decoration: none;
+  cursor: not-allowed;
 }
 
 .upd__check-message {
-  @apply mt-1 text-xs text-amber-700 dark:text-amber-400;
+  margin-top: 2px;
+  color: var(--warn);
 }
 
 .upd__actions {
-  @apply flex flex-wrap items-center justify-end gap-2;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 
+  // Never narrower than its words: the row wraps instead.
   @media (max-width: 767px) {
-    @apply justify-stretch;
-
-    & > * {
-      @apply flex-1;
-    }
-
-    // Never narrower than its words: the row wraps instead.
     & > .app-button {
       flex: 1 0 auto;
     }
   }
 
   &:empty {
-    @apply hidden;
+    display: none;
   }
 }
 
 // Phones, manual mode: the commands come first, the notes link after them.
 .upd__actions--manual {
   @media (max-width: 639px) {
-    @apply hidden;
+    display: none;
   }
 }
 
 .upd__manual-notes {
-  @apply hidden mt-1 text-[13px] underline underline-offset-2 text-blue-700 dark:text-blue-400;
+  display: none;
+  color: var(--link);
 
   @media (max-width: 639px) {
-    @apply inline-block py-3;
+    display: inline-block;
+    padding: 12px 0;
   }
+}
+
+.upd__mid,
+.upd__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .upd__mid {
-  @apply flex flex-col gap-3 px-4 pb-4 sm:px-[18px];
+  padding: 0 14px 14px;
 }
 
 .upd__hint {
-  @apply m-0 text-xs text-gray-500 dark:text-gray-400;
+  color: var(--text-2);
+
+  b {
+    color: var(--text);
+    font-weight: 600;
+  }
 }
 
 .upd__text {
-  @apply m-0 mb-2.5 text-[13px];
-
-  code {
-    @apply font-mono text-xs px-1 rounded bg-black/5 dark:bg-white/10 break-words;
-  }
+  margin-bottom: 10px;
 }
 
-.upd__gap {
-  @apply mt-3;
+.upd__text code,
+.upd kbd {
+  @apply font-mono;
+
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--field);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
-.upd__callout {
-  @apply flex items-start gap-2.5 px-3 py-2.5 rounded-md border text-[13px] leading-snug;
-
-  b {
-    @apply font-semibold;
-  }
-
-  code,
-  kbd {
-    @apply font-mono text-xs px-1 rounded bg-black/5 dark:bg-white/10;
-  }
-}
-
-.upd__callout-icon {
-  @apply mt-0.5;
+.upd__bar + * {
+  margin-top: 12px;
 }
 
 .upd__callout-body {
-  @apply flex flex-col items-start gap-2;
-}
-
-.upd__callout--danger {
-  @apply bg-red-50 border-red-200 dark:bg-red-500/10 dark:border-red-400/40;
-
-  .upd__callout-icon {
-    @apply text-red-700 dark:text-red-400;
-  }
-}
-
-.upd__callout--warn {
-  @apply bg-amber-50 border-amber-200 dark:bg-amber-500/10 dark:border-amber-400/40;
-
-  .upd__callout-icon {
-    @apply text-amber-700 dark:text-amber-400;
-  }
-}
-
-.upd__callout--ok {
-  @apply bg-green-50 border-green-200 dark:bg-green-500/10 dark:border-green-400/40;
-
-  .upd__callout-icon {
-    @apply text-green-700 dark:text-green-400;
-  }
-}
-
-.upd__callout--info {
-  @apply bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-400/30;
-
-  .upd__callout-icon {
-    @apply text-blue-700 dark:text-blue-400;
-  }
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .upd__how {
-  @apply mt-1.5 mb-0 pl-5 list-decimal;
-
-  li {
-    @apply my-0.5;
-  }
-}
-
-.upd__progress {
-  @apply grid gap-6 items-start;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-
-  @media (max-width: 767px) {
-    @apply gap-3;
-    grid-template-columns: minmax(0, 1fr);
-  }
+  margin-top: 6px;
+  padding-left: 20px;
+  list-style: decimal;
 }
 
 .upd__line {
-  @apply mb-2 text-sm font-medium;
+  margin-bottom: 8px;
+  font-weight: 500;
 }
 
 .upd__bar {
-  @apply h-1.5 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--field);
 
   i {
-    @apply block h-full rounded-full bg-blue-600 dark:bg-blue-400;
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--focus);
     transition: width 0.3s;
   }
 }
 
 .upd__bar--indeterminate i {
-  animation: upd-indeterminate 1.2s ease-in-out infinite;
+  animation: upd-indeterminate 1.4s ease-in-out infinite alternate;
 }
 
 .upd__spinner {
-  @apply inline-block flex-none rounded-full border-2 border-current;
-  border-top-color: transparent;
+  flex: none;
   width: 14px;
   height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
   animation: upd-spin 0.9s linear infinite;
 }
 
-.upd__spinner--sm {
-  width: 10px;
-  height: 10px;
-  border-width: 1.5px;
-}
-
 .upd__notes {
-  @apply border-t border-gray-200 dark:border-gray-700 px-4 pt-3.5 pb-4 sm:px-[18px];
-}
-
-.upd__notes {
-  // Folded: the heading alone, without the gap meant for the notes below it.
-  &:has(.upd__notes-content) .upd__notes-title {
-    @apply mb-2.5;
-  }
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--edge);
 }
 
 .upd__notes-title {
-  @apply m-0 text-sm font-semibold;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .upd__notes-toggle {
-  @apply inline-flex items-center gap-1.5 -mx-1 px-1 py-0.5 rounded text-left font-semibold;
-  @apply text-gray-900 dark:text-gray-100 hover:text-gray-700 dark:hover:text-gray-300;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+  color: var(--link);
+  font-weight: 500;
+  text-align: left;
 
   // Phones: a 44 px tap area.
   @media (max-width: 639px) {
-    @apply py-3 -my-3;
+    padding: 12px 0;
+    margin: -12px 0;
   }
 }
 
 .upd__notes-chevron {
-  @apply w-3.5 h-3.5 flex-shrink-0 text-gray-500 dark:text-gray-400;
+  flex: none;
+  width: 14px;
+  height: 14px;
   transform: rotate(-90deg);
   transition: transform 0.15s ease;
 }
@@ -849,59 +778,84 @@ const hasMiddle = computed(() => {
   transform: none;
 }
 
+.upd__notes-content {
+  margin-top: 8px;
+}
+
 .upd__notes-body {
-  @apply text-[13px] leading-normal text-gray-700 dark:text-gray-300;
+  color: var(--text-2);
 
   :deep(h4) {
-    @apply mt-3 mb-1 text-2xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400;
+    margin: 10px 0 3px;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
   }
 
   :deep(h4:first-child) {
-    @apply mt-0;
+    margin-top: 0;
   }
 
   :deep(ul) {
-    @apply m-0 pl-[18px] list-disc;
+    padding-left: 18px;
+    list-style: disc;
   }
 
   :deep(li) {
-    @apply my-0.5;
+    margin: 2px 0;
+  }
+
+  :deep(li)::marker {
+    color: var(--text-3);
   }
 
   :deep(p) {
-    @apply my-1.5;
+    margin: 6px 0;
   }
 
   :deep(b) {
-    @apply font-medium text-gray-900 dark:text-gray-100;
+    color: var(--text);
+    font-weight: 500;
   }
 
   :deep(code) {
-    @apply font-mono text-xs;
+    @apply font-mono;
+
+    font-size: 12px;
   }
 
   :deep(a) {
-    @apply underline underline-offset-2 text-blue-700 dark:text-blue-400;
+    color: var(--link);
+    text-decoration: underline;
   }
 }
 
 .upd__notes-link {
-  @apply mt-2.5 mb-0 text-[13px];
+  margin-top: 10px;
 
   a {
-    // Phones: a 44 px tap area around the one-line link.
-    @media (max-width: 639px) {
-      @apply inline-block py-3.5 -my-3.5;
+    color: var(--link);
+
+    &:hover {
+      text-decoration: underline;
     }
 
-    @apply underline underline-offset-2 text-blue-700 dark:text-blue-400;
-    @apply hover:text-blue-900 dark:hover:text-blue-300;
+    // Phones: a 44 px tap area around the one-line link.
+    @media (max-width: 639px) {
+      display: inline-block;
+      padding: 12px 0;
+      margin: -12px 0;
+    }
   }
 }
 
-a,
-button {
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
+.upd__link-btn,
+.upd__notes-toggle,
+.upd a {
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 @keyframes upd-spin {
@@ -911,12 +865,8 @@ button {
 }
 
 @keyframes upd-indeterminate {
-  from {
-    transform: translateX(-100%);
-  }
-
   to {
-    transform: translateX(340%);
+    transform: translateX(234%);
   }
 }
 

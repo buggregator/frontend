@@ -52,6 +52,13 @@ describe('AppDialog', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('bare: no header, named by the title all the same', () => {
+    const dialog = mountIt({ bare: true }, { default: 'All of it' })
+    expect(dialog.find('header').exists()).toBe(false)
+    expect(dialog.get('dialog').attributes('aria-label')).toBe('Send it')
+    expect(dialog.get('dialog').attributes('aria-labelledby')).toBeUndefined()
+  })
+
   it('puts the focus on a button when there is no field', async () => {
     const dialog = mountIt({}, { default: 'Only text' })
     await dialog.vm.open()

@@ -19,7 +19,7 @@ const memoryStorage = () => {
 }
 
 const switchOf = (wrapper: ReturnType<typeof mount>, id: string) =>
-  wrapper.get<HTMLInputElement>(`[data-menu-item="${id}"] [role="switch"]`)
+  wrapper.get<HTMLInputElement>(`[data-menu-item="${id}"] input[type="checkbox"]`)
 
 describe('SettingsMenuItems', () => {
   beforeEach(() => {
@@ -80,7 +80,7 @@ describe('SettingsMenuItems', () => {
     expect(last.element.checked).toBe(true)
     expect(useSettingsStore().hiddenMenuItems).toEqual(['sentry', 'ray', 'http-dump', 'smtp'])
     expect(wrapper.get(`#${last.attributes('aria-describedby')}`).text()).toBe('One item always stays on.')
-    // Right under the locked row.
+    // Right after the locked one.
     expect(wrapper.get('[data-menu-item="mock-server"]').element.nextElementSibling?.textContent?.trim()).toBe(
       'One item always stays on.',
     )
@@ -95,7 +95,7 @@ describe('SettingsMenuItems', () => {
     await showAll.trigger('click')
 
     expect(useSettingsStore().hiddenMenuItems).toEqual([])
-    expect(wrapper.findAll<HTMLInputElement>('[role="switch"]').every((s) => s.element.checked)).toBe(true)
+    expect(wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').every((s) => s.element.checked)).toBe(true)
     expect(showAll.attributes('disabled')).toBeDefined()
   })
 

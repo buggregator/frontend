@@ -9,6 +9,7 @@ import { storeToRefs } from 'pinia'
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { SETTINGS_ITEMS } from '@/shared/constants'
 import { LOOK_PREVIEWS, useLookStore } from '@/shared/stores'
+import { IconSvg } from '@/shared/ui'
 import { LOOK_OPTIONS } from '../../lib/look-options'
 import { SettingsRow } from '../settings-row'
 
@@ -62,6 +63,12 @@ onBeforeUnmount(() => {
               v-if="LOOK_PREVIEWS.includes(option.value)"
               class="looks__preview"
             >Preview</span>
+            <IconSvg
+              v-if="option.value === look"
+              name="check"
+              size="sm"
+              class="looks__check"
+            />
           </span>
           <span class="looks__hint">{{ option.hint }}</span>
         </button>
@@ -90,13 +97,13 @@ onBeforeUnmount(() => {
   gap: 4px;
   min-width: 0;
   padding: 8px;
-  border: 1px solid var(--pop-line);
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-r);
   color: var(--f-text);
   text-align: left;
 
   &:hover {
-    background: var(--pop-hover);
+    background: var(--field);
   }
 
   &:focus-visible {
@@ -144,6 +151,10 @@ onBeforeUnmount(() => {
   font-size: 11px;
   font-weight: 500;
   line-height: 16px;
+}
+
+.looks__check {
+  margin-left: auto;
 }
 
 .looks__hint {

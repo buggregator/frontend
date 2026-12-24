@@ -265,7 +265,7 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
               <template v-else>
                 <template v-if="configRules.length">
                   <div class="rules-page__grp">
-                    <span class="rules-page__yaml">yaml</span> buggregator.yaml · read-only
+                    buggregator.yaml <span class="rules-page__yaml">read only</span>
                   </div>
                   <ProxyRuleRow
                     v-for="(rule, i) in configRules"
@@ -280,7 +280,7 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
                     v-if="ownRules.length"
                     class="rules-page__grp"
                   >
-                    Your rules · Alt+↑/↓ to reorder
+                    Your rules <span class="rules-page__muted">Alt+↑/↓ to reorder</span>
                   </div>
                 </template>
                 <ProxyRuleRow
@@ -311,7 +311,7 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
 
           <section
             class="rules-page__right"
-            :aria-label="editor ? 'Rule editor' : 'Recent requests'"
+            :aria-label="editor ? 'Rule editor' : 'Calls a rule touched'"
           >
             <ProxyRuleEditor
               v-if="editor"
@@ -339,13 +339,19 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
                   <ProxySetup class="proxy-rules__trust" />
                 </template>
               </SetupGuide>
-              <template v-else>
+              <div
+                v-else
+                class="rules-page__stage"
+              >
                 <ProxyRecent :events="dumps" />
-                <ProxySetup
+                <details
                   v-if="state === 'ready'"
                   class="proxy-rules__setup"
-                />
-              </template>
+                >
+                  <summary>How to send your app through the proxy</summary>
+                  <ProxySetup />
+                </details>
+              </div>
             </div>
           </section>
         </div>
@@ -363,6 +369,24 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
 }
 
 .proxy-rules__setup {
-  @apply max-w-2xl p-4;
+  max-width: 900px;
+  padding: 12px 14px;
+  border-radius: var(--card-r);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge);
+
+  summary {
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+  }
+
+  &[open] summary {
+    margin-bottom: 12px;
+  }
 }
 </style>

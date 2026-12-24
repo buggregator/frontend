@@ -59,10 +59,10 @@ const PANE_LABELS: Record<View['kind'], string> = {
   import: 'Import OpenAPI'
 }
 // narrow screens show one pane at a time
-const mobilePane = ref<'rules' | 'requests'>('requests')
+const mobilePane = ref<'rules' | 'right'>('right')
 const PANE_OPTIONS = computed(() => [
   { value: 'rules' as const, label: 'Rules', count: rules.value.length },
-  { value: 'requests' as const, label: 'Requests', count: requests.value.length }
+  { value: 'right' as const, label: 'Requests', count: requests.value.length }
 ])
 
 const ruleNumber = (id: string | null) => rules.value.findIndex((r) => r.id === id) + 1
@@ -113,7 +113,7 @@ const selectedRuleId = computed(() =>
 
 const rightPane = ref<HTMLElement | null>(null)
 const focusRight = async () => {
-  mobilePane.value = 'requests'
+  mobilePane.value = 'right'
   await nextTick()
   rightPane.value?.querySelector<HTMLElement>('h2[tabindex]')?.focus()
 }
@@ -135,7 +135,7 @@ const step = (delta: -1 | 1) => {
 const selectRule = (rule: MockRule) => {
   setRule(filterRuleId.value === rule.id ? null : rule.id)
   view.value = { kind: 'traffic' }
-  mobilePane.value = 'requests'
+  mobilePane.value = 'right'
 }
 
 // ---- editor ----------------------------------------------------------------
@@ -411,7 +411,7 @@ onBeforeUnmount(() => {
       />
     </template>
 
-    <div class="mock-page">
+    <div class="rules-page">
       <p
         class="sr-only"
         aria-live="polite"
@@ -439,7 +439,7 @@ onBeforeUnmount(() => {
 
       <div
         v-else-if="isEmpty"
-        class="mock-page__scroll"
+        class="rules-page__scroll"
       >
         <SetupGuide
           section-id="mock-server"
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
       </div>
 
       <template v-else>
-        <div class="mock-page__seg">
+        <div class="rules-page__seg">
           <SegmentedControl
             v-model="mobilePane"
             :options="PANE_OPTIONS"
@@ -473,25 +473,25 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-          class="mock-page__panes"
+          class="rules-page__panes"
           :data-show="mobilePane"
         >
           <!-- Rules ------------------------------------------------------- -->
           <section
-            class="mock-page__left"
+            class="rules-page__left"
             aria-labelledby="mock-rules-title"
             :aria-busy="loading"
           >
-            <div class="mock-page__ph">
+            <div class="rules-page__ph">
               <h2 id="mock-rules-title">
-                Rules <span class="mock-page__count">{{ rules.length }}</span>
+                Rules <span class="rules-page__count">{{ rules.length }}</span>
               </h2>
-              <span class="mock-page__muted">first match wins <IconSvg
+              <span class="rules-page__muted">first match wins <IconSvg
                 name="arrow-down"
                 size="xs"
               /></span>
             </div>
-            <div class="mock-page__scroll">
+            <div class="rules-page__scroll">
               <SkeletonLoader
                 v-if="rulesState.state.value === 'loading'"
                 variant="card"
@@ -500,8 +500,8 @@ onBeforeUnmount(() => {
               />
               <template v-else>
                 <template v-if="configRules.length">
-                  <div class="mock-page__grp">
-                    <span class="mock-page__yaml">yaml</span> buggregator.yaml · read-only
+                  <div class="rules-page__grp">
+                    buggregator.yaml <span class="rules-page__yaml">read only</span>
                   </div>
                   <template
                     v-for="(rule, i) in configRules"
@@ -527,7 +527,7 @@ onBeforeUnmount(() => {
                 </template>
                 <div
                   v-if="configRules.length"
-                  class="mock-page__grp"
+                  class="rules-page__grp"
                 >
                   Your rules
                 </div>
@@ -540,8 +540,8 @@ onBeforeUnmount(() => {
                     class="mock-page__group"
                   >
                     <code :title="rule.group">{{ rule.group }}</code>
-                    <span class="mock-page__muted">{{ groupSizes.get(rule.group || '') }}</span>
-                    <span class="mock-page__spacer" />
+                    <span class="rules-page__muted">{{ groupSizes.get(rule.group || '') }}</span>
+                    <span class="rules-page__spacer" />
                     <AppButton
                       icon="trash-bin"
                       icon-only
@@ -566,11 +566,11 @@ onBeforeUnmount(() => {
                 </template>
                 <p
                   v-if="!rules.length"
-                  class="mock-page__hint mock-page__pad"
+                  class="rules-page__muted rules-page__pad"
                 >
                   No rules yet. Every request gets a 404 until one matches.
                 </p>
-                <div class="mock-page__pad mock-page__row">
+                <div class="rules-page__pad mock-page__row">
                   <AppButton
                     icon="plus"
                     @click="newRule"
@@ -590,64 +590,69 @@ onBeforeUnmount(() => {
           <!-- Right pane ------------------------------------------------ -->
           <section
             ref="rightPane"
-            class="mock-page__right"
+            class="rules-page__right"
             :aria-label="PANE_LABELS[view.kind]"
           >
             <!-- live requests -->
-            <template v-if="view.kind === 'traffic'">
-              <div class="mock-page__ph">
-                <h2 tabindex="-1">
-                  Requests <span class="mock-page__count">{{ visibleRequests.length }}</span>
-                </h2>
-                <span class="mock-page__spacer" />
-                <AppButton
-                  icon="trash-bin"
-                  icon-only
-                  label="Clear requests"
-                  :disabled="!requests.length"
-                  @click="clearRequests"
-                />
-              </div>
-              <FilterBar
-                label="requests"
-                :filters="requestFilters"
-                @apply="applyFilters"
-              />
-              <div class="mock-page__scroll">
-                <SkeletonLoader
-                  v-if="traffic.state.value === 'loading'"
-                  variant="card"
-                  :rows="6"
-                  aria-label="Loading requests"
-                />
-                <template v-else>
-                  <MockRequestRow
-                    v-for="e in visibleRequests"
-                    :key="e.uuid"
-                    :event="e"
-                    :rule-label="ruleLabel(e.payload.mock.rule_id)"
-                    :fresh="freshIds.has(e.uuid)"
-                    @open="openRequest"
+            <div
+              v-if="view.kind === 'traffic'"
+              class="rules-page__stage"
+            >
+              <div class="rules-page__card">
+                <div class="rules-page__ph">
+                  <h2 tabindex="-1">
+                    Requests <span class="rules-page__count">{{ visibleRequests.length }}</span>
+                  </h2>
+                  <span class="rules-page__spacer" />
+                  <AppButton
+                    icon="trash-bin"
+                    icon-only
+                    label="Clear requests"
+                    :disabled="!requests.length"
+                    @click="clearRequests"
                   />
-                  <p class="mock-page__hint mock-page__pad mock-page__center">
-                    <template v-if="!visibleRequests.length && requests.length">
-                      No requests for this filter.
-                    </template>
-                    <template v-else-if="!requests.length">
-                      No requests yet. Send one to <code>{{ baseUrl }}</code>.
-                    </template>
-                    <template v-else>
-                      Click a rule on the left to see only its requests. Every request is also an
-                      HTTP dump in Events.
-                    </template>
-                  </p>
-                </template>
+                </div>
+                <FilterBar
+                  label="requests"
+                  :filters="requestFilters"
+                  @apply="applyFilters"
+                />
+                <div class="rules-page__scroll">
+                  <SkeletonLoader
+                    v-if="traffic.state.value === 'loading'"
+                    variant="card"
+                    :rows="6"
+                    aria-label="Loading requests"
+                  />
+                  <template v-else>
+                    <MockRequestRow
+                      v-for="e in visibleRequests"
+                      :key="e.uuid"
+                      :event="e"
+                      :rule-label="ruleLabel(e.payload.mock.rule_id)"
+                      :fresh="freshIds.has(e.uuid)"
+                      @open="openRequest"
+                    />
+                    <p class="rules-page__muted rules-page__pad rules-page__center">
+                      <template v-if="!visibleRequests.length && requests.length">
+                        No requests for this filter.
+                      </template>
+                      <template v-else-if="!requests.length">
+                        No requests yet. Send one to <code>{{ baseUrl }}</code>.
+                      </template>
+                      <template v-else>
+                        Click a rule on the left to see only its requests. Every request is also an
+                        HTTP dump in Events.
+                      </template>
+                    </p>
+                  </template>
+                </div>
               </div>
-            </template>
+            </div>
 
             <!-- request detail -->
             <template v-else-if="view.kind === 'detail'">
-              <div class="mock-page__ph">
+              <div class="rules-page__ph">
                 <AppButton
                   variant="quiet"
                   icon="arrow-left"
@@ -661,7 +666,7 @@ onBeforeUnmount(() => {
                 >
                   Request details
                 </h2>
-                <span class="mock-page__spacer" />
+                <span class="rules-page__spacer" />
                 <AppButton
                   icon="arrow-up"
                   icon-only
@@ -677,7 +682,7 @@ onBeforeUnmount(() => {
                   @click="step(1)"
                 />
               </div>
-              <div class="mock-page__scroll">
+              <div class="rules-page__scroll">
                 <MockRequestDetail
                   v-if="current"
                   :event="current"
@@ -688,7 +693,7 @@ onBeforeUnmount(() => {
                 />
                 <p
                   v-else
-                  class="mock-page__hint mock-page__pad"
+                  class="rules-page__muted rules-page__pad"
                 >
                   This request was deleted.
                 </p>
@@ -697,7 +702,7 @@ onBeforeUnmount(() => {
 
             <!-- OpenAPI import -->
             <template v-else-if="view.kind === 'import'">
-              <div class="mock-page__ph">
+              <div class="rules-page__ph">
                 <AppButton
                   variant="quiet"
                   icon="arrow-left"
@@ -705,7 +710,7 @@ onBeforeUnmount(() => {
                 >
                   Requests
                 </AppButton>
-                <span class="mock-page__spacer" />
+                <span class="rules-page__spacer" />
                 <h2
                   class="mock-page__edit-title"
                   tabindex="-1"
@@ -714,7 +719,7 @@ onBeforeUnmount(() => {
                 </h2>
               </div>
               <div class="mock-page__form">
-                <div class="mock-page__scroll mock-page__edit">
+                <div class="rules-page__scroll mock-page__edit">
                   <div
                     v-if="importError"
                     class="mock-page__callout"
@@ -733,7 +738,7 @@ onBeforeUnmount(() => {
                   />
                 </div>
                 <div class="mock-page__foot">
-                  <span class="mock-page__spacer" />
+                  <span class="rules-page__spacer" />
                   <template v-if="importResult">
                     <AppButton
                       @click="openImport"
@@ -768,7 +773,7 @@ onBeforeUnmount(() => {
 
             <!-- rule editor -->
             <template v-else>
-              <div class="mock-page__ph">
+              <div class="rules-page__ph">
                 <AppButton
                   variant="quiet"
                   icon="arrow-left"
@@ -776,7 +781,7 @@ onBeforeUnmount(() => {
                 >
                   {{ view.back?.kind === 'detail' ? 'Back to request' : 'Requests' }}
                 </AppButton>
-                <span class="mock-page__spacer" />
+                <span class="rules-page__spacer" />
                 <h2
                   class="mock-page__edit-title"
                   tabindex="-1"
@@ -795,7 +800,7 @@ onBeforeUnmount(() => {
                 novalidate
                 @submit.prevent="save"
               >
-                <div class="mock-page__scroll mock-page__edit">
+                <div class="rules-page__scroll mock-page__edit">
                   <div
                     v-if="readOnly"
                     class="mock-page__callout mock-page__callout--yaml"
@@ -829,7 +834,7 @@ onBeforeUnmount(() => {
                 <div class="mock-page__foot">
                   <span
                     v-if="view.from"
-                    class="mock-page__muted mock-page__foot-note"
+                    class="rules-page__muted mock-page__foot-note"
                   >Filled from <code>{{ view.from }}</code> — numbers and UUIDs became
                     <code>{id}</code></span>
                   <AppButton
@@ -839,7 +844,7 @@ onBeforeUnmount(() => {
                   >
                     Delete
                   </AppButton>
-                  <span class="mock-page__spacer" />
+                  <span class="rules-page__spacer" />
                   <template v-if="readOnly && editing">
                     <AppButton
                       @click="duplicate(editing)"
@@ -878,16 +883,27 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss" scoped>
-.mock-page {
-  @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
-}
+@use 'src/shared/ui/rule-kit/rule-page' as *;
 
 .mock-page__url {
-  @apply hidden md:inline-flex items-center gap-1 ml-3 pl-2 rounded border border-gray-200 dark:border-gray-700 min-w-0;
-  @apply bg-white dark:bg-gray-800;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: 8px;
+  padding-left: 9px;
+  border-radius: 6px;
+  background: var(--field);
 
   code {
-    @apply font-mono text-xs text-gray-700 dark:text-gray-200 truncate;
+    @apply font-mono truncate;
+
+    color: var(--text-2);
+    font-size: 12px;
+  }
+
+  @media (min-width: 768px) {
+    display: inline-flex;
   }
 }
 
@@ -896,152 +912,82 @@ onBeforeUnmount(() => {
   @apply sr-only sm:not-sr-only;
 }
 
-.mock-page__panes {
-  @apply flex flex-1 min-h-0;
-}
-
-.mock-page__left {
-  @apply flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
-  @apply w-full lg:w-[340px] xl:w-[380px] lg:shrink-0;
-}
-
-.mock-page__right {
-  @apply flex flex-col flex-1 min-h-0 min-w-0 bg-white dark:bg-gray-800;
-}
-
-// < 1024 px: one pane at a time, switched by the segmented control
-@media (max-width: 1023px) {
-  .mock-page__panes[data-show='rules'] .mock-page__right,
-  .mock-page__panes[data-show='requests'] .mock-page__left {
-    @apply hidden;
-  }
-}
-
-.mock-page__seg {
-  @apply flex lg:hidden m-3;
-}
-
-.mock-page__ph {
-  @apply flex flex-wrap items-center gap-2 px-3 md:px-4 min-h-[44px] py-1.5 border-b border-gray-200 dark:border-gray-700;
-
-  h2 {
-    @apply text-sm font-semibold text-gray-900 dark:text-white;
-  }
-}
-
-.mock-page__scroll {
-  @apply flex-1 min-h-0 overflow-auto;
-}
-
-.mock-page__count {
-  @apply ml-1 px-1.5 rounded-full text-2xs font-mono bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
-}
-
-.mock-page__muted,
-.mock-page__hint {
-  @apply text-xs text-gray-500 dark:text-gray-400;
-
-  code {
-    @apply font-mono;
-  }
-}
-
-.mock-page__pad {
-  @apply px-4 py-3;
-}
-
-.mock-page__center {
-  @apply text-center;
-}
-
-.mock-page__spacer {
-  @apply flex-1;
-}
-
-.mock-page__grp {
-  @apply flex items-center gap-2 px-3 py-1.5 text-2xs font-medium uppercase tracking-wide;
-  @apply bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
-}
-
 .mock-page__group {
-  @apply flex items-center gap-2 px-3 py-1 min-w-0 text-2xs;
-  @apply bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
-  @apply border-t border-gray-200 dark:border-gray-700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 14px;
+  border-top: 1px solid var(--edge);
+  color: var(--text-2);
 
   code {
     @apply font-mono truncate;
+
+    font-size: 12px;
   }
 }
 
 .mock-page__row {
-  @apply flex flex-wrap gap-2;
-}
-
-.mock-page__yaml {
-  @apply px-1 rounded normal-case bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mock-page__callout {
-  @apply flex flex-wrap items-center gap-3 m-3 p-3 rounded text-xs;
-  @apply border border-red-300 bg-red-50 text-red-900 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200;
+  margin: 12px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--err-bg);
+  line-height: 1.5;
 }
 
-.mock-page__callout--yaml {
-  @apply border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-200;
-}
-
+.mock-page__callout--yaml,
 .mock-page__callout--note {
-  @apply border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200;
+  background: var(--info-bg);
 
   code {
     @apply font-mono;
+
+    font-size: 12px;
   }
 }
 
 .mock-page__form {
-  @apply flex flex-col flex-1 min-h-0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .mock-page__edit {
-  @apply p-4 md:p-5;
+  padding: 16px;
 
   .mock-page__callout {
-    @apply mx-0 mt-0 mb-4;
+    margin: 0 0 16px;
   }
 }
 
-.mock-page__edit-title {
-  @apply text-xs;
-}
-
 .mock-page__foot {
-  @apply flex flex-wrap items-center gap-2 px-4 py-2 border-t border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--edge);
 
   @media (max-width: 639px) {
     .app-button {
-      @apply flex-1;
+      flex: 1;
     }
 
-    .mock-page__spacer {
-      @apply hidden;
+    .rules-page__spacer {
+      display: none;
     }
   }
 }
 
 .mock-page__foot-note {
-  @apply w-full;
-}
-
-.mock-page__empty {
-  @apply flex flex-col items-center gap-4 max-w-xl mx-auto my-12 px-4 text-center text-sm text-gray-700 dark:text-gray-200;
-}
-
-.mock-page__empty-title {
-  @apply text-base font-semibold text-gray-900 dark:text-white;
-}
-
-.mock-page__empty-url {
-  @apply px-3 py-1.5 rounded font-mono text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700;
+  width: 100%;
 }
 </style>

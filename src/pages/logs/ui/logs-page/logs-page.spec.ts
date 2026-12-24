@@ -19,7 +19,7 @@ vi.mock('@/widgets/ui', async () => ({
   OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',
   SetupHelpButton: {
     props: ['sectionId'],
-    template: '<button data-test="setup-help" :data-section="sectionId">How to set up</button>'
+    template: '<button data-test="setup-help" :data-section="sectionId">How to connect</button>'
   }
 }))
 
