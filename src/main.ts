@@ -6,7 +6,7 @@ import './assets/index.css'
 
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
-import { startShell } from '@/app/lib/shells'
+import { startShell, useLookIcons } from '@/app/lib'
 import {createAppRouter} from "@/app/router";
 import { App } from '@/app/ui'
 
@@ -19,5 +19,6 @@ const app = createApp(App)
 app.use(createPinia())
 app.use(createAppRouter())
 
-// The menu and header of the look come first, so no other one flashes.
-startShell().then(() => app.mount('#app'))
+// The menu, the header and the icons of the look come first, so no other ones
+// flash.
+Promise.all([startShell(), useLookIcons()]).then(() => app.mount('#app'))

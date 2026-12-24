@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { IconSvg, type IconName } from '@/shared/ui'
-import { monologLevelKey } from '../../lib/log-line'
+import { monologLevelKey, type MonologLevelKey } from '../../lib/log-line'
 
 // The level of a record in its colour: a badge on the record page, a mark
 // and the word in a log line. One palette for both.
@@ -14,10 +14,17 @@ type Props = {
 const props = withDefaults(defineProps<Props>(), { name: '', variant: 'badge' })
 
 const key = computed(() => monologLevelKey(props.level, props.name))
-const MARKS: Record<string, IconName> = { warning: 'alert', notice: 'info' }
-const mark = computed((): IconName =>
-  ['error', 'critical', 'alert', 'emergency'].includes(key.value) ? 'error' : (MARKS[key.value] ?? 'dot')
-)
+// Today's look marks error and worse alike (ICON_STAND_INS).
+const MARKS: Record<MonologLevelKey, IconName> = {
+  debug: 'dot',
+  info: 'level-info',
+  notice: 'flag',
+  warning: 'alert',
+  error: 'error',
+  critical: 'critical',
+  alert: 'level-alert',
+  emergency: 'siren'
+}
 </script>
 
 <template>
@@ -29,7 +36,7 @@ const mark = computed((): IconName =>
     <IconSvg
       v-if="variant === 'inline'"
       class="monolog-level__mark"
-      :name="mark"
+      :name="MARKS[key]"
       size="xs"
     />
     {{ name || key.toUpperCase() }}
