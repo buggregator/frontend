@@ -12,8 +12,18 @@ export const paletteColor = (shade: string, alpha = 1): string => {
 
 export const isDarkTheme = (): boolean => document.documentElement.classList.contains('dark')
 
-export const onSkinChange = (redraw: () => void) =>
-  useMutationObserver(() => document.documentElement, redraw, {
-    attributes: true,
-    attributeFilter: ['class', 'data-skin']
-  })
+const shownLook = () => `${isDarkTheme()} ${document.documentElement.dataset.skin}`
+
+// The menu keeps classes of its own on <html>: only another theme or skin counts.
+export const onSkinChange = (redraw: () => void) => {
+  let shown = shownLook()
+  return useMutationObserver(
+    () => document.documentElement,
+    () => {
+      if (shownLook() === shown) return
+      shown = shownLook()
+      redraw()
+    },
+    { attributes: true, attributeFilter: ['class', 'data-skin'] }
+  )
+}
