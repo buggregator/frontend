@@ -174,22 +174,24 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
         <p data-test="channel-panel-stored">
           No events in the feed yet, but {{ storedText }} arrived in {{ arrivedIn }}.
         </p>
-        <RouterLink
+        <AppButton
           v-if="stored.traces > 0"
+          size="lg"
           :to="{ name: RouteName.SentryTraces }"
-          class="channel-panel__open channel-panel__open"
+          class="channel-panel__open"
           data-test="channel-panel-open-traces"
         >
           Open traces
-        </RouterLink>
-        <RouterLink
+        </AppButton>
+        <AppButton
           v-if="stored.logs > 0"
+          size="lg"
           :to="{ name: RouteName.SentryLogs }"
-          class="channel-panel__open channel-panel__open"
+          class="channel-panel__open"
           data-test="channel-panel-open-logs"
         >
           Open logs
-        </RouterLink>
+        </AppButton>
       </template>
       <template v-else>
         <p>{{ eventsWord(total) }}{{ storedTotal > 0 ? ` and ${storedText}` : '' }} so far.</p>
