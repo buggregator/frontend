@@ -12,6 +12,8 @@ import CalmMenu from './calm-menu.vue'
 
 // «Calm» (design #12459): the menu on the left, the title and one line under
 // it, the page. Only the page scrolls, so the header is always in sight.
+// The class of the page lands on the outer box: whatever display it sets, the
+// menu and the page stay side by side.
 const props = defineProps<PageFrameProps>()
 
 useShellFeed()
@@ -32,8 +34,6 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
 </script>
 
 <template>
-  <!-- The class of the page lands on the outer box: whatever display it sets,
-       the menu and the page stay side by side. -->
   <div class="calm-page">
     <div class="calm">
       <a href="#main-content" class="calm__skip" @click.prevent="skip">Skip to content</a>

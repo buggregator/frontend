@@ -1,6 +1,6 @@
 // The colours of the kit the shell needs, by the names of kit-values.md
 // (#12459). They go when the kit brings them for every component (#12477).
-:root[data-skin='brand'] {
+.calm-page {
   --nav: #fff;
   --page: #f4f7ff;
   --field: #e6ecf8;
@@ -22,7 +22,7 @@
   --err-bg: #ffecef;
 }
 
-:root.dark[data-skin='brand'] {
+.dark .calm-page {
   --nav: #0c0e14;
   --page: #11151e;
   --field: #1d2638;

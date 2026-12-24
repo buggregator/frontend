@@ -37,6 +37,9 @@ const linksOf = async (menu: Component) => {
   return pages
 }
 
+// Routes named by an event type.
+const TYPED = [RouteName.EventList, RouteName.EventPage]
+
 // Every page is one click from the menu, or belongs to one that is (#12476).
 describe('the menu reaches every page', () => {
   beforeEach(() => {
@@ -52,22 +55,24 @@ describe('the menu reaches every page', () => {
 
   it('every route has an entry in the registry, or is known to have none', () => {
     const lost = Object.values(RouteName).filter(
-      (name) => !entryOfRoute({ name, params: { type: 'smtp', id: '1' } })
+      (name) => !entryOfRoute({ name, params: TYPED.includes(name) ? { type: 'smtp' } : {} })
     )
     expect(lost.sort()).toEqual([...PAGES_WITHOUT_ENTRY].sort())
   })
 
   it.each([
-    ['Calm', ShellCalm, 'a'],
-    ['today, Navigation A', LayoutSidebar, 'a'],
-    ['today, Navigation B', LayoutSidebar, 'b'],
-    ['today, Navigation C', LayoutSidebar, 'c']
-  ] as const)('%s: every entry has a link', async (_, menu, variant) => {
+    ['Calm', ShellCalm, 'a', []],
+    // Today's menu opens these by the tabs of a page it links to: Sentry's
+    // own; in B also the sources of Dumps and Logs; in C «Observability».
+    ['today, Navigation A', LayoutSidebar, 'a', ['metrics', 'crons']],
+    ['today, Navigation B', LayoutSidebar, 'b', ['crons', 'var-dump', 'monolog']],
+    ['today, Navigation C', LayoutSidebar, 'c', ['logs', 'metrics', 'crons']]
+  ] as const)('%s: every entry has a link, or a tab', async (_, menu, variant, byTab) => {
     useSettingsStore().navVariant = variant
     const pages = await linksOf(menu)
     const missing = Object.values<MenuEntry>(MENU_ENTRIES)
       .filter((entry) => !pages.some((page) => isEntryActive(entry, page)))
       .map((entry) => entry.id)
-    expect(missing).toEqual([])
+    expect(missing).toEqual(byTab)
   })
 })
