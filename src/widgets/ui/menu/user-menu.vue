@@ -64,95 +64,103 @@ const logout = async () => {
       ref="userMenu"
       role="menu"
       aria-label="User menu"
-      class="layout-sidebar__dropdown-items"
+      class="menu-popup"
       :style="floatingStyles"
       @keydown="onKeydown"
     >
       <div
         v-if="profileName"
-        class="layout-sidebar__user-who"
+        class="user-menu__who"
         data-test="user-menu-who"
       >
-        <span class="layout-sidebar__user-name">{{ profileName }}</span>
+        <div class="user-menu__names">
+          <span class="user-menu__name">{{ profileName }}</span>
+          <span
+            v-if="profileEmail"
+            class="user-menu__email"
+          >{{ profileEmail }}</span>
+        </div>
         <span
-          v-if="profileEmail"
-          class="layout-sidebar__user-email"
-        >{{ profileEmail }}</span>
+          v-if="isAdmin"
+          class="user-menu__role"
+        >admin</span>
       </div>
+      <div
+        v-if="profileName"
+        class="menu-popup__line"
+        role="separator"
+      />
       <RouterLink
         v-if="isAdmin"
         role="menuitem"
-        class="layout-sidebar__dropdown-item"
+        class="menu-popup__item"
         :to="{ name: RouteName.Audit }"
         @click="closeProfile(false)"
       >
         <IconSvg
-          class="layout-sidebar__dropdown-item-icon"
+          class="menu-popup__icon"
           name="lock"
         />
         Audit log
       </RouterLink>
       <button
         role="menuitem"
-        class="layout-sidebar__dropdown-item"
+        class="menu-popup__item"
         @click="logout"
       >
         <IconSvg
-          class="layout-sidebar__dropdown-item-icon"
+          class="menu-popup__icon"
           name="logout"
         />
-        Logout
+        Sign out
       </button>
     </div>
   </Teleport>
 </template>
 
+<style lang="scss" scoped src="./menu-popup.scss"></style>
+
 <style lang="scss" scoped>
-.layout-sidebar__dropdown-items {
-  @apply z-popover;
-  @apply divide-y divide-gray-100 dark:divide-gray-700;
-  @apply rounded-lg shadow-xl;
-  @apply min-w-60;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800;
+/* Who is signed in: a plain label, not an action (#6798): no hand cursor, no
+   hover, no tab stop; the text can be selected and copied. */
+.user-menu__who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  cursor: default;
+  user-select: text;
 }
 
-.layout-sidebar__dropdown-item {
-  @apply px-4 py-2.5;
-  @apply text-sm;
-  @apply cursor-pointer;
-  @apply bg-white dark:bg-gray-800;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700;
-  @apply flex gap-3 items-center text-left w-full;
-  @apply transition-colors;
-
-  &:first-child {
-    @apply rounded-t-lg;
-  }
-
-  &:last-child {
-    @apply rounded-b-lg;
-  }
+.user-menu__names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.layout-sidebar__dropdown-item-icon {
-  @apply h-4 w-4;
+.user-menu__name,
+.user-menu__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Who is signed in: a plain label, not an action (#6798) — no hand cursor,
-   no hover, no tab stop; the text can be selected and copied. */
-.layout-sidebar__user-who {
-  @apply flex flex-col gap-0.5 px-4 py-2.5 max-w-72;
-  @apply cursor-default select-text;
+.user-menu__name {
+  font-weight: 600;
 }
 
-.layout-sidebar__user-name {
-  @apply text-sm font-medium truncate;
-  @apply text-gray-900 dark:text-gray-100;
+.user-menu__email {
+  color: var(--text-3);
+  font-size: 12px;
 }
 
-.layout-sidebar__user-email {
-  @apply text-xs truncate;
-  @apply text-gray-500 dark:text-gray-400;
+.user-menu__role {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 12px;
 }
 </style>

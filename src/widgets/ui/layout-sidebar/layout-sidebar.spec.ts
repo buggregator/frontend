@@ -303,11 +303,11 @@ describe('LayoutSidebar: project list rows', () => {
     expect(def.attributes('aria-current')).toBeUndefined()
     expect(def.find('[data-test="project-current"]').exists()).toBe(false)
 
-    expect(all.find('.layout-sidebar__dropdown-item-text-key').exists()).toBe(false)
+    expect(all.find('.project-menu__key').exists()).toBe(false)
 
-    // «default» repeats «Default»: no key line. «shop» differs from «shop-api»: shown.
-    expect(def.find('.layout-sidebar__dropdown-item-text-key').exists()).toBe(false)
-    expect(shop.get('.layout-sidebar__dropdown-item-text-key').text()).toBe('shop')
+    // «default» repeats «Default»: no key. «shop» differs from «shop-api»: shown.
+    expect(def.find('.project-menu__key').exists()).toBe(false)
+    expect(shop.get('.project-menu__key').text()).toBe('shop')
     wrapper.unmount()
   })
 
@@ -316,8 +316,8 @@ describe('LayoutSidebar: project list rows', () => {
     store.setAvailableProjects(projects)
     store.setActiveProjectKey('shop')
     const wrapper = render()
-    // Drawn in two components: only their style marks may differ.
-    const drawn = (el: Pick<DOMWrapper<Element>, 'html'>) => el.html().replace(/ data-v-\w+=""/g, '')
+    // Drawn in two components: only their style marks and classes may differ.
+    const drawn = (el: Pick<DOMWrapper<Element>, 'html'>) => el.html().replace(/ (data-v-\w+=""|class="[^"]*")/g, '')
     const switcherBug = drawn(wrapper.get('[data-test="project-switcher"] [data-test="project-avatar"]'))
     await wrapper.get('[data-test="project-switcher"]').trigger('click')
 
@@ -593,7 +593,7 @@ describe('LayoutSidebar: logout', () => {
     const wrapper = render()
 
     await wrapper.get('[aria-label="User profile menu"]').trigger('click')
-    const logout = inPage().findAll('[role="menuitem"]').find((b) => b.text().includes('Logout'))!
+    const logout = inPage().findAll('[role="menuitem"]').find((b) => b.text().includes('Sign out'))!
     await logout.trigger('click')
     await flushPromises()
 
@@ -616,7 +616,7 @@ describe('LayoutSidebar: logout', () => {
     expect(who.attributes('tabindex')).toBeUndefined()
     expect(who.attributes('role')).toBeUndefined()
     expect(who.find('a, button, [tabindex]').exists()).toBe(false)
-    expect(inPage().findAll('[role="menuitem"]').map((i) => i.text())).toEqual(['Logout'])
+    expect(inPage().findAll('[role="menuitem"]').map((i) => i.text())).toEqual(['Sign out'])
   })
 
   it('ends the session on the server before going to the login page', async () => {
@@ -645,7 +645,7 @@ describe('LayoutSidebar: logout', () => {
     await wrapper.get('[aria-label="User profile menu"]').trigger('click')
     const items = inPage().findAll('[role="menuitem"]')
 
-    expect(items.map((i) => i.text())).toEqual(['Audit log', 'Logout'])
+    expect(items.map((i) => i.text())).toEqual(['Audit log', 'Sign out'])
     expect(items[0].attributes('href')).toBe('/audit')
   })
 
@@ -657,7 +657,7 @@ describe('LayoutSidebar: logout', () => {
     expect(wrapper.get('[aria-label="User profile menu"] [data-test="user-avatar"]').text()).toBe('AS')
     await wrapper.get('[aria-label="User profile menu"]').trigger('click')
     expect(inPage().get('[role="menu"]').text()).toContain('Ann Smith')
-    const logout = inPage().findAll('[role="menuitem"]').find((b) => b.text().includes('Logout'))!
+    const logout = inPage().findAll('[role="menuitem"]').find((b) => b.text().includes('Sign out'))!
     await logout.trigger('click')
     await flushPromises()
 

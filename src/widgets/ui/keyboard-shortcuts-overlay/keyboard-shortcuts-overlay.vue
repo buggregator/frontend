@@ -90,58 +90,74 @@ const sections = SHORTCUT_GROUPS
 
 <style lang="scss" scoped>
 .shortcuts-modal__note {
-  @apply text-xs text-gray-500 dark:text-gray-400;
+  color: var(--text-2);
+  font-size: 13px;
 }
 
 .shortcuts-modal__body {
-  @apply grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 // The switches stand at the left, buttons of a dialog at the right.
 .shortcuts-modal__switches {
-  @apply flex flex-wrap gap-x-6 gap-y-2 mr-auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-right: auto;
 }
 
 .shortcuts-section__title {
-  @apply text-2xs font-semibold uppercase tracking-wider;
-  @apply text-gray-500 dark:text-gray-400;
-  @apply mb-2;
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .shortcuts-section__list {
-  @apply flex flex-col gap-1;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
 }
 
 .shortcuts-row {
-  @apply grid items-center gap-3;
-  @apply py-0.5;
-  grid-template-columns: 4.5rem 1fr;
-}
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+  padding: 4px 12px;
 
-.shortcuts-row--off {
-  @apply opacity-40;
-}
-
-.shortcuts-row__keys {
-  @apply flex items-center gap-1;
-}
-
-.shortcuts-row__kbd {
-  @apply inline-flex items-center justify-center;
-  @apply min-w-[24px] h-6 px-1.5;
-  @apply rounded-md;
-  @apply text-xs font-mono font-medium;
-  @apply bg-gray-100 dark:bg-gray-700;
-  @apply text-gray-600 dark:text-gray-300;
-  @apply border border-gray-200 dark:border-gray-600;
-  box-shadow: 0 1px 0 theme('colors.gray.300');
-
-  .dark & {
-    box-shadow: 0 1px 0 theme('colors.gray.600');
+  & + & {
+    border-top: 1px solid var(--edge);
   }
 }
 
+.shortcuts-row--off {
+  opacity: 0.4;
+}
+
+.shortcuts-row__keys {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shortcuts-row__kbd {
+  @apply font-mono;
+
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
 .shortcuts-row__desc {
-  @apply text-xs text-gray-600 dark:text-gray-300;
+  color: var(--text);
+  font-size: 13px;
 }
 </style>

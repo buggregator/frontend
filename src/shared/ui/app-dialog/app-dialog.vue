@@ -9,7 +9,12 @@ type Props = {
   title: string
   // The body is a form: Enter in a field and a submit button emit `submit`.
   form?: boolean
-  width?: 'md' | 'lg'
+  width?: 'sm' | 'md' | 'lg'
+  // A panel at the right edge, as high as the window.
+  side?: boolean
+  // Without the header and the padding: the content draws it all. It is still
+  // named by the title.
+  bare?: boolean
   // A click beside it closes it: only where nothing typed can be lost.
   light?: boolean
 }
@@ -49,9 +54,10 @@ defineExpose({ open, close, el: dialog })
     ref="dialog"
     v-bind="$attrs"
     class="app-dialog"
-    :class="`app-dialog--${width}`"
+    :class="[`app-dialog--${width}`, { 'app-dialog--side': side, 'app-dialog--bare': bare }]"
     :aria-modal="isOpen || undefined"
-    :aria-labelledby="titleId"
+    :aria-label="bare ? title : undefined"
+    :aria-labelledby="bare ? undefined : titleId"
     @click.self="light && close()"
     @keydown.esc.stop
     @close="onClosed"
@@ -62,13 +68,17 @@ defineExpose({ open, close, el: dialog })
       :novalidate="form || undefined"
       @submit.prevent="emit('submit')"
     >
-      <header class="app-dialog__head">
+      <header
+        v-if="!bare"
+        class="app-dialog__head"
+      >
         <h2
           :id="titleId"
           class="app-dialog__title"
         >
           {{ title }}
         </h2>
+        <slot name="head" />
         <AppButton
           icon="times"
           icon-only
@@ -113,6 +123,46 @@ defineExpose({ open, close, el: dialog })
   width: min(var(--dlg-w, 44rem), calc(100% - 2rem));
 }
 
+.app-dialog--sm {
+  width: min(520px, calc(100% - 2rem));
+}
+
+.app-dialog--bare {
+  margin-top: var(--dlg-top, 12vh);
+}
+
+.app-dialog--side {
+  width: min(520px, 100%);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  animation: app-dialog-slide 0.2s ease-out;
+
+  .app-dialog__box {
+    height: 100%;
+    max-height: none;
+  }
+
+  .app-dialog__body {
+    flex: 1;
+  }
+}
+
+@keyframes app-dialog-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-dialog--side {
+    animation: none;
+  }
+}
+
 .app-dialog__box {
   display: flex;
   flex-direction: column;
@@ -136,6 +186,8 @@ defineExpose({ open, close, el: dialog })
 }
 
 .app-dialog__title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--dlg-title, 16px);
   font-weight: 600;
 }
@@ -147,6 +199,12 @@ defineExpose({ open, close, el: dialog })
   min-height: 0;
   padding: 16px var(--dlg-side, 16px);
   overflow: auto;
+}
+
+.app-dialog--bare .app-dialog__body {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .app-dialog__foot {
@@ -165,7 +223,16 @@ defineExpose({ open, close, el: dialog })
     border-radius: var(--dlg-r-phone, 8px);
   }
 
-  .app-dialog__box {
+  .app-dialog--side {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .app-dialog:not(.app-dialog--side) .app-dialog__box {
     height: var(--dlg-h-phone, auto);
     max-height: var(--dlg-h-phone, calc(100dvh - 2rem));
   }

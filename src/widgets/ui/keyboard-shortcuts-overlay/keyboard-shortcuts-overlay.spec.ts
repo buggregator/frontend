@@ -16,15 +16,6 @@ describe('KeyboardShortcutsOverlay', () => {
       clear: () => items.clear(),
     })
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    // jsdom has no modal dialogs.
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.setAttribute('open', '')
-    }
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      if (!this.open) return
-      this.removeAttribute('open')
-      this.dispatchEvent(new Event('close'))
-    }
     setActivePinia(createPinia())
   })
 
