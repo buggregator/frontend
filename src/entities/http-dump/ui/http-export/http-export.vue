@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import { exportDump, type ExportFormat } from '../../lib/export/export-dump'
 
 // The captured request as a file other tools open.
@@ -39,16 +39,15 @@ const save = async (format: ExportFormat) => {
       :key="f.id"
       class="http-export__row"
     >
-      <button
-        type="button"
-        class="rule-btn"
-        :aria-busy="busy === f.id"
+      <AppButton
+        size="form"
+        :busy="busy === f.id"
         :aria-label="`Download as ${f.label}`"
         :data-test="`http-export-${f.id}`"
         @click="save(f.id)"
       >
         Download {{ f.label }}
-      </button>
+      </AppButton>
       <span class="http-export__for">{{ f.note }}</span>
     </div>
     <p

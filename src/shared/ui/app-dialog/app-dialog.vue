@@ -20,9 +20,11 @@ const dialog = ref<HTMLDialogElement | null>(null)
 const isOpen = ref(false)
 let opener: HTMLElement | null = null
 
-// `focusOn`: a selector of what takes the focus; else the first field, else the first button.
-const open = async (focusOn = 'input, select, textarea') => {
-  opener = document.activeElement as HTMLElement | null
+// The click that opens it tells where the focus goes back: Safari does not
+// focus a button that is clicked. `focusOn`: a selector of what takes the
+// focus; else the first field, else the first button.
+const open = async (event?: Event, focusOn = 'input, select, textarea') => {
+  opener = (event?.currentTarget ?? document.activeElement) as HTMLElement | null
   isOpen.value = true
   dialog.value?.showModal()
   await nextTick()

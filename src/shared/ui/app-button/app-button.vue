@@ -9,9 +9,9 @@ import { IconSvg, type IconName } from '../icon-svg'
 // With `href` or `to` it is a link that looks the same.
 type Props = {
   variant?: 'plain' | 'primary' | 'quiet' | 'danger'
-  // md: bars, cards and panels; form: under a form or in a dialog; lg: the one
+  // sm: beside the title of a payload; md: bars, cards and panels; form: under a form or in a dialog; lg: the one
   // button of an empty page.
-  size?: 'md' | 'form' | 'lg'
+  size?: 'sm' | 'md' | 'form' | 'lg'
   icon?: IconName
   // The icon alone: the label is its name and its tooltip.
   iconOnly?: boolean
@@ -40,10 +40,11 @@ defineExpose({
   }
 })
 
+const tag = computed(() => (props.to ? RouterLink : props.href ? 'a' : 'button'))
 const target = computed(() => {
-  if (props.to) return { is: RouterLink, to: props.to }
-  if (props.href) return { is: 'a', href: props.href }
-  return { is: 'button', type: props.type, disabled: props.disabled }
+  if (props.to) return { to: props.to }
+  if (props.href) return { href: props.href }
+  return { type: props.type, disabled: props.disabled }
 })
 const onClick = (event: Event) => {
   if (!props.busy) return
@@ -54,8 +55,8 @@ const onClick = (event: Event) => {
 
 <template>
   <component
+    :is="tag"
     v-bind="target"
-    :is="target.is"
     ref="root"
     class="app-button"
     :class="[`app-button--${variant}`, `app-button--${size}`, { 'app-button--icon': iconOnly }]"
@@ -155,6 +156,23 @@ const onClick = (event: Event) => {
   }
 }
 
+// Smaller and without an edge in today's look only: the brand kit has one size.
+.app-button--sm {
+  height: var(--btn-h-sm, 1.6rem);
+  padding: 0 var(--btn-pad, 8px);
+  border-width: 0;
+  font-size: var(--btn-size-sm, 0.7rem);
+
+  &:not(.app-button--primary) {
+    color: var(--btn-text-sm);
+  }
+
+  @media (max-width: 639px) {
+    min-width: 0;
+    height: var(--btn-h-sm-phone, 1.6rem);
+  }
+}
+
 .app-button--lg {
   padding: 0 16px;
   border-radius: var(--btn-r-lg, 4px);
@@ -225,9 +243,17 @@ const onClick = (event: Event) => {
     color: var(--btn-bad);
   }
 
+  &.app-button--form {
+    width: var(--btn-icon, 32px);
+    height: var(--btn-icon, 32px);
+  }
+
   @media (max-width: 639px) {
-    width: var(--f-h-phone);
-    height: var(--f-h-phone);
+    &,
+    &.app-button--form {
+      width: var(--f-h-phone);
+      height: var(--f-h-phone);
+    }
   }
 }
 

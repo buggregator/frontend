@@ -2,7 +2,7 @@
 import { defineAsyncComponent, ref, toRef } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import type { NormalizedEvent } from '@/shared/types'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 import { proxyRulesOn, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
 import { HttpRuleNote } from '../http-rule-note'
@@ -95,29 +95,23 @@ const copyUrl = () => {
       </div>
 
       <div class="http-dump-header__actions">
-        <button
-          class="http-dump-header__action"
+        <AppButton
+          size="sm"
+          icon="copy"
           :title="isCurlCopied ? 'Copied!' : copyCut ? `Copy cURL (${copyCut})` : 'Copy cURL'"
           @click="copyCurl"
         >
-          <IconSvg
-            name="copy"
-            class="w-3.5 h-3.5"
-          />
-          <span>{{ isCurlCopied ? 'Copied' : 'cURL' }}</span>
-        </button>
+          {{ isCurlCopied ? 'Copied' : 'cURL' }}
+        </AppButton>
 
-        <button
-          class="http-dump-header__action"
+        <AppButton
+          size="sm"
+          icon="copy"
           :title="isUrlCopied ? 'Copied!' : 'Copy URL'"
           @click="copyUrl"
         >
-          <IconSvg
-            name="copy"
-            class="w-3.5 h-3.5"
-          />
-          <span>{{ isUrlCopied ? 'Copied' : 'URL' }}</span>
-        </button>
+          {{ isUrlCopied ? 'Copied' : 'URL' }}
+        </AppButton>
 
         <!-- Came with the proxy rules: an older server has neither. -->
         <HttpReplay
@@ -203,15 +197,6 @@ const copyUrl = () => {
 
 .http-dump-header__actions {
   @apply flex items-center gap-1 flex-shrink-0;
-}
-
-.http-dump-header__action {
-  @apply flex items-center gap-1 px-2 py-1 rounded;
-  @apply text-2xs font-medium cursor-pointer;
-  @apply text-gray-600 dark:text-gray-400;
-  @apply bg-gray-100 dark:bg-gray-800;
-  @apply hover:text-gray-700 dark:hover:text-gray-200;
-  @apply transition-colors duration-150;
 }
 
 .http-dump-header__meta {

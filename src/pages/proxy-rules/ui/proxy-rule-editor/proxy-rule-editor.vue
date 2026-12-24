@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { ProxyRuleInput } from '@/entities/http-dump'
 import { useRuleDraft } from '@/shared/lib/rules'
-import { IconSvg, NumberField, SegmentedControl, SwitchField, TextField } from '@/shared/ui'
+import { AppButton, NumberField, SegmentedControl, SwitchField, TextField } from '@/shared/ui'
 import { ACTIONS, validateProxyRule } from '../../lib'
 import ProxyRuleAnswer from './proxy-rule-answer.vue'
 import ProxyRuleMatch from './proxy-rule-match.vue'
@@ -75,16 +75,14 @@ onMounted(() => {
     @submit.prevent="submit"
   >
     <div class="rule-editor__head">
-      <button
-        type="button"
-        class="rule-btn rule-btn--ghost"
+      <AppButton
+        variant="quiet"
+        size="form"
+        icon="arrow-left"
         @click="emit('close')"
       >
-        <IconSvg
-          name="arrow-left"
-          size="sm"
-        /> Requests
-      </button>
+        Requests
+      </AppButton>
       <span class="rule-editor__spacer" />
       <h2
         class="rule-editor__title"
@@ -101,13 +99,12 @@ onMounted(() => {
       >
         <span><b>From buggregator.yaml.</b> Change it in the file and restart the server, or make an
           editable copy: it runs after the yaml rules.</span>
-        <button
-          type="button"
-          class="rule-btn"
+        <AppButton
+          size="form"
           @click="emit('duplicate')"
         >
           Duplicate as new rule
-        </button>
+        </AppButton>
       </div>
       <div
         v-if="formError"
@@ -212,33 +209,33 @@ onMounted(() => {
     </div>
 
     <div class="rule-editor__foot">
-      <button
+      <AppButton
         v-if="existing && !readOnly"
-        type="button"
-        class="rule-btn rule-btn--danger"
+        variant="danger"
+        size="form"
         data-test="proxy-rule-delete"
         @click="emit('remove')"
       >
         Delete
-      </button>
+      </AppButton>
       <span class="rule-editor__spacer" />
-      <button
-        type="button"
-        class="rule-btn"
+      <AppButton
+        size="form"
         @click="emit('close')"
       >
         {{ readOnly ? 'Close' : 'Cancel' }}
-      </button>
-      <button
+      </AppButton>
+      <AppButton
         v-if="!readOnly"
+        variant="primary"
+        size="form"
         type="submit"
-        class="rule-btn rule-btn--primary"
         :disabled="saving"
-        :aria-busy="saving"
+        :busy="saving"
         data-test="proxy-rule-save"
       >
         {{ saving ? 'Saving…' : existing ? 'Save rule' : 'Create rule' }}
-      </button>
+      </AppButton>
     </div>
   </form>
 </template>

@@ -68,6 +68,7 @@
   --btn-bg: rgb(var(--gray-100));
   --btn-line: rgb(var(--gray-300));
   --btn-text: rgb(var(--gray-700));
+  --btn-text-sm: rgb(var(--gray-600));
   --btn-hover: rgb(var(--gray-200));
   --btn-icon-text: rgb(var(--gray-600));
   --btn-bad: rgb(var(--rose-700));
@@ -103,6 +104,7 @@
   --btn-bg: rgb(var(--gray-800));
   --btn-line: rgb(var(--gray-600));
   --btn-text: rgb(var(--gray-200));
+  --btn-text-sm: rgb(var(--gray-400));
   --btn-hover: rgb(var(--gray-700));
   --btn-icon-text: rgb(var(--gray-300));
   --btn-bad: rgb(var(--rose-300));
@@ -112,9 +114,36 @@
 /* The brand skin: values of the common kit of Calm and Desk (#12459). What is
    chosen is a blue filling with blue text, without an edge. */
 :root[data-skin='brand'] {
-  --f-text: rgb(var(--gray-900));
-  --f-label: #596a88;
-  --f-line: #6c7c9b;
+  /* Named as in the design (kit-values.md): the shells and shared parts. */
+  --nav: #fff;
+  --page: rgb(var(--gray-50));
+  --card: #fff;
+  --field: rgb(var(--gray-100));
+  --field-hover: rgb(var(--gray-200));
+  --edge: #dde4f1;
+  --line: rgb(var(--gray-200));
+  --line-strong: #6c7c9b;
+  --text: rgb(var(--gray-900));
+  --text-2: rgb(var(--gray-600));
+  --text-3: #596a88;
+  --link: rgb(var(--blue-700));
+  --action: rgb(var(--blue-600));
+  --chosen: rgb(var(--blue-100));
+  --on-chosen: rgb(var(--blue-700));
+  --focus: rgb(var(--blue-600));
+  --accent: #f35e35;
+  --on-accent: rgb(var(--gray-950));
+
+  --f-bg: var(--field);
+  --f-hover: var(--field-hover);
+  --f-text: var(--text);
+  --f-label: var(--text-3);
+  --f-label-hover: var(--text-2);
+  --f-on-bg: var(--chosen);
+  --f-on-text: var(--on-chosen);
+  --f-link: var(--link);
+  --f-focus: var(--focus);
+  --f-line: var(--line-strong);
   --f-on-line: transparent;
   --f-r: 6px;
   --f-size: 12.5px;
@@ -126,7 +155,9 @@
   --f-mark-r: 4px;
   --f-switch-h: 20px;
   --f-switch-h-small: 16px;
-  --pop-line: rgb(var(--gray-200));
+  --pop: var(--card);
+  --pop-line: var(--line);
+  --pop-hover: var(--field);
   --pop-r: 10px;
   --pop-sheet-r: 14px;
   --pop-row: 30px;
@@ -135,7 +166,11 @@
   --chips-r: 8px;
   --chips-opt-r: 6px;
 
+  --seg-bg: var(--field);
   --seg-line: transparent;
+  --seg-text: var(--text-2);
+  --seg-strong: var(--text);
+  --seg-hover: var(--field-hover);
   --seg-edge: 0px;
   --seg-h: 24px;
   --seg-h-sm: 24px;
@@ -165,6 +200,10 @@
   --btn-gap: 6px;
   --btn-pad: 10px;
   --btn-weight: 600;
+  --btn-text-sm: var(--f-text);
+  --btn-h-sm: 28px;
+  --btn-h-sm-phone: 40px;
+  --btn-size-sm: 12.5px;
   --btn-h-form: 28px;
   --btn-r-lg: 8px;
   --btn-icon: 26px;
@@ -199,21 +238,23 @@
 }
 
 :root.dark[data-skin='brand'] {
-  --f-bg: #1d2638;
-  --f-hover: rgb(var(--gray-700));
-  --f-text: #fff;
-  --f-label: rgb(var(--gray-400));
-  --f-on-bg: #10213f;
-  --f-focus: rgb(var(--blue-300));
+  --nav: rgb(var(--gray-950));
+  --page: rgb(var(--gray-900));
+  --card: rgb(var(--gray-800));
+  --field: #1d2638;
+  --field-hover: rgb(var(--gray-700));
+  --edge: #222c40;
+  --line: rgb(var(--gray-700));
+  --text: #fff;
+  --text-2: rgb(var(--gray-300));
+  --text-3: rgb(var(--gray-400));
+  --link: rgb(var(--blue-300));
+  --chosen: #10213f;
+  --on-chosen: rgb(var(--blue-300));
+  --focus: rgb(var(--blue-300));
+  --accent: #ff875d;
+
   --f-err: rgb(var(--rose-400));
-  --pop-line: rgb(var(--gray-700));
-  --pop-hover: var(--f-bg);
-
-  --seg-bg: var(--f-bg);
-  --seg-text: rgb(var(--gray-300));
-  --seg-strong: #fff;
-  --seg-hover: rgb(var(--gray-700));
-
   --btn-bad: rgb(var(--rose-400));
 }
 

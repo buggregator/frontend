@@ -18,14 +18,7 @@ import {
   type SmtpRuleInput
 } from '@/entities/smtp'
 import type { ServerEvent } from '@/shared/types'
-import {
-  IconSvg,
-  NumberField,
-  SegmentedControl,
-  SelectField,
-  SwitchField,
-  TextField
-} from '@/shared/ui'
+import { AppButton, IconSvg, NumberField, SegmentedControl, SelectField, SwitchField, TextField } from '@/shared/ui'
 import { SmtpRuleCheck } from '../smtp-rule-check'
 import { SmtpStageStepper } from '../smtp-stage-stepper'
 
@@ -133,16 +126,14 @@ onMounted(() => {
     @submit.prevent="submit"
   >
     <div class="rule-editor__head">
-      <button
-        type="button"
-        class="rule-btn rule-btn--ghost"
+      <AppButton
+        variant="quiet"
+        size="form"
+        icon="arrow-left"
         @click="emit('close')"
       >
-        <IconSvg
-          name="arrow-left"
-          size="sm"
-        /> {{ backLabel }}
-      </button>
+        {{ backLabel }}
+      </AppButton>
       <span class="rule-editor__spacer" />
       <h2
         class="rule-editor__title"
@@ -159,13 +150,12 @@ onMounted(() => {
       >
         <span><b>From buggregator.yaml.</b> Change it in the file and restart the server, or make an
           editable copy: it runs after the yaml rules.</span>
-        <button
-          type="button"
-          class="rule-btn"
+        <AppButton
+          size="form"
           @click="emit('duplicate')"
         >
           Duplicate as new rule
-        </button>
+        </AppButton>
       </div>
       <div
         v-if="madeFrom"
@@ -285,18 +275,14 @@ onMounted(() => {
                   "
                 />
               </div>
-              <button
+              <AppButton
                 v-if="!readOnly"
-                type="button"
-                class="rule-icon"
-                :aria-label="`Remove condition ${i + 1}`"
+                size="form"
+                icon="times"
+                icon-only
+                :label="`Remove condition ${i + 1}`"
                 @click="editor.removeCondition(i)"
-              >
-                <IconSvg
-                  name="times"
-                  size="sm"
-                />
-              </button>
+              />
             </div>
             <p
               v-if="err(`conditions.${i}`)"
@@ -308,17 +294,16 @@ onMounted(() => {
                 name="alert"
                 size="sm"
               /> {{ err(`conditions.${i}`) }}</span>
-              <button
+              <AppButton
                 v-if="
                   !readOnly && /known only at DATA|known from/.test(err(`conditions.${i}`) || '')
                 "
-                type="button"
-                class="rule-btn"
+                size="form"
                 data-test="smtp-fix-stage"
                 @click="editor.fixStage()"
               >
                 {{ fixLabel }}
-              </button>
+              </AppButton>
             </p>
           </div>
           <button
@@ -450,41 +435,41 @@ onMounted(() => {
     </div>
 
     <div class="rule-editor__foot">
-      <button
+      <AppButton
         v-if="existing && !readOnly"
-        type="button"
-        class="rule-btn rule-btn--danger"
+        variant="danger"
+        size="form"
         @click="emit('remove')"
       >
         Delete
-      </button>
+      </AppButton>
       <span class="rule-editor__spacer" />
       <template v-if="readOnly">
-        <button
-          type="button"
-          class="rule-btn rule-btn--primary"
+        <AppButton
+          variant="primary"
+          size="form"
           @click="emit('close')"
         >
           Close
-        </button>
+        </AppButton>
       </template>
       <template v-else>
-        <button
-          type="button"
-          class="rule-btn"
+        <AppButton
+          size="form"
           @click="emit('close')"
         >
           Cancel
-        </button>
-        <button
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="form"
           type="submit"
-          class="rule-btn rule-btn--primary"
           :disabled="!canSave"
-          :aria-busy="saving"
+          :busy="saving"
           data-test="smtp-rule-save"
         >
           {{ saving ? 'Saving…' : existing ? 'Save rule' : 'Create rule' }}
-        </button>
+        </AppButton>
       </template>
     </div>
   </form>

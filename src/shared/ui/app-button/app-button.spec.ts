@@ -58,6 +58,7 @@ describe('AppButton', () => {
     expect(link.element.tagName).toBe('A')
     expect(link.attributes()).toMatchObject({ href: '/api/file', target: '_blank' })
     expect(link.attributes('type')).toBeUndefined()
+    expect(link.attributes('is')).toBeUndefined()
 
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/logs', component: {} }] })
     const inside = mount(AppButton, { props: { to: '/logs' }, global: { plugins: [router] } })

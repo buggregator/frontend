@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { AppDialog } from '.'
 
 describe('AppDialog', () => {
@@ -37,6 +38,17 @@ describe('AppDialog', () => {
     expect(dialog.get('dialog').attributes('open')).toBeUndefined()
     expect(document.activeElement).toBe(opener)
     expect(dialog.emitted('closed')).toHaveLength(1)
+  })
+
+  // Safari does not focus a button that is clicked.
+  it('gives the focus back to the button that was clicked', async () => {
+    opener.blur()
+    const dialog = mountIt()
+    opener.addEventListener('click', (event) => dialog.vm.open(event))
+    opener.click()
+    await nextTick()
+    dialog.vm.close()
+    expect(document.activeElement).toBe(opener)
   })
 
   it('puts the focus on a button when there is no field', async () => {

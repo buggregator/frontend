@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, ref, useId } from 'vue'
-import { CheckField, IconSvg, TextField } from '@/shared/ui'
+import { computed, onMounted, ref, useId } from 'vue'
+import { AppButton, AppDialog, CheckField, TextField } from '@/shared/ui'
 import {
   LOCAL_ONLY_TEXT,
   ReleaseError,
@@ -23,9 +23,7 @@ const { info, state, load, release } = useSmtpRelay()
 onMounted(() => load())
 
 const uid = useId()
-const dialog = ref<HTMLDialogElement | null>(null)
-const opener = ref<HTMLButtonElement | null>(null)
-const input = ref<InstanceType<typeof TextField> | null>(null)
+const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 
 const recipients = ref(getStoredRecipients())
 const rewriteTo = ref(false)
@@ -50,18 +48,12 @@ const canSend = computed(
 )
 const allowed = computed(() => info.value?.allowed_recipients ?? [])
 
-const open = async () => {
+const open = (event: Event) => {
   sentTo.value = []
   error.value = ''
-  dialog.value?.showModal()
-  await nextTick()
-  ;(input.value ?? dialog.value?.querySelector<HTMLElement>('button'))?.focus()
+  dialog.value?.open(event)
 }
-
 const close = () => dialog.value?.close()
-
-// Focus back on the button that opened it (Esc, Close or Cancel).
-const onClosed = () => opener.value?.focus()
 
 const send = async () => {
   if (!canSend.value) return
@@ -84,150 +76,120 @@ const send = async () => {
     v-if="state === 'ready' && info"
     class="smtp-release"
   >
-    <button
-      ref="opener"
-      type="button"
-      class="smtp-release__open"
-      :class="{ 'smtp-release__open--off': !info.enabled }"
+    <AppButton
+      :variant="info.enabled ? 'primary' : 'plain'"
       :aria-describedby="info.enabled ? undefined : `${uid}-off`"
       data-test="smtp-release-open"
       @click="open"
     >
       Send to inbox
-    </button>
+    </AppButton>
     <span
       v-if="!info.enabled"
       :id="`${uid}-off`"
       class="smtp-release__off"
     >{{ info.configured ? 'Relay is off' : 'Relay not set up' }}</span>
 
-    <dialog
+    <AppDialog
       ref="dialog"
-      class="smtp-release__dialog"
-      :aria-labelledby="`${uid}-title`"
+      title="Send to a real inbox"
+      form
       data-test="smtp-release-dialog"
-      @close="onClosed"
+      @submit="send"
     >
-      <form
-        class="smtp-release__form"
-        method="dialog"
-        @submit.prevent="send"
-      >
-        <header class="smtp-release__head">
-          <h3
-            :id="`${uid}-title`"
-            class="smtp-release__title"
-          >
-            Send to a real inbox
-          </h3>
-          <button
-            type="button"
-            class="smtp-release__close"
-            aria-label="Close"
-            @click="close"
-          >
-            <IconSvg
-              name="times"
-              size="md"
-            />
-          </button>
-        </header>
+      <!-- Not set up, or set up but off: say why and how. -->
+      <template v-if="!info.enabled">
+        <p
+          v-if="info.configured && info.reason"
+          class="smtp-release__reason"
+          data-test="smtp-release-reason"
+        >
+          {{ info.reason }}
+        </p>
+        <SmtpRelaySetup :info="info" />
+      </template>
 
-        <!-- Not set up, or set up but off: say why and how. -->
-        <template v-if="!info.enabled">
-          <p
-            v-if="info.configured && info.reason"
-            class="smtp-release__reason"
-            data-test="smtp-release-reason"
-          >
-            {{ info.reason }}
-          </p>
-          <SmtpRelaySetup :info="info" />
-        </template>
+      <template v-else>
+        <p class="smtp-release__via">
+          The message goes as caught through
+          <strong>{{ relayAddress(info) }}</strong>, from
+          <strong>{{ relaySender(info) }}</strong>.
+        </p>
 
-        <template v-else>
-          <p class="smtp-release__via">
-            The message goes as caught through
-            <strong>{{ relayAddress(info) }}</strong>, from
-            <strong>{{ relaySender(info) }}</strong>.
-          </p>
-
-          <TextField
-            :id="`${uid}-to`"
-            ref="input"
-            v-model="recipients"
-            label="To"
-            inputmode="email"
-            autocomplete="email"
-            placeholder="me@example.com"
-            :error="toError"
-            data-test="smtp-release-to"
-          >
-            <template #hint>
-              Separate several with commas.
-              <template v-if="allowed.length">
-                The server sends only to {{ allowed.join(', ') }}.
-              </template>
+        <TextField
+          :id="`${uid}-to`"
+          v-model="recipients"
+          label="To"
+          inputmode="email"
+          autocomplete="email"
+          placeholder="me@example.com"
+          :error="toError"
+          data-test="smtp-release-to"
+        >
+          <template #hint>
+            Separate several with commas.
+            <template v-if="allowed.length">
+              The server sends only to {{ allowed.join(', ') }}.
             </template>
-          </TextField>
+          </template>
+        </TextField>
 
-          <div>
-            <CheckField
-              v-model="rewriteTo"
-              label="Put these addresses in To"
-              data-test="smtp-release-rewrite"
-            />
-            <p class="smtp-release__check-hint">
-              Replaces To and drops Cc. Off: the headers stay as caught.
-            </p>
-          </div>
-
-          <p
-            v-if="info.local_only"
-            class="smtp-release__note"
-            data-test="smtp-release-local"
-          >
-            {{ LOCAL_ONLY_TEXT }}
+        <div>
+          <CheckField
+            v-model="rewriteTo"
+            label="Put these addresses in To"
+            data-test="smtp-release-rewrite"
+          />
+          <p class="smtp-release__check-hint">
+            Replaces To and drops Cc. Off: the headers stay as caught.
           </p>
+        </div>
 
-          <p
-            v-if="sentTo.length"
-            class="smtp-release__ok"
-            role="status"
-            data-test="smtp-release-ok"
-          >
-            Sent to {{ sentTo.join(', ') }}. Check the inbox, and the spam folder.
-          </p>
-          <p
-            v-if="error"
-            class="smtp-release__error"
-            role="alert"
-            data-test="smtp-release-error"
-          >
-            {{ error }}
-          </p>
-        </template>
+        <p
+          v-if="info.local_only"
+          class="smtp-release__note"
+          data-test="smtp-release-local"
+        >
+          {{ LOCAL_ONLY_TEXT }}
+        </p>
 
-        <footer class="smtp-release__foot">
-          <button
-            type="button"
-            class="smtp-release__btn"
-            @click="close"
-          >
-            {{ sentTo.length || !info.enabled ? 'Close' : 'Cancel' }}
-          </button>
-          <button
-            v-if="info.enabled"
-            type="submit"
-            class="smtp-release__btn smtp-release__btn--primary"
-            :disabled="!canSend"
-            data-test="smtp-release-send"
-          >
-            {{ sending ? 'Sending…' : 'Send' }}
-          </button>
-        </footer>
-      </form>
-    </dialog>
+        <p
+          v-if="sentTo.length"
+          class="smtp-release__ok"
+          role="status"
+          data-test="smtp-release-ok"
+        >
+          Sent to {{ sentTo.join(', ') }}. Check the inbox, and the spam folder.
+        </p>
+        <p
+          v-if="error"
+          class="smtp-release__error"
+          role="alert"
+          data-test="smtp-release-error"
+        >
+          {{ error }}
+        </p>
+      </template>
+
+      <template #footer>
+        <AppButton
+          size="form"
+          @click="close"
+        >
+          {{ sentTo.length || !info.enabled ? 'Close' : 'Cancel' }}
+        </AppButton>
+        <AppButton
+          v-if="info.enabled"
+          size="form"
+          variant="primary"
+          type="submit"
+          :disabled="!canSend"
+          data-test="smtp-release-send"
+        >
+          {{ sending ? 'Sending…' : 'Send' }}
+        </AppButton>
+      </template>
+    </AppDialog>
   </div>
 </template>
 
@@ -236,48 +198,8 @@ const send = async () => {
   @apply inline-flex items-center gap-2;
 }
 
-.smtp-release__open {
-  @apply inline-flex items-center h-7 max-sm:h-11 px-3 rounded text-xs font-medium;
-  @apply text-white bg-blue-600 hover:bg-blue-700;
-}
-
-.smtp-release__open--off {
-  @apply bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-600;
-}
-
 .smtp-release__off {
   @apply text-xs text-gray-500 dark:text-gray-400;
-}
-
-.smtp-release__dialog {
-  // A 16 px gutter on a phone; 32 rem at most on a desktop.
-  width: min(32rem, calc(100% - 2rem));
-  max-width: none;
-  @apply p-0 rounded-lg;
-  @apply bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100;
-  @apply border border-gray-200 dark:border-gray-700;
-
-  &::backdrop {
-    background: rgb(0 0 0 / 0.5);
-  }
-}
-
-.smtp-release__form {
-  @apply flex flex-col gap-3 p-4;
-}
-
-.smtp-release__head {
-  @apply flex items-center justify-between gap-2;
-}
-
-.smtp-release__title {
-  @apply text-base font-semibold;
-}
-
-.smtp-release__close {
-  @apply w-8 h-8 rounded text-lg text-gray-500 dark:text-gray-400;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-700;
 }
 
 .smtp-release__via,
@@ -303,22 +225,5 @@ const send = async () => {
 
 .smtp-release__error {
   @apply text-sm text-red-700 dark:text-red-400;
-}
-
-.smtp-release__foot {
-  @apply flex justify-end gap-2 pt-1;
-}
-
-.smtp-release__btn {
-  @apply inline-flex items-center h-8 max-sm:h-11 px-3 rounded text-sm font-medium;
-  @apply bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600;
-
-  &:disabled {
-    @apply opacity-50 cursor-not-allowed;
-  }
-}
-
-.smtp-release__btn--primary {
-  @apply text-white bg-blue-600 hover:bg-blue-700;
 }
 </style>

@@ -11,7 +11,7 @@ export const Buttons: StoryObj = {
     components: { AppButton },
     template: `
       <div style="display: grid; gap: 12px; padding: 16px">
-        <div v-for="size in ['md', 'form', 'lg']" :key="size" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <div v-for="size in ['sm', 'md', 'form', 'lg']" :key="size" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
           <AppButton :size="size" variant="primary" icon="replay">Replay</AppButton>
           <AppButton :size="size" icon="link">Copy link</AppButton>
           <AppButton :size="size" variant="quiet" icon="filter">Make a rule</AppButton>
