@@ -2,9 +2,9 @@ import { useEventListener, useResizeObserver, useDebounceFn } from '@vueuse/core
 import { computed, ref, watch, type Ref } from 'vue'
 import { fitContent, zoomAt, type PanZoom, type Size, type ZoomLimits } from './pan-zoom'
 
-// Wheel zoom at the pointer, drag to pan, keyboard (+ − 0 and arrows) and
-// fit-to-view on open and on resize until the person moves the view.
-// Same gestures as the Vue Flow graphs (Call graph): wheel zooms, drag pans.
+// Ctrl/⌘ + wheel or a pinch zooms at the pointer, a plain wheel scrolls the
+// page; drag to pan, keyboard (+ − 0 and arrows) and fit-to-view on open and
+// on resize until the person moves the view.
 
 const STEP = 1.2
 const PAN = 40
@@ -43,6 +43,7 @@ export const usePanZoom = (
     box,
     'wheel',
     (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
       const rect = box.value!.getBoundingClientRect()
       // Trackpad pinch arrives as ctrl+wheel with small deltas.

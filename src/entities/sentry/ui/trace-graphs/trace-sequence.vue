@@ -94,7 +94,7 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
       :style="{ height: canvasHeight }"
       :class="{ 'is-dragging': dragging }"
       :tabindex="contentSize ? 0 : undefined"
-      :aria-label="contentSize ? 'Sequence diagram: drag or arrow keys to move, wheel or + and − to zoom, 0 to fit' : undefined"
+      :aria-label="contentSize ? 'Sequence diagram: drag or arrow keys to move, Ctrl and the wheel or + and − to zoom, 0 to fit' : undefined"
       data-test="seq-canvas"
       @keydown="onKeydown"
     >

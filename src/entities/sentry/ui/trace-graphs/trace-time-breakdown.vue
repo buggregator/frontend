@@ -13,6 +13,8 @@ const emit = defineEmits<{ 'show-in-waterfall': [spanId: string] }>()
 
 const services = computed(() => timeByService(props.spans))
 const operations = computed(() => timeByOperation(props.spans))
+// One service is on every row the same.
+const hasServices = computed(() => services.value.length > 1)
 </script>
 
 <template>
@@ -34,7 +36,7 @@ const operations = computed(() => timeByOperation(props.spans))
           >
             <span
               class="trace-time__name"
-              :title="row.name"
+              :title="`${row.name}, ${row.percent}% of the time`"
             >{{ row.name }}</span>
             <span class="trace-time__track"><span
               class="trace-time__bar"
@@ -53,11 +55,17 @@ const operations = computed(() => timeByOperation(props.spans))
             :key="op.spanId"
             type="button"
             class="trace-time__row trace-time__row--button"
-            :title="`${op.name}: show in waterfall`"
+            :title="`${op.name}, ${op.service}: show in waterfall`"
             data-test="time-operation"
             @click="emit('show-in-waterfall', op.spanId)"
           >
-            <span class="trace-time__name">{{ op.name }}</span>
+            <span class="trace-time__operation">
+              <span class="trace-time__name">{{ op.name }}</span>
+              <span
+                v-if="hasServices"
+                class="trace-time__service"
+              >{{ op.service }}</span>
+            </span>
             <span class="trace-time__track"><span
               class="trace-time__bar"
               :class="{ 'trace-time__bar--most': !i }"
@@ -107,6 +115,7 @@ const operations = computed(() => timeByOperation(props.spans))
 }
 
 .trace-time__row--button {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 64px;
   border-radius: 4px;
 
   &:hover {
@@ -118,7 +127,21 @@ const operations = computed(() => timeByOperation(props.spans))
   }
 }
 
-.trace-time__name {
+// Whose operation it is stands whole while it can, the name is cut first.
+.trace-time__operation {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.trace-time__service {
+  flex: none;
+  max-width: 45%;
+  color: var(--text-3);
+}
+
+.trace-time__name,
+.trace-time__service {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

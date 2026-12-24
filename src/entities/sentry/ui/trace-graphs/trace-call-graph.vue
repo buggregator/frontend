@@ -85,7 +85,10 @@ const box = (n: CallNode) => ({
           class="trace-calls__time"
           :class="{ 'trace-calls__time--err': e.isErr }"
           :style="{ left: `${e.label.x}px`, top: `${e.label.y}px` }"
-        >{{ timeOf(e) }}</span>
+        >{{ timeOf(e) }}<span
+          v-if="e.count > 1 && e.errors"
+          class="trace-calls__failed"
+        >{{ e.errors }} failed</span></span>
         <button
           v-for="n in graph.nodes"
           :key="n.id"
@@ -97,7 +100,7 @@ const box = (n: CallNode) => ({
             'trace-calls__node--err': n.failed
           }"
           :style="box(n)"
-          :title="n.label"
+          :title="`${n.label}, ${factsOf(n)}`"
           :aria-label="labelOf(n)"
           data-test="call-node"
           @click="emit('show-in-waterfall', n.spanId)"
@@ -161,6 +164,13 @@ const box = (n: CallNode) => ({
   line-height: 18px;
   white-space: nowrap;
   transform: translate(-50%, -50%);
+}
+
+// Under the time: beside it there is no room between two boxes.
+.trace-calls__failed {
+  display: block;
+  line-height: 13px;
+  text-align: center;
 }
 
 .trace-calls__time--err {

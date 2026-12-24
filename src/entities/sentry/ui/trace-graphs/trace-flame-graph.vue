@@ -52,6 +52,12 @@ const size = () => {
   return { width: Math.max(1, r.width), height: chartHeight.value }
 }
 
+// The chart zooms with every wheel; a plain one scrolls the page here, as
+// everywhere. Ctrl, ⌘ or a pinch reach the chart.
+const onWheel = (e: WheelEvent) => {
+  if (!e.ctrlKey && !e.metaKey) e.stopPropagation()
+}
+
 const destroy = () => {
   observer?.disconnect()
   observer = null
@@ -129,6 +135,7 @@ onBeforeUnmount(destroy)
       <div
         ref="box"
         class="trace-flame__canvas-box"
+        @wheel.capture="onWheel"
         :style="{ height: `${chartHeight}px` }"
       >
         <canvas
@@ -154,7 +161,7 @@ onBeforeUnmount(destroy)
           </button>
         </template>
         <template v-else>
-          Press a bar to see what it is.
+          Press a bar to see what it is. Ctrl and the wheel zoom.
         </template>
       </p>
     </section>

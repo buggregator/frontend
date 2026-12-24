@@ -35,6 +35,12 @@ describe('TraceTimeBreakdown (#6533)', () => {
     expect(rows[0]).toContain('900 ms')
   })
 
+  it('an operation says whose it is; one service alone is not repeated', () => {
+    expect(w.findAll('[data-test="time-operation"]')[0].text()).toBe('chargepayments-worker900 ms')
+    const one = mount(TraceTimeBreakdown, { props: { spans: [span('a', null, 'shop', 0, 10), span('b', 'a', 'shop', 0, 4)] } })
+    expect(one.findAll('[data-test="time-operation"]')[0].text()).toBe('a6 ms')
+  })
+
   it('an operation is a button that opens its span in the waterfall', async () => {
     await w.findAll('[data-test="time-operation"]')[0].trigger('click')
     expect(w.emitted('show-in-waterfall')?.[0]).toEqual(['charge'])
