@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouteName } from '@/shared/types'
-import { AppButton, IconSvg } from '@/shared/ui'
+import { AppButton, EventTag, IconSvg } from '@/shared/ui'
 import {
+  callsText,
   formatMs,
   formatPercent,
   formatRpm,
@@ -13,12 +14,11 @@ import {
 } from '../../lib/service-map/service-map-model'
 import { useSentryRequests } from '../../lib/use-sentry-requests'
 import type { SentryServiceMapTrace } from '../../types'
-import ServiceMapDonut from './service-map-donut.vue'
 
-// The panel beside the map (#6540, like Zipkin's drawer): a service's Uses /
-// Used with a Traces button, or a line's numbers and the traces through it.
+// Beside the map (design #12459): a service with who calls it and what it
+// calls, or a line with its numbers and the traces through it.
 
-type Props = { model: ServiceMapModel; selection: NonNullable<MapSelection>; colors: Map<string, string> }
+type Props = { model: ServiceMapModel; selection: NonNullable<MapSelection> }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ close: []; select: [sel: MapSelection] }>()
@@ -29,7 +29,25 @@ const node = computed(() =>
 const edge = computed(() =>
   props.selection.kind === 'edge' ? props.model.edges.find((e) => e.id === props.selection.id) ?? null : null
 )
-const calls = computed(() => (node.value ? serviceCalls(props.model, node.value.id) : null))
+const sides = computed(() => {
+  if (!node.value) return []
+  const { uses, used } = serviceCalls(props.model, node.value.id)
+  return [
+    { title: 'Called by', rows: used },
+    { title: 'Calls', rows: uses }
+  ].filter((side) => side.rows.length)
+})
+const fromClients = computed(() =>
+  node.value ? serviceCalls(props.model, node.value.id).entryCount : 0
+)
+
+// The pressed row leaves with the service: the focus goes to the new title.
+const title = ref<HTMLElement>()
+const openLine = async (id: string) => {
+  emit('select', { kind: 'edge', id })
+  await nextTick()
+  title.value?.focus()
+}
 
 // A line's traces: the first 20 come with the map, the rest on demand.
 const { getServiceMapEdge } = useSentryRequests()
@@ -86,6 +104,11 @@ const time = (ts: string) => {
   return Number.isNaN(d.getTime()) ? ts : d.toLocaleTimeString([], { hour12: false })
 }
 const isErr = (rate: number) => rate >= ERROR_LINE
+// «, 12 a minute»; nothing for a handful of calls over a long period.
+const rateText = (count: number) => {
+  const rpm = count / (props.model.periodSeconds / 60)
+  return rpm >= 0.1 ? `, ${formatRpm(rpm)} a minute` : ''
+}
 </script>
 
 <template>
@@ -95,344 +118,251 @@ const isErr = (rate: number) => rate >= ERROR_LINE
     data-test="svc-drawer"
   >
     <header class="svc-drawer__head">
-      <template v-if="node">
-        <span
-          class="svc-drawer__swatch"
-          :style="{ background: colors.get(node.id) ?? 'var(--tg-node-line)' }"
-        />
-        <h3 class="svc-drawer__title">
-          {{ node.label }}
-        </h3>
-        <RouterLink
-          v-if="!node.external"
-          class="svc-drawer__traces"
-          :to="{ query: { service: node.id } }"
-          data-test="svc-drawer-traces"
-        >
-          Traces
-        </RouterLink>
-      </template>
       <h3
-        v-else-if="edge"
+        ref="title"
         class="svc-drawer__title"
+        tabindex="-1"
       >
-        {{ edge.source }} <IconSvg
-          name="arrow-right"
-          size="sm"
-        /> <span class="sr-only">to</span> {{ edge.target }}
+        <template v-if="node">
+          {{ node.label }}
+        </template>
+        <template v-else-if="edge">
+          {{ edge.source }} <IconSvg
+            name="arrow-right"
+            size="xs"
+          /><span class="sr-only">to</span> {{ edge.target }}{{ edge.kind && `, ${edge.kind}` }}
+        </template>
       </h3>
+      <EventTag v-if="node?.external">
+        {{ node.kind === 'database' ? 'database' : 'outside' }}
+      </EventTag>
+      <RouterLink
+        v-else-if="node"
+        class="svc-drawer__link"
+        :to="{ query: { service: node.id } }"
+        data-test="svc-drawer-traces"
+      >
+        Its traces
+      </RouterLink>
       <AppButton
         icon="times"
         icon-only
+        variant="quiet"
         label="Close the panel"
         @click="emit('close')"
       />
     </header>
 
-    <div
-      v-if="node && calls"
-      class="svc-drawer__body"
-    >
+    <template v-if="node">
+      <p class="svc-drawer__facts">
+        <span><b>{{ node.inCount.toLocaleString('en') }}</b> {{ node.inCount === 1 ? 'call' : 'calls' }}{{ rateText(node.inCount) }}</span>
+        <span :class="{ 'svc-drawer__err': isErr(node.errorRate) }"><b>{{ formatPercent(node.errorRate) }}</b> fail</span>
+        <span v-if="node.p95 !== null">p95 <b>{{ formatMs(node.p95) }}</b></span>
+      </p>
       <p
         v-if="node.external"
         class="svc-drawer__note"
       >
-        {{ node.kind === 'database' ? 'Database' : 'External host' }}: sends no traces of its own, measured by the calls into it.
+        It sends no traces of its own: known only from the calls to it.
+      </p>
+      <p
+        v-if="fromClients"
+        class="svc-drawer__note"
+      >
+        {{ callsText(fromClients) }} {{ fromClients === 1 ? 'comes' : 'come' }} from outside.
       </p>
 
-      <section
-        v-if="calls.uses.length"
-        class="svc-drawer__section"
+      <template
+        v-for="side in sides"
+        :key="side.title"
       >
-        <h4 class="svc-drawer__h">
-          Uses <span>traced requests</span>
+        <h4 class="svc-drawer__heading">
+          {{ side.title }}
         </h4>
-        <div class="svc-drawer__chart">
-          <ServiceMapDonut
-            :slices="calls.uses"
-            :colors="colors"
-            label="Calls it makes"
-          />
-          <span>Calls {{ calls.uses.length }} service{{ calls.uses.length === 1 ? '' : 's' }}</span>
-        </div>
-        <table class="svc-drawer__table">
-          <thead>
-            <tr><th>Service</th><th>Calls</th><th>Errors</th><th>p95</th></tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="r in calls.uses"
-              :key="r.edgeId"
-            >
-              <td>
-                <button
-                  type="button"
-                  class="svc-drawer__row-btn"
-                  @click="emit('select', { kind: 'edge', id: r.edgeId })"
-                >
-                  <span
-                    class="svc-drawer__swatch svc-drawer__swatch--sm"
-                    :style="{ background: colors.get(r.service) ?? 'var(--tg-node-line)' }"
-                  />{{ r.service }}
-                </button>
-              </td>
-              <td>{{ r.count }}</td>
-              <td :class="{ 'svc-drawer__err': isErr(r.errorRate) }">
-                <IconSvg
-                  v-if="r.errors"
-                  name="error"
-                  size="xs"
-                /> {{ r.errors }}
-              </td>
-              <td>{{ formatMs(r.p95) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section class="svc-drawer__section">
-        <h4 class="svc-drawer__h">
-          Used <span>traced requests</span>
-        </h4>
-        <p
-          v-if="calls.entryCount"
-          class="svc-drawer__note"
+        <button
+          v-for="r in side.rows"
+          :key="r.edgeId"
+          type="button"
+          class="svc-drawer__row"
+          @click="openLine(r.edgeId)"
         >
-          Entry service: {{ calls.entryCount }} requests from clients.
-        </p>
-        <template v-if="calls.used.length">
-          <div class="svc-drawer__chart">
-            <ServiceMapDonut
-              :slices="calls.used"
-              :colors="colors"
-              label="Calls into it"
-            />
-            <span>Called by {{ calls.used.length }} service{{ calls.used.length === 1 ? '' : 's' }}</span>
-          </div>
-          <table class="svc-drawer__table">
-            <thead>
-              <tr><th>Service</th><th>Calls</th><th>Errors</th><th>p95</th></tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="r in calls.used"
-                :key="r.edgeId"
-              >
-                <td>
-                  <button
-                    type="button"
-                    class="svc-drawer__row-btn"
-                    @click="emit('select', { kind: 'edge', id: r.edgeId })"
-                  >
-                    <span
-                      class="svc-drawer__swatch svc-drawer__swatch--sm"
-                      :style="{ background: colors.get(r.service) ?? 'var(--tg-node-line)' }"
-                    />{{ r.service }}
-                  </button>
-                </td>
-                <td>{{ r.count }}</td>
-                <td :class="{ 'svc-drawer__err': isErr(r.errorRate) }">
-                  <IconSvg
-                    v-if="r.errors"
-                    name="error"
-                    size="xs"
-                  /> {{ r.errors }}
-                </td>
-                <td>{{ formatMs(r.p95) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </template>
-        <p
-          v-else-if="!calls.entryCount"
-          class="svc-drawer__note"
+          <span class="svc-drawer__name">{{ r.service }}{{ r.kind && `, ${r.kind}` }}</span>
+          <span class="svc-drawer__quiet">{{ r.count.toLocaleString('en') }}×</span>
+          <span :class="isErr(r.errorRate) ? 'svc-drawer__err' : 'svc-drawer__quiet'">{{
+            isErr(r.errorRate) ? `${formatPercent(r.errorRate)} fail, ` : ''
+          }}p95 {{ formatMs(r.p95) }}</span>
+        </button>
+      </template>
+    </template>
+
+    <template v-else-if="edge">
+      <p class="svc-drawer__facts">
+        <span><b>{{ edge.count.toLocaleString('en') }}</b> {{ edge.count === 1 ? 'call' : 'calls' }}{{ rateText(edge.count) }}, {{ formatPercent(edge.share) }} of {{ edge.source }}</span>
+        <span :class="{ 'svc-drawer__err': edge.isErr }"><b>{{ edge.errors.toLocaleString('en') }}</b> failed, {{ formatPercent(edge.errorRate) }}</span>
+        <span>p95 <b>{{ formatMs(edge.p95) }}</b></span>
+      </p>
+
+      <h4 class="svc-drawer__heading">
+        Traces through this line, errors first
+      </h4>
+      <ul class="svc-drawer__traces">
+        <li
+          v-for="t in traces"
+          :key="t.trace_id"
         >
-          No traced calls into it in this period.
-        </p>
-      </section>
-    </div>
-
-    <div
-      v-else-if="edge"
-      class="svc-drawer__body"
-    >
-      <dl class="svc-drawer__stats">
-        <div><dt>Calls</dt><dd>{{ edge.count }} · {{ formatPercent(edge.share) }} of {{ edge.source }}</dd></div>
-        <div>
-          <dt>Errors</dt>
-          <dd :class="{ 'svc-drawer__err': edge.isErr }">
-            <IconSvg
-              v-if="edge.errors"
-              name="error"
-              size="xs"
-            /> {{ edge.errors ? `${edge.errors} · ${formatPercent(edge.errorRate)}` : 'none' }}
-          </dd>
-        </div>
-        <div><dt>p95</dt><dd>{{ formatMs(edge.p95) }}</dd></div>
-        <div><dt>Per minute</dt><dd>{{ formatRpm(edge.count / (model.periodSeconds / 60)) }}</dd></div>
-      </dl>
-
-      <section class="svc-drawer__section">
-        <h4 class="svc-drawer__h">
-          Traces through this line <span>errors first</span>
-        </h4>
-        <ul class="svc-drawer__traces-list">
-          <li
-            v-for="t in traces"
-            :key="t.trace_id"
+          <RouterLink
+            class="svc-drawer__row svc-drawer__trace"
+            :to="{ name: RouteName.SentryTraceDetail, params: { traceId: t.trace_id } }"
           >
-            <RouterLink
-              class="svc-drawer__trace"
-              :to="{ name: RouteName.SentryTraceDetail, params: { traceId: t.trace_id } }"
-            >
-              <span
-                class="svc-drawer__trace-id"
-                :class="{ 'svc-drawer__err': t.is_error }"
-              ><template v-if="t.is_error"><IconSvg
-                name="error"
-                size="xs"
-              /><span class="sr-only">failed</span> </template>{{ t.trace_id.slice(0, 12) }}</span>
-              <span>{{ time(t.start_ts) }}</span>
-              <span>{{ formatMs(t.duration_ms) }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-        <p
-          v-if="moreError"
-          class="svc-drawer__note svc-drawer__err"
-        >
-          Could not load more: {{ moreError }}
-        </p>
-        <AppButton
-          v-if="hasMore"
-          :disabled="loadingMore"
-          data-test="svc-drawer-more"
-          @click="loadMore"
-        >
-          {{ loadingMore ? 'Loading…' : `Show more (${total - traces.length} left)` }}
-        </AppButton>
-      </section>
-    </div>
+            <span
+              class="svc-drawer__name"
+              :class="{ 'svc-drawer__err': t.is_error }"
+            >{{ t.trace_id.slice(0, 12) }}<span
+              v-if="t.is_error"
+              class="sr-only"
+            >{{ ' failed' }}</span></span>
+            <span class="svc-drawer__quiet">{{ time(t.start_ts) }}</span>
+            <span class="svc-drawer__quiet">{{ formatMs(t.duration_ms) }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+      <p
+        v-if="moreError"
+        class="svc-drawer__note svc-drawer__err"
+        role="alert"
+      >
+        Could not load more: {{ moreError }}
+      </p>
+      <AppButton
+        v-if="hasMore"
+        class="svc-drawer__more"
+        :disabled="loadingMore"
+        data-test="svc-drawer-more"
+        @click="loadMore"
+      >
+        {{ loadingMore ? 'Loading…' : `Show more (${total - traces.length} left)` }}
+      </AppButton>
+    </template>
   </aside>
 </template>
 
 <style lang="scss" scoped>
 .svc-drawer {
-  @apply flex flex-col text-xs overflow-hidden;
-  background: var(--tg-node);
-  color: var(--tg-strong);
+  min-width: 0;
+  max-height: max(360px, calc(100vh - 340px));
+  padding-bottom: 8px;
+  overflow: hidden auto;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
 }
 
 .svc-drawer__head {
-  @apply sticky top-0 flex items-center gap-2 px-4 py-2.5 flex-none;
-  border-bottom: 1px solid var(--tg-pill-line);
-  background: var(--tg-node);
-}
-
-.svc-drawer__swatch {
-  @apply inline-block w-2.5 h-2.5 rounded-sm flex-none;
-}
-
-.svc-drawer__swatch--sm {
-  @apply w-2 h-2 mr-1.5;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 8px 6px 14px;
+  background: var(--card);
 }
 
 .svc-drawer__title {
-  @apply flex-1 min-w-0 truncate font-mono text-[15px] font-semibold;
-}
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 
-.svc-drawer__traces {
-  @apply inline-flex items-center h-7 max-sm:h-11 px-3 rounded font-medium text-white bg-blue-600 hover:bg-blue-700;
-  @apply dark:bg-blue-500 dark:text-gray-900 dark:hover:bg-blue-400;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-blue-600;
-}
-
-.svc-drawer__body {
-  @apply flex-1 overflow-auto px-4 py-3 space-y-5;
-}
-
-.svc-drawer__section {
-  @apply space-y-2;
-}
-
-.svc-drawer__h {
-  @apply text-xs font-semibold;
-
-  span {
-    @apply font-normal ml-1;
-    color: var(--tg-muted);
+  svg {
+    display: inline;
   }
 }
 
-.svc-drawer__chart {
-  @apply flex items-center gap-4;
-  color: var(--tg-muted);
+.svc-drawer__title:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
-.svc-drawer__table {
-  @apply w-full font-mono tabular-nums;
+.svc-drawer__link {
+  color: var(--link);
+  font-weight: 500;
 
-  th {
-    @apply text-left font-sans font-normal py-1;
-    color: var(--tg-muted);
-  }
-
-  th:not(:first-child),
-  td:not(:first-child) {
-    @apply text-right;
-  }
-
-  td {
-    @apply py-1;
-    border-top: 1px solid var(--tg-pill-line);
+  &:hover {
+    text-decoration: underline;
   }
 }
 
-.svc-drawer__row-btn {
-  @apply inline-flex items-center text-left hover:underline;
+.svc-drawer__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 0 14px 6px;
+  color: var(--text-2);
 
-  &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600 rounded-sm;
+  b {
+    color: var(--text);
+    font-weight: 600;
   }
-}
-
-.svc-drawer__err {
-  color: var(--tg-err);
-  @apply font-semibold;
 }
 
 .svc-drawer__note {
-  color: var(--tg-muted);
+  padding: 0 14px 6px;
+  color: var(--text-3);
 }
 
-.svc-drawer__stats {
-  @apply grid grid-cols-2 gap-x-4 gap-y-2;
-
-  dt {
-    color: var(--tg-muted);
-  }
-
-  dd {
-    @apply font-mono tabular-nums;
-  }
+.svc-drawer__heading {
+  padding: 8px 14px 4px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
 }
 
-.svc-drawer__traces-list {
-  @apply font-mono tabular-nums;
-}
+.svc-drawer__row {
+  @apply font-mono;
 
-.svc-drawer__trace {
-  @apply grid grid-cols-[1fr_auto_4.5rem] gap-3 py-1.5 max-sm:py-3 hover:underline;
-  border-top: 1px solid var(--tg-pill-line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 14px;
+  font-size: 12px;
+  text-align: left;
 
-  span:not(:first-child) {
-    @apply text-right;
-    color: var(--tg-muted);
+  &:hover {
+    background: var(--field);
   }
 
   &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600 rounded-sm;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 }
 
+.svc-drawer__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.svc-drawer__quiet {
+  color: var(--text-3);
+}
+
+.svc-drawer__err,
+.svc-drawer__err b {
+  color: var(--err);
+}
+
+.svc-drawer__more {
+  margin: 8px 14px;
+}
+
+@media (max-width: 700px) {
+  .svc-drawer__row {
+    padding-block: 10px;
+  }
+}
 </style>

@@ -1,141 +1,51 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { type Fact, FactLine } from '@/shared/ui'
 import { countOf, formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIPercentiles, GenAITotals } from '../../types'
 
-// The totals of the chats on screen. What a sum leaves out (calls without a
-// price or token counts) stands next to it. Default slot: a control on the right.
+// The totals of the chats on screen, in one line. What a sum leaves out (calls
+// without a price or token counts) stands next to it. Default slot: a control.
 const props = defineProps<{ total: GenAITotals }>()
 
-type Cell = { id: string; label: string; value: string; note?: string; grow?: boolean }
+const n = (value: number) => value.toLocaleString('en-US')
+const range = (p: GenAIPercentiles) => `${formatMs(p.p50)}, p95 ${formatMs(p.p95)}`
 
-const range = (p: GenAIPercentiles) => `${formatMs(p.p50)} / ${formatMs(p.p95)}`
-
-const cells = computed<Cell[]>(() => {
+const facts = computed<Fact[]>(() => {
   const t = props.total
+  const failed = t.errors ? `${n(t.errors)}, ${Math.round((100 * t.errors) / t.calls)}%` : ''
+  const noTokens = t.untokened_calls ? `, ${t.untokened_calls} not reported` : ''
+  const noPrice = t.unpriced_calls ? `, ${countOf(t.unpriced_calls, 'call')} without price` : ''
   return [
+    { label: 'Chats', value: n(t.chats) },
+    { label: 'Calls', value: n(t.calls) },
+    { label: 'Failed', value: failed, tone: 'err' },
+    { label: 'Tokens in / out', value: `${formatTokenSums(t)}${noTokens}` },
     {
-      id: 'calls',
-      label: 'Chats / calls',
-      value: `${t.chats.toLocaleString('en-US')} / ${t.calls.toLocaleString('en-US')}`
+      label: 'Cost',
+      value: `${formatCost(t.cost_usd)}${noPrice}`,
+      hint: 'Estimate from the price list'
     },
-    {
-      id: 'errors',
-      label: 'Errors',
-      value: t.errors.toLocaleString('en-US'),
-      note: t.errors ? `${Math.round((100 * t.errors) / t.calls)}%` : ''
-    },
-    {
-      id: 'tokens',
-      label: 'Tokens in / out',
-      value: formatTokenSums(t),
-      note: t.untokened_calls ? `· ${t.untokened_calls} not reported` : ''
-    },
-    {
-      id: 'cost',
-      label: 'Cost (estimate)',
-      value: formatCost(t.cost_usd),
-      note: t.unpriced_calls ? `+ ${countOf(t.unpriced_calls, 'call')} without price` : '',
-      grow: true
-    },
-    { id: 'duration', label: 'Duration p50 / p95', value: range(t.duration_ms) },
-    { id: 'ttft', label: 'First token p50 / p95', value: range(t.ttft_ms) }
+    { label: 'A call', value: range(t.duration_ms), hint: 'Half of the calls took less' },
+    { label: 'First token', value: range(t.ttft_ms) }
   ]
 })
 </script>
 
 <template>
-  <div class="totals-strip">
-    <!-- On a phone the cells scroll sideways: reachable by keyboard. -->
-    <dl
-      class="totals-strip__cells"
-      tabindex="0"
-      aria-label="Totals of the chats shown"
-    >
-      <div
-        v-for="cell in cells"
-        :key="cell.id"
-        class="totals-strip__cell"
-        :class="{ 'totals-strip__cell--grow': cell.grow }"
-        :data-test="`genai-total-${cell.id}`"
-      >
-        <dt>{{ cell.label }}</dt>
-        <dd>{{ cell.value }}<small v-if="cell.note">{{ cell.note }}</small></dd>
-      </div>
-    </dl>
-    <div
-      v-if="$slots.default"
-      class="totals-strip__side"
-    >
-      <slot />
-    </div>
-  </div>
+  <FactLine
+    class="totals-strip"
+    :facts="facts"
+    aria-label="Totals of the chats shown"
+    role="group"
+    data-test="genai-totals"
+  >
+    <slot />
+  </FactLine>
 </template>
 
 <style lang="scss" scoped>
-@use '../genai' as g;
-
 .totals-strip {
-  @include g.tokens;
-
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--g-line);
-  border-radius: 6px;
-}
-
-.totals-strip__cells {
-  @include g.focus;
-
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-
-  // From a tablet on a second line, so that no number is out of sight.
-  @media (min-width: 640px) {
-    flex-wrap: wrap;
-    overflow: hidden;
-  }
-}
-
-.totals-strip__cell {
-  flex: none;
-  padding: 8px 14px;
-
-  // Every cell has a line on its left; the first of a row has it cut off.
-  margin-left: -1px;
-  border-left: 1px solid var(--g-line);
-
-  dt {
-    @include g.caps;
-
-    white-space: nowrap;
-  }
-
-  dd {
-    @include g.mono(15px);
-
-    color: var(--g-strong);
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  small {
-    margin-left: 6px;
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--g-muted);
-  }
-}
-
-.totals-strip__cell--grow {
-  flex: 1 0 auto;
-}
-
-.totals-strip__side {
-  display: flex;
   align-items: center;
-  padding: 0 12px;
 }
 </style>

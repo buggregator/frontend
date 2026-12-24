@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { SentryServiceMap } from '../../types'
 import {
-  bandWidth,
   boundsOf,
   buildServiceMap,
-  emissionRate,
   formatMs,
   formatPercent,
+  hotList,
   hotSpots,
+  lineWeight,
   litPart,
   periodSeconds,
-  resample,
-  serviceCalls,
-  travelSeconds
+  serviceCalls
 } from './service-map-model'
 
 const edge = (source: string, target: string, count: number, errors = 0, p95: number | null = 100, op = 'http') => ({
@@ -66,18 +64,28 @@ describe('service map model', () => {
     expect(periodSeconds({ nodes: [], edges: [], window_minutes: 60 })).toBe(3600)
   })
 
-  it('follows the #6540 particle rules: density by rps (capped), speed by p95', () => {
-    expect(emissionRate(1000, 100)).toBe(80)
-    expect(emissionRate(600, 900)).toBeCloseTo(16)
-    // A quiet line still moves.
-    expect(emissionRate(3, 900)).toBe(1.2)
-    expect(emissionRate(0, 900)).toBe(0)
-    expect(travelSeconds(120)).toBeCloseTo(1.2)
-    expect(travelSeconds(900)).toBeCloseTo(2.5)
-    expect(travelSeconds(5000)).toBe(4)
-    expect(travelSeconds(null)).toBe(1)
-    expect(bandWidth(1000, 1000)).toBe(12)
-    expect(bandWidth(0, 1000)).toBe(7.5)
+  it('more calls make a heavier line, a quiet one stays visible', () => {
+    expect(lineWeight(100, 100)).toBe(5.5)
+    expect(lineWeight(25, 100)).toBe(3.5)
+    expect(lineWeight(0, 100)).toBe(1.5)
+  })
+
+  it('one box of clients calls every service nobody on the map calls', () => {
+    const m = buildServiceMap(fanOut)
+    expect(m.entries.map((e) => e.nodeId)).toEqual(['shop-web'])
+    expect(m.clients!.x).toBeLessThan(m.nodes.find((n) => n.id === 'shop-web')!.x)
+    const two = buildServiceMap({ window_minutes: 60, nodes: [node('a', 5), node('b', 6)], edges: [] })
+    expect(two.entries).toHaveLength(2)
+    expect(two.width).toBeGreaterThan(two.clients!.x)
+    expect(buildServiceMap({ window_minutes: 60, nodes: [], edges: [] }).clients).toBeNull()
+  })
+
+  it('«Look here first»: failures, the slow, the busy; one line is said once', () => {
+    const list = hotList(buildServiceMap(fanOut))
+    expect(list.map((h) => [h.edge.target, h.kinds])).toEqual([
+      ['payments-worker', ['errors', 'slowest']],
+      ['catalog-api', ['busiest']]
+    ])
   })
 
   it('lays the services out left to right, the entry service first with its clients band', () => {
@@ -102,9 +110,8 @@ describe('service map model', () => {
     expect(e('checkout-api', 'payments-worker').isErr).toBe(true)
     expect(e('shop-web', 'catalog-api').isErr).toBe(false)
     const line = e('shop-web', 'catalog-api')
-    expect(line.samples).toHaveLength(64)
     const s = m.nodes.find((n) => n.id === 'shop-web')!
-    expect(line.samples[0].x).toBeCloseTo(s.x + s.w)
+    expect(line.d.startsWith(`M${(s.x + s.w).toFixed(1)} `)).toBe(true)
     expect(line.d.startsWith('M')).toBe(true)
   })
 
@@ -162,9 +169,36 @@ describe('service map model', () => {
     expect(m.nodes.find((n) => n.id === 'redis')).toMatchObject({ external: true, kind: 'external' })
   })
 
-  it('resamples a polyline evenly by length', () => {
-    const pts = resample([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 30 }], 5)
-    expect(pts.map((p) => [Math.round(p.x), Math.round(p.y)])).toEqual([[0, 0], [10, 0], [10, 10], [10, 20], [10, 30]])
+  it.each([
+    ['two services that call each other', [edge('a', 'b', 50), edge('b', 'a', 50)], ['', '']],
+    ['two kinds of calls the same way', [edge('a', 'b', 50), edge('a', 'b', 50, 0, 100, 'queue')], ['http', 'queue']]
+  ])('%s: two paths, and both labels can be read and pressed', (_, edges, kinds) => {
+    const [one, two] = buildServiceMap({ window_minutes: 60, nodes: [node('a', 100), node('b', 100)], edges }).edges
+    expect(one.d).not.toBe(two.d)
+    // A label is 18 px high and up to 64 px wide.
+    expect(Math.abs(one.label.y - two.label.y) >= 18 || Math.abs(one.label.x - two.label.x) >= 64).toBe(true)
+    expect([one.kind, two.kind]).toEqual(kinds)
+  })
+
+  const calls = (...pairs: string[]) =>
+    pairs.map((pair) => {
+      const [source, target, op = 'http'] = pair.split(' ')
+      return edge(source, target, 50, 0, 100, op)
+    })
+  it.each([
+    ['a service calls four, one calls back', calls('web a', 'web b', 'web c', 'web d', 'b web')],
+    ['a pair both ways and by queue, with a neighbour', calls('web a', 'web b', 'b web', 'web b queue')],
+    ['no pairs, a long line between', calls('s0 s1', 's1 s2', 's1 s3', 's1 s4', 's4 s5', 's2 s6', 's3 s7', 's0 s6')]
+  ])('%s: no label covers another', (_, edges) => {
+    const ids = [...new Set(edges.flatMap((e) => [e.source, e.target]))]
+    const lines = buildServiceMap({ window_minutes: 60, nodes: ids.map((id) => node(id, 100)), edges }).edges
+    const covered = lines.flatMap((a, i) =>
+      lines
+        .slice(i + 1)
+        .filter((b) => Math.abs(a.label.y - b.label.y) < 18 && Math.abs(a.label.x - b.label.x) < 51)
+        .map((b) => `${a.id} and ${b.id}`)
+    )
+    expect(covered).toEqual([])
   })
 
   it('formats numbers the way the labels show them', () => {

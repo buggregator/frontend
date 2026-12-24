@@ -17,16 +17,20 @@ const SKIPPED = new Set(['exception', 'source', 'trace_id', 'project'])
 const short = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text
 
-// «user_id=42 items=3»: the first plain values of the context, for the right
-// edge of a log line.
-export const monologContextSummary = (context: unknown, max = 3, maxValue = 32): string =>
+// The first plain values of the context, for a line of facts.
+export const monologContextFacts = (context: unknown, max: number, maxValue: number) =>
   Object.entries(asBag(context))
     .filter(
       ([key, v]) =>
         !SKIPPED.has(key) && v !== null && ['string', 'number', 'boolean'].includes(typeof v)
     )
     .slice(0, max)
-    .map(([key, v]) => `${key}=${short(String(v), maxValue)}`)
+    .map(([name, v]) => ({ name, value: short(String(v), maxValue) }))
+
+// «user_id=42 items=3» at the right edge of a log line.
+export const monologContextSummary = (context: unknown, max = 3, maxValue = 32): string =>
+  monologContextFacts(context, max, maxValue)
+    .map(({ name, value }) => `${name}=${value}`)
     .join(' ')
 
 const pad = (n: number, size = 2) => String(n).padStart(size, '0')

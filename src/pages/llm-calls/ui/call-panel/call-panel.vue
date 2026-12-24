@@ -7,7 +7,6 @@ import {
   formatMs,
   GenaiLabel,
   modelName,
-  ProviderGlyph,
   TokenBreakdown,
   type GenAICall,
   type GenAICallDetail,
@@ -110,7 +109,6 @@ const onEscape = (e: KeyboardEvent) => {
           Calls
         </AppButton>
         <span class="call-panel__number">#{{ number }}</span>
-        <ProviderGlyph :provider="call.provider" />
         <h2>{{ modelName(call) }}</h2>
         <div class="call-panel__buttons">
           <template v-if="!single">

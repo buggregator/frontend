@@ -2,22 +2,21 @@ import Dagre from '@dagrejs/dagre'
 import type { SentryServiceMap, SentryServiceMapEdge, SentryServiceMapTrace } from '../../types'
 
 // Service map over a period (#6533 B, V1 from #6540): geometry and numbers.
-// Pure: the component draws what this returns, the particles read `samples`.
+// Pure: the component draws what this returns.
 
 export type Pt = { x: number; y: number }
 
-export const NODE_W = 210
-export const NODE_H = 104
-// Room on the left for the «clients · N in» band into an entry service.
-export const ENTRY_W = 128
-const LABEL_W = 96
-const LABEL_H = 50
-const PAD = 32
+export const NODE_W = 168
+export const NODE_H = 58
+// Who calls the services nobody on the map calls: browsers, apps, workers.
+export const CLIENTS = '\u0000clients'
+const LABEL_W = 64
+const LABEL_H = 20
+const PAD = 16
 // A line with this error share turns red (V1 rule, #6531).
 export const ERROR_LINE = 0.05
 // «most errors» needs this many calls: 1 failure of 2 is no hot spot.
 export const HOT_MIN_CALLS = 20
-export const SAMPLES = 64
 
 export type MapNode = {
   id: string
@@ -35,8 +34,6 @@ export type MapNode = {
   errorCount: number
   errorRate: number
   p95: number | null
-  // in / the largest in on the map, for the volume bar.
-  volume: number
   hot: boolean
 }
 
@@ -45,6 +42,8 @@ export type MapEdge = {
   source: string
   target: string
   opType: string
+  // The kind of the calls, when several lines go the same way: «http», «queue».
+  kind: string
   count: number
   errors: number
   errorRate: number
@@ -52,28 +51,21 @@ export type MapEdge = {
   // Share of the caller's outgoing calls.
   share: number
   isErr: boolean
-  band: number
-  // Particles per second and seconds along the line.
-  emission: number
-  travel: number
+  // How wide the line is drawn: more calls, more weight.
+  weight: number
   d: string
-  samples: Pt[]
   label: Pt
   traceCount: number
   traces: SentryServiceMapTrace[]
 }
 
+// The line from the clients into a service.
 export type MapEntry = {
   id: string
   nodeId: string
   count: number
-  band: number
+  weight: number
   d: string
-  samples: Pt[]
-  label: Pt
-  emission: number
-  travel: number
-  errorRate: number
 }
 
 export type HotSpotKind = 'busiest' | 'errors' | 'slowest'
@@ -86,6 +78,8 @@ export type ServiceMapModel = {
   nodes: MapNode[]
   edges: MapEdge[]
   entries: MapEntry[]
+  // The box of the clients, when somebody outside calls.
+  clients: { x: number; y: number } | null
   hotSpots: HotSpot[]
 }
 
@@ -103,62 +97,25 @@ export const periodSeconds = (data: SentryServiceMap): number => {
   return Math.max(60, (data.window_minutes || 60) * 60)
 }
 
-// #6540 particle rules: density by requests per second, speed by p95.
-export const emissionRate = (count: number, seconds: number) =>
-  count > 0 ? Math.max(1.2, Math.min((count / Math.max(1, seconds)) * 24, 80)) : 0
-export const travelSeconds = (p95: number | null | undefined) => 1 + Math.min(3, Math.max(0, p95 ?? 0) / 600)
-export const bandWidth = (count: number, max: number) =>
-  1.5 + 4.5 * Math.sqrt(max > 0 ? Math.min(1, count / max) : 0) + 6
+export const lineWeight = (count: number, max: number) =>
+  1.5 + 4 * Math.sqrt(max > 0 ? Math.min(1, count / max) : 0)
 
-const dist = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y)
-
-// A smooth line through the points (Catmull-Rom), as a dense polyline.
-export const smooth = (pts: Pt[], steps = 10): Pt[] => {
-  if (pts.length < 3) return pts
-  const out: Pt[] = [pts[0]]
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)]
-    const p1 = pts[i]
-    const p2 = pts[i + 1]
-    const p3 = pts[Math.min(pts.length - 1, i + 2)]
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps
-      const t2 = t * t
-      const t3 = t2 * t
-      const f = (a: number, b: number, c: number, d: number) =>
-        0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
-      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y) })
-    }
-  }
-  return out
-}
-
-// `n` points evenly spaced along the polyline: the particles' lookup table.
-export const resample = (line: Pt[], n = SAMPLES): Pt[] => {
-  if (line.length === 0) return []
-  if (line.length === 1) return Array.from({ length: n }, () => ({ ...line[0] }))
-  const acc = [0]
-  for (let i = 1; i < line.length; i++) acc.push(acc[i - 1] + dist(line[i - 1], line[i]))
-  const total = acc[acc.length - 1]
-  const out: Pt[] = []
-  let j = 1
-  for (let k = 0; k < n; k++) {
-    const want = (total * k) / (n - 1)
-    while (j < line.length - 1 && acc[j] < want) j++
-    const seg = acc[j] - acc[j - 1] || 1
-    const t = Math.min(1, Math.max(0, (want - acc[j - 1]) / seg))
-    out.push({ x: line[j - 1].x + (line[j].x - line[j - 1].x) * t, y: line[j - 1].y + (line[j].y - line[j - 1].y) * t })
-  }
-  return out
-}
-
-const toD = (line: Pt[]) => line.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+// Leaves and enters level, an S between two points.
+const toD = (pts: Pt[]) =>
+  pts
+    .map((p, i) => {
+      const to = `${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+      if (!i) return `M${to}`
+      const mid = ((pts[i - 1].x + p.x) / 2).toFixed(1)
+      return `C${mid} ${pts[i - 1].y.toFixed(1)} ${mid} ${p.y.toFixed(1)} ${to}`
+    })
+    .join('')
 
 export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
   const seconds = periodSeconds(data)
   const g = new Dagre.graphlib.Graph({ multigraph: true })
   g.setDefaultEdgeLabel(() => ({}))
-  g.setGraph({ rankdir: 'LR', nodesep: 48, ranksep: 160, marginx: 0, marginy: 0 })
+  g.setGraph({ rankdir: 'LR', nodesep: 28, ranksep: 90, marginx: 0, marginy: 0 })
 
   const known = new Set(data.nodes.map((n) => n.id))
   // An edge may name a node the server did not list: draw it as external.
@@ -174,8 +131,6 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
   for (const n of nodesIn) g.setNode(n.id, { width: NODE_W, height: NODE_H })
   const edgesIn = data.edges.filter((e) => e.source !== e.target)
   for (const e of edgesIn) g.setEdge(e.source, e.target, { width: LABEL_W, height: LABEL_H, labelpos: 'c' }, edgeId(e))
-  Dagre.layout(g)
-
   const outCount = new Map<string, number>()
   const inFromEdges = new Map<string, number>()
   const firstOp = new Map<string, string>()
@@ -188,13 +143,15 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
   // Entry services: they served requests nobody on the map sent them.
   const isEntry = (n: (typeof nodesIn)[number]) =>
     n.kind !== 'external' && n.request_count > 0 && !inFromEdges.has(n.id)
-  const hasEntry = nodesIn.some(isEntry)
-  const shiftX = PAD + (hasEntry ? ENTRY_W : 0)
-  // Room above for the service picker.
-  const shiftY = PAD + 40
+  const entryIds = nodesIn.filter(isEntry).map((n) => n.id)
+  if (entryIds.length) {
+    g.setNode(CLIENTS, { width: NODE_W, height: NODE_H })
+    for (const id of entryIds) g.setEdge(CLIENTS, id, {}, id)
+  }
+  Dagre.layout(g)
+  const at = (p: Pt): Pt => ({ x: p.x + PAD, y: p.y + PAD })
 
   const inOf = (n: (typeof nodesIn)[number]) => Math.max(n.request_count, inFromEdges.get(n.id) ?? 0)
-  const maxIn = Math.max(1, ...nodesIn.map(inOf))
 
   const nodes: MapNode[] = nodesIn.map((n) => {
     const p = g.node(n.id)
@@ -206,8 +163,8 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
       label: n.label || n.id,
       external,
       kind: external ? (firstOp.get(n.id) === 'db' ? 'database' : 'external') : 'service',
-      x: p.x - NODE_W / 2 + shiftX,
-      y: p.y - NODE_H / 2 + shiftY,
+      x: p.x - NODE_W / 2 + PAD,
+      y: p.y - NODE_H / 2 + PAD,
       w: NODE_W,
       h: NODE_H,
       inCount: count,
@@ -217,75 +174,88 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
       errorCount: n.error_count,
       errorRate,
       p95: n.p95_duration_ms ?? null,
-      volume: count / maxIn,
       hot: errorRate >= ERROR_LINE
     }
   })
   const byId = new Map(nodes.map((n) => [n.id, n]))
 
-  const maxEdge = Math.max(1, ...edgesIn.map((e) => e.request_count), ...nodes.filter((n) => isEntry(nodesIn.find((x) => x.id === n.id)!)).map((n) => n.inCount))
+  const maxEdge = Math.max(
+    1,
+    ...edgesIn.map((e) => e.request_count),
+    ...entryIds.map((id) => byId.get(id)!.inCount)
+  )
+  // Between the sides of the boxes that face each other, through the points of
+  // the layout: around other boxes, and where it kept a place for the label.
+  const lineOf = (s: Pt, t: Pt, points: Pt[] = []) => {
+    const isBack = t.x < s.x
+    const start = { x: isBack ? s.x : s.x + NODE_W, y: s.y + NODE_H / 2 }
+    const end = { x: isBack ? t.x + NODE_W + 3 : t.x - 3, y: t.y + NODE_H / 2 }
+    const inner = points.slice(1, -1).map(at)
+    return [start, ...inner, end]
+  }
+  const linesFrom = (source: string, target: string) =>
+    edgesIn.filter((e) => e.source === source && e.target === target).length
 
   const edges: MapEdge[] = edgesIn.map((e) => {
     const id = edgeId(e)
     const s = byId.get(e.source)!
     const t = byId.get(e.target)!
     const de = g.edge({ v: e.source, w: e.target, name: id }) as { points?: Pt[]; x?: number; y?: number }
-    const start = { x: s.x + s.w, y: s.y + s.h / 2 }
-    const end = { x: t.x - 2, y: t.y + t.h / 2 }
-    const inner = (de.points ?? []).slice(1, -1).map((p) => ({ x: p.x + shiftX, y: p.y + shiftY }))
-    const line = smooth([start, ...inner, end])
+    const sameWay = linesFrom(e.source, e.target)
+    const line = lineOf(s, t, de.points)
     const errorRate = e.error_rate ?? rate(e.error_count, e.request_count)
-    const label = de.x !== undefined && de.y !== undefined ? { x: de.x + shiftX, y: de.y + shiftY } : line[Math.floor(line.length / 2)]
+    const label =
+      line.length > 2 && de.x !== undefined && de.y !== undefined
+        ? at({ x: de.x, y: de.y })
+        : { x: (line[0].x + line[1].x) / 2, y: (line[0].y + line[1].y) / 2 }
     return {
       id,
       source: e.source,
       target: e.target,
       opType: e.op_type,
+      kind: sameWay > 1 ? e.op_type : '',
       count: e.request_count,
       errors: e.error_count,
       errorRate,
       p95: e.p95_duration_ms ?? null,
       share: rate(e.request_count, s.outCount),
       isErr: errorRate >= ERROR_LINE,
-      band: bandWidth(e.request_count, maxEdge),
-      emission: emissionRate(e.request_count, seconds),
-      travel: travelSeconds(e.p95_duration_ms),
+      weight: lineWeight(e.request_count, maxEdge),
       d: toD(line),
-      samples: resample(line),
       label,
       traceCount: e.trace_count ?? e.traces?.length ?? 0,
       traces: e.traces ?? []
     }
   })
 
-  const entries: MapEntry[] = nodes
-    .filter((n) => isEntry(nodesIn.find((x) => x.id === n.id)!))
-    .map((n) => {
-      const y = n.y + n.h / 2
-      const line = [{ x: PAD, y }, { x: n.x - 2, y }]
-      return {
-        // eslint-disable-next-line buggregator/no-text-icons -- a key, never shown
-        id: `entry→${n.id}`,
-        nodeId: n.id,
-        count: n.inCount,
-        band: bandWidth(n.inCount, maxEdge),
-        d: toD(line),
-        samples: resample(line),
-        label: { x: PAD, y: y - 14 },
-        emission: emissionRate(n.inCount, seconds),
-        travel: travelSeconds(n.p95),
-        errorRate: n.errorRate
-      }
-    })
+  const outside = entryIds.length ? g.node(CLIENTS) : null
+  const clients = outside
+    ? { x: outside.x - NODE_W / 2 + PAD, y: outside.y - NODE_H / 2 + PAD }
+    : null
+  const entries: MapEntry[] = clients
+    ? entryIds.map((id) => {
+        const n = byId.get(id)!
+        const { points } = g.edge({ v: CLIENTS, w: id, name: id }) as { points?: Pt[] }
+        return {
+          // eslint-disable-next-line buggregator/no-text-icons -- a key, never shown
+          id: `entry→${id}`,
+          nodeId: id,
+          count: n.inCount,
+          weight: lineWeight(n.inCount, maxEdge),
+          d: toD(lineOf(clients, n, points))
+        }
+      })
+    : []
 
   const gr = g.graph() as { width?: number; height?: number }
   return {
-    width: Math.ceil((gr.width ?? 0) + shiftX + PAD),
-    height: Math.ceil((gr.height ?? 0) + shiftY + PAD),
+    width: Math.ceil((gr.width ?? 0) + PAD * 2),
+    height: Math.ceil((gr.height ?? 0) + PAD * 2),
     periodSeconds: seconds,
     nodes,
     edges,
     entries,
+    clients,
     hotSpots: hotSpots(edges, entries)
   }
 }
@@ -306,6 +276,17 @@ export const hotSpots = (edges: MapEdge[], entries: MapEntry[] = []): HotSpot[] 
   const slowest = top(edges.filter((e) => (e.p95 ?? 0) > 0), (e) => e.p95 ?? 0)
   if (slowest) out.push({ kind: 'slowest', edgeId: slowest.id })
   return out
+}
+
+// The list «Look here first»: failures, then the slow, then the busy; a line
+// that is two of them is said once.
+const HOT_ORDER: HotSpotKind[] = ['errors', 'slowest', 'busiest']
+export const hotList = (model: ServiceMapModel): { edge: MapEdge; kinds: HotSpotKind[] }[] => {
+  const spots = HOT_ORDER.flatMap((kind) => model.hotSpots.filter((h) => h.kind === kind))
+  return [...new Set(spots.map((h) => h.edgeId))].map((id) => ({
+    edge: model.edges.find((e) => e.id === id)!,
+    kinds: spots.filter((h) => h.edgeId === id).map((h) => h.kind)
+  }))
 }
 
 export type MapSelection = { kind: 'node' | 'edge'; id: string } | null
@@ -335,13 +316,14 @@ export const litPart = (model: ServiceMapModel, sel: MapSelection): { nodes: Set
   return { nodes, edges }
 }
 
-export type CallRow = { edgeId: string; service: string; count: number; errors: number; errorRate: number; p95: number | null }
+export type CallRow = { edgeId: string; service: string; kind: string; count: number; errors: number; errorRate: number; p95: number | null }
 
 // The drawer's «Uses» (calls it makes) and «Used» (who calls it), as Zipkin.
 export const serviceCalls = (model: ServiceMapModel, id: string) => {
   const row = (e: MapEdge, other: string): CallRow => ({
     edgeId: e.id,
     service: other,
+    kind: e.kind,
     count: e.count,
     errors: e.errors,
     errorRate: e.errorRate,
@@ -367,6 +349,8 @@ export const boundsOf = (model: ServiceMapModel, ids: Iterable<string>) => {
     h: Math.max(...list.map((n) => n.y + n.h)) - y
   }
 }
+
+export const callsText = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'call' : 'calls'}`
 
 // «1.9 s», «380 ms».
 export const formatMs = (ms: number | null | undefined) =>

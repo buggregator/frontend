@@ -64,7 +64,10 @@ describe('LlmCallsPage', () => {
   it('lists the chats with the totals and models of their calls', async () => {
     const { wrapper } = await render()
     expect(wrapper.findAll('[data-chat-id]')).toHaveLength(2)
-    expect(wrapper.get('[data-test="genai-total-calls"]').text()).toContain('2 / 10')
+    expect(wrapper.get('[data-test="genai-totals"]').text()).toMatch(/Chats 2.*Calls 10/s)
+    // The models open on demand.
+    expect(wrapper.find('.model-table').exists()).toBe(false)
+    await wrapper.get('[data-test="genai-by-model"]').trigger('click')
     expect(wrapper.find('.model-table').exists()).toBe(true)
   })
 

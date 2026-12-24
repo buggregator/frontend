@@ -2,13 +2,14 @@
 import type { TagTone } from './types'
 
 // A short fact about an event: its level, its size, how it was sent.
-defineProps<{ tone?: TagTone }>()
+// `wrap`: a path or an address, whole on a narrow page.
+defineProps<{ tone?: TagTone; wrap?: boolean }>()
 </script>
 
 <template>
   <span
     class="event-tag"
-    :class="tone && `event-tag--${tone}`"
+    :class="[tone && `event-tag--${tone}`, { 'event-tag--wrap': wrap }]"
   ><slot /></span>
 </template>
 
@@ -27,6 +28,11 @@ defineProps<{ tone?: TagTone }>()
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.event-tag--wrap {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 @each $tone in err, warn, ok, info {
