@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, watch, type Ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { eventLink } from '@/shared/lib/event-link'
 import { usePane } from '@/shared/lib/shell'
@@ -10,6 +10,8 @@ type Options = {
   rows: Ref<Map<string, { line: StreamLine; key?: string }>>
   // The event a click on a row opens.
   opens: (line: StreamLine) => ServerEvent<unknown>
+  // Scrolls to a row.
+  reveal: (id: string) => void
   isLoading: Ref<boolean>
   // The row the keys stand on, and what moves them.
   focusedId: Ref<string | null>
@@ -21,7 +23,7 @@ type Options = {
  * The stream beside the event that is open: what the shell may open from it,
  * and which row stands for the open one. Without a pane it is alone.
  */
-export const useStreamPane = ({ rows, opens, isLoading, focusedId, select, step }: Options) => {
+export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, select, step }: Options) => {
   const router = useRouter()
   const pane = usePane()
   const openId = computed(() => pane?.openId.value)
@@ -44,6 +46,17 @@ export const useStreamPane = ({ rows, opens, isLoading, focusedId, select, step 
   )
 
   if (pane?.name === 'list') {
+    // By a link or after a reload: the open event is somewhere below.
+    const stop = watch(
+      () => openLine.value?.id,
+      async (row) => {
+        if (!row) return
+        await nextTick()
+        stop()
+        if (!pane.isAddressed.value) reveal(row)
+      },
+      { immediate: true }
+    )
     // The newest one is offered first, the ones kept on top last.
     const offers = computed(() => {
       const [own, sticky] = [true, false].map((inFeed) => all.value.filter(({ key }) => !!key === inFeed))

@@ -256,8 +256,11 @@ describe('EventStream', () => {
     router.replace.mockClear()
     const late = mailEvent(701, 'n1', 'New request')
     store.addList([late])
-    await flushPromises()
-    expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ params: { type: 'smtp', id: late.uuid } }))
+    // Not at once after the one before: under a burst only the last page opens.
+    expect(router.replace).not.toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ params: { type: 'smtp', id: late.uuid } }))
+    )
   })
 
   it('an event updated in place stays where it stands', async () => {

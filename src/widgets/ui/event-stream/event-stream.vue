@@ -1,6 +1,7 @@
 <script lang="ts" setup>
+import { useThrottleFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useOpenedErrors } from '@/entities/sentry'
 import { PAGE_TYPES } from '@/shared/constants'
@@ -142,13 +143,19 @@ const onTarget = (id: string, act: (uuid: string) => unknown) => {
   if (target) act(target.uuid)
 }
 
+// Heights of rows that were never on screen are a guess: a long jump may miss
+// at first, and hits once the rows around are measured.
+const reveal = async (id: string) => {
+  const key = lines.value.get(id)?.key
+  for (let i = 0; key && i < 4 && !document.getElementById(id); i++) {
+    await scrollToKey(key, 'auto')
+    await new Promise(requestAnimationFrame)
+  }
+  document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' })
+}
 const { focusedId, focusOn, select, step } = useKeyboardNav(lineIds, {
   ownsKey: usePane()?.ownsKey,
-  scrollToId: async (id) => {
-    const key = lines.value.get(id)?.key
-    if (key && !document.getElementById(id)) await scrollToKey(key, 'auto')
-    document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' })
-  },
+  scrollToId: reveal,
   onOpen: (id) => open(lines.value.get(id)?.line),
   onDelete: (id) => removeLine(lines.value.get(id)?.line),
   onLock: (id) => onTarget(id, toggleFavorite),
@@ -170,17 +177,28 @@ useStreamKeys({ nextError, showNew })
 
 // ---- beside the open event ----
 const isLoading = computed(() => listState.value === 'loading')
-const { openId, canShow, replaceOpen } = useStreamPane({ rows: lines, opens, isLoading, focusedId, select, step })
+const { openId, canShow, replaceOpen } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
+
+// Under a burst the pages between are skipped: nobody could read them.
+let isLeft = false
+onBeforeUnmount(() => (isLeft = true))
+const openNewest = useThrottleFn(
+  (line: StreamLine) => {
+    // Not a step in the history of the browser: they may come by the second.
+    if (!isLeft && follow.value && canShow()) router.replace(eventLink(opens(line)))
+  },
+  500,
+  true
+)
 
 // Only a new request: an event more in the one that is open does not leave it.
 watch(
   () => [groups.value, asked.value] as const,
   ([list, now], [before, askedBefore]) => {
-    if (!follow.value || now !== askedBefore || listState.value !== 'ready' || !canShow()) return
+    if (!follow.value || now !== askedBefore || listState.value !== 'ready') return
     const known = new Set(before.map(({ key }) => key))
     const [newest] = list.filter(({ key }) => !known.has(key))
-    // Not a step in the history of the browser: they may come by the second.
-    if (newest) router.replace(eventLink(newest.lines[0].target))
+    if (newest) openNewest(newest.lines[0])
   }
 )
 
