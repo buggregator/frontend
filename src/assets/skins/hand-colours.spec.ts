@@ -10,8 +10,6 @@ const OWN_COLOURS = [
   'src/pages/settings/lib/look-options.ts', // small pictures of the looks
   'src/entities/sentry/lib/trace-graph/', // services: told apart, not themed
   'src/entities/sentry/ui/trace-graphs/trace-flame-graph.vue', // dark text on those bars
-  'src/entities/sentry/ui/service-map/service-map-donut.vue', // a service without a colour, in an SVG attribute
-  'src/entities/sentry/ui/service-map/use-traffic-canvas.ts', // when a token is missing
   'src/assets/skins/'
 ]
 
