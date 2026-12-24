@@ -82,13 +82,16 @@ const details = (row: SegmentRow) => [
           :id="`${uid}-${i}`"
           class="timeline__details"
         >
-          <CodeSnippet
+          <div
             v-if="row.sql"
             class="timeline__sql"
-            :code="row.sql"
-            language="sql"
-            wrap
-          />
+          >
+            <CodeSnippet
+              :code="row.sql"
+              language="sql"
+              wrap
+            />
+          </div>
           <KeyValues :rows="details(row)" />
         </div>
       </li>
@@ -189,9 +192,7 @@ const details = (row: SegmentRow) => [
 }
 
 .timeline__sql {
-  border: 0;
   border-bottom: 1px solid var(--edge);
-  border-radius: 0;
 }
 
 @container timeline (max-width: 640px) {

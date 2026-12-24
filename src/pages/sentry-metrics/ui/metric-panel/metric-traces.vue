@@ -4,8 +4,8 @@ import { RouteName } from '@/shared/types'
 import { clockText, formatValue } from '@/shared/ui/time-chart'
 
 // Traces of the metric's service in the picked step. They match by time, not
-// by an exact link: the heading says «at this time».
-type Props = { traces: SentryTrace[]; total: number; service: string; loading?: boolean }
+// by an exact link: the tab says «at this time».
+type Props = { traces: SentryTrace[]; loading?: boolean }
 
 defineProps<Props>()
 
@@ -17,10 +17,6 @@ const time = (trace: SentryTrace) => clockText(Date.parse(trace.received_at) / 1
     class="metric-traces"
     data-test="metric-traces"
   >
-    <h3 class="metric-traces__title">
-      {{ service ? `Traces of ${service} at this time` : 'Traces at this time' }}
-      <small v-if="traces.length">{{ total }}, errors and slowest first</small>
-    </h3>
     <RouterLink
       v-for="trace in traces"
       :key="trace.trace_id"
@@ -31,7 +27,7 @@ const time = (trace: SentryTrace) => clockText(Date.parse(trace.received_at) / 1
         <span
           v-if="trace.error_count > 0"
           class="metric-traces__error"
-        >error</span>
+        >failed</span>
         {{ trace.transaction_name }}
       </span>
       <span class="metric-traces__number">{{ formatValue(trace.duration_ms, 'ms') }}</span>
@@ -50,15 +46,6 @@ const time = (trace: SentryTrace) => clockText(Date.parse(trace.received_at) / 1
 
 <style lang="scss" scoped>
 @use '../metrics' as m;
-
-.metric-traces__title {
-  @apply flex flex-wrap items-center gap-x-2 mt-4 mb-1 min-h-7 font-semibold;
-  font-size: 13px;
-
-  small {
-    @apply text-xs font-normal text-gray-600 dark:text-gray-400;
-  }
-}
 
 .metric-traces__loading {
   @apply py-1.5 text-xs text-gray-600 dark:text-gray-400;

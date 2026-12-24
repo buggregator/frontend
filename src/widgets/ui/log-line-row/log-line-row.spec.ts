@@ -96,10 +96,9 @@ describe('LogLineRow', () => {
     expect(wrapper.find('.log-row__summary').exists()).toBe(false)
   })
 
-  it('«trace →» to the trace page when the line has a trace id', () => {
+  it('«Trace» to the trace page when the line has a trace id', () => {
     const link = render().get('[data-test="log-trace-link"]')
-    expect(link.text()).toBe('trace')
-    expect(link.find('[data-icon="arrow-right"]').exists()).toBe(true)
+    expect(link.text()).toBe('Trace')
     expect(JSON.parse(link.attributes('data-to')!)).toEqual({
       name: 'sentry-trace-detail',
       params: { traceId: 'aca37ea6' }
@@ -107,7 +106,7 @@ describe('LogLineRow', () => {
     expect(render({ line: otel }).find('[data-test="log-trace-link"]').exists()).toBe(false)
   })
 
-  it('no «trace →» for a trace the server has not stored', () => {
+  it('no «Trace» for a trace the server has not stored', () => {
     knownIds.delete('aca37ea6')
     try {
       expect(render().find('[data-test="log-trace-link"]').exists()).toBe(false)
@@ -160,9 +159,9 @@ describe('LogLineRow', () => {
     expect(wrapper.get('[data-test="log-copy"]').text()).toBe('Copied')
   })
 
-  // In a trace's «Related logs» (#6533): «span →» for a span of the trace, no
+  // In a trace's «Related logs» (#6533): «Span» for a span of the trace, no
   // link to the trace on screen.
-  it('inside a trace: «span →» for its span, no «trace →»', async () => {
+  it('inside a trace: «Span» for its span, no «Trace»', async () => {
     const spans = new Set(['s1'])
     const own = render({ line: { ...otel, trace_id: 'aca37ea6', span_id: 's1' }, traceSpans: spans })
     expect(own.find('[data-test="log-trace-link"]').exists()).toBe(false)
