@@ -5,14 +5,13 @@ import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
-import { AppButton, CodeSnippet, EventDetailSection, type IconName, IconSvg, TableBase, TableBaseRow } from '@/shared/ui'
+import { AppButton, CodeSnippet, EventNote, type IconName, IconSvg } from '@/shared/ui'
 import { formatClock } from '../../lib/format'
 import { buildBroadcastCurl, dataBytes, hasJsonData, isDataCut } from '../../lib/payload'
 import { diffPayload, jsonShort, lostValuePaths } from '../../lib/payload-diff'
 import type { BroadcastEvent, BroadcastPayload } from '../../types'
 import { BroadcastChannelTag } from '../broadcast-channel-tag'
 import { BroadcastProblems } from '../broadcast-problems'
-import '../broadcast-theme.css'
 
 // An unfolded row of the console (#6614): the data, what changed since the
 // previous event of this name on this channel, the problems and the details.
@@ -106,13 +105,10 @@ const copyCurl = () =>
 
 <template>
   <div class="bc-detail">
-    <EventDetailSection
-      class="bc-detail__col"
-      title="Payload"
-    >
-      <template #actions>
-        <span class="bc-detail__faint">{{ formatFileSize(payload.size) }}</span>
-      </template>
+    <section class="bc-detail__col">
+      <h4 class="bc-detail__title">
+        Data <span class="bc-detail__faint">{{ formatFileSize(payload.size) }}</span>
+      </h4>
       <BroadcastProblems
         class="bc-detail__problems"
         :payload="payload"
@@ -131,12 +127,12 @@ const copyCurl = () =>
       >
         The first {{ formatFileSize(dataBytes(payload.data)) }} of {{ formatFileSize(payload.size) }}: the full event did not load.
       </p>
-    </EventDetailSection>
+    </section>
 
-    <EventDetailSection
-      class="bc-detail__col"
-      title="Changes"
-    >
+    <section class="bc-detail__col">
+      <h4 class="bc-detail__title">
+        Changed since the one before
+      </h4>
       <p
         v-if="previous && channel"
         class="bc-detail__faint"
@@ -208,197 +204,232 @@ const copyCurl = () =>
             </template>
           </li>
         </ul>
-        <p
+        <EventNote
           v-if="lost.length"
+          tone="warn"
           class="bc-detail__lost"
         >
-          <IconSvg
-            name="alert"
-            size="sm"
-            class="bc-detail__lost-icon"
-          />
-          <span>A listener that reads
-            <code
-              v-for="(p, i) in lost"
-              :key="p"
-            >e.{{ p }}<template v-if="i < lost.length - 1">, </template></code>
-            gets nothing to show.</span>
-        </p>
+          A listener that reads
+          <code
+            v-for="(p, i) in lost"
+            :key="p"
+          >e.{{ p }}<template v-if="i < lost.length - 1">, </template></code>
+          gets nothing to show.
+        </EventNote>
       </template>
-    </EventDetailSection>
+    </section>
 
-    <EventDetailSection
-      class="bc-detail__full"
-      title="Details"
-    >
-      <template #actions>
+    <div class="bc-detail__facts">
+      <dl class="bc-detail__meta">
+        <div v-if="payload.channels.length > 1">
+          <dt>Sent to</dt>
+          <dd class="bc-detail__tags">
+            <BroadcastChannelTag
+              v-for="c in payload.channels"
+              :key="c"
+              :channel="c"
+            />
+          </dd>
+        </div>
+        <div v-if="payload.socket_id">
+          <dt>Except socket</dt>
+          <dd>{{ payload.socket_id }} (toOthers)</dd>
+        </div>
+        <div v-if="payload.batch_size">
+          <dt>Batch</dt>
+          <dd>one of {{ payload.batch_size }} events of one batch_events call</dd>
+        </div>
+        <div>
+          <dt>App</dt>
+          <dd>{{ payload.app_id }}{{ payload.auth_key ? `, key ${payload.auth_key}` : '' }}</dd>
+        </div>
+        <div>
+          <dt>Signature</dt>
+          <dd :class="{ 'bc-detail__bad': payload.signature === 'invalid' }">
+            <IconSvg
+              v-if="SIGNATURE_ICON[payload.signature]"
+              class="bc-detail__icon"
+              :name="SIGNATURE_ICON[payload.signature]"
+              size="xs"
+            /> {{ signature }}
+          </dd>
+        </div>
+        <div v-if="payload.library">
+          <dt>Sent by</dt>
+          <dd>{{ payload.library }}</dd>
+        </div>
+        <div v-if="payload.info">
+          <dt>Info</dt>
+          <dd>{{ payload.info }}</dd>
+        </div>
+        <div v-if="payload.upstream">
+          <dt>Forwarded</dt>
+          <dd :class="{ 'bc-detail__bad': !!payload.upstream.error }">
+            {{ upstreamText }}
+          </dd>
+        </div>
+      </dl>
+      <div class="bc-detail__actions">
         <AppButton
+          icon="copy"
           :disabled="!canCopy"
           data-test="bc-copy-curl"
           @click="copyCurl"
         >
           Copy as cURL
         </AppButton>
-      </template>
-      <TableBase class="bc-detail__meta">
-        <TableBaseRow
-          v-if="payload.channels.length > 1"
-          title="Sent to"
+        <AppButton
+          icon="file-code"
+          :href="`${REST_API_URL}/api/event/${event.uuid}`"
+          target="_blank"
+          rel="noopener"
         >
-          <span class="bc-detail__tags">
-            <BroadcastChannelTag
-              v-for="c in payload.channels"
-              :key="c"
-              :channel="c"
-            />
-          </span>
-        </TableBaseRow>
-        <TableBaseRow
-          v-if="payload.socket_id"
-          title="Except socket"
-        >
-          {{ payload.socket_id }} <span class="bc-detail__faint">(toOthers)</span>
-        </TableBaseRow>
-        <TableBaseRow
-          v-if="payload.batch_size"
-          title="Batch"
-        >
-          one of {{ payload.batch_size }} events of one batch_events call
-        </TableBaseRow>
-        <TableBaseRow title="Signature">
-          <span :class="{ 'bc-detail__bad': payload.signature === 'invalid' }"><IconSvg
-            v-if="SIGNATURE_ICON[payload.signature]"
-            :name="SIGNATURE_ICON[payload.signature]"
-            size="sm"
-          /> {{ signature }}</span>
-        </TableBaseRow>
-        <TableBaseRow title="App / key">
-          {{ payload.app_id }} / {{ payload.auth_key || '—' }}
-        </TableBaseRow>
-        <TableBaseRow
-          v-if="payload.library"
-          title="Sent by"
-        >
-          {{ payload.library }}
-        </TableBaseRow>
-        <TableBaseRow
-          v-if="payload.info"
-          title="Info"
-        >
-          {{ payload.info }}
-        </TableBaseRow>
-        <TableBaseRow
-          v-if="payload.upstream"
-          title="Forwarded"
-        >
-          <span :class="{ 'bc-detail__bad': !!payload.upstream.error }">{{ upstreamText }}</span>
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
+          JSON
+        </AppButton>
+      </div>
+    </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .bc-detail {
-  @apply grid gap-3 px-4 pt-3 pb-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
+  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 16px;
-
-  @media (max-width: 767px) {
-    @apply px-3;
-    grid-template-columns: minmax(0, 1fr);
-  }
+  gap: 12px 16px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--edge);
+  background: var(--page);
+  color: var(--text-2);
+  font-size: 12.5px;
 }
 
 .bc-detail__col {
-  @apply min-w-0;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
 
-  :deep(.event-section__content) {
-    @apply gap-2;
-  }
+.bc-detail__title {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .bc-detail__faint {
-  @apply text-xs font-normal text-gray-600 dark:text-gray-400;
-}
-
-.bc-detail__note {
-  @apply text-xs text-gray-600 dark:text-gray-400;
+  color: var(--text-3);
+  font-weight: 400;
 }
 
 .bc-detail__changes {
-  @apply font-mono rounded border py-2 pr-3;
-  @apply bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200;
+  @apply font-mono;
+
+  color: var(--text);
   font-size: 12px;
   line-height: 1.65;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 
   li {
-    padding-left: 22px;
+    padding: 0 6px 0 22px;
+    border-radius: 4px;
     text-indent: -22px;
   }
 }
 
 .bc-detail__change-mark {
-  @apply font-bold inline-block text-center;
+  display: inline-block;
   width: 22px;
+  font-weight: 700;
+  text-align: center;
   text-indent: 0;
 }
 
-.bc-detail__change--changed {
-  background: var(--bc-chg);
-
-  .bc-detail__change-mark {
-    color: var(--bc-chg-mark);
-  }
+.bc-detail__change--changed .bc-detail__change-mark {
+  color: var(--warn);
 }
 
 .bc-detail__change--added {
-  background: var(--bc-add);
+  background: var(--ok-bg);
 
   .bc-detail__change-mark {
-    color: var(--bc-add-mark);
+    color: var(--ok);
   }
 }
 
-.bc-detail__change--removed .bc-detail__change-mark {
-  color: var(--bc-err);
+.bc-detail__change--removed {
+  background: var(--err-bg);
+
+  .bc-detail__change-mark {
+    color: var(--err);
+  }
 }
 
 .bc-detail__change-path {
-  color: var(--bc-key);
   font-weight: 600;
 }
 
 .bc-detail__change-old {
-  @apply line-through text-gray-600 dark:text-gray-400;
+  color: var(--text-3);
+  text-decoration: line-through;
 }
 
-.bc-detail__lost {
-  @apply flex gap-2 items-start px-2.5 py-1.5 rounded border text-xs text-gray-800 dark:text-gray-200;
-  border-color: var(--bc-warn);
+.bc-detail__facts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px 18px;
+  align-items: center;
+  justify-content: space-between;
+}
 
-  code {
-    @apply font-mono;
+.bc-detail__meta {
+  display: flex;
+  flex: 1 1 320px;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  min-width: 0;
+
+  > div {
+    display: flex;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  dt {
+    flex: none;
+    color: var(--text-3);
+  }
+
+  dd {
+    min-width: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
   }
 }
 
-.bc-detail__lost-icon {
-  @apply font-mono font-bold flex-none;
-  color: var(--bc-warn);
-}
-
-.bc-detail__full {
-  @apply min-w-0;
-  grid-column: 1 / -1;
-}
-
 .bc-detail__tags {
-  @apply flex flex-wrap gap-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
 }
 
-.bc-detail__bad {
-  color: var(--bc-err);
+.bc-detail__actions {
+  display: flex;
+  gap: 8px;
 }
 
+.bc-detail__icon {
+  display: inline-block;
+  vertical-align: -1px;
+}
+
+.bc-detail__meta .bc-detail__bad {
+  color: var(--err);
+}
+
+@container broadcast (max-width: 760px) {
+  .bc-detail {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 12px;
+  }
+}
 </style>
