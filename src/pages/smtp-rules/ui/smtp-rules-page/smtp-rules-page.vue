@@ -23,7 +23,7 @@ import {
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { type ServerEvent } from '@/shared/types'
-import { SegmentedControl, SkeletonLoader, StatusPanel, IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { SmtpRuleEditor } from '../smtp-rule-editor'
 import { SmtpRuleRow } from '../smtp-rule-row'
 
@@ -167,7 +167,11 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
 </script>
 
 <template>
-  <PageFrame title="Rules" heading="SMTP rules" :crumbs="crumbs">
+  <PageFrame
+    title="Rules"
+    heading="SMTP rules"
+    :crumbs="crumbs"
+  >
     <template #tabs>
       <SmtpSectionTabs
         current="rules"
@@ -175,18 +179,17 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
       />
     </template>
     <template #controls>
-      <button
+      <AppButton
         v-if="state === 'ready'"
-        type="button"
-        class="rule-btn rule-btn--primary rules-page__head-btn"
+        variant="primary"
+        size="form"
+        icon="plus"
+        aria-label="New rule"
         data-test="smtp-new-rule"
         @click="newRule()"
       >
-        <IconSvg
-          name="plus"
-          size="sm"
-        /> <span class="rules-page__hide-xs">New rule</span>
-      </button>
+        <span class="header-word">New rule</span>
+      </AppButton>
     </template>
 
     <div class="rules-page">
@@ -316,16 +319,13 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
                   @move="(r, d) => runAction(() => rulesState.move(r.id, d))"
                 />
                 <div class="rules-page__pad">
-                  <button
-                    type="button"
-                    class="rule-btn"
+                  <AppButton
+                    size="form"
+                    icon="plus"
                     @click="newRule()"
                   >
-                    <IconSvg
-                      name="plus"
-                      size="sm"
-                    /> New rule
-                  </button>
+                    New rule
+                  </AppButton>
                 </div>
               </template>
             </div>

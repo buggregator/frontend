@@ -7,10 +7,10 @@ export default {
   render: (args) => ({
     components: { EventNote },
     setup: () => ({ args }),
-    template: '<EventNote v-bind="args"><b>The real API was not asked.</b> A proxy rule answered.</EventNote>'
+    template: '<EventNote v-bind="args"><b>The template is not filled in.</b> The person would read <code v-pre>{{ name }}</code></EventNote>'
   })
 } as Meta<typeof EventNote>
 
-export const Default: StoryObj<typeof EventNote> = { args: { icon: 'filter' } }
-export const Warning: StoryObj<typeof EventNote> = { args: { icon: 'alert', tone: 'warn' } }
-export const Failed: StoryObj<typeof EventNote> = { args: { icon: 'blocked', tone: 'err' } }
+export const Default: StoryObj<typeof EventNote> = { args: { tone: 'info' } }
+export const Warning: StoryObj<typeof EventNote> = { args: { tone: 'warn' } }
+export const Failure: StoryObj<typeof EventNote> = { args: { tone: 'err' } }

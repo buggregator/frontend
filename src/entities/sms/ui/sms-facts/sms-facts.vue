@@ -53,18 +53,6 @@ defineProps<Props>()
           </AppButton>
         </div>
         <div class="sms-facts__text">
-          <span
-            v-if="row.bars"
-            class="sms-facts__bars"
-            aria-hidden="true"
-          >
-            <span
-              v-for="(fill, i) in row.bars"
-              :key="i"
-              class="sms-facts__bar"
-              :style="{ '--fill': `${Math.round(fill * 100)}%` }"
-            />
-          </span>
           <component
             :is="typeof piece === 'string' ? 'span' : 'code'"
             v-for="(piece, i) in row.text"
@@ -79,35 +67,29 @@ defineProps<Props>()
 </template>
 
 <style lang="scss" scoped>
-@use '../sms-tokens' as sms;
-
 .sms-facts {
-  @include sms.tokens;
-
   container-type: inline-size;
 }
 
 .sms-facts__grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid var(--sms-line);
-  border-radius: 8px;
-  background: var(--sms-card);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
 }
 
 .sms-facts__item {
   min-width: 0;
   padding: 10px 14px;
-  // The line between items: drawn outside, the box cuts the outer ones.
-  box-shadow: 0 0 0 1px var(--sms-line);
-  color: var(--sms-muted);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text-2);
   font-size: 12.5px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .sms-facts__title {
+  color: var(--text-3);
   font-size: 12px;
   font-weight: 400;
 }
@@ -116,20 +98,21 @@ defineProps<Props>()
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  color: var(--sms-strong);
+  gap: 2px 6px;
+  min-height: 28px;
+  color: var(--text);
   font-size: 15px;
   font-weight: 600;
 }
 
 .sms-facts__alert {
-  color: var(--sms-warn);
+  color: var(--warn);
 }
 
 .sms-facts__mono,
 .sms-facts__text code {
-  font-family: 'JetBrains Mono Variable', monospace;
+  @apply font-mono;
+
   font-variant-ligatures: none;
 }
 
@@ -141,56 +124,14 @@ defineProps<Props>()
   overflow-wrap: anywhere;
 
   code {
-    color: var(--sms-text);
+    color: var(--text);
     white-space: pre-wrap;
   }
 }
 
-.sms-facts__bars {
-  display: flex;
-  gap: 3px;
-  max-width: 200px;
-  margin: 3px 0 4px;
-}
-
-.sms-facts__bar {
-  flex: 1;
-  height: 6px;
-  border-radius: 2px;
-  background: linear-gradient(var(--sms-accent) 0 0) no-repeat 0 / var(--fill) 100% var(--sms-soft);
-}
-
-@container (max-width: 960px) {
+@container (max-width: 400px) {
   .sms-facts__grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .sms-facts__item {
-    grid-column: span 2;
-  }
-
-  // The second line has two items: they share it.
-  .sms-facts__item:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-}
-
-@media (max-width: 767px) {
-  .sms-facts__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sms-facts__item,
-  .sms-facts__item:nth-child(n + 4) {
-    display: grid;
-    grid-column: auto;
-    grid-template-columns: 78px minmax(0, 1fr);
-    gap: 0 12px;
-  }
-
-  .sms-facts__title {
-    grid-row: 1 / 3;
-    padding-top: 3px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

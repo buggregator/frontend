@@ -53,10 +53,15 @@ const delayOf = (ms?: number) =>
 
     <EventNote
       v-if="mock"
-      icon="http-dump"
+      :icon="mock.forwarded?.error ? 'alert' : 'http-dump'"
+      :tone="mock.forwarded?.error ? 'err' : undefined"
       data-test="http-mock-note"
     >
-      <template v-if="mock.forwarded">
+      <template v-if="mock.forwarded?.error">
+        <b>No answer from the API.</b>
+        The <RouterLink to="/mock-server">mock server</RouterLink> was to pass the request on{{ mock.forwarded.url ? ` to ${mock.forwarded.url}` : '' }}: {{ mock.forwarded.error }}
+      </template>
+      <template v-else-if="mock.forwarded">
         The <RouterLink to="/mock-server">mock server</RouterLink> passed it on{{ mock.forwarded.url ? ` to ${mock.forwarded.url}` : '' }}.
       </template>
       <template v-else-if="mock.matched === false">
@@ -65,6 +70,12 @@ const delayOf = (ms?: number) =>
       <template v-else>
         Answered by the <RouterLink to="/mock-server">mock server</RouterLink>{{ mock.rule_name ? `, rule ${mock.rule_name}` : '' }}{{ delayOf(mock.delay_ms) }}.
       </template>
+      <p
+        v-if="mock.template_error"
+        class="http-notes__failed"
+      >
+        The rule's template failed, so the app got a 500: {{ mock.template_error }}
+      </p>
     </EventNote>
   </div>
 </template>

@@ -1,18 +1,25 @@
 import { normalizeEvent } from "@/shared/lib/normalize-event";
 import { type ServerEvent, type NormalizedEvent, EventTypes } from "@/shared/types";
 import type { Profiler } from "../../types";
+import { profileTitle } from "../profile-facts";
 import { profileTraits } from "../profile-traits";
 
-const sourceLabel = (payload: Profiler): NormalizedEvent<Profiler>['labels'] => {
-  const { source } = profileTraits(payload)
-  return source ? [EventTypes.Profiler, { text: source, color: 'violet' }] : [EventTypes.Profiler]
-}
+type Labels = NormalizedEvent<Profiler>['labels']
 
-export const normalizeProfilerEvent = (event: ServerEvent<Profiler>): NormalizedEvent<Profiler> =>
-  normalizeEvent(event, {
-    type: EventTypes.Profiler,
+export const normalizeProfilerEvent = (event: ServerEvent<Profiler>): NormalizedEvent<Profiler> => {
+  const { payload } = event
+  const { source } = profileTraits(payload)
+  const { url: _, version, ...tags } = payload.tags ?? {}
+  const labels: (Labels[number] | false)[] = [
     // #421: where the profile came from (Sentry, SPX, phpspy…), when known.
-    labels: sourceLabel(event.payload),
-    origin: { name: event.payload.app_name, ...event.payload.tags },
-    serverName: event.payload.hostname,
+    !!source && { text: source, color: 'violet' },
+    !!payload.app_name && payload.app_name !== profileTitle(payload) && payload.app_name,
+    !!version && String(version)
+  ]
+  return normalizeEvent(event, {
+    type: EventTypes.Profiler,
+    labels: labels.filter((label) => label !== false),
+    origin: tags,
+    serverName: payload.hostname,
   })
+}

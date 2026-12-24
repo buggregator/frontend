@@ -208,6 +208,10 @@
   --focus: rgb(var(--blue-600));
   --accent: #f35e35;
   --accent-text: #b23713;
+  --ok: #14693b;
+  --warn: #7a5200;
+  --err: #b81237;
+  --err-bg: #ffecef;
   --look: #ffe2d7;
   --on-look: #b23713;
   --on-accent: rgb(var(--gray-950));
@@ -227,7 +231,10 @@
 
   --l1: rgb(var(--blue-800));
   --l2: rgb(var(--blue-500));
-  --l3: rgb(var(--blue-300));
+  /* The kit's own third line is 1.8:1 on white and 2.2:1 on the dark card, a
+     line needs 3. The kit's blues that have it read as p95; this is the
+     nearest colour that does not. */
+  --l3: var(--line-strong);
   --lbad: #d11f45;
   /* The same states for the parts where today's look has shades of its own:
      var(--kit-err, #dc2626). Never set them outside this skin. */
@@ -236,6 +243,7 @@
   --kit-warn: var(--warn);
   --kit-err: var(--err);
   --kit-err-fill: rgb(var(--rose-600));
+  --kit-err-fill-hover: rgb(var(--rose-700));
   --kit-quiet: var(--text-3);
   --kit-focus: var(--focus);
   --kit-field: var(--field);
@@ -387,12 +395,15 @@
   --focus: rgb(var(--blue-300));
   --accent: #ff875d;
   --accent-text: #ff875d;
+  --ok: #5cdb95;
+  --warn: #facc4b;
+  --err: #ff8095;
+  --err-bg: #301019;
   --look: #2b1812;
   --on-look: #ff875d;
   --code-bg: #090b10;
   --code-text: #d5deee;
   --l1: rgb(var(--blue-200));
-  --l3: rgb(var(--blue-700));
   --lbad: #e4556e;
   --kit-code-str: #8fe0b2;
   --kit-code-num: #d3bcff;

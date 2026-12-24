@@ -221,8 +221,12 @@ const live = useLiveState()
   }
 
   .calm-top__actions .app-button.app-button {
-    width: 40px;
     height: 40px;
+  }
+
+  // A button of a word alone («Import») keeps the room beside it.
+  .calm-top__actions .app-button:has(.app-button__icon) {
+    width: 40px;
     padding: 0;
   }
 

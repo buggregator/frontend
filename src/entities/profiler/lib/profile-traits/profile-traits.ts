@@ -1,5 +1,4 @@
 import { computed, inject, provide, type InjectionKey, type Ref } from 'vue'
-import type { ProfilerTopFunctions } from '../../types'
 
 // #421: profiles come from many formats (XHProf, SPX, Speedscope/Excimer,
 // phpspy, pprof, Sentry…) and measure different things. The payload says
@@ -67,22 +66,11 @@ export const profileTraits = (payload: unknown): ProfileTraits => {
 // else the count (a counts-only profile, frontend#429).
 export const openingMetric = (traits: ProfileTraits): ProfileMetric | 'ct' => traits.metrics[0] ?? 'ct'
 
-// The metric a key of a cost belongs to: wt, excl_wt, p_wt, d_wt → wt; ct → ct.
-const metricOfKey = (key: string): string => key.match(/(?:^|_)(wt|cpu|mu|pmu|ct)$/)?.[1] ?? ''
-
-export const isMeasuredKey = (key: string, traits: ProfileTraits): boolean => {
-  const metric = metricOfKey(key)
-  return !isMetric(metric) || traits.metrics.includes(metric)
+/** «1 call», «4,015 calls», «9 samples»: a count with what it counts. */
+export const countText = ({ countLabel }: ProfileTraits, count: number): string => {
+  const word = countLabel.toLowerCase()
+  return `${count.toLocaleString('en')} ${count === 1 ? word.replace(/s$/, '') : word}`
 }
-
-type Column = ProfilerTopFunctions['schema'][number]
-
-// Top functions: only the measured columns; `ct` named by what it counts
-// when that is not calls (the server's own label stays for calls).
-export const measuredColumns = (schema: Column[], traits: ProfileTraits): Column[] =>
-  schema
-    .filter((col) => isMeasuredKey(col.key, traits) && col.values.every((v) => isMeasuredKey(v.key, traits)))
-    .map((col) => (col.key === 'ct' && traits.countLabel !== 'Calls' ? { ...col, label: traits.countLabel } : col))
 
 // «120 samples, one every 10.1 ms»
 export const samplingNote = (payload: { samples?: unknown; period_ns?: unknown }): string => {

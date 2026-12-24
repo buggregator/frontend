@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { EventTabs } from '../event-tabs'
 import { EventTile } from '../event-tile'
 import type { TabItem } from '../tabs'
+import { useExtraSections } from './extra-sections'
 import type { EventSection } from './types'
 
 // The page of one event, the same for every type: what it is, then its parts.
@@ -37,7 +38,8 @@ const time = computed(() => {
     : null
 })
 
-const at = (place: EventSection['place']) => props.sections.filter((s) => s.place === place)
+const all = useExtraSections(() => props.sections)
+const at = (place: EventSection['place']) => all.value.filter((s) => s.place === place)
 const top = computed(() => at('top'))
 const main = computed(() => at('main'))
 const side = computed(() => at('side'))
@@ -162,6 +164,8 @@ const tabs = computed<TabItem[]>(() =>
 
 <style lang="scss" scoped>
 .event-view {
+  // Text for screen readers is placed inside the page, not below the window.
+  position: relative;
   container: event-view / inline-size;
   padding: 18px 24px 64px;
   color: var(--text);

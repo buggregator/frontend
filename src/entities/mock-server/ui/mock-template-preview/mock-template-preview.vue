@@ -2,7 +2,7 @@
 import { useMediaQuery } from '@vueuse/core'
 import { computed, toRef } from 'vue'
 import { bodyCode } from '@/shared/lib/highlight'
-import { CodeSnippet, IconSvg, SelectField, TextArea, TextField } from '@/shared/ui'
+import { AppButton, CodeSnippet, IconSvg, SelectField, TextArea, TextField } from '@/shared/ui'
 import { matchPath } from '../../lib/mock-rule'
 import { useMockPreview } from '../../lib/use-mock-template'
 import { MOCK_METHODS, type MockRuleInput } from '../../types'
@@ -73,14 +73,15 @@ const body = computed(() => {
             autocomplete="off"
           />
         </div>
-        <button
-          type="button"
+        <AppButton
+          variant="primary"
+          size="form"
           class="mock-preview__run"
-          :disabled="pending"
+          :busy="pending"
           @click="run"
         >
           {{ pending ? 'Running…' : result || problem ? 'Run again' : 'Run preview' }}
-        </button>
+        </AppButton>
       </div>
       <details class="mock-preview__more">
         <summary>Request headers and body</summary>
@@ -210,17 +211,6 @@ const body = computed(() => {
   @apply flex flex-1 min-w-0 sm:min-w-[12rem];
 }
 
-.mock-preview__run {
-  @apply h-9 px-3 rounded text-xs font-medium bg-blue-600 text-white hover:bg-blue-700;
-  @apply disabled:opacity-60 disabled:cursor-wait;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  // phones: method and path share a row, Run goes under them full width
-  @media (max-width: 639px) {
-    @apply h-11 basis-full;
-  }
-}
-
 .mock-preview__more summary {
   @apply cursor-pointer text-xs text-gray-600 dark:text-gray-300;
 }
@@ -255,6 +245,13 @@ const body = computed(() => {
 
   dd {
     @apply text-gray-800 dark:text-gray-100 [overflow-wrap:anywhere];
+  }
+}
+
+.mock-preview__run {
+  // Phones: method and path share a row, Run goes under them, the whole width.
+  @media (max-width: 639px) {
+    flex-basis: 100%;
   }
 }
 </style>

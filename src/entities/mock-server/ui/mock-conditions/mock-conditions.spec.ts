@@ -60,13 +60,13 @@ describe('MockConditions', () => {
 
   it('removes a row and keeps focus in the list', async () => {
     const w = mountList([auth, token])
-    await w.findAll('.mock-conditions__icon')[0].trigger('click')
+    await w.findAll('[aria-label^="Remove condition"]')[0].trigger('click')
     await w.vm.$nextTick()
 
     expect(last(w)).toEqual([token])
     expect(document.activeElement).toBe(w.find('.mock-conditions__name input').element)
 
-    await w.find('.mock-conditions__icon').trigger('click')
+    await w.find('[aria-label^="Remove condition"]').trigger('click')
     await w.vm.$nextTick()
     expect(document.activeElement).toBe(w.find('.mock-conditions__add').element)
   })
@@ -103,6 +103,6 @@ describe('MockConditions', () => {
     expect(w.find('.mock-conditions__name input').attributes('readonly')).toBeDefined()
     expect(w.find('.mock-conditions__in button').attributes('disabled')).toBeDefined()
     expect(w.find('.mock-conditions__add').exists()).toBe(false)
-    expect(w.find('.mock-conditions__icon').exists()).toBe(false)
+    expect(w.find('[aria-label^="Remove condition"]').exists()).toBe(false)
   })
 })

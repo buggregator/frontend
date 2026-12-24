@@ -20,8 +20,17 @@ export const fieldRows = (fields: Record<string, unknown> | null | undefined) =>
 
 export const isForm = (type: string | null) => !!type?.includes('x-www-form-urlencoded')
 
-// Takes a lone «%» and a body cut inside a %-code as they are.
-export const formFields = (body: string) => Object.fromEntries(new URLSearchParams(body))
+// Takes a lone «%» and a body cut inside a %-code as they are. A name that
+// repeats has the list of its values, as the server has it in `post`.
+export const formFields = (body: string): Record<string, string | string[]> => {
+  const read = new URLSearchParams(body)
+  return Object.fromEntries(
+    [...new Set(read.keys())].map((name) => {
+      const values = read.getAll(name)
+      return [name, values.length > 1 ? values : values[0]]
+    })
+  )
+}
 
 const parse = (body: string, type: string | null): unknown => {
   if (isForm(type)) return formFields(body)
@@ -32,13 +41,16 @@ const parse = (body: string, type: string | null): unknown => {
   }
 }
 
+// The server sorts the names, the body has its own order.
+const inOrder = (value: unknown): string =>
+  JSON.stringify(value, (_, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : v
+  )
+
 export const sameFields = (post: Record<string, unknown>, body: string, type: string | null) => {
   const read = parse(body, type)
   if (!read || typeof read !== 'object') return false
-  const fields = read as Record<string, unknown>
-  const names = Object.keys(post)
-  return (
-    names.length === Object.keys(fields).length &&
-    names.every((name) => JSON.stringify(post[name]) === JSON.stringify(fields[name]))
-  )
+  return inOrder(post) === inOrder(read)
 }
