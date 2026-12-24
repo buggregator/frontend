@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import moment from 'moment'
 import { computed } from 'vue'
+import { EventTag, EventTile, IconSvg } from '@/shared/ui'
 import type { SentryFeedback } from '../../types'
 
 type Props = {
@@ -29,46 +30,44 @@ const errorLink = computed(() =>
 <template>
   <article
     class="feedback-item"
+    :class="{ 'feedback-item--card': showError }"
     data-test="sentry-feedback-item"
   >
-    <header class="feedback-item__head">
-      <span
-        class="feedback-item__avatar"
-        aria-hidden="true"
-      >{{ who.charAt(0).toUpperCase() }}</span>
-      <span class="feedback-item__who">
+    <div class="feedback-item__body">
+      <p
+        v-if="item.message"
+        class="feedback-item__message"
+      >
+        {{ item.message }}
+      </p>
+      <p
+        v-else
+        class="feedback-item__message feedback-item__message--empty"
+      >
+        No message
+      </p>
+
+      <p class="feedback-item__who">
         <span class="feedback-item__name">{{ who }}</span>
         <a
           v-if="item.email && item.name"
           :href="`mailto:${item.email}`"
-          class="feedback-item__email"
+          class="feedback-item__link"
         >{{ item.email }}</a>
-      </span>
-      <time
-        class="feedback-item__time"
-        :datetime="item.received_at"
-        :title="whenTitle"
-      >{{ whenText }}</time>
-    </header>
+        <time
+          class="feedback-item__time"
+          :datetime="item.received_at"
+          :title="whenTitle"
+        >{{ whenText }}</time>
+        <EventTag
+          v-if="item.source === 'user_report'"
+          title="Sent by an older SDK as a user report"
+        >
+          user report
+        </EventTag>
+      </p>
 
-    <p
-      v-if="item.message"
-      class="feedback-item__message"
-    >
-      {{ item.message }}
-    </p>
-    <p
-      v-else
-      class="feedback-item__message feedback-item__message--empty"
-    >
-      No message
-    </p>
-
-    <footer
-      v-if="pageUrl || item.url || showError"
-      class="feedback-item__foot"
-    >
-      <span
+      <p
         v-if="item.url"
         class="feedback-item__url"
       >
@@ -76,95 +75,141 @@ const errorLink = computed(() =>
         <a
           v-if="pageUrl"
           :href="pageUrl"
+          class="feedback-item__link"
           target="_blank"
           rel="noopener noreferrer"
         >{{ item.url }}</a>
         <span v-else>{{ item.url }}</span>
-      </span>
-      <template v-if="showError">
-        <RouterLink
-          v-if="errorLink"
-          :to="errorLink"
-          class="feedback-item__error"
-          data-test="sentry-feedback-error-link"
-        >
-          Open the error
-        </RouterLink>
-        <span
-          v-else
-          class="feedback-item__standalone"
-        >Sent without an error</span>
-      </template>
-      <span
-        v-if="item.source === 'user_report'"
-        class="feedback-item__badge"
-        title="Sent by an older SDK as a user report"
-      >user report</span>
-    </footer>
+      </p>
+    </div>
+
+    <template v-if="showError">
+      <RouterLink
+        v-if="errorLink"
+        :to="errorLink"
+        class="feedback-item__error"
+        data-test="sentry-feedback-error-link"
+      >
+        <EventTile
+          type="sentry"
+          size="s"
+        />
+        <span>Open the error behind it</span>
+        <IconSvg
+          name="chevron-right"
+          size="sm"
+        />
+      </RouterLink>
+      <p
+        v-else
+        class="feedback-item__standalone"
+      >
+        Sent without an error: a note, not a report.
+      </p>
+    </template>
   </article>
 </template>
 
 <style lang="scss" scoped>
 .feedback-item {
-  @apply p-3 rounded-lg;
-  @apply bg-white dark:bg-gray-800;
-  @apply border border-gray-200 dark:border-gray-700;
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.feedback-item__head {
-  @apply flex items-center gap-2 min-w-0;
-}
+.feedback-item--card {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
 
-.feedback-item__avatar {
-  @apply flex items-center justify-center w-6 h-6 rounded-full flex-shrink-0;
-  @apply text-xs font-semibold;
-  @apply bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300;
-}
+  .feedback-item__body {
+    padding: 14px 18px;
+  }
 
-.feedback-item__who {
-  @apply flex flex-wrap items-baseline gap-x-2 min-w-0 flex-1;
-}
-
-.feedback-item__name {
-  @apply text-sm font-medium text-gray-900 dark:text-gray-100 truncate;
-}
-
-.feedback-item__email {
-  @apply text-xs text-gray-600 dark:text-gray-300 truncate;
-  @apply hover:underline;
-}
-
-.feedback-item__time {
-  @apply text-xs text-gray-500 dark:text-gray-400 flex-shrink-0;
-}
-
-.feedback-item__message {
-  @apply mt-2 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words;
-}
-
-.feedback-item__message--empty {
-  @apply italic text-gray-500 dark:text-gray-400;
-}
-
-.feedback-item__foot {
-  @apply mt-2 flex flex-wrap items-center gap-x-3 gap-y-1;
-  @apply text-xs text-gray-500 dark:text-gray-400;
-}
-
-.feedback-item__url {
-  @apply min-w-0 break-all;
-
-  a {
-    @apply text-blue-700 dark:text-blue-300 hover:underline;
+  .feedback-item__message {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
   }
 }
 
-.feedback-item__error {
-  @apply font-medium text-blue-700 dark:text-blue-300 hover:underline;
+.feedback-item__body {
+  display: grid;
+  gap: 6px;
 }
 
-.feedback-item__badge {
-  @apply text-2xs font-mono px-1.5 py-0.5 rounded;
-  @apply bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300;
+.feedback-item__message {
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.feedback-item .feedback-item__message--empty {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.feedback-item__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: center;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.feedback-item__name {
+  font-weight: 600;
+}
+
+.feedback-item__link {
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.feedback-item__time {
+  color: var(--text-3);
+}
+
+.feedback-item__url {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.feedback-item__error,
+.feedback-item__standalone {
+  padding: 9px 18px;
+  border-top: 1px solid var(--edge);
+}
+
+.feedback-item__standalone {
+  color: var(--text-3);
+}
+
+.feedback-item__error {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 500;
+
+  > :last-child {
+    margin-left: auto;
+    color: var(--text-3);
+  }
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 </style>

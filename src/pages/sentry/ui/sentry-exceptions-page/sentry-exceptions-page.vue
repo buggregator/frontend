@@ -120,13 +120,17 @@ onSentryEvent(() => {
         @action="fetchList"
       />
 
-      <template v-else-if="groupedItems.length > 0">
-        <SentryExceptionGroupCard
+      <ul
+        v-else-if="groupedItems.length > 0"
+        class="sentry-exceptions-page__groups"
+      >
+        <li
           v-for="group in groupedItems"
           :key="group.fingerprint"
-          :group="group"
-        />
-      </template>
+        >
+          <SentryExceptionGroupCard :group="group" />
+        </li>
+      </ul>
 
       <!-- No exception yet: how to send the first one (#5941). A level that
            matches nothing says so, with a way back (the level sits behind the
@@ -165,7 +169,9 @@ onSentryEvent(() => {
         v-if="!isInitialLoading && total > 0"
         class="sentry-exceptions-page__footer"
       >
-        {{ total }} group{{ total !== 1 ? 's' : '' }}
+        {{ total }} group{{ total !== 1 ? 's' : '' }}<template v-if="groupedItems.length > 0">
+          . An orange bar: you have not opened its newest error yet.
+        </template>
       </div>
     </div>
 
@@ -210,17 +216,33 @@ onSentryEvent(() => {
 }
 
 .sentry-exceptions-page__list {
-  @apply flex-1 overflow-auto;
-  @apply divide-y divide-gray-200 dark:divide-gray-700;
+  flex: 1;
+  overflow: auto;
 }
 
-.sentry-exceptions-page__empty {
-  @apply flex items-center justify-center py-12;
-  @apply text-sm text-gray-500 dark:text-gray-400;
+.sentry-exceptions-page__groups {
+  max-width: 1400px;
+  margin: 12px 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
+  container-type: inline-size;
+
+  > li + li {
+    border-top: 1px solid var(--edge);
+  }
 }
 
 .sentry-exceptions-page__footer {
-  @apply text-center py-3 text-xs text-gray-500 dark:text-gray-400;
-  @apply border-t border-gray-200 dark:border-gray-700;
+  padding: 10px 16px 16px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .sentry-exceptions-page__groups {
+    margin: 10px 10px 0;
+  }
 }
 </style>
