@@ -5,7 +5,7 @@ import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '@/shared/constants'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { type PageEventTypes } from '@/shared/types'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 import { SetupHelpButton, hasSetupHelp } from '../setup-guide'
 
 const { events, lockedIds } = useEvents()
@@ -51,18 +51,15 @@ const hasEvents = computed(() =>
 </script>
 
 <template>
-  <button
-    class="action-btn action-btn--danger"
+  <AppButton
+    icon="trash-bin"
+    variant="danger"
     title="Clear all events"
     aria-label="Clear all events"
     @click="clearEvents"
   >
-    <IconSvg
-      name="trash-bin"
-      class="action-btn__icon"
-    />
-    <span class="action-btn__text">Clear</span>
-  </button>
+    <span class="header-word">Clear</span>
+  </AppButton>
 
   <!-- An empty section shows the guide itself. -->
   <SetupHelpButton

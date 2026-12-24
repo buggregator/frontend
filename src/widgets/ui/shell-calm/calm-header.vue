@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
-import { APP_HEADER_TOOLBAR_ID, HeaderCount, IconSvg, Tabs } from '@/shared/ui'
+import { APP_HEADER_TOOLBAR_ID, AppButton, HeaderCount, IconSvg, Tabs } from '@/shared/ui'
 import { PauseButton } from '@/shared/ui/pause-button'
 import { useLiveState, useSidebarDrawer } from '../layout-sidebar'
 import type { PageFrameProps } from '../page-frame'
@@ -72,10 +72,9 @@ const live = useLiveState()
       <div class="calm-top__actions">
         <UpdatePill v-if="update.isActive" />
         <PauseButton />
-        <RouterLink v-if="rules" :to="{ name: rules }" class="action-btn" data-test="calm-rules">
-          <IconSvg name="filter" class="action-btn__icon" />
-          <span class="action-btn__text">Rules</span>
-        </RouterLink>
+        <AppButton v-if="rules" :to="{ name: rules }" icon="filter" title="Rules" data-test="calm-rules">
+          <span class="header-word">Rules</span>
+        </AppButton>
         <slot name="controls" />
       </div>
     </div>
@@ -186,48 +185,6 @@ const live = useLiveState()
   box-shadow: 0 0 0 2px var(--page);
 }
 
-// The buttons a page puts here (.action-btn), as the kit's .btn.
-.calm-top .action-btn.action-btn {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  background: var(--field);
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--field-hover);
-  }
-}
-
-.calm-top .action-btn.action-btn--danger:hover {
-  background: var(--err-bg);
-  color: var(--err);
-}
-
-.calm-top .action-btn__icon {
-  width: 14px;
-  height: 14px;
-}
-
-.calm-top .setup-help-btn {
-  border-radius: 6px;
-  background: none;
-  color: var(--text-3);
-
-  &:hover {
-    background: var(--field);
-    color: var(--text);
-  }
-}
-
 @media (max-width: 700px) {
   .calm-top__row {
     height: 52px;
@@ -258,15 +215,15 @@ const live = useLiveState()
     height: 40px;
   }
 
-  .calm-top .action-btn.action-btn {
-    justify-content: center;
+  // The icon alone, for a finger.
+  .calm-top .header-word {
+    display: none;
+  }
+
+  .calm-top__actions .app-button.app-button {
     width: 40px;
     height: 40px;
     padding: 0;
-  }
-
-  .calm-top .action-btn__text {
-    display: none;
   }
 
   .calm-top__line {
