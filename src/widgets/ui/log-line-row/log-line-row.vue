@@ -15,7 +15,7 @@ import {
 } from '@/entities/sentry/lib'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { RouteName } from '@/shared/types'
-import { HighlightText, IconSvg } from '@/shared/ui'
+import { AppButton, HighlightText, IconSvg } from '@/shared/ui'
 import { ExpandableRow } from '@/shared/ui/expandable-row'
 
 // One line of the Logs page, whatever sent it (#9258, design #9236 A): time,
@@ -207,16 +207,14 @@ const copy = async () => {
           </section>
 
           <div class="log-row__buttons">
-            <button
-              type="button"
-              class="log-row__button"
+            <AppButton
               data-test="log-copy"
               @click="copy"
             >
               {{
                 copied === 'done' ? 'Copied' : copied === 'failed' ? 'Could not copy' : 'Copy line'
               }}
-            </button>
+            </AppButton>
           </div>
         </aside>
       </div>
@@ -378,13 +376,4 @@ const copy = async () => {
   @apply flex flex-wrap gap-2;
 }
 
-.log-row__button {
-  @apply h-7 px-2.5 rounded text-xs font-medium;
-  @apply bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors;
-
-  &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
-  }
-}
 </style>

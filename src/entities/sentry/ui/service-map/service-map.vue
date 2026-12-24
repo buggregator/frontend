@@ -3,7 +3,7 @@ import { useElementSize, useMediaQuery, useThrottleFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { useEventsStore } from '@/shared/stores'
-import { StatusPanel, IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg, StatusPanel } from '@/shared/ui'
 import {
   boundsOf,
   buildServiceMap,
@@ -186,22 +186,18 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
           Service map
         </h2>
         <span class="svc-map__hint">requests go left to right · particles = requests, red = failed, slower = higher p95 · click a service</span>
-        <button
+        <AppButton
           v-if="model && model.nodes.length"
-          type="button"
+          :icon="paused || reducedMotion ? 'play' : 'pause'"
           class="svc-map__pause"
-          :aria-pressed="paused"
+          :pressed="paused"
           :disabled="reducedMotion"
           :title="reducedMotion ? 'Motion is off: your system asks for reduced motion' : undefined"
           data-test="svc-map-pause"
           @click="togglePause"
         >
-          <IconSvg
-            :name="paused || reducedMotion ? 'play' : 'pause'"
-            size="xs"
-          />
           {{ paused || reducedMotion ? 'Play traffic' : 'Pause traffic' }}
-        </button>
+        </AppButton>
       </header>
 
       <p
@@ -540,21 +536,7 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
 }
 
 .svc-map__pause {
-  @apply ml-auto inline-flex items-center gap-1.5 h-7 max-sm:h-11 px-2.5 rounded text-xs font-medium;
-  border: 1px solid var(--tg-pill-line);
-  color: var(--tg-strong);
-
-  &[aria-pressed='true'] {
-    @apply bg-gray-100 dark:bg-gray-700;
-  }
-
-  &:disabled {
-    @apply opacity-60 cursor-not-allowed;
-  }
-
-  &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
-  }
+  margin-left: auto;
 }
 
 .svc-map__state {

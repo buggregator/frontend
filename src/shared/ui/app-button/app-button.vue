@@ -14,6 +14,8 @@ type Props = {
   // button of an empty page.
   size?: 'sm' | 'md' | 'form' | 'lg'
   icon?: IconName
+  // Drawn full: the star of an event in favorites.
+  iconFilled?: boolean
   // The icon alone: the label is its name and its tooltip.
   iconOnly?: boolean
   label?: string
@@ -72,6 +74,7 @@ const onClick = (event: Event) => {
       v-if="icon"
       class="app-button__icon"
       :name="icon"
+      :filled="iconFilled"
     />
     <slot v-if="!iconOnly">
       {{ label }}

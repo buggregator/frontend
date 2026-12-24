@@ -4,7 +4,7 @@ import { markHtml, useHighlightLines } from '../../lib/highlight'
 import type { CodeLine } from './types'
 
 // Source around a line of a stack frame: numbers, the active line, the same
-// highlighting as CodeSnippet. Dark in both themes.
+// highlighting as CodeSnippet.
 type Props = {
   lines: CodeLine[]
   language: string
@@ -43,7 +43,7 @@ const leave = (event: MouseEvent) => {
 </script>
 
 <template>
-  <div class="code-lines">
+  <div class="code-lines code-theme">
     <div
       v-for="(row, i) in rows"
       :key="i"
@@ -65,22 +65,38 @@ const leave = (event: MouseEvent) => {
 
 <style lang="scss" scoped>
 .code-lines {
-  @apply bg-gray-900 p-2 overflow-x-auto font-mono text-xs;
+  @apply overflow-x-auto font-mono;
+
+  padding: 8px 0;
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-size: 12.5px;
   font-variant-ligatures: none;
+  line-height: 20px;
 }
 
 .code-lines__line {
-  @apply flex min-w-max text-gray-300;
+  @apply flex min-w-max;
+
+  padding-right: 14px;
 }
 
+// The line that broke.
 .code-lines__line--active {
-  @apply bg-blue-900/50 text-gray-100;
+  background: var(--look);
+
+  .code-lines__number {
+    color: var(--on-look);
+    font-weight: 500;
+  }
 }
 
 .code-lines__number {
-  @apply w-10 text-right pr-3 select-none flex-shrink-0;
-  // Dark in both themes; the class of this shade is for text on a light ground in the light one.
-  color: theme('colors.gray.400');
+  @apply select-none flex-shrink-0 text-right;
+
+  width: 46px;
+  padding-right: 14px;
+  color: var(--text-3);
 }
 
 .code-lines__text {

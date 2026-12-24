@@ -73,6 +73,53 @@
   --btn-icon-text: rgb(var(--gray-600));
   --btn-bad: rgb(var(--rose-700));
   --btn-bad-hover: rgb(var(--rose-50));
+
+  /* Names of the design (kit-values.md) for what a page is made of: every look
+     has them, so a page is written once. */
+  --page: rgb(var(--gray-50));
+  --card: #fff;
+  --field: rgb(var(--gray-100));
+  --field-hover: rgb(var(--gray-200));
+  --edge: rgb(var(--gray-200));
+  --line: rgb(var(--gray-300));
+  --text: rgb(var(--gray-900));
+  --text-2: rgb(var(--gray-600));
+  --text-3: rgb(var(--gray-600));
+  --link: rgb(var(--blue-700));
+  --chosen: rgb(var(--blue-100));
+  --on-chosen: rgb(var(--blue-700));
+  --focus: rgb(var(--blue-600));
+  --accent: #f97316;
+  --on-accent: rgb(var(--gray-950));
+  --accent-text: #c2410c;
+  --look: #ffedd5;
+  --on-look: #9a3412;
+  --ok: rgb(var(--green-700));
+  --ok-bg: rgb(var(--green-50));
+  --warn: rgb(var(--amber-700));
+  --warn-bg: rgb(var(--amber-50));
+  --err: rgb(var(--rose-700));
+  --err-bg: rgb(var(--rose-50));
+  --info: rgb(var(--blue-700));
+  --info-bg: rgb(var(--blue-50));
+  --card-r: 8px;
+  --code-bg: rgb(var(--gray-50));
+  --code-text: rgb(var(--gray-700));
+
+  /* One colour per type of event, only in its tile. */
+  --type-sentry: #f43f5e;
+  --type-csp: #f43f5e;
+  --type-smtp: #f59e0b;
+  --type-sms: #d946ef;
+  --type-http-dump: #22c55e;
+  --type-ray: #06b6d4;
+  --type-var-dump: #0ea5e9;
+  --type-html: #64748b;
+  --type-monolog: #14b8a6;
+  --type-broadcast: #64748b;
+  --type-profiler: #8b5cf6;
+  --type-inspector: #84cc16;
+  --type-xdebug-trace: #64748b;
 }
 
 .dark {
@@ -109,6 +156,34 @@
   --btn-icon-text: rgb(var(--gray-300));
   --btn-bad: rgb(var(--rose-300));
   --btn-bad-hover: rgb(var(--rose-950));
+
+  --page: rgb(var(--gray-900));
+  --card: rgb(var(--gray-800));
+  --field: rgb(var(--gray-700));
+  --field-hover: rgb(var(--gray-600));
+  --edge: rgb(var(--gray-700));
+  --line: rgb(var(--gray-600));
+  --text: rgb(var(--gray-100));
+  --text-2: rgb(var(--gray-300));
+  --text-3: rgb(var(--gray-400));
+  --link: rgb(var(--blue-300));
+  --chosen: rgb(var(--blue-950));
+  --on-chosen: rgb(var(--blue-300));
+  --focus: rgb(var(--blue-400));
+  --accent: #fb923c;
+  --accent-text: #fdba74;
+  --look: #431407;
+  --on-look: #fdba74;
+  --ok: rgb(var(--green-400));
+  --ok-bg: rgb(var(--green-950));
+  --warn: rgb(var(--amber-400));
+  --warn-bg: rgb(var(--amber-950));
+  --err: rgb(var(--rose-400));
+  --err-bg: rgb(var(--rose-950));
+  --info: rgb(var(--blue-300));
+  --info-bg: var(--chosen);
+  --code-bg: rgb(var(--gray-900));
+  --code-text: rgb(var(--gray-300));
 }
 
 /* The brand skin: values of the common kit of Calm and Desk (#12459). What is
@@ -132,12 +207,24 @@
   --on-chosen: rgb(var(--blue-700));
   --focus: rgb(var(--blue-600));
   --accent: #f35e35;
-  --on-accent: rgb(var(--gray-950));
   --accent-text: #b23713;
-  --ok: rgb(var(--green-700));
-  --warn: rgb(var(--amber-700));
-  --err: rgb(var(--rose-700));
-  --err-bg: rgb(var(--rose-50));
+  --look: #ffe2d7;
+  --on-look: #b23713;
+  --on-accent: rgb(var(--gray-950));
+  --card-r: 10px;
+  --code-bg: #fff;
+  --code-text: #1c2740;
+
+  --type-csp: #f59e0b;
+  --type-sms: #c084fc;
+  --type-var-dump: #ef4444;
+  --type-html: #60a5fa;
+  --type-monolog: #8e9cb8;
+  --type-broadcast: #c084fc;
+  --type-profiler: #a78bfa;
+  --type-inspector: #60a5fa;
+  --type-xdebug-trace: #a78bfa;
+
   --l1: rgb(var(--blue-800));
   --l2: rgb(var(--blue-500));
   --l3: rgb(var(--blue-300));
@@ -233,6 +320,12 @@
   --btn-bad-bg: var(--f-bg);
   --btn-bad-text: var(--f-text);
 
+  --panel-btn-h: 36px;
+  --panel-btn-r: 8px;
+  --panel-btn-bg: rgb(var(--blue-600));
+  --panel-btn-text: #fff;
+  --panel-btn-hover: rgb(var(--blue-700));
+
   --dlg-w: 680px;
   --dlg-top: 48px;
   --dlg-r: 14px;
@@ -275,11 +368,11 @@
   --on-chosen: rgb(var(--blue-300));
   --focus: rgb(var(--blue-300));
   --accent: #ff875d;
-  --accent-text: var(--accent);
-  --ok: rgb(var(--green-400));
-  --warn: rgb(var(--amber-400));
-  --err: rgb(var(--rose-400));
-  --err-bg: rgb(var(--rose-950));
+  --accent-text: #ff875d;
+  --look: #2b1812;
+  --on-look: #ff875d;
+  --code-bg: #090b10;
+  --code-text: #d5deee;
   --l1: rgb(var(--blue-200));
   --l3: rgb(var(--blue-700));
   --lbad: #e4556e;

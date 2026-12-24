@@ -15,7 +15,7 @@ import {
 import type { SentryTrace, SentryTraceRelatedError } from '@/entities/sentry/types'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
-import { SkeletonLoader, StatusPanel, Tabs, tabIdOf, type TabItem, IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg, SkeletonLoader, StatusPanel, tabIdOf, type TabItem, Tabs } from '@/shared/ui'
 
 // The panel beside the trace list, menu variant C (#9246, design #9236 C):
 // the selected trace in short — status, request, how long, where it went,
@@ -115,18 +115,13 @@ const errorLine = (err: SentryTraceRelatedError) =>
           size="xs"
         />
       </RouterLink>
-      <button
-        type="button"
-        class="trace-preview__close"
-        aria-label="Close the trace panel"
+      <AppButton
+        icon="times"
+        icon-only
+        label="Close the trace panel"
         data-test="trace-preview-close"
         @click="emit('close')"
-      >
-        <IconSvg
-          name="times"
-          size="md"
-        />
-      </button>
+      />
     </header>
 
     <h2
@@ -294,12 +289,6 @@ const errorLine = (err: SentryTraceRelatedError) =>
   @apply ml-auto text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400 rounded-[3px];
 }
-.trace-preview__close {
-  @apply w-7 h-7 inline-flex items-center justify-center rounded-[3px] text-base;
-  @apply text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
-}
-
 .trace-preview__title {
   @apply font-mono text-sm font-semibold text-gray-900 dark:text-gray-100 break-all;
 }

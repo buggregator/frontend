@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
-import { CodeSnippet, Tabs, tabIdOf, IconSvg, TextField } from '@/shared/ui'
+import { AppButton, CodeSnippet, IconSvg, tabIdOf, Tabs, TextField } from '@/shared/ui'
 import { fillCode, fillSegments, fillText, usedPorts } from './fill'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
@@ -237,12 +237,13 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
                 :aria-describedby="`${uid}-host-hint`"
               />
             </div>
-            <button
+            <AppButton
+              variant="primary"
+              size="form"
               type="submit"
-              class="setup-guide__use"
             >
               Use
-            </button>
+            </AppButton>
             <button
               type="button"
               class="setup-guide__link-btn"
@@ -544,14 +545,6 @@ defineExpose({ focusTabs: () => tabs.value?.focusSelected() })
 
   @media (max-width: 639px) {
     @apply basis-full;
-  }
-}
-
-.setup-guide__use {
-  @apply h-8 px-3 rounded text-[13px] font-medium text-white bg-blue-600 hover:bg-blue-700;
-
-  @media (max-width: 639px) {
-    @apply h-11 px-4;
   }
 }
 

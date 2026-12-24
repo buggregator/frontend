@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import { formatMs, LANE_LABEL, type TimelineItem } from '../../lib/request-timeline'
 
 // The selected item: a span opens the waterfall's span details; a block of
@@ -51,17 +51,12 @@ const openSpan = (index: number) => {
       <p class="tl-details__kind">
         {{ LANE_LABEL[props.item.lane] }} · at {{ formatMs(props.item.startMs) }}
       </p>
-      <button
-        type="button"
-        class="tl-details__close"
-        aria-label="Close details"
+      <AppButton
+        icon="times"
+        icon-only
+        label="Close details"
         @click="emit('close')"
-      >
-        <IconSvg
-          name="times"
-          size="sm"
-        />
-      </button>
+      />
     </header>
     <p
       class="tl-details__title"
@@ -133,11 +128,6 @@ const openSpan = (index: number) => {
 
 .tl-details__kind {
   @apply text-2xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400;
-}
-
-.tl-details__close {
-  @apply px-1.5 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 }
 
 .tl-details__title {
