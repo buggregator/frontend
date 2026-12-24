@@ -38,6 +38,13 @@ const THEMES = [
   { name: 'light', background: 'f9fafb' }
 ]
 
+// True when no light shot differs from its dark one: the theme did not switch.
+// One story may look the same in both (code is always dark), not all of them.
+export const isThemeStuck = (hashes) => {
+  const light = Object.keys(hashes).filter((name) => name.startsWith('ref--') && name.endsWith('-light.png'))
+  return light.length > 0 && light.every((name) => hashes[name] === hashes[name.replace(/-light\.png$/, '-dark.png')])
+}
+
 // The first story of each title, in every skin and theme.
 export const referenceShots = (stories) =>
   REFERENCE_TITLES.flatMap((title) => {
@@ -51,6 +58,8 @@ export const referenceShots = (stories) =>
         name: `${skin.name}, ${theme.name}`,
         filename: `ref--${story.id}--${skin.name}-${theme.name}.png`,
         query: `&globals=look:${skin.look};backgrounds.value:!hex(${theme.background})`,
+        // The settings store follows the system theme and would undo the background's.
+        colorScheme: theme.name,
         scale: 1
       }))
     )

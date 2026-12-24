@@ -16,10 +16,11 @@
  */
 
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { chromium } from 'playwright'
-import { needsReferences, referenceShots } from './references.mjs'
+import { isThemeStuck, needsReferences, referenceShots } from './references.mjs'
 
 const STORYBOOK_URL = process.argv[2] || 'http://localhost:6006'
 const OUTPUT_DIR = process.argv[3] || './screenshots'
@@ -68,11 +69,11 @@ function componentShots(stories, changedFiles) {
   const titles = changedFiles && readTitles(findRelatedStoryFiles(changedFiles.filter((f) => f.endsWith('.vue'))))
   return stories
     .filter((s) => (titles ? titles.has(s.title) : /^Screens\//i.test(s.title)))
-    .map((s) => ({ id: s.id, title: s.title, name: s.name, filename: `${s.id}.png`, query: '', scale: 2 }))
+    .map((s) => ({ id: s.id, title: s.title, name: s.name, filename: `${s.id}.png`, query: '', colorScheme: 'dark', scale: 2 }))
 }
 
 async function takeShot(browser, shot) {
-  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: shot.scale, colorScheme: 'dark' })
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: shot.scale, colorScheme: shot.colorScheme })
   const page = await context.newPage()
   const path = join(OUTPUT_DIR, shot.filename)
 
@@ -115,6 +116,7 @@ async function main() {
   console.log(`Taking ${queue.length} screenshots...`)
   const order = queue.map((shot) => shot.filename)
   const manifest = []
+  const hashes = {}
   const browser = await chromium.launch()
   const work = async () => {
     for (let shot; (shot = queue.shift()); ) {
@@ -123,6 +125,7 @@ async function main() {
       try {
         await takeShot(browser, shot)
         console.log(`  ✓ ${label}`)
+        hashes[filename] = createHash('sha1').update(readFileSync(join(OUTPUT_DIR, filename))).digest('hex')
         manifest.push({ id, title, name, filename, label })
       } catch (err) {
         console.error(`  ✗ ${label}: ${err.message}`)
@@ -135,6 +138,11 @@ async function main() {
   manifest.sort((a, b) => order.indexOf(a.filename) - order.indexOf(b.filename))
   saveManifest(manifest)
   console.log(`Done. ${manifest.length} screenshots saved to ${OUTPUT_DIR}/`)
+
+  if (isThemeStuck(hashes)) {
+    console.error('Every light reference equals its dark one: the theme did not switch.')
+    process.exit(1)
+  }
 }
 
 main()

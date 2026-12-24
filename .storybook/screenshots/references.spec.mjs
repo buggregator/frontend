@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { globSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { needsReferences, REFERENCE_TITLES, referenceShots } from './references.mjs'
+import { isThemeStuck, needsReferences, REFERENCE_TITLES, referenceShots } from './references.mjs'
 
 describe('reference stories', () => {
   it.each([
@@ -32,6 +32,13 @@ describe('reference stories', () => {
     expect(shots).toHaveLength(REFERENCE_TITLES.length * 4)
     expect(new Set(shots.map((s) => s.filename)).size).toBe(shots.length)
     expect(shots.slice(0, 4).map((s) => s.name)).toEqual(['today, dark', 'today, light', 'brand, dark', 'brand, light'])
+  })
+
+  it('notice when the light theme was never put on', () => {
+    const same = { 'ref--a--today-dark.png': '1', 'ref--a--today-light.png': '1' }
+    expect(isThemeStuck(same)).toBe(true)
+    expect(isThemeStuck({ ...same, 'ref--b--today-dark.png': '2', 'ref--b--today-light.png': '3' })).toBe(false)
+    expect(isThemeStuck({ 'a.png': '1' })).toBe(false)
   })
 
   it('name the title that is gone', () => {
