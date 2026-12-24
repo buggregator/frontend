@@ -95,6 +95,24 @@ describe('ShellCalm', () => {
     expect(wrapper.get('[data-test="calm-fold"]').attributes('aria-label')).toBe('Keep the menu open')
   })
 
+  it('the strip under the mouse stays open on the next page, until the mouse is seen elsewhere', async () => {
+    const pointer = (type: string, pointerType: string) =>
+      Object.assign(new Event(type, { bubbles: type !== 'pointerenter' }), { pointerType })
+    const held = (w: Awaited<ReturnType<typeof open>>['wrapper']) => w.find('.calm-menu--held').exists()
+
+    const first = (await open()).wrapper
+    first.get('.calm-menu').element.dispatchEvent(pointer('pointerenter', 'touch'))
+    expect(held((await open()).wrapper)).toBe(false)
+
+    first.get('.calm-menu').element.dispatchEvent(pointer('pointerenter', 'mouse'))
+    const next = (await open()).wrapper
+    expect(held(next)).toBe(true)
+    next.get('main').element.dispatchEvent(pointer('pointermove', 'mouse'))
+    await nextTick()
+    expect(held(next)).toBe(false)
+    expect(held((await open()).wrapper)).toBe(false)
+  })
+
   it('skip link moves the focus to the page', async () => {
     const { wrapper } = await open()
     await wrapper.get('.calm__skip').trigger('click')
