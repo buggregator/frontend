@@ -232,47 +232,6 @@
   }
 }
 
-@mixin button {
-  @include focus;
-
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--g-line-2);
-  border-radius: 4px;
-  background: var(--g-bg);
-  color: var(--g-text);
-  font-size: 12px;
-  white-space: nowrap;
-
-  &:hover:not(:disabled) {
-    background: var(--g-hover);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-  }
-
-  @media (max-width: 767px) {
-    height: 44px;
-  }
-}
-
-@mixin icon-button {
-  @include button;
-
-  justify-content: center;
-  width: 28px;
-  padding: 0;
-
-  @media (max-width: 767px) {
-    width: 44px;
-  }
-}
-
 // Over the page from the right, the whole screen on a phone.
 @mixin drawer {
   position: fixed;

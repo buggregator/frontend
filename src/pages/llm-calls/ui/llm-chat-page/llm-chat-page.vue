@@ -15,7 +15,7 @@ import {
 import { isCommandPaletteOpen } from '@/shared/lib/command-palette'
 import { isTextFieldFocused } from '@/shared/lib/use-keyboard-nav'
 import { RouteName } from '@/shared/types'
-import { IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { listVisit, updateVisit, useCallDetail, useChat, useChatQuery, useChatScroll } from '../../lib'
 import { CallPanel } from '../call-panel'
 import CallsDrawer from './calls-drawer.vue'
@@ -228,16 +228,14 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
           :chat="chat"
           class="llm-chat__summary"
         >
-          <button
+          <AppButton
             v-if="!isWide"
-            type="button"
-            class="llm-chat__calls"
             aria-haspopup="dialog"
             data-test="genai-open-calls"
             @click="isDrawerOpen = true"
           >
             Calls {{ chat.calls }}{{ chat.errors ? ` · ${chat.errors} failed` : '' }}
-          </button>
+          </AppButton>
         </ChatSummary>
 
         <div class="llm-chat__columns">
@@ -316,19 +314,14 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
               @open="openAndShow"
               @goto="goTo"
             >
-              <button
+              <AppButton
                 v-if="!isWide"
-                type="button"
+                icon="times"
+                icon-only
                 class="llm-chat__close"
-                aria-label="Close the calls"
-                title="Close (Esc)"
+                label="Close the calls"
                 @click="isDrawerOpen = false"
-              >
-                <IconSvg
-                  name="times"
-                  size="xs"
-                />
-              </button>
+              />
             </CallIndex>
           </component>
         </div>
@@ -352,10 +345,6 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
   position: sticky;
   top: 0;
   z-index: 3;
-}
-
-.llm-chat__calls {
-  @include g.button;
 }
 
 .llm-chat__columns {
@@ -399,8 +388,6 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 }
 
 .llm-chat__close {
-  @include g.icon-button;
-
   margin-left: auto;
 }
 

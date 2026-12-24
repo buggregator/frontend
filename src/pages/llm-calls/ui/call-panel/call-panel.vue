@@ -15,7 +15,7 @@ import {
 } from '@/entities/genai'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
 import { EventTypes, RouteName } from '@/shared/types'
-import { IconSvg, SkeletonLoader, StatusPanel, tabIdOf, Tabs } from '@/shared/ui'
+import { AppButton, SkeletonLoader, StatusPanel, tabIdOf, Tabs } from '@/shared/ui'
 import type { CallTab } from '../../lib'
 import CallRequest from './call-request.vue'
 import CallRun from './call-run.vue'
@@ -100,62 +100,42 @@ const onEscape = (e: KeyboardEvent) => {
   >
     <header class="call-panel__head">
       <div class="call-panel__title">
-        <button
+        <AppButton
           v-if="!single"
-          type="button"
-          class="call-panel__back"
+          icon="arrow-left"
           title="Back to the calls (Esc)"
           data-test="genai-panel-back"
           @click="emit('back')"
         >
-          <IconSvg
-            name="arrow-left"
-            size="xs"
-          />
           Calls
-        </button>
+        </AppButton>
         <span class="call-panel__number">#{{ number }}</span>
         <ProviderGlyph :provider="call.provider" />
         <h2>{{ modelName(call) }}</h2>
         <div class="call-panel__buttons">
           <template v-if="!single">
-            <button
-              type="button"
-              aria-label="Previous call"
-              title="Previous call"
+            <AppButton
+              icon="chevron-up"
+              icon-only
+              label="Previous call"
               :disabled="!hasPrevious"
               @click="emit('step', -1)"
-            >
-              <IconSvg
-                name="chevron-up"
-                size="xs"
-              />
-            </button>
-            <button
-              type="button"
-              aria-label="Next call"
-              title="Next call"
+            />
+            <AppButton
+              icon="chevron-down"
+              icon-only
+              label="Next call"
               :disabled="!hasNext"
               @click="emit('step', 1)"
-            >
-              <IconSvg
-                name="chevron-down"
-                size="xs"
-              />
-            </button>
-          </template>
-          <button
-            v-if="modal"
-            type="button"
-            aria-label="Close the call"
-            title="Close (Esc)"
-            @click="emit('close')"
-          >
-            <IconSvg
-              name="times"
-              size="xs"
             />
-          </button>
+          </template>
+          <AppButton
+            v-if="modal"
+            icon="times"
+            icon-only
+            label="Close the call"
+            @click="emit('close')"
+          />
         </div>
       </div>
       <div class="call-panel__meta">
@@ -285,10 +265,6 @@ const onEscape = (e: KeyboardEvent) => {
   }
 }
 
-.call-panel__back {
-  @include g.button;
-}
-
 .call-panel__number {
   @include g.mono(13px);
 
@@ -304,10 +280,6 @@ const onEscape = (e: KeyboardEvent) => {
   display: flex;
   gap: 4px;
   margin-left: auto;
-
-  button {
-    @include g.icon-button;
-  }
 }
 
 .call-panel__meta {
