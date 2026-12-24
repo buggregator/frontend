@@ -1,12 +1,14 @@
 <script lang="ts" setup>
+import moment from 'moment'
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { RouteName, type NormalizedEvent } from '@/shared/types'
-import { EventTabs, type TabItem } from '@/shared/ui'
+import { AppButton, EventNote, EventTag, EventView, FactLine } from '@/shared/ui'
+import { profileFacts, profileTitle } from '../../lib/profile-facts'
 import { profileNote, profileTraits, provideProfileTraits } from '../../lib/profile-traits'
+import { useProfilerCompare } from '../../lib/use-profiler-compare'
 import type { Profiler } from '../../types'
-import { CallGraph } from '../call-graph'
-import { FlameGraph } from '../flame-graph'
-import { TopFunctions } from '../top-functions'
+import { useProfilerSections } from './use-profiler-sections'
 
 type Props = {
   event: NormalizedEvent<Profiler>
@@ -14,110 +16,115 @@ type Props = {
 
 const props = defineProps<Props>()
 
+const payload = computed(() => props.event.payload)
 // #421: what the profile measures and where it came from; its views show
 // only what was measured.
-const traits = computed(() => profileTraits(props.event.payload))
+const traits = computed(() => profileTraits(payload.value))
 provideProfileTraits(traits)
-const note = computed(() => profileNote(traits.value, props.event.payload))
-const traceId = computed(() => props.event.payload.trace_id)
+const note = computed(() => profileNote(traits.value, payload.value))
+const traceId = computed(() => payload.value.trace_id)
+const sections = useProfilerSections(() => props.event)
 
-// Only the open view is mounted: each draws a large graph.
-const tabs: TabItem[] = [
-  { id: 'call-graph', label: 'Call graph' },
-  { id: 'flamechart', label: 'Flamechart' },
-  { id: 'top-functions', label: 'Top functions' }
-]
+const tags = computed(() => props.event.labels.map((label) => (typeof label === 'string' ? label : 'text' in label ? label.text : label.value)))
+const time = computed(() => (props.event.date ? moment(props.event.date).format('DD.MM.YYYY HH:mm:ss') : ''))
+
+const router = useRouter()
+const { compareBase, compareTarget, pickOther } = useProfilerCompare()
+// The other one is picked in the list; picked already on a card, this is it.
+const compare = () => {
+  if (compareBase.value && compareBase.value !== props.event.id && !compareTarget.value) {
+    compareTarget.value = props.event.id
+    router.push({ name: RouteName.ProfilerCompare })
+    return
+  }
+  pickOther(props.event.id)
+  router.push({ name: RouteName.EventList, params: { type: props.event.type } })
+}
 </script>
 
 <template>
-  <div class="profiler-page">
-    <div class="profiler-page__main">
-      <div
-        ref="info"
-        class="profiler-page__stat"
+  <EventView
+    :type="event.type"
+    :title="profileTitle(payload)"
+    :sections="sections"
+  >
+    <template
+      v-if="note || traceId"
+      #note
+    >
+      <EventNote
+        class="profiler-page__note"
+        data-test="profile-note"
       >
-        <p
-          v-if="note || traceId"
-          class="profiler-page__sampled"
-          data-test="profile-note"
+        <template v-if="note">
+          <b>{{ note.lead }}</b><template
+            v-for="detail in note.details"
+            :key="detail"
+          >
+            · {{ detail }}
+          </template>
+        </template>
+        <RouterLink
+          v-if="traceId"
+          :to="{ name: RouteName.SentryTraceDetail, params: { traceId } }"
+          class="profiler-page__trace"
         >
-          <span v-if="note">
-            <strong>{{ note.lead }}</strong><template
-              v-for="detail in note.details"
-              :key="detail"
-            > · {{ detail }}</template>
-          </span>
-          <RouterLink
-            v-if="traceId"
-            :to="{ name: RouteName.SentryTraceDetail, params: { traceId } }"
-            class="profiler-page__sampled-link"
-          >
-            Open trace
-          </RouterLink>
-        </p>
+          Open trace
+        </RouterLink>
+      </EventNote>
+    </template>
 
-        <section class="profiler-page__stat-tabs">
-          <EventTabs
-            v-slot="{ tab }"
-            :tabs="tabs"
-            class="profiler-page__panel"
-          >
-            <CallGraph
-              v-if="tab === 'call-graph'"
-              :id="event.id"
-              :payload="event.payload"
-            />
+    <template #facts>
+      <EventTag
+        v-for="tag in tags"
+        :key="tag"
+      >
+        {{ tag }}
+      </EventTag>
+      <FactLine
+        class="profiler-page__facts"
+        :facts="profileFacts(payload)"
+      />
+      <time
+        v-if="time"
+        class="profiler-page__time"
+      >{{ time }}</time>
+    </template>
 
-            <FlameGraph
-              v-else-if="tab === 'flamechart'"
-              :id="event.id"
-              :payload="event.payload"
-            />
-
-            <TopFunctions
-              v-else-if="tab === 'top-functions'"
-              :id="event.id"
-              :payload="event.payload"
-            />
-          </EventTabs>
-        </section>
-      </div>
-    </div>
-  </div>
+    <template #actions>
+      <AppButton
+        icon="layers"
+        data-test="profiler-page-compare"
+        @click="compare"
+      >
+        Compare with another
+      </AppButton>
+    </template>
+  </EventView>
 </template>
 
 <style lang="scss" scoped>
-.profiler-page {
-  @apply relative h-full overflow-hidden;
+.profiler-page__note {
+  margin-bottom: 16px;
 }
 
-.profiler-page__main {
-  @apply flex flex-col h-full;
+.profiler-page__trace {
+  margin-left: 8px;
+  color: var(--link);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
-.profiler-page__stat {
-  @apply w-full flex flex-col h-full overflow-hidden;
+.profiler-page__facts {
+  margin: 0 8px;
 }
 
-.profiler-page__sampled {
-  @apply flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs border-b;
-  @apply bg-violet-50 border-violet-200 text-violet-900;
-  @apply dark:bg-violet-950/40 dark:border-violet-900 dark:text-violet-200;
-}
-
-.profiler-page__sampled-link {
-  @apply font-semibold underline underline-offset-2 hover:no-underline;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 rounded-sm;
-}
-
-.profiler-page__stat-tabs {
-  @apply bg-gray-50 dark:bg-gray-900 dark:text-gray-300 flex-1 flex flex-col overflow-hidden;
-}
-
-/* The panel is a flex child: without min-h-0 it grows to its content (a long
-   Top functions table) and the parent clips it, so nothing scrolls. Bounded
-   here, the view's own content scrolls (server#428). */
-.profiler-page__panel {
-  @apply flex-1 min-h-0 overflow-hidden;
+.profiler-page__time {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 </style>

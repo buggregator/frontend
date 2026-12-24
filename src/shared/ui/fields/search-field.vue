@@ -101,6 +101,7 @@ onUnmounted(() => {
       v-else-if="model || isFocused"
       type="button"
       class="search-field__clear"
+      :tabindex="model ? undefined : -1"
       title="Clear search (Escape)"
       aria-label="Clear search"
       @click="clear"
