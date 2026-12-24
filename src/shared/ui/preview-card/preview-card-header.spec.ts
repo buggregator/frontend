@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import PreviewCardHeader from './preview-card-header.vue'
 
 const props = { eventType: 'monolog', eventId: 'ev1', labels: [], isOpen: true, isLocked: false, isVisibleControls: true }
@@ -29,17 +29,84 @@ describe('PreviewCardHeader: project name', () => {
   })
 })
 
+describe('PreviewCardHeader: what the event is', () => {
+  const global = { stubs: { RouterLink: true } }
+
+  it('names the kind and the time, and links the kind to the event', () => {
+    const eventDate = new Date(2026, 11, 24, 14, 8, 47)
+    const stub = { template: '<a><slot /></a>' }
+    const w = mount(PreviewCardHeader, {
+      props: { ...props, eventType: 'smtp', eventDate } as never,
+      global: { stubs: { RouterLink: stub } }
+    })
+    expect(w.get('.pc-header__kind').text()).toBe('Mail')
+    expect(w.get('time').text()).toBe('14:08:47')
+  })
+
+  it('gives a state its colour, and anything else none', () => {
+    const labels = [{ text: '500', color: 'red' }, { text: 'proxy', color: 'violet' }, 'plain']
+    const w = mount(PreviewCardHeader, { props: { ...props, labels } as never, global })
+    const tags = w.findAll('.event-tag')
+    expect(tags.map((t) => t.text())).toEqual(['500', 'proxy', 'plain'])
+    expect(tags.map((t) => t.classes().includes('event-tag--err'))).toEqual([true, false, false])
+  })
+
+  it('a folded card still says what it is about', () => {
+    const summary = 'PaymentTimeout'
+    const open = mount(PreviewCardHeader, { props: { ...props, summary } as never, global })
+    expect(open.text()).not.toContain(summary)
+    const folded = mount(PreviewCardHeader, { props: { ...props, summary, isOpen: false } as never, global })
+    expect(folded.text()).toContain(summary)
+  })
+})
+
+describe('PreviewCardHeader: the list of more actions', () => {
+  const open = async (over = {}) => {
+    const w = mount(PreviewCardHeader, {
+      props: { ...props, ...over } as never,
+      global: { stubs: { RouterLink: true } },
+      attachTo: document.body
+    })
+    await w.get('[aria-label="More actions"]').trigger('click')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    return w
+  }
+  const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('takes the focus, does what is picked, closes and gives the focus back', async () => {
+    const w = await open()
+    expect(document.activeElement).toBe(items()[0])
+    items().find((el) => el.textContent?.includes('Keep event on top'))!.click()
+    await flushPromises()
+    expect(w.emitted('sticky')).toHaveLength(1)
+    expect(items()).toHaveLength(0)
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions')
+    w.unmount()
+  })
+
+  it('does not delete an event in favorites', async () => {
+    const w = await open({ isLocked: true })
+    items().find((el) => el.textContent?.includes('Delete'))!.click()
+    expect(w.emitted('delete')).toBeUndefined()
+    w.unmount()
+  })
+})
+
 describe('PreviewCardHeader: favorites', () => {
   const buttonOf = (isLocked: boolean) =>
     mount(PreviewCardHeader, { props: { ...props, isLocked } as never, global: { stubs: { RouterLink: true } } })
       .get('button:has([data-icon="star"])')
 
   it.each([
-    [false, 'Add to favorites', 'Add event to favorites', 'none'],
-    [true, 'Remove from favorites', 'Remove event from favorites', 'currentColor']
-  ])('in favorites: %s', (isLocked, title, name, fill) => {
+    [false, 'Add event to favorites', 'none'],
+    [true, 'Remove event from favorites', 'currentColor']
+  ])('in favorites: %s', (isLocked, name, fill) => {
     const button = buttonOf(isLocked)
-    expect(button.attributes()).toMatchObject({ title, 'aria-label': name, 'aria-pressed': String(isLocked) })
+    expect(button.attributes()).toMatchObject({ title: name, 'aria-label': name, 'aria-pressed': String(isLocked) })
     expect(button.get('svg').attributes('fill')).toBe(fill)
   })
 })

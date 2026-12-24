@@ -34,10 +34,20 @@ const preview = (mock: ServerEvent<SMTP>): ServerEvent<SMTP> => {
   }
 }
 
+// The frame, bare: what the card gives it.
+const frame = {
+  props: ['event', 'title'],
+  template: `<div>
+    <i v-for="label in event.labels" :key="label" class="label">{{ label }}</i>
+    <h2>{{ title }}</h2><p class="sub"><slot name="subtitle" /></p><slot />
+  </div>`
+}
+const labels = (card: ReturnType<typeof mountCard>) => card.findAll('.label').map((l) => l.text())
+
 const mountCard = (mock: ServerEvent<SMTP>) =>
   mount(PreviewCard, {
     props: { event: normalizeSmtpEvent(preview(mock)) },
-    global: { plugins: [router], stubs: { PreviewCard: { template: '<div><slot/></div>' } } },
+    global: { plugins: [router], stubs: { PreviewCard: frame } },
   })
 
 // The reject parts are async components (#531): wait for their chunks.
@@ -53,25 +63,25 @@ describe('SMTP preview card: parts and invite (#6829)', () => {
 
   it('an invite: badge and one line with what and when', () => {
     const card = mountCard(smtpInviteMock)
-    expect(card.findAll('[data-test="smtp-list-badge"]').map((b) => b.text())).toEqual(['Invite'])
+    expect(labels(card)).toContain('Invite')
     expect(card.get('[data-test="smtp-list-invite"]').text()).toMatch(/^Release sync · .*1 Dec 2026/)
   })
 
   it('a cancelled invite is struck out', () => {
     const card = mountCard(smtpCancelMock)
-    expect(card.findAll('[data-test="smtp-list-badge"]').map((b) => b.text())).toEqual(['Cancelled'])
-    expect(card.get('[data-test="smtp-list-invite"]').classes()).toContain('smtp-body__invite--cancelled')
+    expect(labels(card)).toContain('Cancelled')
+    expect(card.get('[data-test="smtp-list-invite"]').classes()).toContain('smtp-card__invite--cancelled')
   })
 
   it('an Apple Watch version: Watch badge, no invite line', () => {
     const card = mountCard(smtpWatchMock)
-    expect(card.findAll('[data-test="smtp-list-badge"]').map((b) => b.text())).toEqual(['Watch'])
+    expect(labels(card)).toContain('Watch')
     expect(card.find('[data-test="smtp-list-invite"]').exists()).toBe(false)
   })
 
   it('an ordinary email: no new marks', () => {
     const card = mountCard(smtpWelcomeMock)
-    expect(card.find('[data-test="smtp-list-badge"]').exists()).toBe(false)
+    expect(labels(card)).toEqual(['multipart'])
   })
 })
 
@@ -91,8 +101,7 @@ describe('SMTP preview card: mails an SMTP rule answered (#531)', async () => {
   it('refused at RCPT: a short attempt card without a body', async () => {
     const card = await mountSettled(smtpAttemptMock)
     expect(card.get('[data-test="smtp-reject-label"]').text()).toContain('rejected 452 · RCPT')
-    expect(card.text()).toContain('Attempt · no mail body')
-    expect(card.find('.smtp-body--attempt').exists()).toBe(true)
+    expect(card.get('h2').text()).toMatch(/^Attempt to .+@.+, no mail body$/)
     expect(card.get('[data-test="smtp-reject-reply"]').text()).toContain('Refused before DATA, at RCPT TO')
   })
 

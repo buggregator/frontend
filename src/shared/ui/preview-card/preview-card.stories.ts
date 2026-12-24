@@ -10,6 +10,8 @@ export default {
 
 export const Default: StoryObj<typeof PreviewCard> = {
   args: {
+    title: 'Payment failed for NW-20418',
+    subtitle: 'No answer from payments after 5.00 s',
     event: {
       id: 'da076402-6f98-4ada-bae2-d77d405cf427',
       type: EventTypes.Monolog,

@@ -6,6 +6,8 @@
 
 - **Скин**: цвета. Их два: `today` и `brand` (общий для `a` и `b`), атрибут `data-skin` на `<html>`. Значения палитры лежат в `src/assets/skins/palette.mjs`, роли полей в `src/assets/index.css`.
 - В компонентах пиши классы палитры (`bg-gray-100`, `theme('colors.gray.100')`) или роли (`var(--f-bg)`), в своих токенах `rgb(var(--gray-100))`. Цвет, написанный руками, скин не перекрасит. Семейства под скином: gray, blue, red/rose, orange/amber, green.
+- Из чего сделана страница, называй именами макета: `--card`, `--edge`, `--text-2`, `--link`, `--err`, `--look`… Значения есть в обоих скинах (`src/assets/index.css`). Ширину спрашивай у панели (`@container`), а не у окна.
+- Карточка ленты у всех типов одна: `PreviewCard` (`title`, `subtitle`, `hot`, слоты `subtitle` и `facts`). Тип кладёт внутрь только своё.
 - Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.
 - `index.html` ставит тему и скин до первой отрисовки; `src/app/lib/first-paint.spec.ts` держит его равным сторам.
 
