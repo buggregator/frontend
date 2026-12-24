@@ -132,8 +132,10 @@ const facts = computed(() => (isShown.value ? [] : monologContextFacts(payload.v
   margin-top: 8px;
 }
 
-// No taller than the line of the facts.
+// No taller than the line of the facts; on a phone too, the area to tap stays 44 px.
 .monolog-card__copy {
+  --f-h-phone: 28px;
+
   margin-block: -5px;
 }
 
