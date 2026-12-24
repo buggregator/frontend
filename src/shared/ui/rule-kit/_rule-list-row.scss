@@ -3,6 +3,8 @@
 // it, each with names of its own: @include rule-list-row('.rule-row').
 @mixin rule-list-row($row) {
   #{$row} {
+    // Holds the hidden words of its line: they would stretch the page.
+    position: relative;
     display: grid;
     grid-template-areas: 'switch main right actions';
     grid-template-columns: auto minmax(0, 1fr) auto auto;
