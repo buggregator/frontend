@@ -275,7 +275,12 @@ watch(selectedId, (id) => {
         :saved-text="savedText"
         @settings="settingsButton?.show($event)"
       >
-        <ReuseBreakpoints v-if="showBreakpoints" />
+        <template
+          v-if="showBreakpoints"
+          #default
+        >
+          <ReuseBreakpoints />
+        </template>
       </XdebugWaiting>
 
       <!-- the debugger -->
@@ -555,7 +560,8 @@ watch(selectedId, (id) => {
 }
 
 .xdebug-page__hide-s {
-  @media (max-width: 767px) {
+  // Beside the menu there is no room for them and the title.
+  @media (max-width: 1023px) {
     @apply hidden;
   }
 }

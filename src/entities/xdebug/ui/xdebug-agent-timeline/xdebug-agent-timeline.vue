@@ -30,7 +30,7 @@ const time = (at: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour12: false })
 }
 
-// Newest at the bottom, like a log. The live region gets a summary only; it
+// The newest on top: it is in sight when the panel opens. The live region gets a summary only; it
 // stands outside the panel, which is closed at first.
 const announce = ref('')
 watch(() => props.calls.length, (now, before) => {
@@ -38,6 +38,7 @@ watch(() => props.calls.length, (now, before) => {
   if (fresh > 0) announce.value = fresh === 1 ? '1 new agent call' : `${fresh} new agent calls`
 })
 
+const newestFirst = computed(() => [...props.calls].reverse())
 const empty = computed(() => !props.calls.length && !props.inflight)
 
 // What the closed panel still tells: the call at work or the last one.
@@ -68,25 +69,26 @@ const latest = computed(() => {
         aria-label="What the agent did in this session"
       >
         <li
-          v-if="pausedAt"
-          class="xdebug-tl__ev"
+          v-if="inflight"
+          class="xdebug-tl__ev is-live"
         >
-          <span class="xdebug-tl__dot xdebug-tl__dot--pause"><IconSvg
-            name="pause"
-            size="xs"
-          /></span>
-          <div>
+          <span class="xdebug-tl__dot"><span class="xdebug-tl__spin" /></span>
+          <div class="min-w-0">
             <div class="xdebug-tl__t">
-              Paused at <b class="xdebug-tl__mono">{{ shortFile(pausedFile) }}:{{ pausedLine }}</b>
+              <code class="xdebug-tl__tool">{{ inflight.tool }}</code>
+              <span
+                v-if="inflight.args"
+                class="xdebug-tl__args"
+              >{{ inflight.args }}</span>
             </div>
             <div class="xdebug-tl__m">
-              {{ time(pausedAt) }} · {{ pausedBy }}
+              {{ time(inflight.at) }} · reading…
             </div>
           </div>
         </li>
 
         <li
-          v-for="call in calls"
+          v-for="call in newestFirst"
           :key="call.seq"
           class="xdebug-tl__ev"
         >
@@ -120,20 +122,19 @@ const latest = computed(() => {
         </li>
 
         <li
-          v-if="inflight"
-          class="xdebug-tl__ev is-live"
+          v-if="pausedAt"
+          class="xdebug-tl__ev"
         >
-          <span class="xdebug-tl__dot"><span class="xdebug-tl__spin" /></span>
-          <div class="min-w-0">
+          <span class="xdebug-tl__dot xdebug-tl__dot--pause"><IconSvg
+            name="pause"
+            size="xs"
+          /></span>
+          <div>
             <div class="xdebug-tl__t">
-              <code class="xdebug-tl__tool">{{ inflight.tool }}</code>
-              <span
-                v-if="inflight.args"
-                class="xdebug-tl__args"
-              >{{ inflight.args }}</span>
+              Paused at <b class="xdebug-tl__mono">{{ shortFile(pausedFile) }}:{{ pausedLine }}</b>
             </div>
             <div class="xdebug-tl__m">
-              {{ time(inflight.at) }} · reading…
+              {{ time(pausedAt) }} · {{ pausedBy }}
             </div>
           </div>
         </li>

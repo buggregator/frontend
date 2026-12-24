@@ -210,7 +210,7 @@ const send = (command: XdebugCommand) => {
   border-bottom: 1px solid var(--edge);
   background: var(--page);
 
-  // On a narrow phone the state goes under the buttons.
+  // Below 480 px the state goes under the buttons.
   @media (max-width: 767px) {
     @apply min-h-[52px] gap-1.5 py-1;
   }
@@ -236,6 +236,12 @@ const send = (command: XdebugCommand) => {
 
   .icon-svg {
     @apply w-3 h-3;
+  }
+
+  // A row of its own, there also while it is empty: the code under the bar
+  // must not jump at every step.
+  @media (max-width: 479px) {
+    @apply h-[26px] basis-full justify-end;
   }
 }
 

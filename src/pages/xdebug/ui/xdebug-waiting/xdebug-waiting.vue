@@ -42,7 +42,9 @@ const drivesHere = computed(() => !!props.config.mode && props.config.mode !== '
     <SetupSample
       :section-id="sectionId"
       section-title="Xdebug"
-      more="PHP in Docker, other setups"
+      :stacks="['ini', 'docker-php']"
+      :known="{ xdebug_port: port(config.addr) }"
+      more="All setups, step by step"
     />
 
     <p>
