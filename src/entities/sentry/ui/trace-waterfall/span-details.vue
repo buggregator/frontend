@@ -442,7 +442,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
    panel (the call graph, the request view), whatever the window (#9243). */
 @container span-details (min-width: 44rem) {
   .span-details__overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
   }
 }
 
@@ -451,6 +451,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
   display: grid;
   gap: 10px;
   min-width: 0;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .span-details__exception {

@@ -64,9 +64,9 @@ describe('layoutSequence (#6533 C)', () => {
 
   it('calls and replies in time order; the inner reply before its caller’s', () => {
     expect(l.arrows.map((a) => `${a.kind}:${a.label}`)).toEqual([
-      'call:POST /orders · 320 ms · deadline_exceeded',
-      'call:POST /charge · 300 ms · timeout',
-      'call:POST /charge · 900 ms',
+      'call:POST /orders, 320 ms, deadline_exceeded',
+      'call:POST /charge, 300 ms, timeout',
+      'call:POST /charge, 900 ms',
       'reply:timeout',
       'reply:deadline_exceeded',
       'reply:ok',

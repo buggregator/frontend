@@ -50,6 +50,9 @@ export function useGlobalShortcuts() {
       return
     }
 
+    // Taken by what has the focus: «0» fits a diagram.
+    if (e.defaultPrevented) return
+
     // Every shortcut below is a single key (WCAG 2.1.4: it can be turned off)
     if (!isSingleKeyShortcutsEnabled.value || hasCommandModifier(e)) return
 
