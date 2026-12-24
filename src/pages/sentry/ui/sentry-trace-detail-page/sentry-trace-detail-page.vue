@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { TraceRelatedLogs } from '@/widgets/ui'
 import {
   SOURCE_LABEL,
+  spanLane,
   spansWithRoot,
   useSentryTraces,
   useTraceView,
@@ -104,7 +105,7 @@ const facts = computed<Fact[]>(() => {
   const failed = summary?.failed_spans ?? waterfallSpans.value.filter((s) => s.is_error).length
   // The rest of error_count: exceptions and error lines of the log (server#540).
   const errors = (summary?.error_count ?? 0) - (summary?.failed_spans ?? 0)
-  const queries = waterfallSpans.value.filter((s) => s.peer_type === 'db')
+  const queries = waterfallSpans.value.filter((s) => spanLane(s) === 'db')
   return [
     { label: 'Request', value: ms(requestMs), tone: isFailed.value ? 'err' : undefined },
     { label: 'Whole trace', value: Math.round(traceMs) > Math.round(requestMs) ? ms(traceMs) : '' },

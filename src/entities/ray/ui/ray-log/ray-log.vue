@@ -1,24 +1,22 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { CodeSnippet, ValueDump } from '@/shared/ui'
+import { RayBox } from '../ray-box'
 
-type Props = {
-  log: string | number
-}
+const props = defineProps<{ log: string | number }>()
 
-const props = defineProps<Props>()
-
-const isEmpty = computed(() => props.log === '')
 const isVisible = computed(() => props.log !== undefined && props.log !== null)
 const isSfDump = computed(() => typeof props.log === 'string' && props.log.includes('sf-dump'))
 </script>
 
 <template>
-  <span v-if="isVisible">
-    <span
-      v-if="isEmpty"
+  <RayBox v-if="isVisible">
+    <p
+      v-if="log === ''"
       class="ray-log-empty"
-    >empty string</span>
+    >
+      empty string
+    </p>
     <ValueDump
       v-else-if="isSfDump"
       :value="String(log)"
@@ -27,11 +25,14 @@ const isSfDump = computed(() => typeof props.log === 'string' && props.log.inclu
       v-else
       :code="String(log)"
     />
-  </span>
+  </RayBox>
 </template>
 
 <style lang="scss" scoped>
 .ray-log-empty {
-  @apply text-xs italic text-gray-500 dark:text-gray-400;
+  padding: 8px 14px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-style: italic;
 }
 </style>

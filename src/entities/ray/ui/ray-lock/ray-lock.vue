@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
-import { AppButton } from '@/shared/ui'
+import { AppButton, EventNote, type IconName } from '@/shared/ui'
 import { type RayLockStatus, lockStatusFromReply } from '../../lib/lock-status'
 import type { RayContentLock, RayLockState } from '../../types'
 
@@ -33,6 +33,14 @@ const STATUS_TEXT: Record<RayLockStatus, string> = {
   gone: 'The server no longer knows this pause (restarted, or older than a day). The script does not wait.',
 }
 
+const LOOK: Record<RayLockStatus, { icon: IconName; tone: 'info' | 'warn' | 'err' }> = {
+  active: { icon: 'pause', tone: 'warn' },
+  continued: { icon: 'check', tone: 'info' },
+  stopped: { icon: 'blocked', tone: 'err' },
+  gone: { icon: 'info', tone: 'info' }
+}
+const look = computed(() => (showError.value ? { icon: 'alert' as const, tone: 'err' as const } : LOOK[status.value]))
+
 const release = async (asked: RayLockState) => {
   pending.value = true
   failed.value = false
@@ -55,56 +63,56 @@ const release = async (asked: RayLockState) => {
 </script>
 
 <template>
-  <div class="ray-lock">
-    <div class="ray-lock__buttons">
-      <AppButton
-        variant="primary"
-        icon="play"
-        :disabled="disabled"
-        data-test="ray-lock-continue"
-        @click="release('continued')"
+  <EventNote
+    :icon="look.icon"
+    :tone="look.tone"
+  >
+    <div class="ray-lock">
+      <p
+        class="ray-lock__status"
+        :class="{ 'ray-lock__status--error': showError }"
+        role="status"
       >
-        Continue
-      </AppButton>
-      <AppButton
-        variant="danger"
-        :disabled="disabled"
-        data-test="ray-lock-stop"
-        @click="release('stopped')"
-      >
-        Stop execution
-      </AppButton>
+        {{ showError ? 'The click did not go through. Try again.' : STATUS_TEXT[status] }}
+      </p>
+      <div class="ray-lock__buttons">
+        <AppButton
+          variant="primary"
+          icon="play"
+          :disabled="disabled"
+          data-test="ray-lock-continue"
+          @click="release('continued')"
+        >
+          Continue
+        </AppButton>
+        <AppButton
+          variant="danger"
+          :disabled="disabled"
+          data-test="ray-lock-stop"
+          @click="release('stopped')"
+        >
+          Stop execution
+        </AppButton>
+      </div>
     </div>
-    <p
-      class="ray-lock__status"
-      :class="`ray-lock__status--${showError ? 'error' : status}`"
-      role="status"
-    >
-      {{ showError ? 'The click did not go through. Try again.' : STATUS_TEXT[status] }}
-    </p>
-  </div>
+  </EventNote>
 </template>
 
 <style lang="scss" scoped>
 .ray-lock {
-  @apply mt-3;
-}
-
-.ray-lock__buttons {
-  @apply flex flex-wrap items-center gap-2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
 
 .ray-lock__status {
-  @apply mt-2 text-xs text-gray-600 dark:text-gray-400;
+  flex: 1 1 200px;
 }
 
-.ray-lock__status--continued {
-  @apply text-green-700 dark:text-green-400;
+.ray-lock__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-
-.ray-lock__status--stopped,
-.ray-lock__status--error {
-  @apply text-red-700 dark:text-red-400;
-}
-
 </style>

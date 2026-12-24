@@ -29,26 +29,39 @@ const list = ref<InstanceType<typeof TimelineList> | null>(null)
 
 // On a narrow page the item opens over the list, maybe out of sight.
 const aside = ref<HTMLElement | null>(null)
+const main = ref<HTMLElement | null>(null)
+const isOverList = () => (aside.value?.offsetTop ?? 0) < (main.value?.offsetTop ?? 0)
+const showAside = () => aside.value?.scrollIntoView?.({ block: isOverList() ? 'start' : 'nearest' })
+
 const select = async (item: TimelineItem) => {
+  // A second press on what is open closes it.
+  if (selected.value?.id === item.id) return close()
   selected.value = item
   await nextTick()
-  aside.value?.scrollIntoView?.({ block: 'nearest' })
+  showAside()
 }
 
-// From the N+1 hint: open its block and bring its row into view.
+// A span out of a block has no row of its own: the row of its block.
+const groupOf = (spanId: string) =>
+  timeline.value.list.find((i) => i.kind === 'group' && i.spans.some((s) => s.span_id === spanId))
+
+// From the N+1 hint: open its block and bring it into view; beside the list its
+// row takes the focus, over the list the block itself.
 const selectGroup = async (spanId: string) => {
-  const item = timeline.value.list.find((i) => i.kind === 'group' && i.spans.some((s) => s.span_id === spanId))
+  const item = groupOf(spanId)
   if (!item) return
   selected.value = item
   await nextTick()
-  list.value?.focusRow(item.id)
+  if (!isOverList()) return list.value?.focusRow(item.id)
+  aside.value?.focus({ preventScroll: true })
+  showAside()
 }
 
 const close = async () => {
   const id = selected.value?.id
   selected.value = null
   await nextTick()
-  if (id) list.value?.focusRow(id)
+  if (id) list.value?.focusRow(groupOf(id)?.id ?? id)
 }
 </script>
 
@@ -68,7 +81,10 @@ const close = async () => {
       class="request-timeline__body"
       :class="{ 'request-timeline__body--open': selected }"
     >
-      <div class="request-timeline__main">
+      <div
+        ref="main"
+        class="request-timeline__main"
+      >
         <ul
           v-if="summary.length"
           class="request-timeline__summary"
@@ -115,6 +131,7 @@ const close = async () => {
         v-if="selected"
         ref="aside"
         class="request-timeline__aside"
+        tabindex="-1"
         aria-label="Selected item"
       >
         <TimelineDetails
@@ -168,6 +185,12 @@ const close = async () => {
 
 .request-timeline .request-timeline__failed {
   color: var(--err);
+}
+
+.request-timeline__aside:focus-visible {
+  border-radius: var(--card-r);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 // The selected item beside the list, in sight while the list scrolls.

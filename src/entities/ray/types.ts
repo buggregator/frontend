@@ -69,7 +69,8 @@ export interface RayContentException {
 
 export interface RayContentSQL {
   sql: string,
-  bindings?: string[],
+  // By place, or by name.
+  bindings?: string[] | Record<string, string>,
   connection_name: string
   time: number
 }
