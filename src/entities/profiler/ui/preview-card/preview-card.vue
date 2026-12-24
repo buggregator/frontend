@@ -3,11 +3,10 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { NormalizedEvent } from '@/shared/types'
 import { RouteName } from '@/shared/types'
-import { AppButton, PreviewCard } from '@/shared/ui'
-import { profileTraits, provideProfileTraits } from '../../lib/profile-traits'
+import { AppButton, FactLine, PreviewCard } from '@/shared/ui'
+import { profileFacts, profileTitle } from '../../lib/profile-facts'
 import { useProfilerCompare } from '../../lib/use-profiler-compare'
 import type { Profiler } from '../../types'
-import { StatBoard } from '../../ui'
 
 type Props = {
   event: NormalizedEvent<Profiler>
@@ -15,8 +14,6 @@ type Props = {
 
 const props = defineProps<Props>()
 const router = useRouter()
-const eventLink = computed(() => `/profiler/${props.event.id}`)
-provideProfileTraits(computed(() => profileTraits(props.event.payload)))
 
 const { compareBase, isSelecting, selectForCompare, reset: resetCompare } = useProfilerCompare()
 const isSelected = computed(() => compareBase.value === props.event.id)
@@ -30,17 +27,19 @@ const onCompareClick = () => {
 </script>
 
 <template>
-  <PreviewCard :event="event">
-    <RouterLink
-      :to="eventLink"
-      class="profiler-body"
-    >
-      <StatBoard :cost="event.payload.peaks" />
-    </RouterLink>
+  <PreviewCard
+    :event="event"
+    :title="profileTitle(event.payload)"
+  >
+    <FactLine
+      class="profiler-card__facts"
+      :facts="profileFacts(event.payload)"
+    />
 
-    <div class="profiler-actions">
+    <div class="profiler-card__actions">
       <AppButton
         size="sm"
+        icon="layers"
         :pressed="isSelected || undefined"
         data-test="profiler-compare"
         @click.stop="onCompareClick"
@@ -61,13 +60,13 @@ const onCompareClick = () => {
 </template>
 
 <style lang="scss" scoped>
-.profiler-body {
-  @apply block rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
+.profiler-card__facts {
+  margin-top: 5px;
 }
 
-.profiler-actions {
-  @apply flex items-center gap-2 mt-2;
+.profiler-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
 }
-
 </style>

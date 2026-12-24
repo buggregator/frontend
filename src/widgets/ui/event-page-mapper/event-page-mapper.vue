@@ -76,11 +76,4 @@ const { placed } = provideExtraSections(sections)
   max-width: 640px;
   padding: 12px 24px 64px;
 }
-
-// The profiler fills the pane with its graph: it keeps its height, less the
-// first lines of the block, so that one sees there is more below.
-.profiler-page:has(+ .event-page-extra) {
-  flex: none;
-  height: calc(100% - 190px);
-}
 </style>

@@ -20,12 +20,25 @@ export const useProfilerCompare = () => {
     compareTarget.value = null
   }
 
+  // The same two the other way round.
+  const swap = () => {
+    ;[compareBase.value, compareTarget.value] = [compareTarget.value, compareBase.value]
+  }
+
+  // Keep this one, the other is picked again.
+  const pickOther = (id = compareBase.value) => {
+    compareBase.value = id
+    compareTarget.value = null
+  }
+
   return {
     compareBase,
     compareTarget,
     isSelecting,
     isReady,
     selectForCompare,
+    swap,
+    pickOther,
     reset,
   }
 }
