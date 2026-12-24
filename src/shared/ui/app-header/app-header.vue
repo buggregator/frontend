@@ -175,7 +175,7 @@ defineProps<{ keepTitle?: boolean }>()
   .app-button.app-button--icon {
     background: var(--btn-bg);
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--btn-hover);
     }
   }
@@ -192,6 +192,10 @@ defineProps<{ keepTitle?: boolean }>()
 
     .app-button.app-button--icon {
       width: 28px;
+
+      &::before {
+        inset: -8px -6px;
+      }
     }
   }
 }

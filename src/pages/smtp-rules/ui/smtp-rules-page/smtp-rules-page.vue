@@ -184,7 +184,6 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
         variant="primary"
         size="form"
         icon="plus"
-        class="rules-page__head-btn"
         data-test="smtp-new-rule"
         @click="newRule()"
       >

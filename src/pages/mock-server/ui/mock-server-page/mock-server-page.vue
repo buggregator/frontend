@@ -393,7 +393,6 @@ onBeforeUnmount(() => {
       #controls
     >
       <AppButton
-        class="mock-page__head-btn"
         @click="openImport"
       >
         Import <span class="mock-page__hide-xs">OpenAPI</span>
@@ -401,7 +400,6 @@ onBeforeUnmount(() => {
       <AppButton
         variant="primary"
         icon="plus"
-        class="mock-page__head-btn"
         @click="newRule"
       >
         <span class="mock-page__hide-xs">New rule</span>
@@ -980,17 +978,6 @@ onBeforeUnmount(() => {
 
 .mock-page__yaml {
   @apply px-1 rounded normal-case bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-400;
-}
-
-.app-button.mock-page__head-btn {
-  // the header bar is 36 px: the button stays inside, the hit area reaches 44
-  @media (max-width: 639px) {
-    @apply h-9;
-
-    &::before {
-      @apply inset-x-0 top-0 -bottom-2;
-    }
-  }
 }
 
 .mock-page__callout {

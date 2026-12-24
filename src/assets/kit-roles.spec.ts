@@ -79,6 +79,13 @@ describe.each(['today', 'brand'] as const)('kit of the skin %s', (skin) => {
   })
 })
 
+// Only the brand skin has them.
+it.each(['light', 'dark'] as const)('has readable colours of the states in the %s theme', (theme) => {
+  const vars = rolesOf('brand', theme)
+  const pairs = [['--ok', '--card'], ['--warn', '--card'], ['--err', '--err-bg'], ['--accent-text', '--card']]
+  expect(pairs.filter(([text, ground]) => contrast(vars, text, ground) < 4.5)).toEqual([])
+})
+
 // The label is lighter in the brand skin: too weak on a field under the pointer.
 it('gives the label its stronger colour wherever a field changes its ground', () => {
   const dir = 'src/shared/ui/fields'

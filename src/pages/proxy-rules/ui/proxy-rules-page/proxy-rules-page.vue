@@ -153,7 +153,6 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
         variant="primary"
         size="form"
         icon="plus"
-        class="rules-page__head-btn"
         data-test="proxy-new-rule"
         @click="newRule()"
       >
