@@ -85,12 +85,14 @@ watch(
       data-test="csp-allow"
     >
       <p>To allow this one {{ isStyle ? 'style' : 'script' }} and nothing else, add its hash to <code>{{ allow.split(' ')[0] }}</code>:</p>
-      <CodeSnippet
-        :code="allow"
-        wrap
-      />
+      <div class="csp-report__hash">
+        <CodeSnippet
+          :code="allow"
+          wrap
+        />
+      </div>
       <p class="csp-report__condition">
-        It is right only when there is no space or line break between the tags and the code: a browser does not report them.
+        It is right only when there is no space or line break between the tags and the code: Chromium does not report them.
         If the {{ isStyle ? 'style' : 'script' }} is still blocked, the console of the browser names the right hash.
       </p>
     </div>
@@ -148,6 +150,13 @@ watch(
   }
 }
 
+// A flush card takes the frame off its code; this one is a value to copy.
+.csp-report__hash {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+
 .csp-report__condition {
   font-size: 12.5px;
 }
@@ -173,9 +182,8 @@ watch(
     }
   }
 
-  :deep(.code-snippet) {
-    border-width: 1px 0 0;
-    border-radius: 0;
+  &[open] summary {
+    border-bottom: 1px solid var(--edge);
   }
 }
 </style>
