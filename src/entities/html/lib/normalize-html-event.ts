@@ -4,4 +4,7 @@ import type { HtmlPayload } from '../types'
 import { htmlSize } from './html-event'
 
 export const normalizeHtmlEvent = (event: ServerEvent<HtmlPayload>): NormalizedEvent<HtmlPayload> =>
-  normalizeEvent(event, { type: EventTypes.Html, labels: [EventTypes.Html, htmlSize(event.payload)] })
+  normalizeEvent(event, {
+    type: EventTypes.Html,
+    labels: [EventTypes.Html, htmlSize(event.payload)].filter(Boolean)
+  })

@@ -41,6 +41,11 @@ describe('monolog PreviewCard: context in the list (frontend#283)', () => {
     expect(getItem).not.toHaveBeenCalled()
   })
 
+  it('copies the whole message', () => {
+    const wrapper = render({ ...(monologWithExtraMock.payload as object), message: 'first\nsecond' })
+    expect(wrapper.getComponent({ name: 'CopyButton' }).props()).toMatchObject({ text: 'first\nsecond', label: 'Copy the message' })
+  })
+
   it('shows context and extra as JSON trees when the setting is on', async () => {
     useSettingsStore().changeMonologInlineContext()
     const wrapper = render(monologWithExtraMock.payload as never)

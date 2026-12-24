@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
 import { useSettingsStore } from '@/shared/stores'
 import type { NormalizedEvent } from '@/shared/types'
-import { HighlightText, PreviewCard } from '@/shared/ui'
+import { CopyButton, HighlightText, PreviewCard } from '@/shared/ui'
 import {
   levelTone,
   messageTitle,
@@ -86,6 +86,12 @@ const facts = computed(() => (isShown.value ? [] : monologContextFacts(payload.v
         v-for="fact in facts"
         :key="fact.name"
       >{{ fact.name }} <b><HighlightText :text="fact.value" /></b></span>
+      <CopyButton
+        icon-only
+        class="monolog-card__copy"
+        :text="payload.message"
+        label="Copy the message"
+      />
     </template>
   </PreviewCard>
 </template>
@@ -124,6 +130,11 @@ const facts = computed(() => (isShown.value ? [] : monologContextFacts(payload.v
 
 .monolog-card__details {
   margin-top: 8px;
+}
+
+// No taller than the line of the facts.
+.monolog-card__copy {
+  margin-block: -5px;
 }
 
 .monolog-card__level {

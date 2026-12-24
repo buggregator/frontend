@@ -34,10 +34,16 @@ const from = computed(() => {
       <EventTag v-if="label">
         {{ type }}
       </EventTag>
-      <EventTag v-if="source">
+      <EventTag
+        v-if="source"
+        wrap
+      >
         <VarDumpSource :source="source" />
       </EventTag>
-      <EventTag v-if="from">
+      <EventTag
+        v-if="from"
+        wrap
+      >
         {{ from }}
       </EventTag>
     </template>
