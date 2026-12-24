@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import { callOutcome, formatClock, formatMs, formatTokenPair, modelName, type ChatTree } from '../../lib'
 import type { GenAITurn } from '../../types'
 import { GenaiCost } from '../genai-cost'
@@ -65,16 +65,14 @@ watch(() => props.viewId, keepInSight, { immediate: true })
     <header class="call-index__head">
       <h2>Calls</h2>
       <span class="call-index__count">{{ turns.length }}</span>
-      <button
+      <AppButton
         v-if="failedCount"
-        type="button"
-        class="call-index__failed"
-        :aria-pressed="isFailedOnly"
+        :pressed="isFailedOnly"
         data-test="genai-failed-only"
         @click="isFailedOnly = !isFailedOnly"
       >
         Failed {{ failedCount }}
-      </button>
+      </AppButton>
       <slot />
     </header>
     <div
@@ -198,16 +196,6 @@ watch(() => props.viewId, keepInSight, { immediate: true })
   @include g.mono;
 
   color: var(--g-muted);
-}
-
-.call-index__failed {
-  @include g.button;
-
-  &[aria-pressed='true'] {
-    border-color: var(--g-sel-line);
-    background: var(--g-sel);
-    color: var(--g-accent);
-  }
 }
 
 .call-index__columns {

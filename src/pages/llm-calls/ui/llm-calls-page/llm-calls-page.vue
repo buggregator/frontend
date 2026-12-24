@@ -16,7 +16,7 @@ import {
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { listVisit, NO_FILTERS, takeVisit, toLlmQuery, useLlmChats, useLlmQuery } from '../../lib'
 import LlmCallsBar from './llm-calls-bar.vue'
 import LlmCallsControls from './llm-calls-controls.vue'
@@ -177,10 +177,8 @@ const count = computed(() =>
             v-if="totals"
             :total="totals.total"
           >
-            <button
+            <AppButton
               v-if="!isPhone"
-              type="button"
-              class="llm-calls__by-model"
               :aria-expanded="isByModel"
               @click="isByModel = !isByModel"
             >
@@ -189,7 +187,7 @@ const count = computed(() =>
                 :name="isByModel ? 'chevron-up' : 'chevron-down'"
                 size="xs"
               />
-            </button>
+            </AppButton>
           </TotalsStrip>
           <ModelTable
             v-if="totals && isByModel && !isPhone"
@@ -201,14 +199,15 @@ const count = computed(() =>
             class="llm-calls__pending"
             role="status"
           >
-            <button
+            <AppButton
               v-if="pendingCount"
-              type="button"
+              variant="primary"
+              class="llm-calls__new"
               data-test="genai-pending"
               @click="toNewChats"
             >
               {{ countOf(pendingCount, 'chat') }} with new calls
-            </button>
+            </AppButton>
           </div>
           <ChatTable
             :chats="rows"
@@ -260,10 +259,6 @@ const count = computed(() =>
   }
 }
 
-.llm-calls__by-model {
-  @include g.button;
-}
-
 .llm-calls__pending {
   position: sticky;
   top: 53px;
@@ -271,19 +266,10 @@ const count = computed(() =>
   display: flex;
   justify-content: center;
   height: 0;
+}
 
-  button {
-    @include g.focus;
-
-    height: 28px;
-    padding: 0 12px;
-    border-radius: 4px;
-    background: #2563eb;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 600;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
-  }
+.llm-calls__new {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
 }
 
 .llm-calls__footer {

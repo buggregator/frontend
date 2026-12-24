@@ -5,10 +5,11 @@ import { IconSvg, type IconName } from '../icon-svg'
 
 // The one button of the app: an action with a word, or an icon alone.
 // `primary`: the main action, one in a place. `quiet`: no ground until the
-// pointer is over it. `danger`: deletes or stops something.
+// pointer is over it. `danger`: deletes or stops something;
+// `danger-fill`: the same as the main action of a dialog.
 // With `href` or `to` it is a link that looks the same.
 type Props = {
-  variant?: 'plain' | 'primary' | 'quiet' | 'danger'
+  variant?: 'plain' | 'primary' | 'quiet' | 'danger' | 'danger-fill'
   // sm: beside the title of a payload; md: bars, cards and panels; form: under a form or in a dialog; lg: the one
   // button of an empty page.
   size?: 'sm' | 'md' | 'form' | 'lg'
@@ -81,6 +82,9 @@ const onClick = (event: Event) => {
 <style lang="scss" scoped>
 @use 'src/assets/field-tokens' as f;
 
+// A button that is off does not answer the pointer. In :where(), so it adds no weight.
+$on: ":not(:disabled, [aria-disabled='true'])";
+
 // The roles (--btn-*) are in index.css.
 .app-button {
   --icon-accent: var(--btn-accent, currentColor);
@@ -104,7 +108,7 @@ const onClick = (event: Event) => {
   text-decoration: none;
   cursor: pointer;
 
-  &:hover {
+  &:hover:where(#{$on}) {
     background: var(--btn-hover);
     opacity: 1;
   }
@@ -169,7 +173,7 @@ const onClick = (event: Event) => {
     color: var(--btn-text-sm);
 
     // Today the ground stays under the pointer, only the word gets stronger.
-    &:hover:not([aria-pressed='true']) {
+    &:hover:not([aria-pressed='true']):where(#{$on}) {
       background: var(--btn-hover-sm, var(--btn-bg));
       color: var(--btn-text);
     }
@@ -194,16 +198,24 @@ const onClick = (event: Event) => {
   background: rgb(var(--blue-600));
   color: #fff;
 
-  &:hover {
+  &:hover:where(#{$on}) {
     background: rgb(var(--blue-700));
   }
 
-  &:active {
+  &:active:where(#{$on}) {
     background: rgb(var(--blue-800));
   }
+}
 
-  &:disabled {
-    background: rgb(var(--blue-600));
+.app-button--danger-fill {
+  --icon-accent: currentColor;
+
+  border-color: transparent;
+  background: #c81e3e;
+  color: #fff;
+
+  &:hover:where(#{$on}) {
+    background: #a81733;
   }
 }
 
@@ -212,7 +224,7 @@ const onClick = (event: Event) => {
   background: transparent;
   color: var(--btn-quiet-text, var(--btn-text));
 
-  &:hover {
+  &:hover:where(#{$on}) {
     background: var(--btn-quiet-hover, var(--btn-hover));
     color: var(--btn-text);
   }
@@ -223,7 +235,7 @@ const onClick = (event: Event) => {
   background: var(--btn-bad-bg, transparent);
   color: var(--btn-bad-text, var(--btn-bad));
 
-  &:hover {
+  &:hover:where(#{$on}) {
     --icon-accent: currentColor;
 
     background: var(--btn-bad-hover);
@@ -241,12 +253,12 @@ const onClick = (event: Event) => {
   background: transparent;
   color: var(--btn-icon-text);
 
-  &:hover {
+  &:hover:where(#{$on}) {
     background: var(--btn-quiet-hover, var(--btn-hover));
     color: var(--btn-text);
   }
 
-  &.app-button--danger:hover {
+  &.app-button--danger:hover:where(#{$on}) {
     background: var(--btn-bad-hover);
     color: var(--btn-bad);
   }

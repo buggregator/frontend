@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { onMounted, ref, toRef } from 'vue'
 import { usePopoverPlace } from '@/shared/lib/use-popover-place'
-import { RadioField, SwitchField } from '@/shared/ui'
+import { AppButton, RadioField, SwitchField } from '@/shared/ui'
 import type { XdebugMode } from '../../types'
 
 // Settings popover (#4526 §5): how a new session is driven and whether it
@@ -134,21 +134,20 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
     </p>
 
     <div class="xdebug-set__acts">
-      <button
-        type="button"
-        class="xdebug-set__btn"
+      <AppButton
+        size="form"
         @click="emit('cancel')"
       >
         Cancel
-      </button>
-      <button
-        type="button"
-        class="xdebug-set__btn xdebug-set__btn--primary"
+      </AppButton>
+      <AppButton
+        variant="primary"
+        size="form"
         :disabled="saving"
         @click="emit('save')"
       >
         {{ saving ? 'Saving…' : 'Save' }}
-      </button>
+      </AppButton>
     </div>
   </div>
 </template>
@@ -242,13 +241,4 @@ onMounted(() => root.value?.querySelector<HTMLInputElement>('input[type=radio]:c
   @apply flex justify-end gap-1.5 mt-3;
 }
 
-.xdebug-set__btn {
-  @apply inline-flex items-center h-8 px-3 rounded border text-xs font-medium;
-  @apply border-gray-300 bg-white text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60;
-}
-
-.xdebug-set__btn--primary {
-  @apply bg-blue-600 border-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700;
-}
 </style>

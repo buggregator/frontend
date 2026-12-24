@@ -117,7 +117,7 @@ describe('UpdatePanel', () => {
     expect(wrapper.get('[data-test="update-memory-warning"]').text()).toContain('Updating deletes all events')
     const start = wrapper.get('button[data-test="update-start"]')
     expect(start.text()).toBe('Delete events and update')
-    expect(start.classes()).toContain('upd__btn--danger')
+    expect(start.classes()).toContain('app-button--danger-fill')
   })
 
   it('a refused start is announced as an alert', () => {

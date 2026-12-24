@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, ref, watch } from 'vue'
-import { IconSvg, type IconName } from '@/shared/ui'
+import { AppButton, IconSvg, type IconName } from '@/shared/ui'
 import { COMMAND_LABEL } from '../../lib/use-xdebug-control'
 import type { XdebugCommand } from '../../types'
 
@@ -27,8 +27,8 @@ const steps: { command: XdebugCommand; icon: IconName }[] = [
 ]
 
 const confirming = ref(false)
-const stopButton = ref<HTMLButtonElement | null>(null)
-const cancelButton = ref<HTMLButtonElement | null>(null)
+const stopButton = ref<InstanceType<typeof AppButton> | null>(null)
+const cancelButton = ref<InstanceType<typeof AppButton> | null>(null)
 
 const openConfirm = async () => {
   if (!props.canControl) return
@@ -66,55 +66,43 @@ const send = (command: XdebugCommand) => {
       aria-label="Debugger controls"
     >
       <template v-if="!drivenByIde">
-        <button
-          type="button"
-          class="xdebug-ctl__btn xdebug-ctl__btn--primary"
+        <AppButton
+          variant="primary"
+          icon="play"
           :aria-disabled="!canControl"
           aria-label="Continue"
           title="Continue to the next breakpoint"
           @click="send('run')"
         >
-          <IconSvg
-            name="play"
-            size="xs"
-          /><span class="xdebug-ctl__label">Continue</span>
-        </button>
-        <button
+          <span class="xdebug-ctl__label">Continue</span>
+        </AppButton>
+        <AppButton
           v-for="s in steps"
           :key="s.command"
-          type="button"
-          class="xdebug-ctl__btn xdebug-ctl__btn--icon"
+          :icon="s.icon"
+          icon-only
           :aria-disabled="!canControl"
-          :aria-label="COMMAND_LABEL[s.command]"
-          :title="COMMAND_LABEL[s.command]"
+          :label="COMMAND_LABEL[s.command]"
           @click="send(s.command)"
-        >
-          <IconSvg
-            :name="s.icon"
-            size="xs"
-          />
-        </button>
+        />
         <span
           class="xdebug-ctl__sep"
           aria-hidden="true"
         />
-        <button
-          type="button"
-          class="xdebug-ctl__btn"
+        <AppButton
+          variant="quiet"
+          icon="external"
           :aria-disabled="!canControl"
           aria-label="Release"
           title="Let the script run to the end without stopping again"
           @click="send('detach')"
         >
-          <IconSvg
-            name="external"
-            size="xs"
-          /><span class="xdebug-ctl__label">Release</span>
-        </button>
-        <button
+          <span class="xdebug-ctl__label">Release</span>
+        </AppButton>
+        <AppButton
           ref="stopButton"
-          type="button"
-          class="xdebug-ctl__btn xdebug-ctl__btn--stop"
+          variant="danger"
+          icon="stop"
           :aria-disabled="!canControl"
           aria-label="Stop"
           title="Stop the request"
@@ -122,11 +110,8 @@ const send = (command: XdebugCommand) => {
           aria-haspopup="dialog"
           @click="openConfirm"
         >
-          <IconSvg
-            name="stop"
-            size="xs"
-          /><span class="xdebug-ctl__label">Stop</span>
-        </button>
+          <span class="xdebug-ctl__label">Stop</span>
+        </AppButton>
       </template>
 
       <span class="xdebug-ctl__who">
@@ -184,28 +169,27 @@ const send = (command: XdebugCommand) => {
         response. To let the script finish without pausing again, use Release.
       </p>
       <div class="xdebug-ctl__acts">
-        <button
+        <AppButton
           ref="cancelButton"
-          type="button"
-          class="xdebug-ctl__btn"
+          variant="quiet"
+          size="form"
           @click="closeConfirm()"
         >
           Cancel
-        </button>
-        <button
-          type="button"
-          class="xdebug-ctl__btn xdebug-ctl__btn--secondary"
+        </AppButton>
+        <AppButton
+          size="form"
           @click="closeConfirm('detach')"
         >
           Release instead
-        </button>
-        <button
-          type="button"
-          class="xdebug-ctl__btn xdebug-ctl__btn--danger"
+        </AppButton>
+        <AppButton
+          variant="danger-fill"
+          size="form"
           @click="closeConfirm('stop')"
         >
           Stop request
-        </button>
+        </AppButton>
       </div>
     </div>
   </div>
@@ -227,52 +211,6 @@ const send = (command: XdebugCommand) => {
   @media (max-width: 767px) {
     @apply h-[52px] gap-1.5;
   }
-}
-
-.xdebug-ctl__btn {
-  @apply inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded border text-xs font-medium whitespace-nowrap;
-  @apply border-transparent text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-
-  &[aria-disabled='true'] {
-    @apply opacity-40 cursor-not-allowed hover:bg-transparent dark:hover:bg-transparent;
-  }
-
-  .icon-svg {
-    @apply w-3.5 h-3.5;
-  }
-
-  @media (max-width: 767px) {
-    @apply h-11 min-w-[44px] px-0;
-  }
-}
-
-.xdebug-ctl__btn--icon {
-  @apply w-7 px-0;
-
-  @media (max-width: 767px) {
-    @apply w-11;
-  }
-}
-
-.xdebug-ctl__btn--primary {
-  @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-700 dark:text-white dark:hover:bg-blue-700;
-
-  &[aria-disabled='true'] {
-    @apply bg-transparent text-gray-700 border-gray-300 dark:text-gray-200 dark:border-gray-600;
-  }
-}
-
-.xdebug-ctl__btn--secondary {
-  @apply border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800;
-}
-
-.xdebug-ctl__btn--stop {
-  @apply text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10;
-}
-
-.xdebug-ctl__btn--danger {
-  @apply bg-rose-600 border-rose-600 text-white hover:bg-rose-700 dark:text-white dark:hover:bg-rose-700;
 }
 
 // Labels show from 1180 px; below, the buttons are icon-only with aria-labels.
@@ -378,17 +316,9 @@ const send = (command: XdebugCommand) => {
 .xdebug-ctl__acts {
   @apply flex flex-wrap justify-end gap-1.5;
 
-  .xdebug-ctl__btn {
-    @apply h-8 px-3;
-  }
-
-  // Phones: stacked, 44 px tall, «Stop request» last.
+  // Phones: stacked, «Stop request» last.
   @media (max-width: 639px) {
     @apply flex-col items-stretch;
-
-    .xdebug-ctl__btn {
-      @apply h-11;
-    }
   }
 }
 </style>

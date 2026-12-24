@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { IconSvg, TextField } from '@/shared/ui'
+import { AppButton, IconSvg, TextField } from '@/shared/ui'
 import type { WatchRow } from '../../lib/use-xdebug-debugger'
 import { varSummary } from '../../lib/xdebug-format'
 
@@ -48,17 +48,13 @@ const submit = () => {
           autocomplete="off"
         />
       </div>
-      <button
+      <AppButton
+        icon="plus"
         type="submit"
-        class="xdebug-watch__btn"
         :disabled="!allowEval || !draft.trim()"
       >
-        <IconSvg
-          name="plus"
-          size="xs"
-        />
         Add watch
-      </button>
+      </AppButton>
     </form>
 
     <ul
@@ -97,17 +93,13 @@ const submit = () => {
           >{{ varSummary(row.result).text }}{{ varSummary(row.result).count }}</span>
           <span class="xdebug-watch__type">{{ row.result.type }}</span>
         </template>
-        <button
-          type="button"
+        <AppButton
+          icon="times"
+          icon-only
           class="xdebug-watch__rm"
-          :aria-label="`Remove watch ${row.expression}`"
+          :label="`Remove watch ${row.expression}`"
           @click="emit('remove', row.expression)"
-        >
-          <IconSvg
-            name="times"
-            size="xs"
-          />
-        </button>
+        />
       </li>
     </ul>
   </div>
@@ -133,13 +125,6 @@ const submit = () => {
 
 .xdebug-watch__field {
   @apply grid flex-1 min-w-0;
-}
-
-.xdebug-watch__btn {
-  @apply inline-flex items-center gap-1 h-7 max-sm:h-11 px-2.5 rounded border text-xs font-medium whitespace-nowrap;
-  @apply border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 }
 
 .xdebug-watch__list {
@@ -183,8 +168,8 @@ const submit = () => {
   @apply inline-flex items-center gap-1 min-w-0 font-sans text-rose-700 dark:text-rose-400;
 }
 
+
 .xdebug-watch__rm {
-  @apply ml-auto p-1 rounded text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+  @apply ml-auto;
 }
 </style>

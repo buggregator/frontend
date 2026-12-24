@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { countOf, formatCost, formatMs, RunTimeline, type GenAICall, type Run } from '@/entities/genai'
+import { AppButton } from '@/shared/ui'
 
 // Every call of the same trace, on one time line: also those of other chats.
 const props = defineProps<{ run: Run; call: GenAICall }>()
@@ -29,14 +30,13 @@ const summary = computed(() => {
     :selected-id="call.id"
     @select="emit('open', $event)"
   />
-  <button
-    type="button"
+  <AppButton
     class="call-run__only"
     data-test="genai-only-run"
     @click="emit('only-run')"
   >
     Show the chats of this trace
-  </button>
+  </AppButton>
 </template>
 
 <style lang="scss" scoped>
@@ -48,17 +48,6 @@ const summary = computed(() => {
 }
 
 .call-run__only {
-  @include g.focus;
-
   align-self: flex-start;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--g-line-2);
-  border-radius: 4px;
-  font-size: 12px;
-
-  &:hover {
-    background: var(--g-hover);
-  }
 }
 </style>

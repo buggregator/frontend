@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, ref } from 'vue'
-import { CheckField, IconSvg, TextField } from '@/shared/ui'
+import { AppButton, CheckField, IconSvg, TextField } from '@/shared/ui'
 import { type BreakpointRow, exceptionName, filePath } from '../../lib/xdebug-breakpoints'
 import { splitPath } from '../../lib/xdebug-format'
 import type { XdebugSavedBreakpoint } from '../../types'
@@ -42,9 +42,9 @@ const saving = ref(false)
 // Inside v-for a plain template ref would be an array: one editor, one element.
 let input: InstanceType<typeof TextField> | null = null
 const inputRef = (el: unknown) => { input = el as InstanceType<typeof TextField> | null }
-const condButtons = new Map<number, HTMLButtonElement>()
+const condButtons = new Map<number, InstanceType<typeof AppButton>>()
 const condRef = (id: number) => (el: unknown) => {
-  if (el) condButtons.set(id, el as HTMLButtonElement)
+  if (el) condButtons.set(id, el as InstanceType<typeof AppButton>)
   else condButtons.delete(id)
 }
 
@@ -166,34 +166,23 @@ const submitCondition = async (id: number, value = draft.value) => {
           v-if="!readOnly"
           class="xdebug-bp__acts"
         >
-          <button
+          <AppButton
             v-if="row.bp.type === 'line'"
             :ref="condRef(row.bp.id)"
-            type="button"
-            class="xdebug-bp__act"
-            :aria-label="`${row.bp.condition ? 'Edit' : 'Add'} condition: ${where(row.bp)}`"
-            :title="`${row.bp.condition ? 'Edit' : 'Add'} condition`"
+            icon="filter"
+            class="xdebug-bp__cond-btn"
+            icon-only
+            :label="`${row.bp.condition ? 'Edit' : 'Add'} condition: ${where(row.bp)}`"
             :aria-expanded="editing === row.bp.id"
             @click="editing === row.bp.id ? closeCondition() : openCondition(row.bp)"
-          >
-            <IconSvg
-              name="filter"
-              size="xs"
-            />
-          </button>
-          <button
-            type="button"
-            class="xdebug-bp__act"
-            :aria-label="`Remove breakpoint ${where(row.bp)}`"
-            title="Remove"
+          />
+          <AppButton
+            icon="trash-bin"
+            icon-only
+            :label="`Remove breakpoint ${where(row.bp)}`"
             :disabled="busy.has(row.bp.id)"
             @click="emit('remove', row.bp.id)"
-          >
-            <IconSvg
-              name="trash-bin"
-              size="xs"
-            />
-          </button>
+          />
         </span>
 
         <span
@@ -270,20 +259,18 @@ const submitCondition = async (id: number, value = draft.value) => {
               autocomplete="off"
             />
           </div>
-          <button
+          <AppButton
+            variant="primary"
             type="submit"
-            class="xdebug-bp__btn xdebug-bp__btn--primary"
             :disabled="saving"
           >
             Save
-          </button>
-          <button
-            type="button"
-            class="xdebug-bp__btn"
+          </AppButton>
+          <AppButton
             @click="closeCondition()"
           >
             Cancel
-          </button>
+          </AppButton>
         </form>
       </li>
     </ul>
@@ -408,24 +395,6 @@ const submitCondition = async (id: number, value = draft.value) => {
   }
 }
 
-.xdebug-bp__act {
-  @apply inline-grid place-items-center w-6 h-6 rounded text-gray-600 dark:text-gray-300;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-
-  .icon-svg {
-    @apply w-3.5 h-3.5;
-  }
-
-  &[aria-expanded='true'] {
-    @apply text-blue-700 dark:text-blue-300;
-  }
-
-  @media (max-width: 767px) {
-    @apply w-9 h-9;
-  }
-}
-
 .xdebug-bp__sub {
   @apply flex flex-wrap items-center gap-1.5 font-mono text-gray-600 dark:text-gray-300;
 
@@ -484,22 +453,6 @@ const submitCondition = async (id: number, value = draft.value) => {
   @apply grid flex-1 min-w-0;
 }
 
-.xdebug-bp__btn {
-  @apply inline-flex items-center h-7 px-2.5 rounded border text-xs font-medium whitespace-nowrap;
-  @apply border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-
-  // As high as the field beside it.
-  @media (max-width: 639px) {
-    @apply h-11;
-  }
-}
-
-.xdebug-bp__btn--primary {
-  @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-700 dark:text-white dark:hover:bg-blue-700;
-}
-
 .xdebug-bp__link {
   @apply underline text-blue-700 dark:text-blue-300 disabled:opacity-50;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded;
@@ -507,5 +460,9 @@ const submitCondition = async (id: number, value = draft.value) => {
 
 .xdebug-bp__note {
   @apply px-3 pt-0.5 pb-2 text-2xs text-gray-500 dark:text-gray-400;
+}
+
+.xdebug-bp__cond-btn[aria-expanded='true'] {
+  @apply text-blue-700 dark:text-blue-300;
 }
 </style>
