@@ -9,18 +9,25 @@ let wasLetGo = false
 // link to #updates). The page scrolls inside <main>, so the section is brought
 // into view by hand, and again while the page still grows: Updates and the
 // email relay wait for the server. It ends with the person's first own move.
-export const useHashTarget = (hash: () => string, content: Ref<HTMLElement | null>) => {
-  let target = wasLetGo ? '' : hash().slice(1)
+// `sectionOf`: the section an address leads to, which may change under it.
+export const useHashTarget = (
+  hash: () => string,
+  content: Ref<HTMLElement | null>,
+  sectionOf: (hash: string) => string = (value) => value.slice(1)
+) => {
+  let target = wasLetGo ? '' : hash()
 
   const show = () => {
-    if (target) document.getElementById(target)?.scrollIntoView({ block: 'start' })
+    if (target) document.getElementById(sectionOf(target))?.scrollIntoView({ block: 'start' })
   }
   const letGo = () => {
     target = ''
   }
 
-  watch(hash, async (value) => {
-    target = value.slice(1)
+  // The section alone may change too: `target` stays empty then for a person
+  // who has moved.
+  watch([hash, () => sectionOf(hash())] as const, async ([value], [before]) => {
+    if (value !== before) target = value
     await nextTick()
     show()
   })

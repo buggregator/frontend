@@ -33,7 +33,7 @@ const detail = (profile_uuid?: string | null, summary?: object) => ({
 const mountPage = async () => {
   const w = mount(SentryTraceDetailPage, {
     shallow: true,
-    global: { stubs: { RouterLink: RouterLinkStub } },
+    global: { stubs: { RouterLink: RouterLinkStub, FactLine: false } },
   })
   await flushPromises()
   return w
@@ -72,15 +72,18 @@ describe('SentryTraceDetailPage: counts from the summary', () => {
       detail(null, { span_count: 5, error_count: 2, failed_spans: 1, exceptions: 1, error_logs: 0, status: 'error' })
     )
     const w = await mountPage()
-    expect(w.get('[data-test="trace-span-count"]').text()).toBe('5 spans')
-    expect(w.get('[data-test="trace-error-count"]').text()).toBe('2 errors')
+    const facts = w.get('[data-test="trace-facts"]').text()
+    expect(facts).toContain('Spans 5')
+    expect(facts).toContain('Failed 1')
+    expect(facts).toContain('Errors 1')
   })
 
-  it('an older server without a summary: the spans it sent, no error badge', async () => {
+  it('an older server without a summary: the spans it sent, no errors', async () => {
     fetchDetail.mockResolvedValue(detail(null))
     const w = await mountPage()
-    expect(w.get('[data-test="trace-span-count"]').text()).toBe('0 spans')
-    expect(w.find('[data-test="trace-error-count"]').exists()).toBe(false)
+    const facts = w.get('[data-test="trace-facts"]').text()
+    expect(facts).toContain('Spans 0')
+    expect(facts).not.toMatch(/Failed|Errors/)
   })
 })
 
@@ -111,6 +114,6 @@ describe('SentryTraceDetailPage: nothing to show', () => {
     panel.vm.$emit('action')
     await flushPromises()
     expect(w.findComponent(StatusPanel).exists()).toBe(false)
-    expect(w.text()).toContain('GET /')
+    expect(w.emitted('name')).toEqual([['GET /']])
   })
 })

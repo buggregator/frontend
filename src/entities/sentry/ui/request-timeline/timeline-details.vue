@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent } from 'vue'
-import { AppButton, IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg, SectionCard } from '@/shared/ui'
 import { formatMs, LANE_LABEL, type TimelineItem } from '../../lib/request-timeline'
 
 // The selected item: a span opens the waterfall's span details; a block of
@@ -42,14 +42,14 @@ const openSpan = (index: number) => {
     @close="emit('close')"
   />
 
-  <section
+  <SectionCard
     v-else
     class="tl-details"
     data-test="timeline-details"
   >
     <header class="tl-details__head">
       <p class="tl-details__kind">
-        {{ LANE_LABEL[props.item.lane] }} · at {{ formatMs(props.item.startMs) }}
+        {{ LANE_LABEL[props.item.lane] }}, at {{ formatMs(props.item.startMs) }}
       </p>
       <AppButton
         icon="times"
@@ -114,32 +114,45 @@ const openSpan = (index: number) => {
         />
       </RouterLink>
     </template>
-  </section>
+  </SectionCard>
 </template>
 
 <style lang="scss" scoped>
 .tl-details {
-  @apply flex flex-col gap-2 text-xs;
+  font-size: 13px;
+
+  p + p,
+  &__spans {
+    margin-top: 8px;
+  }
 }
 
 .tl-details__head {
-  @apply flex items-center justify-between gap-2;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .tl-details__kind {
-  @apply text-2xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  font-size: 12px;
 }
 
 .tl-details__title {
-  @apply font-mono font-semibold break-all text-gray-900 dark:text-gray-100;
+  @apply font-mono;
+
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .tl-details__title--error {
-  @apply text-red-700 dark:text-red-400;
+  color: var(--err);
 }
 
 .tl-details__line {
-  @apply text-gray-700 dark:text-gray-300 break-words;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
 
   code {
     @apply font-mono;
@@ -147,16 +160,39 @@ const openSpan = (index: number) => {
 }
 
 .tl-details__spans {
-  @apply flex flex-col max-h-64 overflow-auto rounded border border-gray-200 dark:border-gray-700;
+  max-height: 256px;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
 }
 
 .tl-details__span {
-  @apply w-full flex justify-between px-2 py-1 font-mono text-gray-600 dark:text-gray-300;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-900;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500;
+  @apply font-mono;
+
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 12px;
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 
 .tl-details__link {
-  @apply text-blue-700 dark:text-blue-400 hover:underline;
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--link);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 </style>

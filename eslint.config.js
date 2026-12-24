@@ -101,6 +101,8 @@ export default withVueTs(
     files: ['src/**/*.{vue,ts}'],
     ignores: [
       'src/app/**',
+      // Says once that the look is new.
+      'src/widgets/ui/shell-calm/**',
       'src/shared/stores/look/**',
       // Tells a canvas to take its colours again.
       'src/shared/lib/skin-colors/**',

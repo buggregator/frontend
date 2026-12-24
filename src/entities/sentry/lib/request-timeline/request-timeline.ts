@@ -1,3 +1,4 @@
+import { formatDuration } from '@/shared/lib/formats/format-duration'
 import type { SentryNPlusOne, SentrySpan, SentryTraceDetail } from '../../types'
 import { spansWithRoot } from '../otel'
 
@@ -26,7 +27,7 @@ export const LANE_LABEL: Record<TimelineLane, string> = {
 
 // What a row of the list calls one item of the lane.
 export const LANE_KIND: Record<TimelineLane, string> = {
-  request: 'req',
+  request: 'request',
   db: 'query',
   cache: 'cache',
   http: 'http',
@@ -102,7 +103,17 @@ export type TimelineMarkerItem = {
 
 export type TimelineItem = TimelineSpanItem | TimelineGroupItem | TimelineMarkerItem
 
-export type TimelineLaneRow = { lane: TimelineLane; label: string; count: number; items: TimelineItem[] }
+export type TimelineLaneRow = {
+  lane: TimelineLane
+  label: string
+  count: number
+  // Time of its spans; a lane of moments has none.
+  spentMs: number
+  items: TimelineItem[]
+  // Bars that run at once stand under each other: the level of each, by id.
+  levels: Map<string, number>
+  height: number
+}
 
 export type RequestTimelineModel = {
   totalMs: number
@@ -203,6 +214,25 @@ const markerItem = (m: TimelineMarker, totalMs: number): TimelineMarkerItem => (
 
 const itemCount = (item: TimelineItem) => (item.kind === 'group' ? item.count : 1)
 
+const spentMs = (item: TimelineItem) => (item.kind === 'group' ? item.totalMs : item.durationMs)
+
+// More bars at once than this share the last level.
+export const MAX_LEVELS = 4
+
+// The first level that is free when the bar starts (items come by start time).
+const packLevels = (items: TimelineItem[]) => {
+  const ends: number[] = []
+  const levels = new Map<string, number>()
+  for (const item of items) {
+    if (item.kind === 'marker') continue
+    const free = ends.findIndex((end) => end <= item.startMs)
+    const level = free >= 0 ? free : Math.min(ends.length, MAX_LEVELS - 1)
+    ends[level] = Math.max(ends[level] ?? 0, item.startMs + item.durationMs)
+    levels.set(item.id, level)
+  }
+  return { levels, height: Math.max(1, ends.length) }
+}
+
 export const buildRequestTimeline = (detail: SentryTraceDetail, markers: TimelineMarker[] = []): RequestTimelineModel => {
   const spans = spansWithRoot(detail)
   const ends = spans.map((s) => s.start_offset_ms + s.duration_ms)
@@ -213,7 +243,14 @@ export const buildRequestTimeline = (detail: SentryTraceDetail, markers: Timelin
 
   const lanes = LANE_ORDER.map((lane) => {
     const laneItems = list.filter((i) => i.lane === lane)
-    return { lane, label: LANE_LABEL[lane], count: laneItems.reduce((n, i) => n + itemCount(i), 0), items: laneItems }
+    return {
+      lane,
+      label: LANE_LABEL[lane],
+      count: laneItems.reduce((n, i) => n + itemCount(i), 0),
+      spentMs: laneItems.reduce((n, i) => n + spentMs(i), 0),
+      items: laneItems,
+      ...packLevels(laneItems)
+    }
   }).filter((row) => row.lane === 'request' || row.count > 0)
 
   return { totalMs, lanes, list }
@@ -222,7 +259,8 @@ export const buildRequestTimeline = (detail: SentryTraceDetail, markers: Timelin
 export type SummaryPart = { lane: TimelineLane; text: string; tone?: MarkerTone }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-const fmtMs = (ms: number) => (ms >= 10 ? `${Math.round(ms)} ms` : `${Math.round(ms * 10) / 10} ms`)
+const fmtMs = (ms: number) =>
+  ms >= 10 ? formatDuration(ms, { unit: 'ms', style: 'compact' }) : `${Math.round(ms * 10) / 10} ms`
 
 // «34 queries · 151 ms, 3 cache, 1 error, 1 mail»: one part per lane with items.
 export const timelineSummary = (timeline: RequestTimelineModel): SummaryPart[] => {
@@ -232,7 +270,7 @@ export const timelineSummary = (timeline: RequestTimelineModel): SummaryPart[] =
 
   const queries = count('db')
   if (queries) {
-    const ms = items('db').reduce((sum, i) => sum + (i.kind === 'group' ? i.totalMs : i.durationMs), 0)
+    const ms = items('db').reduce((sum, i) => sum + spentMs(i), 0)
     parts.push({ lane: 'db', text: `${plural(queries, 'query', 'queries')} · ${fmtMs(ms)}` })
   }
   const add = (lane: TimelineLane, one: string, many?: string) => {
@@ -252,10 +290,10 @@ export const timelineSummary = (timeline: RequestTimelineModel): SummaryPart[] =
   return parts
 }
 
-// The N+1 line: «30 identical queries SELECT … took 118 ms, from file.php:31».
+// The N+1 line: «The same query ran 30 times, 118 ms together: SELECT …, from file.php:31».
 export const nPlusOneText = (n: SentryNPlusOne) => ({
-  count: `${n.count} identical queries`,
-  took: `took ${fmtMs(n.total_ms)}`,
+  count: `The same query ran ${n.count} times`,
+  took: `${fmtMs(n.total_ms)} together`,
   origin: n.origin || ''
 })
 

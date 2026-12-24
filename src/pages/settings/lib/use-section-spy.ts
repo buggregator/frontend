@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export type SectionBox = {
   id: string
@@ -31,12 +31,20 @@ const scrollerOf = (el: HTMLElement | null): HTMLElement | null => {
 // Keys that scroll the page: they end a pin, like the wheel or a touch.
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])
 
+// Another look may bring another shell, and the page is then made anew within
+// the same update: who has moved, has moved there too.
+let hadMoved = false
+
 // The section the reader is in. A section picked from the list or named in the
 // address (#updates) stays marked until the person scrolls on their own.
-export const useSectionSpy = (ids: () => string[], hash: () => string = () => '') => {
+export const useSectionSpy = (
+  ids: () => string[],
+  hash: () => string = () => '',
+  sectionOf: (hash: string) => string = (value) => value.slice(1)
+) => {
   const active = ref(ids()[0] ?? '')
   let pinned = ''
-  let hasMoved = false
+  let hasMoved = hadMoved
   let scroller: HTMLElement | null = null
 
   const update = () => {
@@ -70,10 +78,10 @@ export const useSectionSpy = (ids: () => string[], hash: () => string = () => ''
   // The named section may join the list later (Updates waits for the server):
   // it is marked then only if the person has not gone elsewhere.
   watch(
-    [hash, () => ids().includes(hash().slice(1))] as const,
-    ([value, isThere], [before]) => {
-      if (value !== before) hasMoved = false
-      if (isThere && !hasMoved) setActive(value.slice(1))
+    [hash, () => sectionOf(hash()), () => ids().includes(sectionOf(hash()))] as const,
+    ([value, section, isThere], [before]) => {
+      if (before !== undefined && value !== before) hasMoved = false
+      if (isThere && !hasMoved) setActive(section)
     },
     { immediate: true }
   )
@@ -91,6 +99,8 @@ export const useSectionSpy = (ids: () => string[], hash: () => string = () => ''
   })
 
   onBeforeUnmount(() => {
+    hadMoved = hasMoved
+    nextTick(() => (hadMoved = false))
     scroller?.removeEventListener('scroll', update)
     scroller?.removeEventListener('wheel', unpin)
     scroller?.removeEventListener('touchstart', unpin)

@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SentrySpan, SentryTraceDetail } from '../../types'
 import RequestTimeline from './request-timeline.vue'
 
@@ -49,13 +49,13 @@ describe('RequestTimeline (#6715)', () => {
     const w = mountIt()
     expect(w.find('[aria-label="What the request did"]').text()).toContain('6 queries · 24 ms')
     const hint = w.find('[data-test="trace-n-plus-one"]').text()
-    expect(hint).toContain('6 identical queries')
-    expect(hint).toContain('took 24 ms. Load them')
+    expect(hint).toContain('The same query ran 6 times, 24 ms together.')
+    expect(hint).toContain('where id = ?. Load them')
     const cells = (b: ReturnType<typeof w.find>) => b.findAll('span').map((s) => s.text()).join(' | ')
     expect(w.findAll('[data-test="timeline-list"] button').map(cells)).toEqual([
-      '0 ms | req | POST /cart/checkout | 100 ms',
+      '0 ms | request | POST /cart/checkout | 100 ms',
       '10 ms | query ×6 | select * from products where id = ? | 24 ms',
-      '90 ms | mail | OpsAlert | —'
+      '90 ms | mail | OpsAlert | '
     ])
     w.unmount()
   })
@@ -66,6 +66,27 @@ describe('RequestTimeline (#6715)', () => {
     await flushPromises()
     expect(w.find('[data-test="timeline-details"]').text()).toContain('Run 6 times, 24 ms in total.')
     expect(document.activeElement?.getAttribute('data-test')).toBe('timeline-row-db')
+    w.unmount()
+  })
+
+  it('a second press on the open row closes it', async () => {
+    const w = mountIt()
+    const row = w.find('[data-test="timeline-row-mail"]')
+    await row.trigger('click')
+    await row.trigger('click')
+    expect(w.find('[data-test="timeline-details"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('over the list the N+1 block takes the focus itself', async () => {
+    const w = mountIt()
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('request-timeline__main') ? 500 : 0
+    })
+    await w.find('[data-test="trace-n-plus-one"] button').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('.request-timeline__aside').element)
+    vi.restoreAllMocks()
     w.unmount()
   })
 
