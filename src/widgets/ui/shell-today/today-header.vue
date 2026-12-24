@@ -128,6 +128,25 @@ const title = computed(() => head.value.title ?? props.title)
   @apply text-gray-500 dark:text-gray-400;
 }
 
+// Beside the tabs of a section the long title gives way first.
+.today-header--long :deep(.app-header__row:has(.app-header__tabs)) {
+  .app-header__nav {
+    flex: 0 999 auto;
+    min-width: 220px;
+  }
+
+  // All seven tabs of Sentry.
+  .app-header__tabs {
+    flex: 1 1 710px;
+  }
+
+  @media (max-width: 767px) {
+    .app-header__nav {
+      min-width: 120px;
+    }
+  }
+}
+
 .today-header--long {
   & .today-header__title {
     @apply min-w-0 truncate;

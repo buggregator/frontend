@@ -52,6 +52,11 @@ const displayList = computed<DisplaySpan[]>(() => {
   return result
 })
 
+// 14 px a level; a deep trace takes smaller steps, or the names of its last
+// spans would have no room.
+const depth = computed(() => Math.max(1, ...displayList.value.map((s) => s.indent)))
+const indent = (level: number) => ({ paddingLeft: `calc(${level} * min(14px, 35% / ${depth.value}))` })
+
 const expandedSpans = ref(new Set<string>())
 
 const toggleExpand = (spanId: string) => {
@@ -169,7 +174,7 @@ const hint = computed(() =>
 
           <span
             class="trace-wf__name"
-            :style="{ paddingLeft: `${Math.min(span.indent, 12) * 14}px` }"
+            :style="indent(span.indent)"
           >
             <span class="trace-wf__op">{{ span.op }}</span>
             <span class="trace-wf__desc">{{ span.description }}</span>
@@ -371,6 +376,13 @@ const hint = computed(() =>
   padding: 32px;
   color: var(--text-2);
   text-align: center;
+}
+
+// Beside a wide menu the names need more of the row than the bars.
+@container (max-width: 900px) {
+  .trace-wf--services > * {
+    --wf-cols: 96px minmax(0, 1.3fr) minmax(0, 1.6fr) 104px;
+  }
 }
 
 // Phone: the name and the time, the bar under them.
