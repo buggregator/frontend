@@ -58,8 +58,8 @@ export const TwoRows: StoryObj<typeof AppHeader> = {
   parameters: {
     slots: {
       default: `<span class="nav__crumb">Home</span><span class="nav__sep" aria-hidden="true">/</span><span class="nav__current">Monolog</span>`,
-      controls: `<button class="action-btn">Clear</button>`,
-      toolbar: `<button class="action-btn">+ Add filter</button>`
+      controls: `<button>Clear</button>`,
+      toolbar: `<button>+ Add filter</button>`
     }
   }
 };

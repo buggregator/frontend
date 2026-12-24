@@ -66,6 +66,8 @@ const root = ref<HTMLElement | undefined>()
 useEventListener(document, ['pointermove', 'pointerdown'], (e: PointerEvent) => {
   if (isPointerKept.value && !root.value?.contains(e.target as Node)) onPointer(false)
 })
+// Or it went straight out of the window.
+useEventListener(document.documentElement, 'pointerleave', () => onPointer(false))
 const close = async (returnFocus = true) => {
   const opener = drawer.close()
   if (!returnFocus) return

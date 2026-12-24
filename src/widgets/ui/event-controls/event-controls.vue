@@ -5,7 +5,7 @@ import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import type { Uuid } from '@/shared/types'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 
 // The actions of one event, for its page's #controls.
 // `list`: the page to go to once the event is deleted.
@@ -47,48 +47,37 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 </script>
 
 <template>
-  <button
-    class="action-btn"
+  <AppButton
+    icon="copy"
     title="Copy link to this event"
     aria-label="Copy link to this event"
     @click="copyLink"
   >
-    <IconSvg
-      name="copy"
-      class="action-btn__icon"
-    />
-    <span class="action-btn__text">{{ isLinkCopied ? 'Copied' : 'Link' }}</span>
-  </button>
+    <span class="header-word">{{ isLinkCopied ? 'Copied' : 'Link' }}</span>
+  </AppButton>
   <span
     role="status"
     class="sr-only"
   >{{ isLinkCopied ? 'Link copied' : '' }}</span>
 
-  <a
+  <AppButton
+    icon="file-download"
     v-if="eventUrl"
     :href="eventUrl"
     target="_blank"
-    class="action-btn"
     title="Open JSON payload"
     aria-label="Open JSON payload"
   >
-    <IconSvg
-      name="file-download"
-      class="action-btn__icon"
-    />
-    <span class="action-btn__text">JSON</span>
-  </a>
+    <span class="header-word">JSON</span>
+  </AppButton>
 
-  <button
-    class="action-btn action-btn--danger"
+  <AppButton
+    icon="trash-bin"
+    variant="danger"
     title="Delete event"
     aria-label="Delete event"
     @click="onDelete"
   >
-    <IconSvg
-      name="trash-bin"
-      class="action-btn__icon"
-    />
-    <span class="action-btn__text">Delete</span>
-  </button>
+    <span class="header-word">Delete</span>
+  </AppButton>
 </template>
