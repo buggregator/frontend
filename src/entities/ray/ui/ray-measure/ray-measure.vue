@@ -7,8 +7,12 @@ import type { RayContentMeasure } from '../../types'
 
 const props = defineProps<{ measure: RayContentMeasure }>()
 
-const took = (ms: number) =>
-  ms > 0 && ms < 1 ? `${ms.toFixed(2)} ms` : formatDuration(ms || 0, { unit: 'ms', style: 'compact' })
+// Two runs are compared by these numbers: a second keeps its milliseconds.
+const took = (ms: number) => {
+  if (ms > 0 && ms < 1) return `${ms.toFixed(2)} ms`
+  if (ms >= 1000 && ms < 60_000) return `${+(ms / 1000).toFixed(3)} s`
+  return formatDuration(ms || 0, { unit: 'ms', style: 'compact' })
+}
 
 const numbers = computed(() => {
   const { time_since_last_call: last, total_time: total } = props.measure

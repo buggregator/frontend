@@ -8,3 +8,9 @@ it('puts each binding in its own place, a «?» in a value too', () => {
   expect(w.get('code').text()).toBe("select 'a?' , 'b', ?")
   expect(w.text()).toContain('took 0.4 ms')
 })
+
+it('puts named bindings by their names, a cast stays', () => {
+  const content = { sql: 'select :id::text, :no', bindings: { id: 7 }, connection_name: 'pgsql', time: 1 }
+  const w = mount(RayQuery, { props: { content: content as never } })
+  expect(w.get('code').text()).toBe("select '7'::text, :no")
+})

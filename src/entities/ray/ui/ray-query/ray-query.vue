@@ -7,11 +7,15 @@ import { RayBox } from '../ray-box'
 const props = defineProps<{ content: RayContentSQL }>()
 
 const sql = computed(() => {
-  // One pass: a «?» inside a value is not the next place.
-  const bindings = [...(props.content?.bindings ?? [])]
-  return (props.content?.sql ?? '').replace(/\?/g, (mark) =>
-    bindings.length ? `'${bindings.shift()}'` : mark
-  )
+  const bindings = props.content?.bindings ?? []
+  const places = Object.values(bindings)
+  const names: Record<string, string> = Array.isArray(bindings) ? {} : bindings
+  // One pass: a «?» inside a value is not the next place. «::text» is a cast.
+  return (props.content?.sql ?? '').replace(/\?|(?<!:):\w+/g, (mark) => {
+    if (mark === '?') return places.length ? `'${places.shift()}'` : mark
+    const value = names[mark.slice(1)] ?? names[mark]
+    return value === undefined ? mark : `'${value}'`
+  })
 })
 const facts = computed(() => [
   { name: 'took', value: props.content?.time == null ? '' : `${props.content.time} ms` },

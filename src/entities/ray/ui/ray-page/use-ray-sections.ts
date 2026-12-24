@@ -6,6 +6,15 @@ import type { RayDump, RayDumpMeta } from '../../types'
 import { RayPayloads } from '../ray-payloads'
 import RayPageWhere from './ray-page-where.vue'
 
+// Shown by a name of their own; a number that repeats the version is not shown.
+const NAMED = ['project_name', 'php_version', 'php_version_id', 'laravel_version', 'symfony_version', 'ray_package_version']
+
+// «node_ray_package_version» is «Node ray».
+const nameOf = (key: string) => {
+  const name = key.replace(/(_package)?_version$/, '').replace(/_/g, ' ')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
 // The parts of a Ray dump, for any page that shows one.
 export const useRaySections = (source: MaybeRefOrGetter<NormalizedEvent<RayDump, RayDumpMeta>>) => {
   const { buildLink } = useIdeLink()
@@ -22,7 +31,11 @@ export const useRaySections = (source: MaybeRefOrGetter<NormalizedEvent<RayDump,
       { label: 'PHP', value: meta?.php_version },
       { label: 'Laravel', value: meta?.laravel_version },
       { label: 'Symfony', value: meta?.symfony_version },
-      { label: 'Ray', value: meta?.ray_package_version }
+      { label: 'Ray', value: meta?.ray_package_version },
+      // Every client has versions of its own.
+      ...Object.entries(meta ?? {})
+        .filter(([key, value]) => !NAMED.includes(key) && ['string', 'number'].includes(typeof value))
+        .map(([key, value]) => ({ label: nameOf(key), value: value as string }))
     ]
   })
 

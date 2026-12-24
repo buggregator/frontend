@@ -26,6 +26,25 @@ describe('RayPage', () => {
     expect(page(rayLabelMock).get('h2').text()).toBe(label)
   })
 
+  it('the versions it does not know by name come after those it does', () => {
+    const meta = { wp_ray_package_version: '1.7', php_version_id: 80205, php_version: '8.2.5', laravel_ray_package_version: '1.32' }
+    const where = page(rayTableMock, { meta }).get('.event-view__side').text()
+    expect(where).toMatch(/PHP\s*8\.2\.5[^]*Wp ray\s*1\.7[^]*Laravel ray\s*1\.32/)
+    expect(where).not.toContain('80205')
+  })
+
+  it('the line of a Laravel log can be copied', () => {
+    const w = page(rayTableMock, { payloads: [{ type: 'application_log', content: { value: 'a line' } }] })
+    expect(w.getComponent({ name: 'CopyButton' }).props('text')).toBe('a line')
+  })
+
+  it('a measure keeps its milliseconds', () => {
+    const content = { is_new_timer: false, time_since_last_call: 1234.6, total_time: 41352, max_memory_usage_during_total_time: 0 }
+    const text = page(rayTableMock, { payloads: [{ type: 'measure', content }] }).text()
+    expect(text).toContain('1.235 s')
+    expect(text).toContain('41.352 s')
+  })
+
   it('a dump without a payload or an origin still opens', () => {
     const w = page(rayTableMock, { payloads: [], meta: undefined })
     expect(w.get('h2').text()).toBe('Ray')

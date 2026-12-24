@@ -19,6 +19,10 @@ describe('RayTrace', () => {
     expect(w.get('.ray-more').text()).toBe('Hide 1 step in vendor')
   })
 
+  it('a stack without steps draws nothing and does not break the page', () => {
+    expect(files(mount(RayTrace, { props: { frames: undefined as never } }))).toBe(0)
+  })
+
   it('a stack of vendor alone is shown whole', () => {
     const w = mount(RayTrace, { props: { frames: [frame('/vendor/b.php', true)] } })
     expect(files(w)).toBe(1)
