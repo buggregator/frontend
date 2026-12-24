@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,10 +11,11 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
+import { usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
-useTitle('Sentry Traces | Buggregator')
+usePaneTitle('Sentry Traces | Buggregator')
 
 const { traces, hasLoaded, error, isInitialLoading, total, filters, fetchList } = useSentryTraces()
 

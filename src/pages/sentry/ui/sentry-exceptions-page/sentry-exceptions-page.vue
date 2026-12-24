@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { LayoutPreviewEvents, NoEventsYet } from '@/widgets/ui'
@@ -12,11 +11,12 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
+import { usePaneTitle } from '@/shared/lib/shell'
 import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
-useTitle('Sentry Exceptions | Buggregator')
+usePaneTitle('Sentry Exceptions | Buggregator')
 
 const {
   grouped,

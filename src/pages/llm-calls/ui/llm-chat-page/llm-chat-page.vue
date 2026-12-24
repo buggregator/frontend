@@ -13,6 +13,7 @@ import {
   type GenAICall
 } from '@/entities/genai'
 import { isCommandPaletteOpen } from '@/shared/lib/command-palette'
+import { usePane } from '@/shared/lib/shell'
 import { isTextFieldFocused } from '@/shared/lib/use-keyboard-nav'
 import { RouteName } from '@/shared/types'
 import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -177,12 +178,14 @@ const goToChat = (id: string) => {
 }
 onBeforeRouteLeave((to) => updateVisit({ isReturning: to.name === RouteName.LlmCalls }))
 
+const pane = usePane()
 // The panel and the drawer have their own Escape when the focus is in them.
 useEventListener(document, 'keydown', (e: KeyboardEvent) => {
   if (e.key !== 'Escape' || e.defaultPrevented || isTextFieldFocused() || isCommandPaletteOpen.value) return
   if (document.documentElement.classList.contains('sidebar-overlay')) return
   if (callId.value || isDrawerOpen.value) closeCall()
-  else toList()
+  // Beside its list there is no way back to go.
+  else if (!pane) toList()
 })
 </script>
 

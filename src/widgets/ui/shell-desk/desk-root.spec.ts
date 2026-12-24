@@ -1,0 +1,190 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { createMemoryHistory, createRouter, useRoute, useRouter, type Router } from 'vue-router'
+import { setShell, usePane, usePaneTitle } from '@/shared/lib/shell'
+import { useSettingsStore } from '@/shared/stores'
+import { EventTypes, RouteName } from '@/shared/types'
+import { PageFrame } from '../page-frame'
+import DeskRoot from './desk-root.vue'
+import ShellDesk from './shell-desk.vue'
+
+vi.mock('@/shared/lib/use-events', () => ({
+  useEvents: () => ({
+    events: { getAll: vi.fn(), items: ref([]) },
+    getItemsCount: ref(() => 0)
+  })
+}))
+vi.mock('@/entities/xdebug/lib', () => ({ useXdebugEnabled: () => ref(false) }))
+
+const mounted = vi.fn()
+const offers = ref(['a', 'b', 'c'])
+
+const ListPage = defineComponent({
+  components: { PageFrame },
+  setup() {
+    const route = useRoute()
+    const router = useRouter()
+    const pane = usePane()!
+    usePaneTitle(computed(() => `List ${route.path}`))
+    const open = (id: string) => router.push(`/smtp/${id}`)
+    onMounted(() => {
+      mounted()
+      pane.list.value = {
+        offers: offers.value.map((id) => ({ id, to: `/smtp/${id}` })),
+        isLoading: false,
+        step: (by) => open(offers.value[offers.value.indexOf(pane.openId.value!) + by])
+      }
+    })
+    onBeforeUnmount(() => (pane.list.value = undefined))
+    return { route, router, pane, open }
+  },
+  template: `<PageFrame title="Mail">
+    <p class="open">{{ pane.openId.value }}</p><p class="q">{{ route.query.q }}</p>
+    <button class="filter" @click="router.replace({ query: { q: 'x' } })" />
+    <button v-for="id in ['a', 'b', 'c']" :id="id" :key="id" class="row" @click="open(id)" />
+  </PageFrame>`
+})
+const EventPage = defineComponent({
+  components: { PageFrame },
+  setup() {
+    const route = useRoute()
+    usePaneTitle(computed(() => `Event ${route.params.id}`))
+    return { route }
+  },
+  template: '<PageFrame :title="`Mail ${route.params.id}`"><p class="event">{{ route.params.id }}</p></PageFrame>'
+})
+const Plain = { components: { PageFrame }, template: '<PageFrame title="Settings"><p class="plain" /></PageFrame>' }
+
+const OWN: string[] = [RouteName.Home, RouteName.Login, RouteName.Settings, RouteName.EventList, RouteName.EventPage]
+const routes = [
+  // The menu links to all of them.
+  ...Object.values(RouteName)
+    .filter((name) => !OWN.includes(name))
+    .map((name) => ({ path: `/page/of/${name}`, name, component: Plain })),
+  { path: '/', name: RouteName.Home, component: ListPage },
+  { path: '/login', name: RouteName.Login, component: { template: '<p class="login" />' } },
+  { path: '/settings', name: RouteName.Settings, component: Plain },
+  { path: '/:type', name: RouteName.EventList, component: ListPage },
+  { path: '/:type/:id', name: RouteName.EventPage, component: () => Promise.resolve(EventPage) }
+]
+
+let router: Router
+let page: VueWrapper
+const open = async (path: string) => {
+  router = createRouter({ history: createMemoryHistory(), routes })
+  await router.push(path)
+  page = mount(DeskRoot, {
+    attachTo: document.body,
+    global: { plugins: [router], stubs: { ShellOverlays: true } }
+  })
+  await flushPromises()
+}
+const press = async (key: string) => {
+  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  await flushPromises()
+}
+const isPhone = ref(false)
+
+describe('Desk', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: isPhone.value && query.includes('700px'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    }))
+    window.history.replaceState(null, '')
+    isPhone.value = false
+    offers.value = ['a', 'b', 'c']
+    mounted.mockClear()
+    setActivePinia(createPinia())
+    useSettingsStore().availableEvents = [EventTypes.Smtp, EventTypes.Sentry]
+    setShell({ component: ShellDesk, root: DeskRoot })
+  })
+  afterEach(() => {
+    page.unmount()
+    setShell(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the first of the list beside it; the address and the tab are the list’s', async () => {
+    await open('/smtp')
+    expect(page.find('.event').text()).toBe('a')
+    expect(page.find('.open').text()).toBe('a')
+    expect(router.currentRoute.value.path).toBe('/smtp')
+    expect(document.title).toBe('List /smtp')
+  })
+
+  it('keeps the list while events are opened from it', async () => {
+    await open('/')
+    await page.find('#b').trigger('click')
+    await flushPromises()
+    expect(page.find('.event').text()).toBe('b')
+    expect(document.title).toBe('Event b')
+    await press('j')
+    expect(router.currentRoute.value.path).toBe('/smtp/c')
+    expect(mounted).toHaveBeenCalledTimes(1)
+    // It is the stream, not the mail, that the menu marks.
+    expect(page.find('.desk-word[aria-current]').text()).toBe('Stream')
+  })
+
+  it('an event opened by a link has the list of its section', async () => {
+    await open('/smtp/b')
+    expect(page.find('.event').text()).toBe('b')
+    expect(page.find('.desk-word[aria-current]').text()).toBe('Mail')
+  })
+
+  it('a filter of the list leaves the event open', async () => {
+    await open('/smtp/b')
+    await page.find('.filter').trigger('click')
+    await flushPromises()
+    expect(page.find('.q').text()).toBe('x')
+    expect(router.currentRoute.value.fullPath).toBe('/smtp/b')
+    expect(window.history.state.deskList).toBe('/smtp?q=x')
+  })
+
+  it('Enter goes into the event, Esc back to its row', async () => {
+    await open('/smtp')
+    await press('Enter')
+    expect(router.currentRoute.value.path).toBe('/smtp/a')
+    expect(document.activeElement?.id).toBe('main-content')
+    await press('ArrowDown')
+    expect(router.currentRoute.value.path).toBe('/smtp/a')
+    await press('Escape')
+    expect(document.activeElement?.id).toBe('a')
+  })
+
+  it('gives a list with nothing to open the whole width', async () => {
+    offers.value = []
+    await open('/smtp')
+    expect(page.find('.desk__list--alone').exists()).toBe(true)
+    expect(page.find('#main-content').exists()).toBe(false)
+  })
+
+  it('other pages have the whole width, sign-in has no menu', async () => {
+    await open('/settings')
+    expect(page.find('.plain').exists()).toBe(true)
+    expect(page.find('.desk__list').exists()).toBe(false)
+    await router.push('/login')
+    await flushPromises()
+    expect(page.find('.login').exists()).toBe(true)
+    expect(page.find('.desk-top').exists()).toBe(false)
+  })
+
+  it('on a phone shows one at a time, with a way back', async () => {
+    isPhone.value = true
+    await open('/smtp')
+    expect(page.find('.event').exists()).toBe(false)
+    await page.find('#b').trigger('click')
+    await flushPromises()
+    expect(page.find('.desk__list').attributes('inert')).toBeDefined()
+    await page.find('[data-test="desk-back"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp')
+    expect(document.activeElement?.id).toBe('desk-list')
+    expect(mounted).toHaveBeenCalledTimes(1)
+  })
+})

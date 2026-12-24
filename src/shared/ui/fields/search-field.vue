@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { usePane } from '../../lib/shell'
 import { mountedSearchBoxes, shortcutFor, useKeyHints } from '../../lib/shortcuts'
 import { hasCommandModifier, isTextFieldFocused } from '../../lib/use-keyboard-nav'
 import { useSettingsStore } from '../../stores'
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
 const model = defineModel<string>({ default: '' })
 
 const settingsStore = useSettingsStore()
+const pane = usePane()
 const inputRef = ref<HTMLInputElement | null>(null)
 const isFocused = ref(false)
 const { showInputHints } = useKeyHints()
@@ -38,7 +40,7 @@ const clear = () => {
 // Keys come from the shortcut registry (group «search»).
 const onKeydown = (e: KeyboardEvent) => {
   if (!settingsStore.isSingleKeyShortcutsEnabled || hasCommandModifier(e)) return
-  if (shortcutFor('search', e.key) === 'search-focus' && !isTextFieldFocused()) {
+  if (shortcutFor('search', e.key) === 'search-focus' && !isTextFieldFocused() && pane?.ownsKey(e) !== false) {
     e.preventDefault()
     focus()
   }

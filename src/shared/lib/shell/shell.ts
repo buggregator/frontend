@@ -7,6 +7,9 @@ type NavVariant = ReturnType<typeof useSettingsStore>['navVariant']
 // #12454). There is one per look; src/app picks it, PageFrame puts pages in it.
 export type Shell = {
   component: Component
+  // Stands around the pages and draws RouterView itself: a shell that keeps
+  // something on screen from page to page. Without it, each page has its own.
+  root?: Component
   // The menu of this shell is fixed: pages behave as with this variant,
   // whatever Settings › Navigation holds for today's look.
   navVariant?: NavVariant

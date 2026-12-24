@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import {
@@ -12,11 +11,12 @@ import {
   useSentryShown
 } from '@/entities/sentry'
 import type { CronMonitor } from '@/entities/sentry/types'
+import { usePaneTitle } from '@/shared/lib/shell'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
-useTitle('Sentry Crons | Buggregator')
+usePaneTitle('Sentry Crons | Buggregator')
 
 // The Crons tab (#6617, design #6600 A). Live through `sentry.stored` kind
 // `cron`, and on coming back to the browser tab.

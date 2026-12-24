@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
@@ -10,12 +9,13 @@ import {
   useQueueSummary,
   useSentryShown
 } from '@/entities/sentry'
+import { usePaneTitle } from '@/shared/lib/shell'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
 import { PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
-useTitle('Sentry Queues | Buggregator')
+usePaneTitle('Sentry Queues | Buggregator')
 
 // The Queues tab (#6713): jobs from `queue.process` transactions. Live
 // through `sentry.stored` kind `trace`, and on coming back to the browser tab.

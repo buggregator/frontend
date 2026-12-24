@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useDesktopNotify } from '@/shared/lib/desktop-notify'
+import { useShell } from '@/shared/lib/shell'
 import { useStickyFromServer, useStickyLimitFit } from '@/shared/lib/sticky-events'
 import { useAppBadge } from '@/shared/lib/use-app-badge'
 import { useEventsStore, useLookStore, useProfileStore, useSettingsStore } from '@/shared/stores'
@@ -22,6 +23,7 @@ settingsStore.watchSystemTheme()
 // script did not run (Storybook, a strict CSP).
 useLookStore().reloadStoredLook()
 useShellOfLook()
+const shell = useShell()
 // Signed in: preferences follow the person (#6772); signed out or auth off,
 // they stay in this browser only.
 useSettingsSync()
@@ -73,5 +75,5 @@ onBeforeUnmount(() => stopAppBadge())
     :reason="settingsError"
   />
 
-  <RouterView v-else />
+  <component :is="shell?.root ?? RouterView" v-else />
 </template>

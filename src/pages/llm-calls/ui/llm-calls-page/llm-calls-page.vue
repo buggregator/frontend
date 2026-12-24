@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useElementSize, useMediaQuery, useTitle } from '@vueuse/core'
+import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -13,6 +13,7 @@ import {
   useGenAIApi,
   type GenAIChat
 } from '@/entities/genai'
+import { usePaneTitle } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
@@ -23,7 +24,7 @@ import LlmCallsControls from './llm-calls-controls.vue'
 
 // Chats with language models (#11947, design #11945): a table with totals; a
 // row opens the whole chat on its page. The filters are in the URL.
-useTitle('LLM calls | Buggregator')
+usePaneTitle('LLM calls | Buggregator')
 
 const router = useRouter()
 const { activeProjectKey } = storeToRefs(useEventsStore())
