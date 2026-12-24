@@ -12,7 +12,8 @@ export const smtpSummary = (payload: SMTP): EventSummary => {
     kind: 'Mail',
     title: payload.subject || (payload.attempt ? 'Attempt, no mail body' : 'No subject'),
     line: [
-      first ? `to ${first}${more}` : 'to nobody',
+      // The feed has no Cc and Bcc: without To nothing is known.
+      first && `to ${first}${more}`,
       payload.calendar && ['an invitation', formatInviteWhen(payload.calendar)].filter(Boolean).join(' for '),
       reject?.ruleName && `by the rule ${reject.ruleName}`
     ]

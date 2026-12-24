@@ -2,7 +2,7 @@ import { filePlace } from '@/shared/lib/formats/file-place'
 import { previewText } from '@/shared/lib/formats/preview-text'
 import type { EventSummary } from '@/shared/types'
 import type { Sentry } from '../types'
-import { frameSnippet, topFrame } from './frames'
+import { frameFile, frameSnippet, topFrame } from './frames'
 import { isSentryMessage, resolveExceptionValues, sentryMessageText } from './resolve-exceptions'
 
 // Below an error: a message somebody sent on purpose.
@@ -29,11 +29,13 @@ export const sentrySummary = (payload: Sentry): EventSummary => {
   }
   const [exception] = resolveExceptionValues(payload)
   const frame = topFrame(exception)
+  const text = previewText(exception?.value, 200)
   const snippet = frameSnippet(frame, 0, 0)
   return {
     kind: 'Error',
-    title: exception?.type || 'Unknown error',
-    line: previewText(exception?.value, 200) || filePlace(frame?.filename, frame?.lineno) || place,
+    // captureMessage of a browser with a stack: an exception without a type.
+    title: exception?.type || text || 'Unknown error',
+    line: (exception?.type && text) || filePlace(frame && frameFile(frame), frame?.lineno) || place,
     tone,
     code: snippet?.lines[0]?.text.trim() || undefined
   }

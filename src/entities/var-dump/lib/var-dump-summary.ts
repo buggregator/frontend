@@ -3,8 +3,12 @@ import { dumpText } from '@/shared/lib/formats/plain-text'
 import type { EventSummary } from '@/shared/types'
 import type { VarDump } from '../types'
 
+// The server sends a boolean as «1» or «0».
+const textOf = ({ type, value }: VarDump['payload']) =>
+  type === 'boolean' ? String(value === true || value === '1') : dumpText(value)
+
 export const varDumpSummary = ({ payload, context }: VarDump): EventSummary => {
-  const value = dumpText(payload?.value) || 'Empty text'
+  const value = textOf(payload) || 'Empty text'
   const label = payload?.label || ''
   const place = filePlace(context?.source?.file, context?.source?.line)
   return {

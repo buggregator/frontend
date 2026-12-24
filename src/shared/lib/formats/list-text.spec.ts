@@ -22,8 +22,16 @@ describe('dumpText', () => {
     expect(text.length).toBeLessThan(170)
   })
 
-  it('a missing value is empty', () => {
+  it('plain JSON in place of a dump is JSON, null too', () => {
+    expect(dumpText({ a: 1 })).toBe('{"a":1}')
+    expect(dumpText(null)).toBe('null')
     expect(dumpText(undefined)).toBe('')
+  })
+
+  it('takes no time on markup that never closes', () => {
+    const from = performance.now()
+    dumpText('<pre '.repeat(40_000))
+    expect(performance.now() - from).toBeLessThan(200)
   })
 })
 

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { computed, useId } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { EventSummary } from '../../types'
 import { EventTile } from '../event-tile'
@@ -24,7 +25,14 @@ type Props = {
   withCode?: boolean
 }
 
-withDefaults(defineProps<Props>(), { time: '', count: 1 })
+const props = withDefaults(defineProps<Props>(), { time: '', count: 1 })
+
+// The state and the number stand beside the link: a person who tabs through
+// the rows hears them with it.
+const id = useId()
+const about = computed(() =>
+  [props.count > 1 && `${id}-count`, props.summary.state && `${id}-line`].filter(Boolean).join(' ')
+)
 </script>
 
 <template>
@@ -52,6 +60,7 @@ withDefaults(defineProps<Props>(), { time: '', count: 1 })
           class="event-row__link"
           :class="{ 'event-row__link--mono': summary.mono }"
           :aria-current="selected ? 'true' : undefined"
+          :aria-describedby="about || undefined"
           :title="summary.title"
         >
           <span class="sr-only">{{ summary.kind }}<template v-if="hot">, not opened yet</template>: </span><HighlightText :text="summary.title" />
@@ -59,6 +68,7 @@ withDefaults(defineProps<Props>(), { time: '', count: 1 })
         <!-- eslint-disable buggregator/no-text-icons -- a multiplication sign: 214 times -->
         <b
           v-if="count > 1"
+          :id="`${id}-count`"
           class="event-row__count"
           data-test="event-row-count"
         ><span aria-hidden="true">×</span><span class="sr-only">times</span> {{ count.toLocaleString('en-US') }}</b>
@@ -66,6 +76,7 @@ withDefaults(defineProps<Props>(), { time: '', count: 1 })
       </div>
       <div
         v-if="summary.line || summary.state"
+        :id="`${id}-line`"
         class="event-row__line"
       >
         <b
@@ -113,8 +124,13 @@ withDefaults(defineProps<Props>(), { time: '', count: 1 })
   font-size: 13px;
   line-height: 18px;
 
-  &:hover {
+  &:not(.event-row--selected):hover {
     background: var(--field);
+
+    // The red of today's look is weak on this ground.
+    .event-row__state--err {
+      color: color-mix(in srgb, var(--err) 75%, var(--text));
+    }
   }
 }
 
@@ -123,8 +139,10 @@ withDefaults(defineProps<Props>(), { time: '', count: 1 })
   min-width: 0;
 }
 
+// In a short row the title and the line share the width.
 .event-row__title {
   display: flex;
+  min-width: 0;
   gap: 6px;
 }
 

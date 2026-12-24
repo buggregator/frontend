@@ -36,6 +36,23 @@ const list = (width: string): StoryObj<typeof EventRow> => ({
   })
 })
 
+const LONG = 'A title that goes on much longer than anybody expected when the row was drawn, and then some more'
+/** Rows that count, with a title that has no room. */
+export const Short: StoryObj<typeof EventRow> = {
+  render: () => ({
+    components: { EventRow },
+    setup: () => ({
+      rows: [
+        { type: 'monolog', summary: { kind: 'Logs', title: '6 logs', line: '1 error, 1 warning' } },
+        { type: 'monolog', summary: { kind: 'Logs', title: LONG, line: LONG } }
+      ]
+    }),
+    template: `
+      <div style="width: 400px; padding: 8px; container-type: inline-size; background: var(--page)">
+        <EventRow v-for="(row, i) in rows" :key="i" v-bind="row" to="/" time="14:08:47" short />
+      </div>`
+  })
+}
 /** Beside the desk. */
 export const Narrow = list('400px')
 /** The list alone. */

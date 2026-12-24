@@ -63,6 +63,39 @@ describe('eventSummary', () => {
     expect(of(varDumpStringMock).title).not.toBe('')
   })
 
+  it('a boolean of the server is a word', () => {
+    const bool = (value: string) => event('var-dump', { payload: { type: 'boolean', value, label: null }, context: {} }).title
+    expect([bool('1'), bool('0')]).toEqual(['true', 'false'])
+  })
+
+  it.each([
+    ['a job as JSON', { type: 'job_event', content: { job: { class: 'App\\Jobs\\SendReceipt', order: 42 } } }, 'App\\Jobs\\SendReceipt'],
+    ['objects', { type: 'log', content: { values: [{ a: 1 }] } }, '{"a":1}'],
+    ['false and null', { type: 'log', content: { values: [false, null, 2] } }, 'false, null, 2'],
+    ['null alone', { type: 'log', content: { values: [null] } }, 'null'],
+    ['a boolean with its name', { type: 'custom', content: { label: 'Boolean', content: false } }, 'false']
+  ])('Ray: %s', (_, payload, title) => {
+    expect(event('ray', { payloads: [payload] }).title).toBe(title)
+  })
+
+  it('Ray: a counter shows its last call', () => {
+    expect(of(rayMocks.rayCounterMock).title).toBe('Called 8 times.')
+    expect(of(rayMocks.rayHtmlMock).title).toBe('HTML')
+  })
+
+  it('an error without a type is named by its text', () => {
+    expect(event('sentry', { exception: { values: [{ value: 'Cart is empty' }] } })).toMatchObject({ title: 'Cart is empty' })
+  })
+
+  it('a mail without To says nothing about it: Cc and Bcc are not in the feed', () => {
+    expect(event('smtp', { subject: 'Hi', from: [], to: [] }).line).toBe('')
+  })
+
+  it('a transaction that ended with an error is red without an error item too', () => {
+    const [transaction] = inspectorMock.payload as object[]
+    expect(event('inspector', [{ ...transaction, result: '500' }])).toMatchObject({ state: '500', tone: 'err' })
+  })
+
   it('a mail a rule refused says so', () => {
     expect(of(smtpRejectedDataMock).tone).toBe('err')
     expect(of(smtpRejectedDataMock).state).toMatch(/rejected/)
