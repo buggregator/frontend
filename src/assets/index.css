@@ -241,7 +241,14 @@
   --kit-field: var(--field);
   --kit-chosen: var(--chosen);
   --kit-page: var(--page);
+  --kit-card: var(--card);
+  --kit-line: var(--line);
   --kit-code-bg: var(--code-bg);
+  --kit-code-text: var(--code-text);
+  --kit-code-key: var(--link);
+  --kit-code-str: var(--ok);
+  --kit-code-num: #6b3fc4;
+  --kit-code-dim: #596a88;
   --kit-err-bg: var(--err-bg);
   --kit-err-line: rgb(var(--rose-300));
   --kit-warn-bg: var(--warn-bg);
@@ -387,6 +394,9 @@
   --l1: rgb(var(--blue-200));
   --l3: rgb(var(--blue-700));
   --lbad: #e4556e;
+  --kit-code-str: #8fe0b2;
+  --kit-code-num: #d3bcff;
+  --kit-code-dim: #8e9cb8;
   --kit-err-line: rgb(var(--rose-900));
   --kit-warn-line: rgb(var(--amber-900));
 
