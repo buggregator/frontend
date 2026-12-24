@@ -65,6 +65,16 @@ describe('AppButton', () => {
     expect(inside.attributes('href')).toBe('/logs')
   })
 
+  it('goes nowhere as a link that is off, and says so', async () => {
+    const onClick = vi.fn()
+    const link = mount(AppButton, { props: { href: '#there', disabled: true }, attrs: { onClick } })
+    expect(link.attributes('aria-disabled')).toBe('true')
+    const click = new MouseEvent('click', { cancelable: true })
+    link.element.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
   it('takes the focus by its ref', () => {
     const button = mount(AppButton, { attachTo: document.body })
     button.vm.focus()
