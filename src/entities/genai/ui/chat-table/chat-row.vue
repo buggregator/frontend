@@ -7,12 +7,12 @@ import {
   formatMs,
   formatTokens,
   formatTokenSums,
+  isUsualFinish,
   modelName
 } from '../../lib'
 import type { GenAIChat } from '../../types'
 import { GenaiCost } from '../genai-cost'
 import { GenaiLabel } from '../genai-label'
-import { ProviderGlyph } from '../provider-glyph'
 import type { ChatTableLayout } from './types'
 
 // One chat. A chat of one call reads as that call: no sums to explain.
@@ -32,29 +32,50 @@ const model = computed(() =>
 )
 const underModel = computed(() => {
   const { models } = props.chat
-  if (!isOne.value && models.length > 1) return `+ ${models.slice(1).map((m) => m.model).join(', ')}`
   const { source, stream } = last.value
-  return [model.value.provider, isOne.value && source === 'span' && 'span', isOne.value && stream && 'stream']
-    .filter(Boolean).join(' · ')
+  const others = models.slice(1).map((m) => m.model)
+  return [
+    !isOne.value && others.length ? `+ ${others.join(', ')}` : model.value.provider,
+    isOne.value && source === 'span' && 'span',
+    isOne.value && stream && 'stream'
+  ]
+    .filter(Boolean)
+    .join(', ')
 })
+// Apart from the names: they are cut when the column is narrow, the count is not.
+const tools = computed(() => {
+  const { tool_calls: count } = props.chat
+  return count ? countOf(count, 'tool call') : ''
+})
+const phoneCounts = computed(() =>
+  [!isOne.value && countOf(props.chat.calls, 'call'), tools.value].filter(Boolean).join(', ')
+)
 const modelTitle = computed(() => {
-  if (!isOne.value) return props.chat.models.map((m) => `${m.model}: ${countOf(m.calls, 'call')}`).join('\n')
+  if (!isOne.value) {
+    return props.chat.models
+      .map((m) => `${m.model} (${m.provider}): ${countOf(m.calls, 'call')}`)
+      .join('\n')
+  }
   const { model: answered, request_model: asked } = last.value
   return answered === model.value.name ? answered : `${answered} (asked for ${asked})`
 })
 
 const outcome = computed(() => callOutcome(last.value))
-type Label = { tone: 'plain' | 'error' | 'tool'; text: string; hint?: string }
-const labels = computed(() => {
-  const { errors, tool_calls: tools } = props.chat
+// An unusual end of the only call: «length» is an answer cut short.
+const oddFinish = computed(() => {
   const { failed, text } = outcome.value
-  const all: Label[] = []
-  if (failed) all.push({ tone: 'error', text })
-  else if (isOne.value && text && props.layout !== 'phone') all.push({ tone: 'plain', text })
+  return isOne.value && !failed && !isUsualFinish(text) ? text : ''
+})
+// What went wrong, beside the number of calls; nothing when nothing did.
+const labels = computed(() => {
+  const { errors } = props.chat
+  const { failed, text } = outcome.value
   // Next to the last one's error only when there are others.
-  if (errors > (failed ? 1 : 0)) all.push({ tone: 'error', text: `${errors} failed` })
-  if (tools) all.push({ tone: 'tool', text: String(tools), hint: 'Tool calls' })
-  return all
+  return [
+    { text: failed ? text : '', tone: 'error' as const },
+    { text: errors > (failed ? 1 : 0) ? `${errors} failed` : '', tone: 'error' as const },
+    { text: oddFinish.value, tone: 'warn' as const }
+  ].filter((label) => label.text)
 })
 
 const name = computed(
@@ -80,6 +101,7 @@ const name = computed(
       <GenaiLabel
         v-if="mark"
         tone="new"
+        class="chat-row__mark"
       >
         {{ mark }}
       </GenaiLabel>
@@ -109,13 +131,12 @@ const name = computed(
           :aria-label="name"
           @click.stop="emit('select')"
         >
-          <ProviderGlyph :provider="model.provider" />
           <span class="chat-row__name">{{ model.name }}</span>
         </button>
         <span
-          v-if="!isOne"
+          v-if="phoneCounts"
           class="chat-row__count"
-        >· {{ countOf(chat.calls, 'call') }}</span>
+        >{{ phoneCounts }}</span>
       </div>
       <span
         v-if="layout === 'phone' && labels.length"
@@ -125,11 +146,7 @@ const name = computed(
           v-for="label in labels"
           :key="label.text"
           :tone="label.tone"
-          :title="label.hint"
-        ><span
-          v-if="label.hint"
-          class="sr-only"
-        >{{ label.hint }}:</span>{{ label.text }}</GenaiLabel>
+        >{{ label.text }}</GenaiLabel>
       </span>
     </td>
 
@@ -138,7 +155,14 @@ const name = computed(
         class="chat-row__number"
         :class="isOne ? 'chat-row__number--one' : 'chat-row__number--many'"
       >
-        {{ chat.calls.toLocaleString('en-US') }}
+        <span class="chat-row__calls">
+          <GenaiLabel
+            v-for="label in labels"
+            :key="label.text"
+            :tone="label.tone"
+          >{{ label.text }}</GenaiLabel>
+          {{ chat.calls.toLocaleString('en-US') }}
+        </span>
       </td>
       <td>
         <button
@@ -148,10 +172,18 @@ const name = computed(
           :aria-label="name"
           @click.stop="emit('select')"
         >
-          <ProviderGlyph :provider="model.provider" />
           <span class="chat-row__name">{{ model.name }}</span>
         </button>
-        <span class="chat-row__sub">{{ underModel }}</span>
+        <span
+          class="chat-row__under-model"
+          :title="[underModel, tools].filter(Boolean).join(', ')"
+        >
+          <span class="chat-row__sub">{{ underModel }}</span>
+          <span
+            v-if="tools"
+            class="chat-row__tools"
+          >, {{ tools }}</span>
+        </span>
       </td>
     </template>
 
@@ -167,7 +199,7 @@ const name = computed(
       >{{ formatTokens(chat.cached_tokens) }} cached</span>
     </td>
 
-    <td>
+    <td class="chat-row__cost">
       <GenaiCost :call="isOne ? last : { ...last, cost_usd: chat.cost_usd }" />
       <span
         v-if="chat.unpriced_calls && chat.cost_usd !== null"
@@ -181,19 +213,6 @@ const name = computed(
       class="chat-row__number"
     >
       {{ formatMs(chat.duration_ms) }}
-    </td>
-    <td v-if="layout !== 'phone'">
-      <span class="chat-row__labels">
-        <GenaiLabel
-          v-for="label in labels"
-          :key="label.text"
-          :tone="label.tone"
-          :title="label.hint"
-        ><span
-          v-if="label.hint"
-          class="sr-only"
-        >{{ label.hint }}:</span>{{ label.text }}</GenaiLabel>
-      </span>
     </td>
   </tr>
 </template>
@@ -240,6 +259,27 @@ const name = computed(
   color: var(--g-muted);
 }
 
+// On a line of its own; a long count takes two lines, never a cut number.
+.chat-row__mark {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  height: auto;
+  min-height: 18px;
+  margin-top: 2px;
+  white-space: normal;
+}
+
+.chat-row__under-model {
+  display: flex;
+  font-size: 11px;
+  color: var(--g-muted);
+}
+
+.chat-row__tools {
+  flex: none;
+}
+
 .chat-row__line {
   @include g.ellipsis;
 }
@@ -265,8 +305,9 @@ const name = computed(
 
 .chat-row__under {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 6px;
   margin-top: 2px;
   font-size: 12px;
 }
@@ -274,7 +315,6 @@ const name = computed(
 .chat-row__count {
   @include g.mono(11px);
 
-  flex: none;
   color: var(--g-muted);
 }
 
@@ -292,6 +332,18 @@ const name = computed(
 .chat-row__number--many {
   font-weight: 600;
   color: var(--g-strong);
+}
+
+.chat-row__cost {
+  text-align: right;
+}
+
+.chat-row__calls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .chat-row__labels {

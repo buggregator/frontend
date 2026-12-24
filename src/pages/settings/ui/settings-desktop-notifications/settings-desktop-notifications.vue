@@ -2,7 +2,7 @@
 import { useEventListener } from '@vueuse/core'
 import { SETTINGS_ITEMS } from '@/shared/constants'
 import { useDesktopNotify } from '@/shared/lib/desktop-notify'
-import { SwitchField } from '@/shared/ui'
+import { AppButton, SwitchField } from '@/shared/ui'
 import { useDesktopNotificationsSetting } from '../../lib/use-desktop-notifications-setting'
 import { SettingsRow } from '../settings-row'
 
@@ -53,14 +53,12 @@ useEventListener(window, 'focus', refresh)
         </template>
         <template v-else-if="state === 'on'">
           On: new errors show while this tab is in the background.
-          <button
-            type="button"
-            class="desktop-notify__test"
+          <AppButton
             data-test="desktop-notify-test"
             @click="showTest"
           >
             Send a test
-          </button>
+          </AppButton>
         </template>
         <template v-else>
           Off. The browser asks for permission when you turn it on.
@@ -72,18 +70,18 @@ useEventListener(window, 'focus', refresh)
 
 <style lang="scss" scoped>
 .desktop-notify__status {
-  @apply text-xs mt-2 text-gray-600 dark:text-gray-300;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .desktop-notify__status--blocked,
 .desktop-notify__status--unsupported,
 .desktop-notify__status--refused {
-  @apply text-amber-700 dark:text-amber-300;
-}
-
-.desktop-notify__test {
-  @apply ml-1 underline underline-offset-2;
-  @apply text-blue-700 dark:text-blue-300;
-  @apply hover:text-blue-900 dark:hover:text-blue-100;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--text);
 }
 </style>

@@ -81,7 +81,7 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
     expect(wrapper.text()).toContain('No SMTP events yet')
 
     await wrapper.get('[data-test="no-events-yet"] button').trigger('click')
-    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('SMTP'))
+    await vi.waitFor(() => expect(document.querySelector('dialog[open]')?.textContent).toContain('SMTP'))
     wrapper.unmount()
   })
 

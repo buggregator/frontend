@@ -143,7 +143,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
     <StatusPanel
       v-else-if="isNothing"
       :title="`No queue jobs in the ${periodLabel}`"
-      text="Pick a longer period, or open «How to set up» in the header to turn queue tracing on."
+      text="Pick a longer period, or open «How to connect» in the header to turn queue tracing on."
       action-label="Show all time"
       data-test="queues-empty-period"
       @action="showAllTime"

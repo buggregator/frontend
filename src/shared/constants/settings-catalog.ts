@@ -30,10 +30,9 @@ export const SETTINGS_ITEMS = {
   look: {
     id: 'look',
     label: 'Look',
-    hint: 'How the whole app is drawn.',
+    hint: 'Changes at once. Your events, filters and keys stay the same.',
     more:
-      'The new looks are not finished: for now they change the colours only, the menu and the pages ' +
-      'follow step by step. Your other settings stay as they are, and you can switch back at any time.',
+      'The new looks are a preview: some pages are still being redrawn. You can switch back at any time.',
     keywords: ['design', 'skin', 'style', 'appearance', 'layout', 'classic', 'calm', 'desk', 'new', 'old', 'preview', 'brand', 'color']
   },
   pinHeader: {
@@ -146,11 +145,23 @@ export const SETTINGS_ITEMS = {
       'are deep. Off: the list shows the message only, and the event page has the rest.',
     keywords: ['monolog', 'logs', 'log', 'context', 'extra', 'inline', 'json']
   },
+  allKeys: {
+    id: 'all-keys',
+    label: 'All keys',
+    hint: 'Every shortcut in one list.',
+    keywords: ['keyboard', 'shortcuts', 'hotkeys', 'help']
+  },
+  updates: {
+    id: 'updates',
+    label: 'Updates',
+    hint: 'The version of this server and how to update it',
+    keywords: ['version', 'update', 'upgrade', 'server', 'release', 'new']
+  },
   about: {
     id: 'about',
-    label: 'About & updates',
-    hint: 'Versions, updates and links',
-    keywords: ['version', 'update', 'upgrade', 'server', 'client', 'release', 'github', 'docs', 'documentation', 'discord']
+    label: 'About',
+    hint: 'Versions and links',
+    keywords: ['version', 'server', 'client', 'interface', 'github', 'docs', 'documentation', 'discord']
   }
 } satisfies Record<string, SettingItem>
 
@@ -173,7 +184,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: 'keyboard',
     title: 'Keyboard',
-    items: [SETTINGS_ITEMS.singleKey, SETTINGS_ITEMS.keyHints]
+    items: [SETTINGS_ITEMS.singleKey, SETTINGS_ITEMS.keyHints, SETTINGS_ITEMS.allKeys]
   },
   {
     id: 'editor',
@@ -190,10 +201,15 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     title: 'Email relay',
     items: [SETTINGS_ITEMS.emailRelay]
   },
-  // The id stays «updates»: the header pill and the menu dot link to #updates.
+  // The header pill and the dot in the menu link to #updates.
   {
     id: 'updates',
-    title: 'About & updates',
+    title: 'Updates',
+    items: [SETTINGS_ITEMS.updates]
+  },
+  {
+    id: 'about',
+    title: 'About',
     items: [SETTINGS_ITEMS.about]
   }
 ]

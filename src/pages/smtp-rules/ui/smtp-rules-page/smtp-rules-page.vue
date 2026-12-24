@@ -288,7 +288,7 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
               <template v-else-if="state === 'ready'">
                 <template v-if="configRules.length">
                   <div class="rules-page__grp">
-                    <span class="rules-page__yaml">yaml</span> buggregator.yaml · read-only
+                    buggregator.yaml <span class="rules-page__yaml">read only</span>
                   </div>
                   <SmtpRuleRow
                     v-for="(rule, i) in configRules"
@@ -303,7 +303,7 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
                     v-if="ownRules.length"
                     class="rules-page__grp"
                   >
-                    Your rules · Alt+↑/↓ to reorder
+                    Your rules <span class="rules-page__muted">Alt+↑/↓ to reorder</span>
                   </div>
                 </template>
                 <SmtpRuleRow
@@ -335,7 +335,7 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
           <!-- Right pane ------------------------------------------------- -->
           <section
             class="rules-page__right"
-            :aria-label="view.kind === 'edit' ? 'Rule editor' : 'Recent replies'"
+            :aria-label="view.kind === 'edit' ? 'Rule editor' : 'What the rules did'"
           >
             <SmtpRuleEditor
               v-if="view.kind === 'edit'"
@@ -354,43 +354,49 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
               @duplicate="duplicate"
             />
 
-            <template v-else>
-              <div class="rules-page__ph">
-                <h2>
-                  Recent replies <span class="rules-page__count">{{ replies.length }}</span>
-                </h2>
-              </div>
-              <div class="rules-page__scroll">
-                <ul
-                  v-if="replies.length"
-                  class="rules-page__recent"
-                  data-test="smtp-recent-replies"
-                >
-                  <li
-                    v-for="row in replyRows"
-                    :key="row.uuid"
+            <div
+              v-else
+              class="rules-page__stage"
+            >
+              <div class="rules-page__card">
+                <div class="rules-page__ph">
+                  <h2>
+                    What the rules did <span class="rules-page__count">{{ replies.length }}</span>
+                  </h2>
+                </div>
+                <div class="rules-page__scroll">
+                  <ul
+                    v-if="replies.length"
+                    class="rules-page__recent"
+                    data-test="smtp-recent-replies"
                   >
-                    <RouterLink
-                      :to="`/smtp/${row.uuid}`"
-                      class="rules-page__recent-link"
+                    <li
+                      v-for="row in replyRows"
+                      :key="row.uuid"
                     >
-                      <SmtpRejectLabel
-                        v-if="row.info"
-                        :kind="row.info.kind"
-                        :label="row.info.label"
-                      />
-                      <span class="rules-page__recent-what">{{ row.what }}</span>
-                      <span class="rules-page__muted">rule {{ row.info?.ruleName || 'no name' }} · {{ row.time }}</span>
-                    </RouterLink>
-                  </li>
-                </ul>
-                <StatusPanel
-                  v-else
-                  title="No replies yet"
-                  text="Mails a rule answered show up here and in the Inbox, marked."
-                />
+                      <RouterLink
+                        :to="`/smtp/${row.uuid}`"
+                        class="rules-page__recent-link"
+                      >
+                        <SmtpRejectLabel
+                          v-if="row.info"
+                          :kind="row.info.kind"
+                          :label="row.info.label"
+                        />
+                        <span class="rules-page__recent-what">{{ row.what }}</span>
+                        <span class="rules-page__muted">rule {{ row.info?.ruleName || 'no name' }} · {{ row.time }}</span>
+                      </RouterLink>
+                    </li>
+                  </ul>
+                  <StatusPanel
+                    v-else
+                    compact
+                    title="No replies yet"
+                    text="Mails a rule answered show up here and in the Inbox, marked."
+                  />
+                </div>
               </div>
-            </template>
+            </div>
           </section>
         </div>
       </template>

@@ -2,7 +2,7 @@
 import { defineAsyncComponent, ref } from 'vue'
 import { AppButton } from '@/shared/ui'
 
-// «How to set up» in a section's header, when the section has events (#5941):
+// «How to connect» in a section's header, when the section has events (#5941):
 // an icon button, last in the header, the words in its tooltip (#5999).
 type Props = {
   sectionId: string
@@ -21,7 +21,7 @@ const isOpen = ref(false)
     icon="book"
     icon-only
     class="setup-help-button"
-    label="How to set up"
+    label="How to connect"
     aria-haspopup="dialog"
     :aria-expanded="isOpen"
     data-test="setup-help-button"

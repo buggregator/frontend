@@ -30,43 +30,47 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <div class="rules-page__ph">
-    <h2>
-      Recent requests <span class="rules-page__count">{{ requests.length }}</span>
-    </h2>
-    <span class="rules-page__muted">the ones a rule acted on</span>
-  </div>
-  <ul
-    v-if="rows.length"
-    class="rules-page__recent"
-    data-test="proxy-recent"
-  >
-    <li
-      v-for="row in rows"
-      :key="row.uuid"
+  <div class="rules-page__card">
+    <div class="rules-page__ph">
+      <h2>
+        Calls a rule touched <span class="rules-page__count">{{ requests.length }}</span>
+      </h2>
+    </div>
+    <ul
+      v-if="rows.length"
+      class="rules-page__recent"
+      data-test="proxy-recent"
     >
-      <RouterLink
-        :to="`/http-dump/${row.uuid}`"
-        class="rules-page__recent-link"
+      <li
+        v-for="row in rows"
+        :key="row.uuid"
       >
-        <span class="proxy-recent__did">{{ row.did }}</span>
-        <span class="rules-page__recent-what">{{ row.what }}</span>
-        <span class="rules-page__muted">{{ row.note }}</span>
-      </RouterLink>
-    </li>
-  </ul>
-  <StatusPanel
-    v-else
-    title="No requests yet"
-    text="A request a rule answered, delayed or broke shows up here and among the HTTP dumps."
-  />
+        <RouterLink
+          :to="`/http-dump/${row.uuid}`"
+          class="rules-page__recent-link"
+        >
+          <span class="proxy-recent__did">{{ row.did }}</span>
+          <span class="rules-page__recent-what">{{ row.what }}</span>
+          <span class="rules-page__muted">{{ row.note }}</span>
+        </RouterLink>
+      </li>
+    </ul>
+    <StatusPanel
+      v-else
+      compact
+      title="No requests yet"
+      text="A request a rule answered, delayed or broke shows up here and among the HTTP dumps."
+    />
+  </div>
 </template>
 
 <style lang="scss" scoped>
 @use 'src/shared/ui/rule-kit/rule-page' as *;
 
 .proxy-recent__did {
-  @apply px-1.5 rounded text-2xs font-mono font-semibold whitespace-nowrap;
-  @apply bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300;
+  min-width: 72px;
+  color: var(--text-2);
+  font-weight: 500;
+  white-space: nowrap;
 }
 </style>

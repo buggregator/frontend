@@ -90,40 +90,56 @@ const isMoreShown = computed(
 
 <style lang="scss" scoped>
 .settings-row {
-  @apply px-4 py-3;
-  @apply bg-white dark:bg-gray-800;
-  @apply transition-opacity duration-150;
+  padding: 12px 14px;
+  transition: opacity 0.12s;
+
+  & + & {
+    border-top: 1px solid var(--edge);
+  }
 }
 
 // A search hides nothing: rows that do not match fade.
 .settings-row--dim {
-  @apply opacity-40;
+  opacity: 0.4;
 }
 
 .settings-row__main {
-  @apply flex items-center justify-between gap-4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .settings-row__info {
-  @apply flex-1 min-w-0;
+  flex: 1;
+  min-width: 0;
 }
 
 .settings-row__label {
-  @apply text-sm font-medium text-gray-900 dark:text-gray-100;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.settings-row__hint {
-  @apply text-xs text-gray-500 dark:text-gray-400 mt-0.5;
+.settings-row__hint,
+.settings-row__more-text {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .settings-row__more {
-  @apply ml-1 underline underline-offset-2;
-  @apply text-blue-700 dark:text-blue-300;
-  @apply hover:text-blue-900 dark:hover:text-blue-100;
+  margin-left: 4px;
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .settings-row__more-text {
-  @apply text-xs text-gray-600 dark:text-gray-300 mt-1.5 leading-relaxed;
+  margin-top: 6px;
 }
 
 // Phone: a wide control (the theme buttons) goes under the label instead of

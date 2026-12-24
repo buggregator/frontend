@@ -5,7 +5,7 @@
    selectors: code-theme.spec.ts reads them so. */
 .code-theme {
   --hl-key: var(--kit-code-key, #cf222e);
-  --hl-title: var(--kit-code-text, #8250df);
+  --hl-title: var(--kit-code-text, #6639ba);
   --hl-value: var(--kit-code-num, #0550ae);
   --hl-head: var(--kit-code-key, #0550ae);
   --hl-string: var(--kit-code-str, #0a3069);

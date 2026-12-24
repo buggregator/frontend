@@ -2,26 +2,57 @@
 import { useTitle } from '@vueuse/core'
 import { onMounted } from 'vue'
 import { PageFrame } from '@/widgets/ui'
-import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { auditActionLabel, auditTime, isAuditFailure, isAuditRoute, useAuditLog } from '../../lib'
+import { AppButton, EventNote, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import {
+  auditActionLabel,
+  auditResult,
+  auditTime,
+  isAuditFailure,
+  isAuditRoute,
+  useAuditExport,
+  useAuditLog
+} from '../../lib'
 
 // Who did what on this server (#6772): sign-ins, sign-outs, deletions and
 // other changes, newest first. Admins only; the server keeps 90 days.
 
 useTitle('Audit log | Buggregator')
 
-const { state, error, rows, hasMore, loadingMore, moreError, load, loadMore } = useAuditLog()
+const { state, error, rows, hasMore, loadingMore, moreError, load, loadMore, fetchAll } = useAuditLog()
+const { saving, saveError, save } = useAuditExport(fetchAll)
 
 onMounted(load)
 </script>
 
 <template>
   <PageFrame title="Audit log">
+    <template #controls>
+      <AppButton
+        v-if="state === 'ready' && rows.length"
+        icon="download"
+        title="Save as CSV"
+        :busy="saving"
+        data-test="audit-save"
+        @click="save"
+      >
+        <span class="header-word">Save as CSV</span>
+      </AppButton>
+    </template>
 
     <div class="audit-page">
-      <p class="audit-page__intro">
-        Sign-ins, sign-outs and changes made on this server, newest first. Kept for 90 days.
+      <p
+        v-if="state === 'loading' || rows.length"
+        class="audit-page__intro"
+      >
+        Who signed in and what they changed, newest first. Kept for 90 days, seen by admins only.
       </p>
+      <EventNote
+        v-if="saveError"
+        tone="err"
+        role="alert"
+      >
+        Could not save the log: {{ saveError }}
+      </EventNote>
 
       <SkeletonLoader
         v-if="state === 'loading'"
@@ -50,65 +81,68 @@ onMounted(load)
         data-test="audit-empty"
       />
       <template v-else>
-        <table class="audit-page__table">
-          <caption class="sr-only">
-            Audit log, newest first
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">
-                Time
-              </th>
-              <th scope="col">
-                Who
-              </th>
-              <th scope="col">
-                Action
-              </th>
-              <th scope="col">
-                Status
-              </th>
-              <th scope="col">
-                IP
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="row in rows"
-              :key="row.id"
-              data-test="audit-row"
-            >
-              <td class="audit-page__time">
-                <time
-                  :datetime="row.at"
-                  :title="row.at"
-                >{{ auditTime(row.at) }}</time>
-              </td>
-              <td class="audit-page__who">
-                {{ row.user || 'guest' }}
-              </td>
-              <td class="audit-page__action">
-                <span :class="{ 'audit-page__route': isAuditRoute(row.action) }">{{
-                  auditActionLabel(row.action)
-                }}</span>
-                <span
-                  v-if="row.target"
-                  class="audit-page__target"
-                >{{ row.target }}</span>
-              </td>
-              <td>
-                <span
-                  class="audit-page__status"
-                  :class="{ 'audit-page__status--failed': isAuditFailure(row) }"
-                >{{ row.status }}</span>
-              </td>
-              <td class="audit-page__ip">
-                {{ row.ip }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="audit-page__card">
+          <table class="audit-page__table">
+            <caption class="sr-only">
+              Audit log, newest first
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  Time
+                </th>
+                <th scope="col">
+                  Who
+                </th>
+                <th scope="col">
+                  What
+                </th>
+                <th scope="col">
+                  Result
+                </th>
+                <th scope="col">
+                  Address
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="row in rows"
+                :key="row.id"
+                data-test="audit-row"
+              >
+                <td class="audit-page__time">
+                  <time
+                    :datetime="row.at"
+                    :title="row.at"
+                  >{{ auditTime(row.at) }}</time>
+                </td>
+                <td class="audit-page__who">
+                  {{ row.user || 'guest' }}
+                </td>
+                <td class="audit-page__action">
+                  <span :class="{ 'audit-page__route': isAuditRoute(row.action) }">{{
+                    auditActionLabel(row.action)
+                  }}</span>
+                  <span
+                    v-if="row.target"
+                    class="audit-page__target"
+                  >{{ row.target }}</span>
+                </td>
+                <td>
+                  <span
+                    class="audit-page__status"
+                    :class="{ 'audit-page__status--failed': isAuditFailure(row) }"
+                    :title="`The server answered ${row.status}`"
+                  >{{ auditResult(row) }}</span>
+                </td>
+                <td class="audit-page__ip">
+                  {{ row.ip }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <div
           v-if="hasMore || moreError"
@@ -135,95 +169,127 @@ onMounted(load)
 
 <style lang="scss" scoped>
 .audit-page {
-  @apply flex flex-col gap-3 p-3 md:p-4;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px clamp(12px, 2%, 24px) 48px;
+  color: var(--text);
+  font-size: 13px;
 }
 
 .audit-page__intro {
-  @apply text-sm text-gray-500 dark:text-gray-400;
+  color: var(--text-2);
+}
+
+.audit-page__card {
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  overflow-x: auto;
+  background: var(--card);
 }
 
 .audit-page__table {
-  @apply w-full text-sm text-left;
-  @apply border border-gray-200 dark:border-gray-700 rounded;
-  border-collapse: separate;
-  border-spacing: 0;
+  width: 100%;
+  text-align: left;
 
   th {
-    @apply px-3 py-2 text-xs font-medium uppercase tracking-wide;
-    @apply text-gray-500 dark:text-gray-400;
-    @apply border-b border-gray-200 dark:border-gray-700;
+    padding: 8px 14px;
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 500;
   }
 
   td {
-    @apply px-3 py-2 align-top;
-    @apply border-b border-gray-100 dark:border-gray-800;
-  }
-
-  tbody tr:last-child td {
-    @apply border-b-0;
+    padding: 8px 14px;
+    border-top: 1px solid var(--edge);
+    vertical-align: baseline;
   }
 }
 
-.audit-page__time {
-  @apply whitespace-nowrap text-gray-600 dark:text-gray-300;
+.audit-page__time,
+.audit-page__ip {
+  color: var(--text-3);
+  white-space: nowrap;
 }
 
 .audit-page__who {
-  @apply text-gray-900 dark:text-gray-100 break-all;
-}
-
-.audit-page__action {
-  @apply flex flex-col gap-0.5;
-  @apply text-gray-900 dark:text-gray-100;
-}
-
-.audit-page__route {
-  @apply font-mono text-xs;
+  overflow-wrap: anywhere;
 }
 
 .audit-page__target {
-  @apply font-mono text-xs break-all;
-  @apply text-gray-500 dark:text-gray-400;
+  margin-left: 8px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.audit-page__route,
+.audit-page__ip {
+  @apply font-mono;
+
+  font-size: 12px;
+}
+
+.audit-page__route {
+  overflow-wrap: anywhere;
 }
 
 .audit-page__status {
-  @apply font-mono text-xs text-gray-600 dark:text-gray-300;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .audit-page__status--failed {
-  @apply text-red-600 dark:text-red-400;
-}
-
-.audit-page__ip {
-  @apply font-mono text-xs whitespace-nowrap text-gray-500 dark:text-gray-400;
+  background: var(--err-bg);
+  color: var(--err);
 }
 
 .audit-page__more {
-  @apply flex flex-col items-center gap-2 pb-4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .audit-page__more-error {
-  @apply text-sm text-red-600 dark:text-red-400;
+  color: var(--err);
 }
 
-/* Phone: each record as a small card; the header row is not needed. */
+/* Phone: each record is a few lines; the row of names is not needed. */
 @media (max-width: 639px) {
   .audit-page__table {
+    display: block;
+
     thead {
       @apply sr-only;
     }
 
+    tbody {
+      display: block;
+    }
+
     tr {
-      @apply flex flex-wrap gap-x-3 gap-y-1 px-3 py-2;
-      @apply border-b border-gray-100 dark:border-gray-800;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      padding: 10px 14px;
+    }
+
+    tbody tr + tr {
+      border-top: 1px solid var(--edge);
     }
 
     td {
-      @apply p-0 border-0;
+      padding: 0;
+      border: 0;
     }
 
     .audit-page__action {
-      @apply w-full;
+      width: 100%;
     }
   }
 }

@@ -6,7 +6,7 @@ import type { Channel } from './channels'
 
 // One channel of the empty home (#6012): where to point the app, whether this
 // server listens, and its count filling in. The whole card opens its page;
-// «How to set up» sits above that link.
+// «How to connect» sits above that link.
 type Props = {
   channel: Channel
   // null: the channel has no events of its own (tools).
@@ -76,7 +76,7 @@ const countText = computed(() => {
         variant="quiet"
         icon="book"
         class="channel-card__help"
-        :aria-label="`How to set up ${channel.title}`"
+        :aria-label="`How to connect ${channel.title}`"
         aria-haspopup="dialog"
         :aria-expanded="isHelpOpen"
         data-test="channel-help"

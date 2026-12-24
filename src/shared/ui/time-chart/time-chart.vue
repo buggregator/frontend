@@ -316,6 +316,7 @@ const onKeydown = (e: KeyboardEvent) => {
       :source="id"
       :suffix="suffix"
       :hint="hint"
+      :anchor="root"
     />
   </div>
 </template>

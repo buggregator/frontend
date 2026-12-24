@@ -1,0 +1,160 @@
+// One rule in a list: switch, number, what it matches over what it is called,
+// the answer over its hits, and the buttons that move it. Two components draw
+// it, each with names of its own: @include rule-list-row('.rule-row').
+@mixin rule-list-row($row) {
+  #{$row} {
+    // Holds the hidden words of its line: they would stretch the page.
+    position: relative;
+    display: grid;
+    grid-template-areas: 'switch main right actions';
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 0 8px 0 14px;
+    border-top: 1px solid var(--edge);
+    color: var(--text);
+    font-size: 13px;
+
+    &:hover {
+      background: var(--card);
+    }
+
+    @media (max-width: 639px) {
+      grid-template-areas: 'switch main right';
+      grid-template-columns: auto minmax(0, 1fr) auto;
+
+      &:has(#{$row}__actions) {
+        grid-template-areas:
+          'switch main right'
+          'switch main actions';
+      }
+    }
+  }
+
+  #{$row}--selected,
+  #{$row}--selected:hover {
+    background: var(--chosen);
+  }
+
+  #{$row}--off {
+    #{$row}__main,
+    #{$row}__right {
+      opacity: 0.6;
+    }
+  }
+
+  #{$row}__switch {
+    grid-area: switch;
+
+    // Phone: 44 px to tap, in the place of the small switch.
+    @media (max-width: 639px) {
+      justify-content: center;
+      width: 44px;
+      margin-inline: -6px;
+    }
+  }
+
+  #{$row}__main {
+    display: flex;
+    flex-direction: column;
+    grid-area: main;
+    gap: 1px;
+    min-width: 0;
+    padding: 8px 0;
+    border-radius: 4px;
+    text-align: left;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+  }
+
+  #{$row}__top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #{$row}__order {
+    @apply font-mono;
+
+    flex: none;
+    width: 16px;
+    color: var(--text-3);
+    font-size: 11.5px;
+    text-align: right;
+  }
+
+  #{$row}__sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding-left: 24px;
+    color: var(--text-3);
+    font-size: 12px;
+
+    // One quiet line of facts instead of a row of tags.
+    > * + *::before {
+      content: '·';
+      margin-inline: 5px;
+      color: var(--text-3);
+      font-weight: 400;
+    }
+  }
+
+  #{$row}__name {
+    max-width: 15rem;
+    overflow: hidden;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #{$row}__right {
+    display: flex;
+    flex-direction: column;
+    grid-area: right;
+    align-items: flex-end;
+    gap: 2px;
+    padding-block: 6px;
+  }
+
+  #{$row}__hits {
+    color: var(--text-3);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  #{$row}--selected {
+    #{$row}__order,
+    #{$row}__sub,
+    #{$row}__name,
+    #{$row}__hits {
+      color: var(--on-chosen);
+    }
+  }
+
+  // The two arrows stand over each other, so a row stays two lines high.
+  #{$row}__actions {
+    display: flex;
+    grid-area: actions;
+    justify-content: flex-end;
+  }
+
+  #{$row}__moves {
+    display: flex;
+
+    @media (min-width: 640px) {
+      flex-direction: column;
+
+      .app-button {
+        width: 24px;
+        min-width: 0;
+        height: 24px;
+        min-height: 0;
+      }
+    }
+  }
+}

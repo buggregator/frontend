@@ -5,11 +5,14 @@
 }
 
 .rule-editor__head {
-  @apply flex items-center gap-2 px-3 md:px-4 min-h-[44px] py-1.5 border-b border-gray-200 dark:border-gray-700;
+  @apply flex items-center gap-2 px-3 md:px-4 min-h-[44px] py-1.5;
+  border-bottom: 1px solid var(--edge);
 }
 
 .rule-editor__title {
-  @apply text-xs font-semibold text-gray-900 dark:text-white;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 
   // focused by script when the editor opens; not a control
   &:focus {
@@ -45,11 +48,14 @@
 }
 
 .rule-editor__section {
-  @apply text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .rule-editor__foot {
-  @apply flex flex-wrap items-center gap-2 px-4 py-2 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
+  @apply flex flex-wrap items-center gap-2 px-4 py-2;
+  border-top: 1px solid var(--edge);
 
   @media (max-width: 639px) {
     .app-button {

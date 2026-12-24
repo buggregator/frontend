@@ -34,7 +34,7 @@ describe('UpdatePanel', () => {
   it('up to date: version, status, check link, no buttons', () => {
     const wrapper = render(upToDateStatus)
 
-    expect(wrapper.get('[data-test="update-version"]').text()).toBe('v2.10.0')
+    expect(wrapper.get('[data-test="update-version"]').text()).toBe('2.10.0')
     expect(wrapper.get('[data-test="update-badge"]').text()).toBe('Up to date')
     expect(wrapper.get('[data-test="update-badge"]').attributes('role')).toBe('status')
     expect(wrapper.text()).toContain('Last checked 2 h ago')
@@ -68,7 +68,7 @@ describe('UpdatePanel', () => {
   it('with the update check off: no Check now, the version from settings', () => {
     const wrapper = render(checkOffStatus, { fallbackVersion: '2.9.0' })
 
-    expect(wrapper.get('[data-test="update-version"]').text()).toBe('v2.9.0')
+    expect(wrapper.get('[data-test="update-version"]').text()).toBe('2.9.0')
     expect(wrapper.find('[data-test="update-check"]').exists()).toBe(false)
   })
 
@@ -202,7 +202,7 @@ describe('UpdatePanel', () => {
     // One meaning, one icon: the badge, the step and the message.
     expect(wrapper.findAll('[data-icon="error"]')).toHaveLength(3)
     // Without a size an icon fills the whole message.
-    expect(failure.get('[data-icon="error"]').classes()).toContain('icon-svg--md')
+    expect(failure.get('[data-icon="error"]').classes()).toContain('icon-svg--sm')
 
     await wrapper.get('button[data-test="update-retry"]').trigger('click')
     expect(wrapper.emitted('start')).toEqual([['2.10.0']])

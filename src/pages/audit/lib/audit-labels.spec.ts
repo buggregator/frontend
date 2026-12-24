@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditActionLabel, auditTime, isAuditFailure, isAuditRoute } from './audit-labels'
+import { auditActionLabel, auditResult, auditTime, isAuditFailure, isAuditRoute } from './audit-labels'
 
 describe('audit labels', () => {
   it('names known actions in plain words, keeps routes as they are', () => {
@@ -17,5 +17,9 @@ describe('audit labels', () => {
   it('marks refused requests', () => {
     expect(isAuditFailure({ status: 403 })).toBe(true)
     expect(isAuditFailure({ status: 204 })).toBe(false)
+  })
+
+  it.each([[200, 'done'], [401, 'refused'], [403, 'refused'], [404, 'failed'], [500, 'failed']])('says the result of %i in a word', (status, word) => {
+    expect(auditResult({ status })).toBe(word)
   })
 })

@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { useId } from 'vue'
 import { SETTINGS_ITEMS } from '@/shared/constants'
-import { SwitchField } from '@/shared/ui'
+import { AppButton, CheckField } from '@/shared/ui'
 import { useMenuItems } from '../../lib/use-menu-items'
 import { SettingsRow } from '../settings-row'
 
-// Settings › Menu: one switch per left-menu entry, and «Show all» (#5949).
+// Settings › Menu: one box per left-menu entry, and «Show all» (#5949).
 const { groups, hiddenCount, toggle, showAll } = useMenuItems()
 
 const uid = useId()
@@ -16,15 +16,13 @@ const lockedNoteId = `${uid}-locked`
 <template>
   <SettingsRow :item="SETTINGS_ITEMS.menuItems">
     <template #default>
-      <button
-        type="button"
-        class="s-menu__show-all"
+      <AppButton
         data-test="menu-show-all"
         :disabled="hiddenCount === 0"
         @click="showAll"
       >
         Show all
-      </button>
+      </AppButton>
     </template>
 
     <template #extra>
@@ -42,36 +40,30 @@ const lockedNoteId = `${uid}-locked`
           >
             {{ group.title }}
           </p>
-          <template
-            v-for="item in group.items"
-            :key="item.id"
-          >
-            <div
-              class="s-menu__item"
-              :data-menu-item="item.id"
+          <div class="s-menu__items">
+            <template
+              v-for="item in group.items"
+              :key="item.id"
             >
-              <span
-                class="s-menu__label"
-                :class="{ 's-menu__label--off': !item.shown }"
-              >{{ item.label }}</span>
-              <SwitchField
+              <CheckField
+                class="s-menu__item"
+                :data-menu-item="item.id"
                 :locked="item.locked"
                 :model-value="item.shown"
                 :label="item.label"
-                hide-label
                 :described-by="item.locked ? lockedNoteId : undefined"
                 @update:model-value="toggle(item)"
               />
-            </div>
-            <!-- Right under the locked switch, in its column, so the eye links them. -->
-            <p
-              v-if="item.locked"
-              :id="lockedNoteId"
-              class="s-menu__note"
-            >
-              One item always stays on.
-            </p>
-          </template>
+              <!-- Right after the locked one, so the eye links them. -->
+              <p
+                v-if="item.locked"
+                :id="lockedNoteId"
+                class="s-menu__note"
+              >
+                One item always stays on.
+              </p>
+            </template>
+          </div>
         </div>
       </div>
     </template>
@@ -79,48 +71,43 @@ const lockedNoteId = `${uid}-locked`
 </template>
 
 <style lang="scss" scoped>
-.s-menu__show-all {
-  @apply h-7 px-2.5 rounded text-xs font-medium flex-shrink-0;
-  @apply text-gray-700 dark:text-gray-200;
-  @apply bg-gray-100 dark:bg-gray-700;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-600;
-  @apply transition-colors;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
-
-  &:disabled {
-    @apply opacity-50 cursor-not-allowed hover:bg-gray-100 dark:hover:bg-gray-700;
-  }
-
-  @media (max-width: 639px) {
-    @apply h-11 px-4 text-sm;
-  }
+.s-menu {
+  margin-top: 6px;
 }
 
-.s-menu {
-  @apply mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2;
+.s-menu__group {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 0;
+
+  @media (max-width: 639px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }
 
 .s-menu__group-title {
-  @apply mb-1 text-2xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  font-size: 12.5px;
+  line-height: 20px;
+}
+
+.s-menu__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
 }
 
 .s-menu__item {
-  @apply flex items-center justify-between gap-3 py-1.5;
-
   @media (max-width: 639px) {
-    @apply py-2.5;
+    min-height: 40px;
   }
 }
 
-.s-menu__label {
-  @apply text-sm text-gray-900 dark:text-gray-100;
-}
-
-.s-menu__label--off {
-  @apply text-gray-500 dark:text-gray-400;
-}
-
 .s-menu__note {
-  @apply -mt-0.5 mb-0 text-xs text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 20px;
 }
 </style>
