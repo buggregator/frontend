@@ -5,11 +5,13 @@ import { EventTypes } from '../../types'
 // The one list of keyboard shortcuts. Handlers look keys up here, and the
 // «Keyboard shortcuts» dialog lists it, so the two cannot drift apart.
 
-export type ShortcutGroupId = 'everywhere' | 'event-list' | 'sentry-breadcrumbs' | 'search' | 'filters'
+export type ShortcutGroupId = 'everywhere' | 'event-list' | 'stream' | 'sentry-breadcrumbs' | 'search' | 'filters'
 
 export const SHORTCUT_GROUPS: { id: ShortcutGroupId, title: string }[] = [
   { id: 'everywhere', title: 'Everywhere' },
   { id: 'event-list', title: 'Event list' },
+  // Desk only.
+  { id: 'stream', title: 'Stream' },
   { id: 'sentry-breadcrumbs', title: 'Sentry event: breadcrumbs' },
   { id: 'search', title: 'Search box' },
   { id: 'filters', title: 'Filters of a list' },
@@ -66,6 +68,10 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'list-screenshot', group: 'event-list', keys: ['s'], label: 'Screenshot to clipboard', singleKey: true },
   { id: 'list-clear', group: 'event-list', keys: ['Escape'], caps: ['Esc'], label: 'Clear selection', singleKey: true },
 
+  { id: 'stream-error', group: 'stream', keys: ['e'], label: 'Next error you have not opened', singleKey: true },
+  { id: 'stream-new', group: 'stream', keys: ['n'], label: 'Show the new events', singleKey: true },
+  { id: 'stream-wide', group: 'stream', keys: ['w'], label: 'Wide list / beside the open event', singleKey: true },
+
   { id: 'crumbs-prev', group: 'sentry-breadcrumbs', keys: ['k', 'ArrowUp'], caps: ['k', '↑'], label: 'Previous breadcrumb', singleKey: false },
   { id: 'crumbs-next', group: 'sentry-breadcrumbs', keys: ['j', 'ArrowDown'], caps: ['j', '↓'], label: 'Next breadcrumb', singleKey: false },
   { id: 'crumbs-close', group: 'sentry-breadcrumbs', keys: ['Escape'], caps: ['Esc'], label: 'Close details', singleKey: false },
@@ -81,6 +87,10 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'filters-exclude', group: 'filters', keys: [], caps: ['Shift Enter'], label: 'Hide the marked value (where a list has «not»)', singleKey: false },
   { id: 'filters-clear', group: 'filters', keys: ['Delete'], label: 'Reset the focused filter', singleKey: false },
 ]
+
+// How many streams are on the page: its keys do nothing without one, and the
+// dialog leaves them out.
+export const mountedStreams = ref(0)
 
 // The shortcut a key triggers in a group, or null.
 export const shortcutFor = (group: ShortcutGroupId, key: string): string | null =>

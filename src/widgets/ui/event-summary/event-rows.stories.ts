@@ -44,6 +44,7 @@ export const Short: StoryObj<typeof EventRow> = {
     setup: () => ({
       rows: [
         { type: 'monolog', summary: { kind: 'Logs', title: '6 logs', line: '1 error, 1 warning' } },
+        { type: 'monolog', summary: { kind: 'Logs', title: '6 logs', line: LONG } },
         { type: 'monolog', summary: { kind: 'Logs', title: LONG, line: LONG } }
       ]
     }),
