@@ -2,10 +2,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { useSetupStack } from '@/widgets/ui/setup-guide/use-setup-prefs'
 import XdebugPage from './xdebug-page.vue'
 
-const open = async (mode: string) => {
-  const config = { enabled: true, addr: '127.0.0.1:9003', ide_addr: '127.0.0.1:9004', mode, allow_eval: false }
+let last: ReturnType<typeof mount> | null = null
+const open = async (mode: string, addr = '127.0.0.1:9003') => {
+  const config = { enabled: true, addr, ide_addr: '127.0.0.1:9004', mode, allow_eval: false }
   vi.stubGlobal('fetch', vi.fn((url: string) =>
     Promise.resolve(new Response(JSON.stringify(String(url).endsWith('/api/xdebug') ? config : []), {
       headers: { 'content-type': 'application/json' }
@@ -16,6 +18,7 @@ const open = async (mode: string) => {
     routes: [{ path: '/:p(.*)*', component: { template: '<div/>' } }]
   })
   const w = mount(XdebugPage, { global: { plugins: [router] } })
+  last = w
   await flushPromises()
   await vi.dynamicImportSettled()
   await flushPromises()
@@ -49,5 +52,23 @@ describe('XdebugPage: no session yet', () => {
     const text = await open('standalone')
     expect(text).toContain('Mode Standalone')
     expect(text).not.toContain('your IDE')
+  })
+
+  it('shows php.ini even when Docker Compose was chosen in another setup guide', async () => {
+    useSetupStack().setStack('docker-compose')
+    const text = await open('auto')
+    useSetupStack().setStack('')
+    expect(text).toContain('xdebug.client_port=9003')
+  })
+
+  it('the settings name the port the debugger listens on', async () => {
+    const text = await open('auto', '0.0.0.0:9010')
+    expect(text).toContain('on port 9010')
+    expect(text).toContain('xdebug.client_port=9010')
+  })
+
+  it('proxy: no empty card', async () => {
+    await open('proxy')
+    expect(last!.find('.xdebug-waiting__card').exists()).toBe(false)
   })
 })

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { AppButton, CodeSnippet } from '@/shared/ui'
-import { fillCode } from './fill'
+import { fillCode, fillText } from './fill'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
 import { useSetupStack } from './use-setup-prefs'
@@ -12,16 +12,23 @@ import { useSetupValues } from './use-setup-values'
 type Props = {
   sectionId: string
   sectionTitle: string
+  // Its stacks that fit the page. The chosen one of all setup help is shown
+  // when it is among them, else the first.
+  stacks: string[]
+  // Values the page knows better than the settings, by their name in the code.
+  known?: Record<string, string>
   // What the guide has more than this sample.
   more: string
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { known: () => ({}) })
 
-const { values } = useSetupValues()
+const setup = useSetupValues()
+const values = computed(() => ({ ...setup.values.value, ...props.known }))
 const { stack } = useSetupStack()
 const sample = computed(() => {
-  const stacks = (content as SetupContent).sections.find((s) => s.id === props.sectionId)?.stacks
-  return stacks?.find((s) => s.id === stack.value) ?? stacks?.[0]
+  const section = (content as SetupContent).sections.find((s) => s.id === props.sectionId)
+  const fit = section?.stacks.filter((s) => props.stacks.includes(s.id))
+  return fit?.find((s) => s.id === stack.value) ?? fit?.[0]
 })
 const code = computed(() => fillCode(sample.value?.code ?? '', values.value))
 
@@ -40,6 +47,12 @@ const isOpen = ref(false)
       :title="sample.file"
       :language="sample.lang"
     />
+    <p
+      v-if="sample.hint"
+      class="setup-sample__hint"
+    >
+      {{ fillText(sample.hint, values) }}
+    </p>
     <AppButton
       icon="book"
       aria-haspopup="dialog"
@@ -65,5 +78,10 @@ const isOpen = ref(false)
   .code-snippet {
     @apply w-full;
   }
+}
+
+.setup-sample__hint {
+  color: var(--text-3);
+  font-size: 12px;
 }
 </style>
