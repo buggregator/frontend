@@ -39,4 +39,23 @@ describe('onSkinChange', () => {
     await nextTick()
     expect(redraw).toHaveBeenCalledTimes(2)
   })
+
+  it('stays quiet when the menu writes its own classes', async () => {
+    const redraw = vi.fn()
+    const scope = effectScope()
+    scope.run(() => onSkinChange(redraw))
+    await nextTick()
+
+    root.classList.add('sidebar-collapsed')
+    await nextTick()
+    root.classList.toggle('sidebar-overlay', true)
+    await nextTick()
+    expect(redraw).not.toHaveBeenCalled()
+
+    root.classList.add('dark')
+    root.dataset.skin = 'brand'
+    await nextTick()
+    expect(redraw).toHaveBeenCalledTimes(1)
+    scope.stop()
+  })
 })
