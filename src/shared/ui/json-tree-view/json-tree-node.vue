@@ -226,7 +226,7 @@ const copyPath = () => {
 }
 
 .json-node__value--boolean {
-  @apply text-amber-600 dark:text-amber-400;
+  @apply text-amber-700 dark:text-amber-400;
 }
 
 .json-node__value--number {
