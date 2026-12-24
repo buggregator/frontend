@@ -42,7 +42,7 @@ const open = async (events = streamEvents(), props = {}) => {
   await flushPromises()
   return store
 }
-const heads = () => wrapper.findAll('[data-test="stream-head"]').map((h) => h.text().replace(/\s+/g, ' '))
+const heads = () => wrapper.findAll('[data-test="stream-head"]').map((h) => [...h.element.children].map((el) => el.textContent?.trim()).join(' '))
 const rows = () => wrapper.findAll('.event-row').map((r) => r.get('.event-row__link').text())
 const read = () => wrapper.get('.event-stream__scroll').trigger('focusin')
 const bar = () => wrapper.find('[data-test="new-events-bar"]')
@@ -62,7 +62,7 @@ describe('EventStream', () => {
 
   it('shows requests with their heads, the newest first, and events without one as rows', async () => {
     await open()
-    expect(heads()[0]).toMatch(/^Request ?running .*\d\d:\d\d$/)
+    expect(heads()[0]).toMatch(/^Request running .*\d\d:\d\d$/)
     expect(heads()[1]).toMatch(/^JOB SendShippingMails ok 4.2 s/)
     expect(heads()[2]).toMatch(/^POST \/api\/checkout internal error 5.1 s/)
     // A trace nobody stored, with one event: no head of its own.

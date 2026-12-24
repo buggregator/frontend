@@ -267,6 +267,11 @@ const about = computed(() =>
     display: flex;
     gap: 8px;
   }
+
+  // A long second line gives way first: the number is in the title.
+  .event-row__line {
+    flex: 1 1000 0;
+  }
 }
 
 .event-row--fresh::before {

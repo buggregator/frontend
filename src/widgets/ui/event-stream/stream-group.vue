@@ -98,7 +98,7 @@ const rows = computed(() =>
         filled
         class="stream-group__star"
       />
-      <span class="stream-group__time">{{ head.duration }}</span>
+      <span class="stream-group__time stream-group__time--first">{{ head.duration }}</span>
       <time
         class="stream-group__time"
         :title="clockHint(group.startedAt)"
@@ -211,10 +211,10 @@ a.stream-group__name:hover {
   flex: none;
   color: var(--text-2);
   font-size: 12px;
+}
 
-  &:first-of-type {
-    margin-left: auto;
-  }
+.stream-group__time--first {
+  margin-left: auto;
 }
 
 .stream-group__row {
