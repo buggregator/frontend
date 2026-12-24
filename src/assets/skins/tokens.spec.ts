@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { rolesOf, tokensOf, toRgb, weakPairs, type Vars } from './read-roles'
+import { contrast, rolesOf, tokensOf, toRgb, weakPairs } from './read-roles'
 
 // Text drawn with the tokens of a part of the app, over the grounds it has there.
 // `known`: weaker than 4.5 in today's look, which stays as it is.
@@ -22,11 +23,40 @@ describe.each(Object.entries(PARTS))('tokens of %s', (_, { file, text, known = [
   })
 })
 
-it('draws the lines and errors of a chart in the colours of the kit', () => {
-  const colours = (vars: Vars) => ['--chart-p99', '--chart-p95', '--chart-p50', '--chart-error'].map((name) => toRgb(vars, `var(${name})`))
-  const kit = (vars: Vars) => ['--l1', '--l2', '--l3', '--lbad'].map((name) => toRgb(vars, vars[name]))
+// kit-values.md of the design (#12459): light, dark.
+const KIT: Record<string, [string, string]> = {
+  '--l1': ['#133680', '#bfd6fe'],
+  '--l2': ['#3b82f6', '#3b82f6'],
+  '--l3': ['#93c5fd', '#174bb8'],
+  '--lbad': ['#d11f45', '#e4556e'],
+  '--ok': ['#14693b', '#5cdb95'],
+  '--warn': ['#7a5200', '#facc4b'],
+  '--err': ['#b81237', '#ff8095'],
+  '--err-bg': ['#ffecef', '#301019'],
+  '--accent': ['#f35e35', '#ff875d'],
+  '--accent-text': ['#b23713', '#ff875d']
+}
+const CHART_ROLES = { '--chart-p99': '--l1', '--chart-p95': '--l2', '--chart-1': '--l2', '--chart-p50': '--l3', '--chart-error': '--lbad', '--chart-marker': '--accent' }
+
+it.each(THEMES)('has the values of the kit in the brand skin: %s', (theme) => {
+  const at = theme === 'light' ? 0 : 1
+  const vars = tokensOf(PARTS.charts.file, 'brand', theme)
+  const shown = (names: string[]) => Object.fromEntries(names.map((name) => [name, toRgb(vars, `var(${name})`)]))
+  const roles = Object.fromEntries(Object.entries(KIT).map(([name, values]) => [name, toRgb({}, values[at])]))
+  expect(shown(Object.keys(KIT))).toEqual(roles)
+  expect(shown(Object.keys(CHART_ROLES))).toEqual(
+    Object.fromEntries(Object.entries(CHART_ROLES).map(([name, role]) => [name, roles[role]]))
+  )
+})
+
+// code-lines.vue is dark in both themes.
+it('numbers the lines of code readably on their dark ground', () => {
+  const style = readFileSync('src/shared/ui/code-lines/code-lines.vue', 'utf8')
+  const number = style.match(/\.code-lines__number \{[^}]*\}/)?.[0] ?? ''
+  expect(number).toContain("color: theme('colors.gray.400')")
+  expect(number).not.toMatch(/text-gray-/)
   for (const theme of THEMES) {
-    expect(colours(tokensOf(PARTS.charts.file, 'brand', theme))).toEqual(kit(rolesOf('brand', theme)))
+    expect(contrast(rolesOf('brand', theme), 'rgb(var(--gray-400))', 'rgb(var(--gray-900))')).toBeGreaterThan(4.5)
   }
 })
 

@@ -78,7 +78,9 @@ const leave = (event: MouseEvent) => {
 }
 
 .code-lines__number {
-  @apply w-10 text-right pr-3 select-none text-gray-400 flex-shrink-0;
+  @apply w-10 text-right pr-3 select-none flex-shrink-0;
+  // Dark in both themes; the class of this shade is for text on a light ground in the light one.
+  color: theme('colors.gray.400');
 }
 
 .code-lines__text {
