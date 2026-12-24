@@ -130,7 +130,7 @@ const count = (n: number) => formatCost('ct', n)
     <p class="compare-table__hint">
       Left of the middle: less, right: more. Functions with the same name are compared.
       <template v-if="missing">
-        {{ all.length.toLocaleString('en') }} of {{ (all.length + missing).toLocaleString('en') }} functions are here, those whose time changed most.
+        {{ all.length.toLocaleString('en') }} of {{ (all.length + missing).toLocaleString('en') }} functions are here.
       </template>
       <template v-else-if="all.length > changed.length">
         “All” also shows the {{ all.length - changed.length }} that did not change.

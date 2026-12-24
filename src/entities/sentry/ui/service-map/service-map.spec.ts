@@ -118,7 +118,7 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
     const drawer = w.get('[data-test="svc-drawer"]')
     expect(drawer.text()).toContain('Calls 1 service')
     expect(drawer.text()).toContain('Called by 1 service')
-    expect(w.get('[data-test="svc-drawer-traces"]').attributes('href')).toBe('/sentry/traces?view=list&service=checkout-api')
+    expect(w.get('[data-test="svc-drawer-traces"]').attributes('href')).toBe('/sentry/traces?service=checkout-api')
     expect(w.get('[data-test="svc-node-payments.example"]').classes()).toContain('is-dim')
     expect(w.get('[data-test="svc-node-shop-web"]').classes()).not.toContain('is-dim')
 

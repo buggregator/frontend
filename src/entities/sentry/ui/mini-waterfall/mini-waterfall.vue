@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { barGeometry, waterfallScale } from '../../lib/mini-waterfall'
 import type { SentrySpanPreview } from '../../types'
 
@@ -22,23 +23,8 @@ const barStyle = (span: SentrySpanPreview) => {
   if (!bar) return {}
   return {
     left: `${bar.left}%`,
-    width: `${bar.width}%`,
-    backgroundColor: opColor(span.peer_type, span.op)
+    width: `${bar.width}%`
   }
-}
-
-const opColor = (peerType: string | null, op?: string) => {
-  if (peerType === 'db') return '#EF9F27'
-  if (peerType === 'http') return '#85B7EB'
-  if (peerType === 'cache') return '#5DCAA5'
-  if (peerType === 'queue') return '#B4B2A9'
-  if (op?.startsWith('http.server')) return '#AFA9EC'
-  return '#AFA9EC'
-}
-
-const truncate = (text: string, max: number) => {
-  if (!text) return ''
-  return text.length > max ? text.substring(0, max) + '...' : text
 }
 </script>
 
@@ -49,7 +35,10 @@ const truncate = (text: string, max: number) => {
       :key="i"
       class="mini-wf__row"
     >
-      <span class="mini-wf__label">{{ truncate(span.description || span.op, 22) }}</span>
+      <span
+        class="mini-wf__label"
+        :title="span.description || span.op"
+      >{{ span.description || span.op }}</span>
       <div class="mini-wf__track">
         <div
           class="mini-wf__bar"
@@ -57,42 +46,58 @@ const truncate = (text: string, max: number) => {
           :style="barStyle(span)"
         />
       </div>
-      <span class="mini-wf__dur">{{ span.duration_ms }}ms</span>
+      <span class="mini-wf__dur">{{ formatDuration(span.duration_ms, { unit: 'ms', style: 'compact' }) }}</span>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .mini-wf {
-  @apply flex flex-col gap-1;
+  @apply font-mono;
+
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
 }
 
 .mini-wf__row {
-  @apply flex items-center gap-2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
 }
 
 .mini-wf__label {
-  @apply text-[10px] text-gray-500 dark:text-gray-400 truncate w-28 flex-shrink-0 text-right font-mono;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-// overflow-hidden: no bar may widen the list around the card (frontend#390)
+// Hidden: no bar may widen the list around the card (frontend#390).
 .mini-wf__track {
-  @apply flex-1 h-3 relative rounded-sm overflow-hidden;
-  @apply bg-gray-100 dark:bg-gray-700;
+  position: relative;
+  height: 8px;
+  overflow: hidden;
 }
 
 .mini-wf__bar {
-  @apply absolute top-0 h-full rounded-sm;
+  position: absolute;
+  top: 0;
   min-width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: rgb(var(--blue-500));
 }
 
 .mini-wf__bar--error {
-  outline: 1.5px solid var(--kit-err, #e24b4a);
-  // inside the bar: the track clips anything outside it
-  outline-offset: -1.5px;
+  background: var(--err-bg);
+  box-shadow: inset 0 0 0 1.5px var(--err);
 }
 
 .mini-wf__dur {
-  @apply text-[10px] text-gray-500 dark:text-gray-400 font-mono w-12 text-right flex-shrink-0;
+  min-width: 52px;
+  color: var(--text-2);
+  text-align: right;
 }
 </style>

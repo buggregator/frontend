@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from 'vue'
-import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
-import { AppButton } from '@/shared/ui'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { AppButton, AppDialog, Tabs, tabIdOf, type TabItem } from '@/shared/ui'
 import { stepText } from '@/shared/ui/time-chart'
 import {
   useMetricValues,
@@ -11,11 +10,12 @@ import {
 } from '../../lib'
 import { MetricTypeTag } from '../metric-card'
 import MetricChartDetails from './metric-chart-details.vue'
+import MetricNumbers from './metric-numbers.vue'
 import MetricTraces from './metric-traces.vue'
 import MetricValueTable from './metric-value-table.vue'
 
-// One metric beside the wall, or over it on a small screen (`modal`): the
-// large chart, then the traces and the single values of the picked step.
+// One metric in a window over the wall: the large chart, then its numbers, the
+// traces of the picked step and the single values.
 type Props = {
   item: MetricItem
   choice: ChartChoice
@@ -25,7 +25,6 @@ type Props = {
   // Changes with the period or project.
   question: number
   picked: { time: number; step: number } | null
-  modal: boolean
   hasPrevious: boolean
   hasNext: boolean
 }
@@ -38,16 +37,11 @@ const emit = defineEmits<{
   pick: [picked: { time: number; step: number } | null]
 }>()
 
-const root = ref<HTMLElement | null>(null)
-const title = ref<HTMLElement | null>(null)
-
-// Escape: the picked step first, then the panel.
-const back = () => (props.picked ? emit('pick', null) : emit('close'))
-if (props.modal) useDialogFocus(root, back)
-onMounted(() => title.value?.focus({ preventScroll: true }))
+const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
+onMounted(() => dialog.value?.open(undefined, '.app-dialog__head button'))
 
 const {
-  values, total, loading, error, traces, tracesTotal, tracesLoading, hasMore, load, loadMore
+  values, total, loading, error, traces, tracesTotal, tracesError, tracesLoading, hasMore, load, loadMore
 } = useMetricValues()
 
 const valuesRange = computed<MetricRange>(() =>
@@ -82,32 +76,59 @@ const pickStep = (time: number, step: number) => {
   // The same step again: back to every value.
   emit('pick', props.picked?.time === time ? null : { time, step })
 }
+
+// ---- under the chart ------------------------------------------------------------
+type Part = 'numbers' | 'traces' | 'values'
+const part = ref<Part>('numbers')
+const parts = computed<TabItem[]>(() => [
+  { id: 'numbers', label: 'Numbers' },
+  {
+    id: 'traces',
+    label: 'Traces at this time',
+    ...(props.picked && tracesTotal.value !== null && { count: tracesTotal.value })
+  },
+  { id: 'values', label: 'Single values', ...(total.value && { count: total.value }) }
+])
+// A picked step has traces and values to look at; its number is on the chart.
+watch(
+  () => props.picked?.time,
+  (time) => {
+    if (time !== undefined && part.value === 'numbers') part.value = 'traces'
+  },
+  { immediate: true }
+)
+const tracesNote = computed(() => {
+  if (tracesLoading.value && !traces.value.length) return ''
+  if (!traces.value.length) return tracesError.value ? '' : 'No traces at this time.'
+  const shown = traces.value.length
+  const of = tracesTotal.value !== null && tracesTotal.value > shown ? `${shown} of ${tracesTotal.value} shown. ` : ''
+  return `${of}Traces of ${props.item.service || 'any service'} at the same time, failed and slowest first. A metric does not say which request it came from.`
+})
+const PANEL = 'metric-part'
+// The pressed time goes with its table: the focus moves to the tab that opened.
+const pickNumber = async (time: number, step: number) => {
+  pickStep(time, step)
+  await nextTick()
+  if (part.value !== 'numbers') {
+    dialog.value?.el
+      ?.querySelector<HTMLElement>(`[data-test="metric-part-${part.value}"]`)
+      ?.focus({ preventScroll: true })
+  }
+}
 </script>
 
 <template>
-  <aside
-    ref="root"
+  <AppDialog
+    ref="dialog"
     class="metric-panel"
-    :class="{ 'metric-panel--modal': modal }"
-    :role="modal ? 'dialog' : undefined"
-    :aria-modal="modal || undefined"
-    :aria-label="item.name"
+    :title="item.name"
+    width="lg"
+    light
     data-test="metric-panel"
-    @keydown.esc="!modal && ($event.stopPropagation(), back())"
+    @closed="emit('close')"
   >
-    <header class="metric-panel__head">
-      <h2
-        ref="title"
-        class="metric-panel__name"
-        tabindex="-1"
-        :title="item.name"
-      >
-        {{ item.name }}
-      </h2>
-      <MetricTypeTag
-        class="metric-panel__type"
-        :type="item.type"
-      />
+    <div class="metric-panel__about">
+      <MetricTypeTag :type="item.type" />
       <span class="metric-panel__service">{{ item.service }}</span>
       <AppButton
         icon="chevron-up"
@@ -123,24 +144,16 @@ const pickStep = (time: number, step: number) => {
         :disabled="!hasNext"
         @click="emit('step', 1)"
       />
-      <AppButton
-        icon="times"
-        icon-only
-        label="Close"
-        data-test="metric-panel-close"
-        @click="emit('close')"
-      />
-    </header>
+    </div>
 
-    <div class="metric-panel__body">
-      <MetricChartDetails
-        :item="item"
-        :choice="choice"
-        :picked="picked?.time ?? null"
-        @choose="emit('choose', $event)"
-        @pick="pickStep"
-      />
-
+    <MetricChartDetails
+      v-slot="{ data, suffix, failed, loading: chartLoading }"
+      :item="item"
+      :choice="choice"
+      :picked="picked?.time ?? null"
+      @choose="emit('choose', $event)"
+      @pick="pickStep"
+    >
       <div
         v-if="picked"
         class="metric-panel__picked"
@@ -169,105 +182,117 @@ const pickStep = (time: number, step: number) => {
         </button>
       </div>
 
-      <MetricTraces
-        v-if="picked && (traces.length || tracesLoading)"
-        :traces="traces"
-        :total="tracesTotal"
-        :loading="tracesLoading"
-        :service="item.service"
+      <Tabs
+        class="metric-panel__tabs"
+        :model-value="part"
+        :tabs="parts"
+        label="Under the chart"
+        :panel-id="PANEL"
+        test-prefix="metric-part-"
+        @update:model-value="part = $event as Part"
       />
+      <div
+        :id="PANEL"
+        class="metric-panel__part"
+        role="tabpanel"
+        :aria-labelledby="tabIdOf(PANEL, part)"
+      >
+        <template v-if="part === 'numbers'">
+          <MetricNumbers
+            v-if="data"
+            :data="data"
+            :suffix="suffix"
+            :picked="picked?.time ?? null"
+            @pick="pickNumber"
+          />
+          <p
+            v-else
+            class="metric-panel__note"
+          >
+            {{ chartLoading ? 'Loading…' : failed ? 'The chart did not load, so its numbers are not known.' : 'No numbers in this period.' }}
+          </p>
+        </template>
 
-      <section>
-        <h3 class="metric-panel__title">
-          Values
-          <small>newest first</small>
-          <small
-            v-if="total"
-            class="metric-panel__total"
-          >{{ total.toLocaleString('en-US') }} stored</small>
-        </h3>
-        <p
-          v-if="error"
-          class="metric-panel__note"
-          role="alert"
-        >
-          Could not load the values. {{ error }}
+        <template v-else-if="part === 'traces'">
+          <MetricTraces
+            v-if="picked && (traces.length || tracesLoading)"
+            :traces="traces"
+            :loading="tracesLoading"
+          />
+          <p class="metric-panel__note">
+            <template v-if="!picked">
+              Press a step on the chart, or its time in Numbers, to see the traces of these minutes.
+            </template>
+            <template v-else>
+              <span
+                v-if="tracesError"
+                class="metric-panel__failed"
+                role="alert"
+              >Could not load {{ traces.length ? 'all traces' : 'the traces' }}. {{ tracesError }}</span>
+              {{ tracesNote }}
+            </template>
+          </p>
+        </template>
+
+        <template v-else>
+          <p
+            v-if="error"
+            class="metric-panel__note"
+            role="alert"
+          >
+            Could not load the values. {{ error }}
+            <button
+              type="button"
+              class="metric-panel__link"
+              @click="read()"
+            >
+              Try again
+            </button>
+          </p>
+          <MetricValueTable
+            v-if="values.length"
+            :item="item"
+            :values="values"
+          />
+          <p
+            v-else-if="!error"
+            class="metric-panel__note"
+          >
+            {{ loading ? 'Loading…' : picked ? 'No values in this step.' : 'No values in this period.' }}
+          </p>
           <button
+            v-if="hasMore && values.length"
             type="button"
             class="metric-panel__link"
-            @click="read()"
+            :disabled="loading"
+            @click="loadMore(item, valuesRange)"
           >
-            Try again
+            {{ loading ? 'Loading…' : 'Show older values' }}
           </button>
-        </p>
-        <MetricValueTable
-          v-if="values.length"
-          :item="item"
-          :values="values"
-        />
-        <p
-          v-else-if="!error"
-          class="metric-panel__note"
-        >
-          {{ loading ? 'Loading…' : picked ? 'No values in this step.' : 'No values in this period.' }}
-        </p>
-        <button
-          v-if="hasMore && values.length"
-          type="button"
-          class="metric-panel__link"
-          :disabled="loading"
-          @click="loadMore(item, valuesRange)"
-        >
-          {{ loading ? 'Loading…' : 'Show older values' }}
-        </button>
-      </section>
-    </div>
-  </aside>
+        </template>
+      </div>
+    </MetricChartDetails>
+  </AppDialog>
 </template>
 
 <style lang="scss" scoped>
 @use '../metrics' as m;
 
 .metric-panel {
-  @apply flex flex-col min-h-0 border-l;
-  @apply bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700;
-  @apply text-gray-800 dark:text-gray-100;
+  --dlg-w: 47.5rem;
 }
 
-.metric-panel--modal {
-  @apply fixed inset-y-0 right-0 w-full;
-  z-index: var(--z-overlay);
-  max-width: 580px;
-
-  @media (max-width: 639px) {
-    @apply max-w-none border-l-0;
-  }
-}
-
-.metric-panel__head {
-  @apply flex flex-none items-center gap-2 h-12 pl-4 pr-2.5 min-w-0;
-  @apply border-b border-gray-200 dark:border-gray-700;
-}
-
-.metric-panel__name {
-  @include m.name;
-  @apply min-w-0 outline-none font-semibold;
-  font-size: 15px;
-}
-
-// On a phone the name needs the room; the card names the type.
-.metric-panel__type {
-  @media (max-width: 639px) {
-    display: none;
-  }
+.metric-panel__about {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
 .metric-panel__service {
-  @apply mr-auto max-w-[6rem] truncate text-xs text-gray-600 dark:text-gray-400;
-}
+  @apply mr-auto min-w-0 truncate;
 
-.metric-panel__body {
-  @apply flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-5;
+  color: var(--text-2);
+  font-size: 12.5px;
 }
 
 .metric-panel__picked {
@@ -279,20 +304,26 @@ const pickStep = (time: number, step: number) => {
   @apply px-1 disabled:opacity-50;
 }
 
-.metric-panel__title {
-  @apply flex items-center gap-2 mt-4 mb-1 min-h-7 font-semibold;
-  font-size: 13px;
-
-  small {
-    @apply text-xs font-normal text-gray-600 dark:text-gray-400;
-  }
+.metric-panel__tabs {
+  margin-top: 14px;
 }
 
-.metric-panel__total {
-  @apply ml-auto;
+.metric-panel__part {
+  max-height: 320px;
+  margin-top: 8px;
+  padding: 0 10px;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+}
+
+.metric-panel__failed {
+  color: var(--err);
 }
 
 .metric-panel__note {
-  @apply py-3 text-xs text-gray-600 dark:text-gray-400;
+  @apply py-3 text-xs;
+
+  color: var(--text-2);
 }
 </style>
