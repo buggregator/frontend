@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import moment from 'moment'
 import { computed } from 'vue'
 import { EventTabs } from '../event-tabs'
 import { EventTile } from '../event-tile'
@@ -11,6 +12,8 @@ type Props = {
   type: string
   title: string
   subtitle?: string
+  // When it happened, at the end of the facts.
+  date?: Date | null
   sections: EventSection[]
   tabsLabel?: string
   // The open tab is in the address (#raw), so a link opens it.
@@ -22,9 +25,17 @@ type Props = {
 
 const props = withDefaults(defineProps<Props>(), {
   subtitle: '',
+  date: null,
   tabsLabel: 'Event sections',
   urlFragment: false,
   stacked: false
+})
+
+const time = computed(() => {
+  const at = moment(props.date)
+  return props.date && at.isValid()
+    ? { text: at.format('DD.MM.YYYY HH:mm:ss'), iso: at.toISOString() }
+    : null
 })
 
 const all = useExtraSections(() => props.sections)
@@ -64,10 +75,15 @@ const tabs = computed<TabItem[]>(() =>
           </p>
         </slot>
         <div
-          v-if="$slots.facts"
+          v-if="$slots.facts || time"
           class="event-view__facts"
         >
           <slot name="facts" />
+          <time
+            v-if="time"
+            class="event-view__time"
+            :datetime="time.iso"
+          >{{ time.text }}</time>
         </div>
         <div
           v-if="$slots.actions"
@@ -199,6 +215,12 @@ const tabs = computed<TabItem[]>(() =>
   align-items: center;
   gap: 6px;
   margin-top: 9px;
+}
+
+.event-view__time {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .event-view__cols {

@@ -14,20 +14,24 @@ const props = defineProps<Props>()
 const eventLink = computed(() => `/html/${props.event.id}`)
 const title = computed(() => htmlTitle(props.event.payload))
 const markup = computed(() => props.event.payload.html ?? '')
+const text = computed(() => (markup.value ? '' : props.event.payload.text || ''))
 // A thumbnail: no scrollbar inside the frame.
 const thumb = computed(() => `<style>html,body{overflow:hidden}</style>${markup.value}`)
 </script>
 
 <template>
-  <PreviewCard :event="event">
-    <!-- A picture of the sender's page, no title bar around it. Its CSS
+  <PreviewCard
+    :event="event"
+    :title="title"
+    :subtitle="text"
+  >
+    <!-- A picture of the sender's page. Its CSS
          applies, its scripts do not run here: a page that sends events from
          a script would start a new one with every card. They run on the
          event page. The card is the link; the frame takes no clicks. -->
     <RouterLink
       :to="eventLink"
       class="html-card"
-      :class="{ 'html-card--text': !markup }"
       data-test="html-card"
     >
       <span
@@ -44,41 +48,40 @@ const thumb = computed(() => `<style>html,body{overflow:hidden}</style>${markup.
         />
       </span>
 
+      <!-- The server leaves the markup out of the feed when it is over 32 KB. -->
       <span
-        v-if="markup"
         class="html-card__open"
-      >Open the page</span>
-
-      <!-- The server left the markup out of the feed (over 32 KB). -->
-      <template v-else>
-        <span
-          v-if="event.payload.text"
-          class="html-card__text"
-        >{{ event.payload.text }}</span>
-        <span
-          class="html-card__note"
-          data-test="html-card-truncated"
-        >Large page: open it to see it</span>
-      </template>
+        :data-test="markup ? 'html-card-open' : 'html-card-truncated'"
+      >{{ markup ? 'Open the page' : 'Large page: open it to see it' }}</span>
     </RouterLink>
   </PreviewCard>
 </template>
 
 <style lang="scss" scoped>
 .html-card {
-  @apply block rounded cursor-pointer;
-}
+  display: block;
+  margin-top: 6px;
+  border-radius: 6px;
 
-.html-card--text {
-  @apply p-3;
-  @apply bg-gray-50 dark:bg-gray-900;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply hover:border-gray-300 dark:hover:border-gray-600 transition-colors;
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  &:hover .html-card__open {
+    text-decoration: underline;
+  }
 }
 
 .html-card__thumb {
-  // Pages are drawn for a white background, as in mail previews.
-  @apply block h-64 overflow-hidden rounded bg-white pointer-events-none;
+  // Pages are drawn for a white ground, as in mail previews.
+  display: block;
+  height: 256px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: #fff;
+  pointer-events: none;
 }
 
 .html-card__frame {
@@ -87,18 +90,9 @@ const thumb = computed(() => `<style>html,body{overflow:hidden}</style>${markup.
 }
 
 .html-card__open {
-  @apply block mt-1.5 text-xs font-medium text-blue-600 dark:text-blue-400;
-}
-
-.html-card:hover .html-card__open {
-  @apply underline;
-}
-
-.html-card__text {
-  @apply block text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-3;
-}
-
-.html-card__note {
-  @apply block mt-1 text-2xs text-gray-500 dark:text-gray-400;
+  display: block;
+  margin-top: 5px;
+  color: var(--link);
+  font-weight: 500;
 }
 </style>

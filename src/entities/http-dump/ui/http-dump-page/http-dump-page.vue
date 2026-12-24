@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed, defineAsyncComponent, onMounted, toRef } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import { AppButton, CopyButton, EventTag, EventView } from '@/shared/ui'
@@ -53,13 +52,13 @@ const facts = computed(() =>
       : [contentType.value, bodySize.value])
   ].filter(Boolean)
 )
-const time = computed(() => moment(props.event.date).format('DD.MM.YYYY HH:mm:ss'))
 </script>
 
 <template>
   <EventView
     :type="event.type"
     :title="`${method} ${uri}`"
+    :date="event.date"
     :sections="sections"
     :url-fragment="useUrlFragment"
     tabs-label="HTTP request"
@@ -88,7 +87,6 @@ const time = computed(() => moment(props.event.date).format('DD.MM.YYYY HH:mm:ss
       >
         {{ fact }}
       </EventTag>
-      <time class="http-time">{{ time }}</time>
       <RouterLink
         v-if="replayedFrom"
         :to="`/http-dump/${replayedFrom}`"
@@ -146,12 +144,6 @@ const time = computed(() => moment(props.event.date).format('DD.MM.YYYY HH:mm:ss
 
 .http-title__method {
   color: var(--info);
-}
-
-.http-time {
-  color: var(--text-3);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
 }
 
 .http-origin {
