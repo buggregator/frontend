@@ -32,7 +32,6 @@ onMounted(load)
         icon="download"
         title="Save as CSV"
         :busy="saving"
-        :disabled="saving"
         data-test="audit-save"
         @click="save"
       >
