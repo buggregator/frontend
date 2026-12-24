@@ -27,7 +27,10 @@ const set = async (value: boolean) => {
 </script>
 
 <template>
-  <label class="switch-field" :class="{ 'switch-field--locked': locked }">
+  <label
+    class="switch-field"
+    :class="{ 'switch-field--locked': locked }"
+  >
     <!-- Enter turns it too, as on a button, and does not send the form. -->
     <input
       ref="input"
@@ -39,7 +42,7 @@ const set = async (value: boolean) => {
       :aria-describedby="describedBy"
       @change="set(!model)"
       @keydown.enter.prevent="set(!model)"
-    />
+    >
     <span
       class="switch-field__track"
       :class="{ 'switch-field__track--on': model, 'switch-field__track--small': small }"

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { paletteRules } from './skins/palette.mjs'
 
@@ -47,7 +47,7 @@ const contrast = (vars: Vars, a: string, b: string) => {
 const TEXT: Record<string, string[]> = {
   '--f-text': ['--f-bg', '--f-hover', '--pop', '--pop-hover'],
   '--f-label': ['--f-bg', '--pop', '--pop-hover'],
-  '--f-label-hover': ['--f-bg', '--f-hover'],
+  '--f-label-hover': ['--f-bg', '--f-hover', '--f-on-bg'],
   '--f-on-text': ['--f-on-bg'],
   '--f-link': ['--pop', '--f-hover'],
   '--f-err': ['--pop'],
@@ -76,6 +76,20 @@ describe.each(['today', 'brand'] as const)('kit of the skin %s', (skin) => {
     )
     expect(weak.filter((pair) => !KNOWN_WEAK[skin].includes(pair))).toEqual([])
   })
+})
+
+// The label is lighter in the brand skin: too weak on a field under the pointer.
+it('gives the label its stronger colour wherever a field changes its ground', () => {
+  const dir = 'src/shared/ui/fields'
+  const files = [...readdirSync(dir).map((name) => `${dir}/${name}`), 'src/shared/ui/fields/filter-bar/filter-bar.vue']
+  const missed = files
+    .filter((file) => file.endsWith('.vue'))
+    .flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/\{([^{}]*)\}/g)]
+        .filter(([, body]) => body.includes('background: var(--f-hover)') && !body.includes('--f-label: var(--f-label-hover)'))
+        .map(([rule]) => `${file}: ${rule}`)
+    )
+  expect(missed).toEqual([])
 })
 
 it('has the sizes and corners of the kit in the brand skin', () => {
