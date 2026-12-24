@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { IconSvg } from '@/shared/ui'
 import { shortFile } from '../../lib/xdebug-format'
 import type { XdebugAgentCall, XdebugAgentCallStarted } from '../../types'
+import { XdebugPanel } from '../xdebug-panel'
 
 type Props = {
   calls: XdebugAgentCall[]
@@ -29,7 +30,8 @@ const time = (at: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour12: false })
 }
 
-// Newest at the bottom, like a log. The live region gets a summary only.
+// Newest at the bottom, like a log. The live region gets a summary only; it
+// stands outside the panel, which is closed at first.
 const announce = ref('')
 watch(() => props.calls.length, (now, before) => {
   const fresh = now - (before ?? now)
@@ -37,6 +39,13 @@ watch(() => props.calls.length, (now, before) => {
 })
 
 const empty = computed(() => !props.calls.length && !props.inflight)
+
+// What the closed panel still tells: the call at work or the last one.
+const latest = computed(() => {
+  if (props.inflight) return `${props.inflight.tool}, reading…`
+  const call = props.calls.at(-1)
+  return call ? `${call.tool}${call.ok ? '' : ', refused'}, ${time(call.at)}` : 'nothing yet'
+})
 </script>
 
 <template>
@@ -48,95 +57,110 @@ const empty = computed(() => !props.calls.length && !props.inflight)
       {{ announce }}
     </p>
 
-    <ol
-      class="xdebug-tl__list"
-      aria-label="What the agent did in this session"
+    <XdebugPanel
+      title="What the agent did"
+      :count="calls.length"
+      :note="latest"
+      folded
     >
-      <li
-        v-if="pausedAt"
-        class="xdebug-tl__ev"
+      <ol
+        class="xdebug-tl__list"
+        aria-label="What the agent did in this session"
       >
-        <span class="xdebug-tl__dot xdebug-tl__dot--pause"><IconSvg
-          name="pause"
-          size="xs"
-        /></span>
-        <div>
-          <div class="xdebug-tl__t">
-            Paused at <b class="xdebug-tl__mono">{{ shortFile(pausedFile) }}:{{ pausedLine }}</b>
+        <li
+          v-if="pausedAt"
+          class="xdebug-tl__ev"
+        >
+          <span class="xdebug-tl__dot xdebug-tl__dot--pause"><IconSvg
+            name="pause"
+            size="xs"
+          /></span>
+          <div>
+            <div class="xdebug-tl__t">
+              Paused at <b class="xdebug-tl__mono">{{ shortFile(pausedFile) }}:{{ pausedLine }}</b>
+            </div>
+            <div class="xdebug-tl__m">
+              {{ time(pausedAt) }} · {{ pausedBy }}
+            </div>
           </div>
-          <div class="xdebug-tl__m">
-            {{ time(pausedAt) }} · {{ pausedBy }}
-          </div>
-        </div>
-      </li>
+        </li>
 
-      <li
-        v-for="call in calls"
-        :key="call.seq"
-        class="xdebug-tl__ev"
+        <li
+          v-for="call in calls"
+          :key="call.seq"
+          class="xdebug-tl__ev"
+        >
+          <span
+            class="xdebug-tl__dot"
+            :class="{ 'xdebug-tl__dot--bad': !call.ok }"
+          ><IconSvg
+            :name="call.ok ? 'agent' : 'error'"
+            size="xs"
+          /></span>
+          <div class="min-w-0">
+            <div class="xdebug-tl__t">
+              <code class="xdebug-tl__tool">{{ call.tool }}</code>
+              <span
+                v-if="call.args"
+                class="xdebug-tl__args"
+              >{{ call.args }}</span>
+            </div>
+            <div class="xdebug-tl__m">
+              {{ time(call.at) }} ·
+              <span
+                v-if="call.ok"
+                class="xdebug-tl__res"
+              >{{ call.result_summary }}</span>
+              <span
+                v-else
+                class="xdebug-tl__refused"
+              >refused: {{ call.result_summary.replace(/^refused\s*[—-]\s*/, '') }}</span>
+            </div>
+          </div>
+        </li>
+
+        <li
+          v-if="inflight"
+          class="xdebug-tl__ev is-live"
+        >
+          <span class="xdebug-tl__dot"><span class="xdebug-tl__spin" /></span>
+          <div class="min-w-0">
+            <div class="xdebug-tl__t">
+              <code class="xdebug-tl__tool">{{ inflight.tool }}</code>
+              <span
+                v-if="inflight.args"
+                class="xdebug-tl__args"
+              >{{ inflight.args }}</span>
+            </div>
+            <div class="xdebug-tl__m">
+              {{ time(inflight.at) }} · reading…
+            </div>
+          </div>
+        </li>
+      </ol>
+
+      <p
+        v-if="empty"
+        class="xdebug-tl__empty"
       >
-        <span
-          class="xdebug-tl__dot"
-          :class="{ 'xdebug-tl__dot--bad': !call.ok }"
-        ><IconSvg
-          :name="call.ok ? 'agent' : 'error'"
-          size="xs"
-        /></span>
-        <div class="min-w-0">
-          <div class="xdebug-tl__t">
-            <code class="xdebug-tl__tool">{{ call.tool }}</code>
-            <span
-              v-if="call.args"
-              class="xdebug-tl__args"
-            >{{ call.args }}</span>
-          </div>
-          <div class="xdebug-tl__m">
-            {{ time(call.at) }} ·
-            <span
-              v-if="call.ok"
-              class="xdebug-tl__res"
-            >{{ call.result_summary }}</span>
-            <span
-              v-else
-              class="xdebug-tl__refused"
-            >refused: {{ call.result_summary.replace(/^refused\s*[—-]\s*/, '') }}</span>
-          </div>
-        </div>
-      </li>
-
-      <li
-        v-if="inflight"
-        class="xdebug-tl__ev is-live"
-      >
-        <span class="xdebug-tl__dot"><span class="xdebug-tl__spin" /></span>
-        <div class="min-w-0">
-          <div class="xdebug-tl__t">
-            <code class="xdebug-tl__tool">{{ inflight.tool }}</code>
-            <span
-              v-if="inflight.args"
-              class="xdebug-tl__args"
-            >{{ inflight.args }}</span>
-          </div>
-          <div class="xdebug-tl__m">
-            {{ time(inflight.at) }} · reading…
-          </div>
-        </div>
-      </li>
-    </ol>
-
-    <p
-      v-if="empty"
-      class="xdebug-tl__empty"
-    >
-      The agent has not looked at this session.
-    </p>
-    <p class="xdebug-tl__hint">
-      {{ hint }}
-    </p>
+        The agent has not looked at this session.
+      </p>
+      <p class="xdebug-tl__hint">
+        {{ hint }}
+      </p>
+    </XdebugPanel>
   </div>
 </template>
 
 <style lang="scss" scoped>
+.xdebug-tl {
+  background: var(--card);
+
+  :deep(.xdebug-panel) {
+    border-bottom: 0;
+  }
+}
+
 .xdebug-tl__list {
   @apply list-none m-0 px-3 pt-2;
 }

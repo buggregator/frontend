@@ -30,6 +30,13 @@ describe('XdebugAgentTimeline', () => {
     expect(w.text()).not.toContain('has not looked')
   })
 
+  it('is closed at first and tells the last call in its head', () => {
+    const w = mount(XdebugAgentTimeline, { props: { calls: [call(1), call(2, { ok: false, tool: 'xdebug_eval' })] } })
+    expect(w.get('details').attributes('open')).toBeUndefined()
+    expect(w.get('summary').text()).toContain('xdebug_eval, refused')
+    expect(w.get('[aria-live="polite"]').element.closest('details')).toBeNull()
+  })
+
   it('announces new calls as a summary', async () => {
     const w = mount(XdebugAgentTimeline, { props: { calls: [call(1)] } })
     await w.setProps({ calls: [call(1), call(2), call(3)] })

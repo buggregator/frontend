@@ -19,7 +19,7 @@ const open = async (mode: string) => {
   await flushPromises()
   await vi.dynamicImportSettled()
   await flushPromises()
-  return w.get('.setup-guide').text()
+  return w.get('[data-test=xdebug-waiting]').text()
 }
 
 describe('XdebugPage: no session yet', () => {
@@ -30,7 +30,19 @@ describe('XdebugPage: no session yet', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('auto: the IDE has its own port', async () => {
-    expect(await open('auto')).toContain('Let your IDE listen on another port')
+    expect(await open('auto')).toContain('your IDE drives when it listens on port 9004')
+  })
+
+  it('gives the settings for php.ini with the port of this server', async () => {
+    const text = await open('auto')
+    expect(text).toContain('No script is stopped')
+    expect(text).toContain('xdebug.client_port=9003')
+  })
+
+  it('proxy: no breakpoints from here', async () => {
+    const text = await open('proxy')
+    expect(text).toContain('Mode Proxy')
+    expect(text).not.toContain('Set a breakpoint here')
   })
 
   it('standalone never calls the IDE: the guide does not ask for one', async () => {

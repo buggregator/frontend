@@ -96,14 +96,18 @@ const started = computed(() => {
 
 <style lang="scss" scoped>
 .xdebug-sess {
-  @apply relative flex border-l-[3px] border-transparent;
+  @apply relative flex;
 
   &:hover {
     @apply bg-gray-50 dark:bg-gray-700/50;
   }
 
   &.is-selected {
-    @apply border-blue-500 bg-blue-50/60 dark:bg-blue-500/10;
+    background: var(--chosen);
+
+    .xdebug-sess__m {
+      color: var(--on-chosen);
+    }
   }
 }
 

@@ -205,11 +205,14 @@ const send = (command: XdebugCommand) => {
 }
 
 .xdebug-ctl__bar {
-  @apply flex items-center gap-1 h-10 px-2 min-w-0 border-b border-gray-200 bg-white;
-  @apply dark:border-gray-700 dark:bg-[var(--kit-page,#111a2a)];
+  @apply flex flex-wrap items-center gap-1 min-h-[40px] px-2 min-w-0;
 
+  border-bottom: 1px solid var(--edge);
+  background: var(--page);
+
+  // On a narrow phone the state goes under the buttons.
   @media (max-width: 767px) {
-    @apply h-[52px] gap-1.5;
+    @apply min-h-[52px] gap-1.5 py-1;
   }
 }
 
