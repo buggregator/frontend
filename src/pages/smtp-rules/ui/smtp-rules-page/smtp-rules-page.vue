@@ -259,6 +259,7 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
               <StatusPanel
                 v-else-if="state === 'ready' && !rules.length"
                 title="No SMTP rules yet"
+                compact
                 text="The SMTP server accepts every mail now. Add a rule to answer with an error, a delay or a dropped connection, and test how your app handles it."
                 action-label="New rule"
                 action-icon="plus"

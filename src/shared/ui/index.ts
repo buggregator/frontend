@@ -18,6 +18,8 @@ export * from './app-header';
 export * from './event-detail-layout';
 export * from './event-tabs';
 export * from './event-view';
+export * from './event-note';
+export * from './copy-button';
 export * from './section-card';
 export * from './key-values';
 export * from './skeleton-loader';

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { LayoutPreviewEvents } from '@/widgets/ui'
 import { reloadSentryFilters, useSentryFilters } from '@/entities/sentry'
+import { useEventsStore } from '@/shared/stores'
 import SentryExceptionsPage from './sentry-exceptions-page.vue'
 
 // SentryNoExceptions is async: wait for its chunk, then for the render.
@@ -133,6 +134,18 @@ describe('SentryExceptionsPage', () => {
 
       expect(wrapper.find('.guide-stub').exists()).toBe(true)
       expect(wrapper.find('[data-test="sentry-no-exceptions"]').exists()).toBe(false)
+    })
+
+    // Older errors may be there: «No errors yet» would be false.
+    it('Group by type, a period without errors: says so and offers all time', async () => {
+      const store = useEventsStore()
+      store.period = '24h'
+      const wrapper = groupedPage()
+      await settle()
+
+      expect(wrapper.find('.guide-stub').exists()).toBe(false)
+      await wrapper.get('[data-test="grouped-period-empty"] button').trigger('click')
+      expect(store.period).toBe('all')
     })
 
     // Review of #431: the setup guide flashed before the counts came.

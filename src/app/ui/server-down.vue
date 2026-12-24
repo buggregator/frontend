@@ -8,16 +8,18 @@ import { StatusPanel } from '@/shared/ui'
 const props = defineProps<{ reason: string }>()
 
 const WAIT_S = 5
+const ASK_MS = 5000
 const left = ref(WAIT_S)
 const isAsking = ref(false)
 
 const ask = async () => {
   if (isAsking.value) return
   isAsking.value = true
-  const isBack = await fetch(`${REST_API_URL}/api/settings`).then(
-    (answer) => answer.ok,
-    () => false
-  )
+  // Back means what the start of the app needs: settings it can read. A proxy
+  // or a sign-in page may answer 200 with a page of its own.
+  const isBack = await fetch(`${REST_API_URL}/api/settings`, { signal: AbortSignal.timeout(ASK_MS) })
+    .then(async (answer) => answer.ok && !!(await answer.json()))
+    .catch(() => false)
   if (isBack) return window.location.reload()
   left.value = WAIT_S
   isAsking.value = false

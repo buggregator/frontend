@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useNow } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
@@ -126,11 +126,20 @@ const sendTest = async () => {
   if (!(await sendTestEvent(projectKey.value))) showToast('Could not send the test event', 4000)
   isSending.value = false
 }
+// The button goes when the event comes: the focus goes on to what took its place.
+const root = ref<HTMLElement | null>(null)
+watch(total, async (now, before) => {
+  const button = root.value?.querySelector('[data-test="channel-panel-test-event"]')
+  if (before > 0 || now === 0 || !button || button !== document.activeElement) return
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[data-test="channel-panel-open-list"]')?.focus()
+})
 const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 </script>
 
 <template>
   <section
+    ref="root"
     class="channel-panel"
     aria-labelledby="channel-panel-title"
     data-test="channel-panel"
