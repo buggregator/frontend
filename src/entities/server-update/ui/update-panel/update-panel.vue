@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, useId, watch } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import { reasonParts } from '../../lib/reason-text'
 import { renderReleaseNotes } from '../../lib/release-notes'
 import { toUpdateView } from '../../lib/update-view'
@@ -199,9 +199,9 @@ const hasMiddle = computed(() => {
           v-for="action in view.actions"
           :key="action.kind"
         >
-          <a
+          <AppButton
             v-if="action.kind === 'release-notes'"
-            class="upd__btn upd__btn--ghost"
+            size="form"
             :href="action.href"
             target="_blank"
             rel="noopener noreferrer"
@@ -211,65 +211,54 @@ const hasMiddle = computed(() => {
               name="external"
               size="md"
             />
-          </a>
-          <button
+          </AppButton>
+          <AppButton
             v-else-if="action.kind === 'update'"
-            type="button"
-            class="upd__btn"
-            :class="action.danger ? 'upd__btn--danger' : 'upd__btn--primary'"
+            size="form"
+            :variant="action.danger ? 'danger-fill' : 'primary'"
             data-test="update-start"
             :disabled="starting"
-            :aria-busy="starting ? 'true' : undefined"
+            :busy="starting"
             @click="emit('start', action.version)"
           >
             {{ action.label }}
-          </button>
-          <button
+          </AppButton>
+          <AppButton
             v-else-if="action.kind === 'locked'"
-            type="button"
-            class="upd__btn upd__btn--primary upd__btn--locked"
+            variant="primary"
+            size="form"
+            icon="lock"
             aria-disabled="true"
             title="Updating from here is off"
             :aria-describedby="offReasonId"
             data-test="update-locked"
           >
-            <IconSvg
-              name="lock"
-              size="md"
-            />
             {{ action.label }}
-          </button>
-          <button
+          </AppButton>
+          <AppButton
             v-else-if="action.kind === 'retry'"
-            type="button"
-            class="upd__btn"
-            :class="action.danger ? 'upd__btn--danger' : 'upd__btn--primary'"
+            size="form"
+            icon="refresh"
+            :variant="action.danger ? 'danger-fill' : 'primary'"
             data-test="update-retry"
             :disabled="starting"
             @click="emit('start', action.version)"
           >
-            <IconSvg
-              name="refresh"
-              size="md"
-            />
             Try again
-          </button>
-          <button
+          </AppButton>
+          <AppButton
             v-else-if="action.kind === 'copy-log'"
-            type="button"
-            class="upd__btn upd__btn--ghost"
+            size="form"
+            :icon="logCopied ? 'check' : 'copy'"
             data-test="update-copy-log"
             @click="copyLog"
           >
-            <IconSvg
-              :name="logCopied ? 'check' : 'copy'"
-              size="md"
-            />
             {{ logCopied ? 'Log copied' : 'Copy log' }}
-          </button>
-          <a
+          </AppButton>
+          <AppButton
             v-else-if="action.kind === 'report'"
-            class="upd__btn upd__btn--primary"
+            variant="primary"
+            size="form"
             :href="action.href"
             target="_blank"
             rel="noopener noreferrer"
@@ -279,7 +268,7 @@ const hasMiddle = computed(() => {
               name="external"
               size="md"
             />
-          </a>
+          </AppButton>
         </template>
       </div>
       <span
@@ -409,17 +398,13 @@ const hasMiddle = computed(() => {
             <span class="upd__callout-body">
               <span><b>The server has not answered for 90 seconds.</b> Check the window or the log
                 where Buggregator runs; if it stopped, start it again. Then reload this page.</span>
-              <button
-                type="button"
-                class="upd__btn upd__btn--ghost"
+              <AppButton
+                size="form"
+                icon="refresh"
                 @click="emit('reload')"
               >
-                <IconSvg
-                  name="refresh"
-                  size="md"
-                />
                 Reload
-              </button>
+              </AppButton>
             </span>
           </div>
           <div
@@ -589,7 +574,6 @@ const hasMiddle = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-@use 'src/entities/server-update/ui/update-buttons' as b;
 
 .upd {
   @apply rounded-md border border-gray-200 dark:border-gray-700;
@@ -701,31 +685,6 @@ const hasMiddle = computed(() => {
   @media (max-width: 639px) {
     @apply inline-block py-3;
   }
-}
-
-.upd__btn {
-  @include b.btn;
-
-  &:disabled {
-    @include b.btn-disabled;
-  }
-}
-
-.upd__btn--primary {
-  @include b.btn-primary;
-}
-
-.upd__btn--danger {
-  @include b.btn-danger;
-}
-
-.upd__btn--ghost {
-  @include b.btn-ghost;
-}
-
-.upd__btn--locked {
-  @include b.btn-disabled;
-  @apply hover:bg-blue-600;
 }
 
 .upd__mid {

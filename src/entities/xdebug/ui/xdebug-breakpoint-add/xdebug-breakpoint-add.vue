@@ -2,7 +2,7 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed, nextTick, ref, useId } from 'vue'
 import { useKeyHints } from '@/shared/lib/shortcuts'
-import { IconSvg, TextField } from '@/shared/ui'
+import { AppButton, TextField } from '@/shared/ui'
 import { KeyHints } from '@/shared/ui/key-hints'
 import { filePath, parseBreakpointInput } from '../../lib/xdebug-breakpoints'
 import type { XdebugBreakpointDraft } from '../../types'
@@ -152,16 +152,13 @@ const parts = (uri: string) => {
           @keydown.esc="open && ($event.preventDefault(), close())"
         />
       </div>
-      <button
+      <AppButton
+        icon="plus"
         type="submit"
-        class="xdebug-bpadd__btn"
         :disabled="adding || !text.trim()"
       >
-        <IconSvg
-          name="plus"
-          size="xs"
-        />Add
-      </button>
+        Add
+      </AppButton>
 
       <ul
         v-show="open"
@@ -220,17 +217,6 @@ const parts = (uri: string) => {
 
 .xdebug-bpadd__field {
   @apply grid flex-1 min-w-0;
-}
-
-.xdebug-bpadd__btn {
-  @apply inline-flex items-center gap-1 h-7 px-2.5 rounded border text-xs font-medium whitespace-nowrap;
-  @apply border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-
-  .icon-svg {
-    @apply w-3.5 h-3.5;
-  }
 }
 
 // As high as the field beside it.

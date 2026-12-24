@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import { isFinished, isLive, sessionTitle, shortFile } from '../../lib/xdebug-format'
 import type { XdebugSession } from '../../types'
 import { XdebugStateBadge } from '../xdebug-state-badge'
@@ -83,19 +83,14 @@ const started = computed(() => {
         <span>#{{ session.id }}<template v-if="started"> · {{ started }}</template></span>
       </span>
     </button>
-    <button
+    <AppButton
       v-if="!isLive(session)"
-      type="button"
+      icon="times"
+      icon-only
       class="xdebug-sess__dismiss"
-      :aria-label="`Dismiss session #${session.id}`"
-      title="Dismiss"
+      :label="`Dismiss session #${session.id}`"
       @click="emit('dismiss')"
-    >
-      <IconSvg
-        name="times"
-        size="xs"
-      />
-    </button>
+    />
   </div>
 </template>
 
@@ -154,8 +149,8 @@ const started = computed(() => {
   @apply text-violet-700 dark:text-violet-400;
 }
 
+
 .xdebug-sess__dismiss {
-  @apply self-start m-1 p-1.5 rounded text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+  @apply self-start;
 }
 </style>

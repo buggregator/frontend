@@ -5,10 +5,11 @@ import { IconSvg, type IconName } from '../icon-svg'
 
 // The one button of the app: an action with a word, or an icon alone.
 // `primary`: the main action, one in a place. `quiet`: no ground until the
-// pointer is over it. `danger`: deletes or stops something.
+// pointer is over it. `danger`: deletes or stops something;
+// `danger-fill`: the same as the main action of a dialog.
 // With `href` or `to` it is a link that looks the same.
 type Props = {
-  variant?: 'plain' | 'primary' | 'quiet' | 'danger'
+  variant?: 'plain' | 'primary' | 'quiet' | 'danger' | 'danger-fill'
   // sm: beside the title of a payload; md: bars, cards and panels; form: under a form or in a dialog; lg: the one
   // button of an empty page.
   size?: 'sm' | 'md' | 'form' | 'lg'
@@ -114,7 +115,8 @@ const onClick = (event: Event) => {
     border-radius: var(--f-r);
   }
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled='true'] {
     opacity: 0.5;
     cursor: not-allowed;
   }
@@ -196,6 +198,18 @@ const onClick = (event: Event) => {
 
   &:disabled {
     background: rgb(var(--blue-600));
+  }
+}
+
+.app-button--danger-fill {
+  --icon-accent: currentColor;
+
+  border-color: transparent;
+  background: #c81e3e;
+  color: #fff;
+
+  &:hover {
+    background: #a81733;
   }
 }
 

@@ -16,6 +16,7 @@ export const Buttons: StoryObj = {
           <AppButton :size="size" icon="link">Copy link</AppButton>
           <AppButton :size="size" variant="quiet" icon="filter">Make a rule</AppButton>
           <AppButton :size="size" variant="danger" icon="trash-bin">Delete</AppButton>
+          <AppButton :size="size" variant="danger-fill">Stop request</AppButton>
           <AppButton :size="size" variant="primary" disabled>Off</AppButton>
           <AppButton :size="size" busy>Sending…</AppButton>
         </div>

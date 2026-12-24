@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 import { stepText } from '@/shared/ui/time-chart'
 import {
   useMetricValues,
@@ -109,42 +109,27 @@ const pickStep = (time: number, step: number) => {
         :type="item.type"
       />
       <span class="metric-panel__service">{{ item.service }}</span>
-      <button
-        type="button"
-        class="metric-panel__button"
-        aria-label="Previous metric"
+      <AppButton
+        icon="chevron-up"
+        icon-only
+        label="Previous metric"
         :disabled="!hasPrevious"
         @click="emit('step', -1)"
-      >
-        <IconSvg
-          name="chevron-up"
-          size="md"
-        />
-      </button>
-      <button
-        type="button"
-        class="metric-panel__button"
-        aria-label="Next metric"
+      />
+      <AppButton
+        icon="chevron-down"
+        icon-only
+        label="Next metric"
         :disabled="!hasNext"
         @click="emit('step', 1)"
-      >
-        <IconSvg
-          name="chevron-down"
-          size="md"
-        />
-      </button>
-      <button
-        type="button"
-        class="metric-panel__button"
-        aria-label="Close"
+      />
+      <AppButton
+        icon="times"
+        icon-only
+        label="Close"
         data-test="metric-panel-close"
         @click="emit('close')"
-      >
-        <IconSvg
-          name="times"
-          size="md"
-        />
-      </button>
+      />
     </header>
 
     <div class="metric-panel__body">
@@ -161,30 +146,20 @@ const pickStep = (time: number, step: number) => {
         class="metric-panel__picked"
         data-test="metric-picked"
       >
-        <button
-          type="button"
-          class="metric-panel__button"
-          aria-label="Earlier step"
+        <AppButton
+          icon="arrow-left"
+          icon-only
+          label="Earlier step"
           @click="movePicked(-1)"
-        >
-          <IconSvg
-            name="arrow-left"
-            size="sm"
-          />
-        </button>
+        />
         <span aria-live="polite">{{ pickedText }}</span>
-        <button
-          type="button"
-          class="metric-panel__button"
-          aria-label="Later step"
+        <AppButton
+          icon="arrow-right"
+          icon-only
+          label="Later step"
           :disabled="isNewest"
           @click="movePicked(1)"
-        >
-          <IconSvg
-            name="arrow-right"
-            size="sm"
-          />
-        </button>
+        />
         <button
           type="button"
           class="metric-panel__link"
@@ -289,17 +264,6 @@ const pickStep = (time: number, step: number) => {
 
 .metric-panel__service {
   @apply mr-auto max-w-[6rem] truncate text-xs text-gray-600 dark:text-gray-400;
-}
-
-.metric-panel__button {
-  @include m.focus;
-  @apply flex flex-none items-center justify-center w-7 h-7 rounded;
-  @apply text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700;
-  @apply disabled:opacity-40 disabled:pointer-events-none;
-
-  @media (max-width: 639px) {
-    @apply w-11 h-11;
-  }
 }
 
 .metric-panel__body {
