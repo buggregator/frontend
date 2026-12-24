@@ -1,6 +1,9 @@
 // What tells one look of the app from another (src/shared/stores/look).
 const LOOK_NAMES = new Set(['useLookStore', 'LOOKS', 'LOOK_DEFAULT', 'LOOK_SKINS', 'LOOK_PREVIEWS'])
 const LOOK_ATTR = /data-(?:skin|look)\b/
+// `localStorage.getItem('look')`: the stored key, past the store.
+const LOOK_KEY = 'look'
+const STORAGE_CALLS = new Set(['getItem', 'setItem', 'removeItem', 'useStorage', 'useLocalStorage'])
 
 const nameOf = (node) => (node.type === 'MemberExpression' ? node.property.name : node.name)
 // `LocalStorageKeys.Look`, `html.dataset.skin`, `dataset['skin']`.
@@ -38,8 +41,26 @@ export default {
         if (isMember(node, 'LocalStorageKeys', 'Look')) report(node, 'LocalStorageKeys.Look')
         else if (isMember(node, 'dataset', 'skin')) report(node, 'dataset.skin')
       },
+      CallExpression: (node) => {
+        const [key] = node.arguments
+        const isKey = key?.type === 'TemplateLiteral' ? key.quasis[0].value.cooked === LOOK_KEY && !key.expressions.length : key?.value === LOOK_KEY
+        if (isKey && STORAGE_CALLS.has(nameOf(node.callee))) report(key, `${nameOf(node.callee)}('${LOOK_KEY}')`)
+      },
+      // `const { skin } = document.documentElement.dataset`
+      VariableDeclarator: ({ id, init }) => {
+        if (id.type !== 'ObjectPattern' || !init || nameOf(init) !== 'dataset') return
+        const skin = id.properties.find((p) => p.type === 'Property' && (p.key.name ?? p.key.value) === 'skin')
+        if (skin) report(skin, 'dataset.skin')
+      },
       Literal: (node) => checkText(node, node.value),
       TemplateElement: (node) => checkText(node, node.value.cooked)
+    }
+
+    // `class="[[data-skin='brand']_&]:p-4"`, `:data-skin="x"`.
+    const template = {
+      ...code,
+      VLiteral: (node) => checkText(node, node.value),
+      VAttribute: (node) => checkText(node, node.directive ? node.key.argument?.name : node.key.name)
     }
 
     const checkStyles = () => {
@@ -52,6 +73,6 @@ export default {
     }
 
     const script = { ...code, 'Program:exit': () => context.filename.endsWith('.vue') && checkStyles() }
-    return sourceCode.parserServices.defineTemplateBodyVisitor?.(code, script) ?? script
+    return sourceCode.parserServices.defineTemplateBodyVisitor?.(template, script) ?? script
   }
 }

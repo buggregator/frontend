@@ -15,6 +15,7 @@ new RuleTester().run('no-look', rule, {
   valid: [
     { code: "import { useSettingsStore } from '@/shared/stores'" },
     { code: "const look = 'a'; const id = SETTINGS_ITEMS.look" },
+    { code: "localStorage.getItem('theme'); items.get('look'); const { test } = el.dataset" },
     { code: 'el.dataset.test = 1; const skin = theme.skin' },
     vue('<template><p class="bg-gray-100" data-test="look">look</p></template>'),
     vue('<template><p /></template><style>.dark p { color: rgb(var(--gray-100)) }</style>')
@@ -27,6 +28,16 @@ new RuleTester().run('no-look', rule, {
     bad({ code: 'const isBrand = document.documentElement.dataset.skin' }, 'dataset.skin'),
     bad({ code: "html.getAttribute('data-skin')" }, 'data-skin'),
     bad({ code: 'html.querySelector(`[data-look=${x}]`)' }, 'data-look'),
+    bad({ code: 'const { skin } = document.documentElement.dataset' }, 'dataset.skin'),
+    bad({ code: 'const { skin: s, ...rest } = el.dataset' }, 'dataset.skin'),
+    bad({ code: "localStorage.getItem('look')" }, "getItem('look')"),
+    bad({ code: 'window.localStorage.setItem(`look`, x)' }, "setItem('look')"),
+    bad({ code: "const look = useLocalStorage('look', 'a')" }, "useLocalStorage('look')"),
+    bad({ code: "const look = useStorage('look', 'a')" }, "useStorage('look')"),
+    bad(vue(`<template><p class="[[data-skin='brand']_&]:p-4" /></template>`), 'data-skin'),
+    bad(vue(`<template><p :class="{ '[[data-skin=brand]_&]:p-4': on }" /></template>`), 'data-skin'),
+    bad(vue('<template><p :data-skin="x" /></template>'), 'data-skin'),
+    bad(vue('<template><p data-look="a" /></template>'), 'data-look'),
     bad(vue('<template><p v-if="useLookStore().look" /></template>'), 'useLookStore'),
     bad(vue("<template><p /></template><style>[data-skin='brand'] p { color: red }</style>"), 'data-skin')
   ]
