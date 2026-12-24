@@ -198,11 +198,11 @@ useResizeObserver(root, () => scrollToLine())
 
 // One-off code background between gray-900 and gray-950 (design spec #4413).
 :global(.dark .xdebug-code) {
-  --gut-bg: #0d1320;
+  --gut-bg: var(--kit-code-bg, #0d1320);
   --cur: theme('colors.amber.400');
 
   color: theme('colors.gray.200');
-  background: #0d1320;
+  background: var(--kit-code-bg, #0d1320);
 }
 
 .xdebug-code--stale {
@@ -217,12 +217,12 @@ useResizeObserver(root, () => scrollToLine())
   }
 
   &.is-cur {
-    background: rgb(245 158 11 / 12%);
+    background: rgb(var(--amber-500) / 12%);
     box-shadow: inset 3px 0 0 var(--cur);
   }
 
   &.is-other-frame {
-    background: rgb(245 158 11 / 6%);
+    background: rgb(var(--amber-500) / 6%);
   }
 }
 
@@ -277,7 +277,7 @@ button.xdebug-code__gut {
 
   .xdebug-code__ln:hover &:not([class*='is-']),
   .xdebug-code__gut:focus-visible &:not([class*='is-']) {
-    box-shadow: inset 0 0 0 1.5px rgb(244 63 94 / 70%);
+    box-shadow: inset 0 0 0 1.5px rgb(var(--rose-500) / 70%);
   }
 
   &.is-on,

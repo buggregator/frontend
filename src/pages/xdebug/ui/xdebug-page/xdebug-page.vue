@@ -756,7 +756,7 @@ watch(selectedId, (id) => {
 }
 
 .xdebug-page__edhd {
-  @apply flex items-center gap-2.5 h-10 px-3 flex-none min-w-0 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-[#0d1320];
+  @apply flex items-center gap-2.5 h-10 px-3 flex-none min-w-0 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-[var(--kit-page,#0d1320)];
 }
 
 .xdebug-page__crumb {

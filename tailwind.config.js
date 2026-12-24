@@ -15,6 +15,15 @@ const currentColors = Object.fromEntries(
 
 export default {
   darkMode: 'class',
+  // No class like bg-opacity-50 is used here (bg-black/50 is): without them
+  // every colour is one declaration instead of two.
+  corePlugins: {
+    textOpacity: false,
+    backgroundOpacity: false,
+    borderOpacity: false,
+    divideOpacity: false,
+    placeholderOpacity: false
+  },
   content: [
     './src/assets/**/*.{scss,css}',
     './src/**/*.{js,vue,ts}',
