@@ -61,6 +61,14 @@ const memoryStorage = () => {
 
 describe('Metrics page', () => {
   beforeEach(() => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+      this.dispatchEvent(new Event('close'))
+    }
     vi.stubGlobal('localStorage', memoryStorage())
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
@@ -109,26 +117,33 @@ describe('Metrics page', () => {
     page.unmount()
   })
 
-  it('opens a metric in the panel, keeps it in the URL and gives the focus back', async () => {
+  const panelOf = (page: { find: (s: string) => ReturnType<ReturnType<typeof mount>['find']> }) =>
+    page.find('[data-test="metric-panel"]')
+
+  it('opens a metric in a window, keeps it in the URL and gives the focus back', async () => {
     const { page, router } = await open()
     await page.find('.metric-card__name').trigger('click')
     await settle()
     expect(router.currentRoute.value.query.metric).toBe('checkout/checkout.requests')
-    const panel = page.find('[data-test="metric-panel"]')
-    expect(document.activeElement?.textContent?.trim()).toBe('checkout.requests')
+    expect(panelOf(page).get('h2').text()).toBe('checkout.requests')
+    expect(panelOf(page).element.contains(document.activeElement)).toBe(true)
 
-    await panel.trigger('keydown', { key: 'Escape' })
+    await panelOf(page).get('[aria-label="Close"]').trigger('click')
     await settle()
-    expect(page.find('[data-test="metric-panel"]').exists()).toBe(false)
+    expect(panelOf(page).exists()).toBe(false)
+    expect(router.currentRoute.value.query.metric).toBeUndefined()
     expect(document.activeElement?.className).toContain('metric-card__name')
     page.unmount()
   })
 
-  it('closes the panel with Escape on a card too', async () => {
+  it('the numbers of the chart are a table; a press on a time opens its traces', async () => {
     const { page } = await open({ metric: 'checkout/checkout.requests' })
-    await page.find('.metric-card__name').trigger('keydown', { key: 'Escape' })
+    expect(page.findAll('[data-test="metric-number"]').length).toBeGreaterThan(0)
+    await page.get('[data-test="metric-number"] button').trigger('click')
     await settle()
-    expect(page.find('[data-test="metric-panel"]').exists()).toBe(false)
+    expect(page.get('[data-test="metric-part-traces"]').attributes('aria-selected')).toBe('true')
+    expect(page.find('[data-test="metric-picked"]').exists()).toBe(true)
+    expect(api.getTraces).toHaveBeenCalled()
     page.unmount()
   })
 

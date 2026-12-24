@@ -15,7 +15,7 @@ import {
 } from '@/entities/sentry/lib'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { RouteName } from '@/shared/types'
-import { AppButton, HighlightText, IconSvg } from '@/shared/ui'
+import { AppButton, HighlightText } from '@/shared/ui'
 import { ExpandableRow } from '@/shared/ui/expandable-row'
 
 // One line of the Logs page, whatever sent it (#9258, design #9236 A): time,
@@ -123,10 +123,7 @@ const copy = async () => {
         data-test="log-span"
         @click="emit('span', line.span_id)"
       >
-        span <IconSvg
-          name="arrow-right"
-          size="xs"
-        />
+        Span
       </button>
       <RouterLink
         v-else
@@ -135,10 +132,7 @@ const copy = async () => {
         :aria-label="`Trace ${traceId}`"
         data-test="log-trace-link"
       >
-        trace <IconSvg
-          name="arrow-right"
-          size="xs"
-        />
+        Trace
       </RouterLink>
     </template>
 
@@ -262,9 +256,9 @@ const copy = async () => {
   @apply text-red-700 dark:text-red-400;
 }
 
+// A word, no box: the level is what has to stand out.
 .log-row__source {
-  @apply justify-self-start px-1 rounded-sm font-mono text-2xs leading-4 whitespace-nowrap;
-  @apply border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400;
+  @apply font-mono whitespace-nowrap text-gray-500 dark:text-gray-400;
 }
 
 .log-row__origin {
