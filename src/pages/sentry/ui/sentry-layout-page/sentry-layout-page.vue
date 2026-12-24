@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useMediaQuery, useTitle } from '@vueuse/core'
+import { useMediaQuery } from '@vueuse/core'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -11,12 +11,12 @@ import {
   type FrameLink
 } from '@/widgets/ui'
 import { SentrySubNav, type SentryTab } from '@/entities/sentry'
-import { useNavVariant } from '@/shared/lib/shell'
+import { useNavVariant, usePaneTitle } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { EventTypes, RouteName } from '@/shared/types'
 import { SentryBar } from '../sentry-bar'
 
-useTitle('Sentry | Buggregator')
+usePaneTitle('Sentry | Buggregator')
 
 // The trace detail page has a visible h1 of its own.
 const HEADINGS: Partial<Record<string, string>> = {

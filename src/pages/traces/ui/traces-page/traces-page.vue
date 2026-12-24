@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useLocalStorage, useMediaQuery, useTitle } from '@vueuse/core'
+import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,7 +12,7 @@ import {
 } from '@/widgets/ui'
 import { onSentryEvent, ServiceMap, TraceTable, useSentryTraces } from '@/entities/sentry'
 import type { SentryTrace } from '@/entities/sentry/types'
-import { useNavVariant } from '@/shared/lib/shell'
+import { useNavVariant, usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { LocalStorageKeys } from '@/shared/types'
 import {
@@ -39,7 +39,7 @@ import { TracePreviewPane } from '../trace-preview-pane'
 // filters in the URL, new traces live. ?view=map: the services of the period
 // and the calls between them; the filters of the list do not reach it.
 
-useTitle('Traces | Buggregator')
+usePaneTitle('Traces | Buggregator')
 
 // Menu variant C (#9246): the page is the Traces tab of «Observability».
 const navVariant = useNavVariant()
@@ -191,7 +191,10 @@ const clearFilters = () => {
 // ---- a preview beside the list --------------------------------------------------
 // From 1280 px. Always there in menu variant C of today's look, a choice of
 // the person elsewhere; without it a row opens the trace page.
-const isWide = useMediaQuery('(min-width: 1280px)')
+// In a pane the trace opens in the other one, and the shell has the two views.
+const isInPane = !!usePane()
+const hasRoom = useMediaQuery('(min-width: 1280px)')
+const isWide = computed(() => hasRoom.value && !isInPane)
 const previewOn = useLocalStorage(LocalStorageKeys.TracesPreview, false)
 const hasPane = computed(() => isWide.value && (isObservability.value || previewOn.value))
 // The trace in it stays while it is read: new traces come above it, a busy
@@ -243,6 +246,7 @@ const count = computed(() =>
 
     <template #controls>
       <SegmentedControl
+        v-if="!isInPane"
         v-model="pageView"
         :options="VIEWS"
         label="Traces view"

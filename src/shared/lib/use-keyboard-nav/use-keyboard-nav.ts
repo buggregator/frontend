@@ -15,6 +15,8 @@ export type KeyboardNavCallbacks = {
   // Brings the focused event into view. Default: scroll its element, which a
   // virtual list may not have rendered. Keyboard focus moves to the card after it.
   scrollToId?: (id: EventId) => void | Promise<void>
+  // Two pages on screen: whether a key is for this list (shared/lib/shell).
+  ownsKey?: (e: KeyboardEvent) => boolean
 }
 
 // Shared state for screenshot mode — cards hide controls when their id is here
@@ -53,6 +55,18 @@ export function useKeyboardNav(
     if (focusedId.value === id) document.getElementById(id)?.focus({ preventScroll: true })
   }
 
+  // An event opened by other means than the keys: they go on from it.
+  const select = (id: EventId | null) => {
+    focusedId.value = id
+    focusedIndex.value = id ? eventIds.value.indexOf(id) : -1
+  }
+
+  // From where the selected event is now: new ones may have come above it.
+  const step = (by: 1 | -1) => {
+    const at = focusedId.value ? eventIds.value.indexOf(focusedId.value) : -1
+    updateFocus((at < 0 ? focusedIndex.value : at) + by)
+  }
+
   const updateFocus = (index: number) => {
     const ids = eventIds.value
     if (ids.length === 0) return
@@ -70,17 +84,17 @@ export function useKeyboardNav(
     if (ids.length === 0) return
 
     const id = shortcutFor('event-list', e.key)
-    if (!id) return
+    if (!id || options.ownsKey?.(e) === false) return
 
     // Navigation (works without focus)
     switch (id) {
       case 'list-next':
         e.preventDefault()
-        updateFocus(focusedIndex.value + 1)
+        step(1)
         return
       case 'list-prev':
         e.preventDefault()
-        updateFocus(focusedIndex.value - 1)
+        step(-1)
         return
       case 'list-open':
         if (focusedId.value && options.onOpen && !isControlFocused()) {
@@ -152,5 +166,7 @@ export function useKeyboardNav(
   return {
     focusedId,
     focusedIndex,
+    select,
+    step,
   }
 }

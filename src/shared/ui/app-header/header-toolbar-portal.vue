@@ -1,16 +1,17 @@
 <script lang="ts" setup>
-import { APP_HEADER_TOOLBAR_ID, useHeaderToolbar } from './toolbar'
+import { useHeaderToolbar, useHeaderToolbarId } from './toolbar'
 
 // Its content goes to row 2 of the page header when the page has one
 // (provideHeaderToolbar); otherwise (a story, a test, a page without row 2)
 // it stays in place.
 const active = useHeaderToolbar()
+const id = useHeaderToolbarId()
 </script>
 
 <template>
   <Teleport
     defer
-    :to="`#${APP_HEADER_TOOLBAR_ID}`"
+    :to="`#${id}`"
     :disabled="!active"
   >
     <slot />

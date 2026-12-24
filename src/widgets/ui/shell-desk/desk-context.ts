@@ -1,0 +1,15 @@
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
+
+// What the root of Desk gives the frame of each page.
+export type Desk = {
+  isPhone: Ref<boolean>
+  // The page of the list says it has nothing to list (the first start).
+  isHeadless: Ref<boolean>
+  // The list takes the whole width: there is nothing to open from it.
+  isAlone: ComputedRef<boolean>
+  step: (by: 1 | -1) => void
+  back: () => void
+}
+export const DESK: InjectionKey<Desk> = Symbol('desk')
+
+export const LIST_TOOLBAR_ID = 'desk-list-toolbar'

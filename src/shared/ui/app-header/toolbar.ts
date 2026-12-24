@@ -11,6 +11,11 @@ const HEADER_TOOLBAR: InjectionKey<MaybeRefOrGetter<boolean>> = Symbol('header-t
 export const provideHeaderToolbar = (on: MaybeRefOrGetter<boolean> = true) =>
   provide(HEADER_TOOLBAR, on)
 
+// Two pages on screen at once have two headers: each frame names its own row 2.
+const HEADER_TOOLBAR_ID: InjectionKey<string> = Symbol('header-toolbar-id')
+export const provideHeaderToolbarId = (id: string) => provide(HEADER_TOOLBAR_ID, id)
+export const useHeaderToolbarId = () => inject(HEADER_TOOLBAR_ID, APP_HEADER_TOOLBAR_ID)
+
 export const useHeaderToolbar = () => {
   const on = inject(HEADER_TOOLBAR, false)
   return computed(() => toValue(on))
