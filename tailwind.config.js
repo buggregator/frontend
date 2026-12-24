@@ -69,6 +69,8 @@ export default {
   },
   theme: {
     extend: {
+      // Tailwind cannot read a variable for its default ring and takes another blue.
+      ringColor: { DEFAULT: defaultColors.blue[500] },
       fontFamily: {
         sans: ['"DM Sans Variable"', 'Nunito', defaultTheme.fontFamily.sans],
         mono: ['"JetBrains Mono Variable"', defaultTheme.fontFamily.mono]

@@ -2,6 +2,8 @@
 // theme('colors.…') read CSS variables (--gray-800), and a skin gives them
 // their values. «today» is Tailwind's own palette, unchanged; «brand» names
 // only the shades the brand book has, the rest stay as today.
+// Node resolves this file too (tailwind.config.js), it needs the extension.
+// eslint-disable-next-line import-x/extensions
 import colors from 'tailwindcss/colors.js'
 
 // The families a skin may change; the others keep their plain values.
@@ -25,13 +27,15 @@ const BLUE = {
   950: '#0c1a3a'
 }
 
-const ROSE = { 50: '#ffecef', 300: '#f3aebc', 400: '#ff8095', 700: '#b81237', 900: '#74283a', 950: '#301019' }
-const AMBER = { 50: '#fff5db', 300: '#eacb7c', 400: '#facc4b', 700: '#7a5200', 900: '#64501c', 950: '#2a2110' }
-const GREEN = { 50: '#e6f6ed', 300: '#a5dbbd', 400: '#5cdb95', 700: '#14693b', 900: '#1f5a3d', 950: '#0e261b' }
+// The 600 of these three is ours, between the book's shades: Tailwind's own is
+// too weak on the book's tints.
+const ROSE = { 50: '#ffecef', 300: '#f3aebc', 400: '#ff8095', 600: '#cf1b44', 700: '#b81237', 900: '#74283a', 950: '#301019' }
+const AMBER = { 50: '#fff5db', 300: '#eacb7c', 400: '#facc4b', 600: '#b96a00', 700: '#7a5200', 900: '#64501c', 950: '#2a2110' }
+const GREEN = { 50: '#e6f6ed', 300: '#a5dbbd', 400: '#5cdb95', 600: '#1a8a4a', 700: '#14693b', 900: '#1f5a3d', 950: '#0e261b' }
 
 const BRAND_LIGHT = {
   // Page 50, field 100, line 200, quiet text 500, second text 600, text 900.
-  gray: { ...INK, 500: '#596a88', 600: '#3f506d', 700: '#2a3650', 800: '#1d2638', 900: '#111827', 950: '#0c0e14' },
+  gray: { ...INK, 500: '#53637f', 600: '#3f506d', 700: '#2a3650', 800: '#1d2638', 900: '#111827', 950: '#0c0e14' },
   blue: BLUE,
   rose: ROSE,
   amber: AMBER,

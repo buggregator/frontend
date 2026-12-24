@@ -5,6 +5,7 @@ import {createPinia} from 'pinia';
 import "../src/assets/index.css";
 import "./stories.css"
 import {createAppRouter} from "../src/app/router";
+import {LOOK_DEFAULT, LOOK_SKINS, type Look} from "../src/shared/stores/look";
 
 const preview: Preview = {
   decorators: [
@@ -32,6 +33,9 @@ const preview: Preview = {
           html.classList.add(newClass)
         }
       }
+
+      // The skin of the look picked in the toolbar, as index.html does in the app.
+      if (html) html.dataset.skin = LOOK_SKINS[(globals?.look as Look) ?? LOOK_DEFAULT]
 
       // In Storybook iframe, sidebar is not position:fixed — it's a flex child.
       // sidebar-collapsed/navbar-fixed classes add left offsets meant for fixed sidebar,
@@ -68,7 +72,24 @@ const preview: Preview = {
     },
   },
 
+  globalTypes: {
+    look: {
+      description: 'Look of the app',
+      toolbar: {
+        title: 'Look',
+        icon: 'paintbrush',
+        items: [
+          { value: 'today', title: 'Classic' },
+          { value: 'a', title: 'Calm' },
+          { value: 'b', title: 'Desk' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+
   initialGlobals: {
+    look: LOOK_DEFAULT,
     backgrounds: {
       value: '#111827'
     }

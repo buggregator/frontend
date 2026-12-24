@@ -240,7 +240,7 @@ describe('SettingsPageContent: theme, search, sections (#5874)', () => {
     await wrapper.get('input[aria-label="Search settings"]').setValue('zzz')
 
     expect(wrapper.text()).toContain('No settings match «zzz».')
-    expect(wrapper.findAll('.settings-row--dim').length).toBe(13)
+    expect(wrapper.findAll('.settings-row--dim').length).toBe(14)
 
     await wrapper.get('.settings__empty button').trigger('click')
 

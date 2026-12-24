@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
+import { useEventsStore, useLookStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { LocalStorageKeys } from '@/shared/types'
 import { forgetSyncedSettings, pullSyncedSettings, pushSyncedSettings, SYNCED_KEYS } from './settings-sync'
 
@@ -24,6 +24,21 @@ describe('settings sync in the app', () => {
     expect(SYNCED_KEYS).toContain('sentry_exceptions_level')
     expect(SYNCED_KEYS).not.toContain(LocalStorageKeys.Token)
     expect(SYNCED_KEYS).not.toContain(LocalStorageKeys.SeenEvents)
+  })
+
+  // #12462: the look follows the person, on the page at once.
+  it('puts on the saved look on sign-in and sends a new one', async () => {
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) => answer({ data: { [LocalStorageKeys.Look]: 'a' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    useProfileStore().setToken('tok')
+
+    await pullSyncedSettings('tok')
+    expect(useLookStore().look).toBe('a')
+    expect(document.documentElement.dataset.skin).toBe('brand')
+
+    useLookStore().setLook('today')
+    await pushSyncedSettings()
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toMatchObject({ [LocalStorageKeys.Look]: 'today' })
   })
 
   it('applies the saved theme, period and switches on sign-in', async () => {

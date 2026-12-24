@@ -1,11 +1,10 @@
 /**
- * Takes screenshots of Storybook stories for components changed in the current PR.
+ * Takes screenshots of Storybook stories for the current PR.
  *
- * How it works:
- *   1. Runs `git diff` against the base branch to find changed .vue files
- *   2. For each changed .vue file, looks for a sibling .stories.ts file
- *   3. Reads the stories index from Storybook to find matching story IDs
- *   4. Captures a screenshot of each matched story
+ *   1. Components changed in the PR: the stories beside each changed .vue file,
+ *      dark, as the look of today.
+ *   2. What every page is drawn with (tokens, Tailwind config, a shell; see
+ *      references.mjs): the reference stories, in each skin and each theme.
  *
  * Usage:
  *   node .storybook/screenshots/take-screenshots.mjs [storybook-url] [output-dir] [base-branch]
@@ -20,19 +19,18 @@ import { execSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { chromium } from 'playwright'
+import { needsReferences, referenceShots } from './references.mjs'
 
 const STORYBOOK_URL = process.argv[2] || 'http://localhost:6006'
 const OUTPUT_DIR = process.argv[3] || './screenshots'
 const BASE_BRANCH = process.argv[4] || 'origin/master'
 const VIEWPORT = { width: 1920, height: 1080 }
+const PARALLEL = 3
 
-function getChangedVueFiles() {
+// Null when git cannot tell.
+function getChangedFiles() {
   try {
-    const diff = execSync(`git diff --name-only ${BASE_BRANCH}...HEAD -- '*.vue'`, {
-      encoding: 'utf8',
-    }).trim()
-
-    if (!diff) return []
+    const diff = execSync(`git diff --name-only ${BASE_BRANCH}...HEAD`, { encoding: 'utf8' }).trim()
     return diff.split('\n').filter(Boolean)
   } catch {
     console.log('Could not determine changed files from git, falling back to all Screens stories')
@@ -57,117 +55,86 @@ function findRelatedStoryFiles(vueFiles) {
   return [...storyFiles]
 }
 
-async function main() {
-  mkdirSync(OUTPUT_DIR, { recursive: true })
-
-  // Step 1: Find changed .vue files
-  const changedFiles = getChangedVueFiles()
-
-  let storyTitlesToCapture = null
-
-  if (changedFiles !== null && changedFiles.length > 0) {
-    console.log(`Changed .vue files:\n  ${changedFiles.join('\n  ')}`)
-
-    // Step 2: Find related story files
-    const storyFiles = findRelatedStoryFiles(changedFiles)
-
-    if (storyFiles.length === 0) {
-      console.log('No story files found for changed components. Nothing to screenshot.')
-      writeFileSync(join(OUTPUT_DIR, 'manifest.json'), '[]')
-      return
-    }
-
-    console.log(`Related story files:\n  ${storyFiles.join('\n  ')}`)
-
-    // Step 3: Extract story titles
-    storyTitlesToCapture = new Set()
-    for (const sf of storyFiles) {
-      const content = readFileSync(sf, 'utf8')
-      const match = content.match(/title:\s*["']([^"']+)["']/)
-      if (match) storyTitlesToCapture.add(match[1])
-    }
-
-    console.log(`Story titles to capture:\n  ${[...storyTitlesToCapture].join('\n  ')}`)
-  } else if (changedFiles !== null && changedFiles.length === 0) {
-    console.log('No .vue files changed. Nothing to screenshot.')
-    writeFileSync(join(OUTPUT_DIR, 'manifest.json'), '[]')
-    return
+function readTitles(storyFiles) {
+  const titles = new Set()
+  for (const file of storyFiles) {
+    const match = readFileSync(file, 'utf8').match(/title:\s*["']([^"']+)["']/)
+    if (match) titles.add(match[1])
   }
-  // If changedFiles is null (git failed), we fall back to all Screens stories
+  return titles
+}
 
-  // Step 4: Launch browser and fetch story index
-  const browser = await chromium.launch()
-  const context = await browser.newContext({
-    viewport: VIEWPORT,
-    deviceScaleFactor: 2,
-    colorScheme: 'dark',
-  })
+function componentShots(stories, changedFiles) {
+  const titles = changedFiles && readTitles(findRelatedStoryFiles(changedFiles.filter((f) => f.endsWith('.vue'))))
+  return stories
+    .filter((s) => (titles ? titles.has(s.title) : /^Screens\//i.test(s.title)))
+    .map((s) => ({ id: s.id, title: s.title, name: s.name, filename: `${s.id}.png`, query: '', scale: 2 }))
+}
 
+async function takeShot(browser, shot) {
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: shot.scale, colorScheme: 'dark' })
   const page = await context.newPage()
-  let stories
+  const path = join(OUTPUT_DIR, shot.filename)
 
   try {
-    const res = await page.goto(`${STORYBOOK_URL}/index.json`, { waitUntil: 'load' })
-    const data = await res.json()
-    stories = Object.values(data.entries || data.stories || {})
+    const url = `${STORYBOOK_URL}/iframe.html?id=${shot.id}&viewMode=story&shortcuts=false&singleStory=true${shot.query}`
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 })
+    await page.waitForTimeout(1500)
+
+    // The story only, not the full viewport.
+    const root = await page.$('#storybook-root')
+    await (root ? root.screenshot({ path }) : page.screenshot({ path, fullPage: true }))
+  } finally {
+    await context.close()
+  }
+}
+
+async function main() {
+  mkdirSync(OUTPUT_DIR, { recursive: true })
+  const saveManifest = (entries) => writeFileSync(join(OUTPUT_DIR, 'manifest.json'), JSON.stringify(entries, null, 2))
+
+  let stories
+  try {
+    const data = await (await fetch(`${STORYBOOK_URL}/index.json`)).json()
+    stories = Object.values(data.entries || data.stories || {}).filter((s) => s.type === 'story')
   } catch {
     console.error('Could not fetch stories index. Is Storybook running?')
-    await browser.close()
     process.exit(1)
   }
 
-  // Step 5: Filter stories
-  let targets
-  if (storyTitlesToCapture) {
-    targets = stories.filter(
-      (s) => s.type === 'story' && storyTitlesToCapture.has(s.title)
-    )
-  } else {
-    // Fallback: all Screens stories
-    targets = stories.filter(
-      (s) => s.type === 'story' && /^Screens\//i.test(s.title)
-    )
+  const changedFiles = getChangedFiles()
+  const queue = [
+    ...componentShots(stories, changedFiles),
+    ...(changedFiles && needsReferences(changedFiles) ? referenceShots(stories) : [])
+  ]
+  if (queue.length === 0) {
+    console.log('No story belongs to the changed files. Nothing to screenshot.')
+    return saveManifest([])
   }
 
-  if (targets.length === 0) {
-    console.log('No matching stories found in Storybook index.')
-    writeFileSync(join(OUTPUT_DIR, 'manifest.json'), '[]')
-    await browser.close()
-    return
-  }
-
-  console.log(`\nTaking ${targets.length} screenshots...`)
+  console.log(`Taking ${queue.length} screenshots...`)
+  const order = queue.map((shot) => shot.filename)
   const manifest = []
-
-  for (const story of targets) {
-    const storyId = story.id
-    const url = `${STORYBOOK_URL}/iframe.html?id=${storyId}&viewMode=story&shortcuts=false&singleStory=true`
-    const filename = `${storyId}.png`
-    const filepath = join(OUTPUT_DIR, filename)
-
-    try {
-      await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 })
-      await page.waitForTimeout(1500)
-
-      // Screenshot just the story content, not the full viewport
-      const root = await page.$('#storybook-root')
-      if (root) {
-        await root.screenshot({ path: filepath })
-      } else {
-        await page.screenshot({ path: filepath, fullPage: true })
+  const browser = await chromium.launch()
+  const work = async () => {
+    for (let shot; (shot = queue.shift()); ) {
+      const { id, title, name, filename } = shot
+      const label = `${title} / ${name}`
+      try {
+        await takeShot(browser, shot)
+        console.log(`  ✓ ${label}`)
+        manifest.push({ id, title, name, filename, label })
+      } catch (err) {
+        console.error(`  ✗ ${label}: ${err.message}`)
       }
-
-      const label = `${story.title} / ${story.name}`
-      console.log(`  ✓ ${label}`)
-      manifest.push({ id: storyId, title: story.title, name: story.name, filename, label })
-    } catch (err) {
-      console.error(`  ✗ ${story.title} / ${story.name}: ${err.message}`)
     }
   }
-
-  writeFileSync(join(OUTPUT_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2))
+  await Promise.all(Array.from({ length: PARALLEL }, work))
   await browser.close()
-  console.log(`\nDone. ${manifest.length} screenshots saved to ${OUTPUT_DIR}/`)
+
+  manifest.sort((a, b) => order.indexOf(a.filename) - order.indexOf(b.filename))
+  saveManifest(manifest)
+  console.log(`Done. ${manifest.length} screenshots saved to ${OUTPUT_DIR}/`)
 }
 
 main()
