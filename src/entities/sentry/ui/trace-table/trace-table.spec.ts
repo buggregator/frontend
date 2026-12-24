@@ -26,29 +26,40 @@ const mountTable = (traces: SentryTrace[]) =>
 
 // The Traces section list (#9245, design #9236 A).
 describe('TraceTable', () => {
-  it('a failed trace: red status with an icon and the word, errors, the route set apart', () => {
-    const row = mountTable([trace()]).get('[data-test="trace-row"]')
+  it('a failed trace says how much failed; the route is set apart', () => {
+    const row = mountTable([trace({ failed_spans: 2 })]).get('[data-test="trace-row"]')
 
-    const status = row.get('[data-test="trace-row-status"]')
-    expect(status.text()).toBe('internal_error')
-    expect(status.find('[data-icon="error"]').exists()).toBe(true)
-    expect(row.get('[data-test="trace-row-errors"]').find('[data-icon="error"]').exists()).toBe(true)
-    expect(status.classes()).toContain('trace-table__status--error')
-    expect(row.get('[data-test="trace-row-errors"]').text()).toBe('3 errors')
+    expect(row.get('[data-test="trace-row-failed"]').text()).toBe('2 failed')
     expect(row.get('.trace-table__method').text()).toBe('POST')
     expect(row.get('.trace-table__route').text()).toBe('/checkout')
-    expect(row.get('.trace-table__service').text()).toBe('checkout-api to inventory-svc')
-    expect(row.get('.trace-table__source').text()).toBe('OTel')
+    expect(row.get('.trace-table__services').text()).toBe('checkout-api, inventory-svc')
+    expect(row.get('.trace-table__spans').text()).toBe('3 spans')
     expect(row.get('.trace-table__duration-value').text()).toBe('1.8 s')
   })
 
-  it('an ok trace with one span and no errors', () => {
-    const row = mountTable([trace({ status: 'ok', span_count: 1, error_count: 0 })]).get('[data-test="trace-row"]')
+  it('no failed span, but errors: it says errors', () => {
+    const label = (n: number) => mountTable([trace({ error_count: n })]).get('[data-test="trace-row-failed"]').text()
+    expect(label(3)).toBe('3 errors')
+    expect(label(1)).toBe('1 error')
+  })
 
-    expect(row.get('[data-test="trace-row-status"]').classes()).toContain('trace-table__status--ok')
+  it('a failed trace without a count of errors shows its status', () => {
+    const row = mountTable([trace({ error_count: 0, status: 'deadline_exceeded' })])
+    expect(row.get('[data-test="trace-row-failed"]').text()).toBe('deadline_exceeded')
+  })
+
+  it('a trace that went well has no label', () => {
+    const row = mountTable([trace({ status: 'ok', span_count: 1, error_count: 0 })])
+    expect(row.find('[data-test="trace-row-failed"]').exists()).toBe(false)
     expect(row.get('.trace-table__spans').text()).toBe('1 span')
-    expect(row.find('[data-test="trace-row-errors"]').exists()).toBe(false)
-    expect(row.get('.trace-table__no-errors').text()).toContain('no errors')
+  })
+
+  it('the time of today is a clock, of another day has the date', () => {
+    const times = mountTable([trace(), trace({ trace_id: 't2', received_at: '2020-02-03T04:05:06' })])
+      .findAll('time')
+      .map((t) => t.text())
+    expect(times[0]).toMatch(/^\d\d:\d\d:\d\d$/)
+    expect(times[1]).toBe('03.02 04:05:06')
   })
 
   it('a job is named by its op and name, no method', () => {
@@ -73,7 +84,7 @@ describe('TraceTable', () => {
   describe('selectable', () => {
     const mountPick = (traces: SentryTrace[], selectedId: string | null = null) =>
       mount(TraceTable, {
-        props: { traces, selectable: true, selectedId, compact: true },
+        props: { traces, selectable: true, selectedId },
         // A link with an href, so it takes the focus as in the app.
         global: { stubs: { RouterLink: { props: ['to'], template: '<a href="#trace"><slot /></a>' } } },
         attachTo: document.body
@@ -139,8 +150,5 @@ describe('TraceTable', () => {
       expect(wrapper.emitted('select')).toBeUndefined()
     })
 
-    it('compact: no Service and Source columns', () => {
-      expect(mountPick(three).classes()).toContain('trace-table--compact')
-    })
   })
 })
