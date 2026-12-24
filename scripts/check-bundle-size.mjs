@@ -3,7 +3,7 @@
 // modulepreloads and the stylesheets. Sizes are raw bytes after minification.
 // Each look (#12462) adds the chunk of its shell, loaded before the first page
 // with what that chunk needs: every look is counted by itself.
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const DIST = process.argv[2] ?? new URL('../dist/', import.meta.url).pathname
@@ -38,8 +38,14 @@ const shells = refs
       paths: [`assets/${file}`, ...needs.split(',').filter(Boolean).map((i) => files[Number(i)])]
     }))
   })
-if (!shells.length) {
-  console.error('bundle size: no shell-* chunk in the entry script, the check cannot measure the looks')
+// Every shell of the source, by its component: one that is not found would grow
+// unseen.
+const UI = new URL('../src/widgets/ui/', import.meta.url).pathname
+const missing = readdirSync(UI)
+  .filter((dir) => dir.startsWith('shell-') && existsSync(join(UI, dir, `${dir}.vue`)))
+  .filter((dir) => !shells.some((s) => s.name === dir))
+if (missing.length) {
+  console.error(`bundle size: no chunk of ${missing.join(', ')} in the entry script, the check cannot measure that look`)
   process.exit(1)
 }
 
