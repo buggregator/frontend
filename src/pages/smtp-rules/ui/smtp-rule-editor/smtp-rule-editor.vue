@@ -374,6 +374,7 @@ onMounted(() => {
             <AppButton
               v-for="q in tempCodes"
               :key="q.code"
+              class="font-mono"
               :pressed="draft.reply.code === q.code"
               :title="`${q.enhanced} ${q.message}`"
               @click="editor.pickCode(q.code)"
@@ -384,6 +385,7 @@ onMounted(() => {
             <AppButton
               v-for="q in permCodes"
               :key="q.code"
+              class="font-mono"
               :pressed="draft.reply.code === q.code"
               :title="`${q.enhanced} ${q.message}`"
               @click="editor.pickCode(q.code)"

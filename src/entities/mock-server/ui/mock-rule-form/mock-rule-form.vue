@@ -210,6 +210,7 @@ const bodyKind = computed(() => {
         <AppButton
           v-for="s in STATUS_CHIPS"
           :key="s"
+          class="font-mono"
           :pressed="modelValue.status === s"
           @click="patch({ status: s })"
         >

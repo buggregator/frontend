@@ -124,6 +124,7 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
         icon="edit"
         icon-only
         :label="rule.read_only ? `Open ${label}` : `Edit ${label}`"
+        :title="rule.read_only ? 'Open (read-only)' : 'Edit'"
         @click="emit('edit', rule)"
       />
       <template v-if="!rule.read_only">

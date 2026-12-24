@@ -172,10 +172,12 @@ const copyCurl = async () => {
         <AppButton
           variant="primary"
           icon="plus"
+          class="mock-request-detail__create"
+          :title="`Create rule for ${draft.method} ${draft.path}`"
           data-test="mock-create-rule"
           @click="emit('create-rule', draft, `${req.method.toUpperCase()} /mock${path}`)"
         >
-          Create rule for {{ draft.method }} {{ draft.path }}
+          <span class="mock-request-detail__create-text">Create rule for {{ draft.method }} {{ draft.path }}</span>
         </AppButton>
       </div>
     </template>
@@ -402,5 +404,14 @@ const copyCurl = async () => {
 
 .mock-request-detail__hint {
   @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+// A long path is cut, not the page.
+.mock-request-detail__create {
+  @apply max-w-full;
+}
+
+.mock-request-detail__create-text {
+  @apply min-w-0 truncate leading-normal;
 }
 </style>

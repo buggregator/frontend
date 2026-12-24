@@ -186,7 +186,7 @@ defineProps<{ keepTitle?: boolean }>()
       height: 28px;
 
       &::before {
-        inset: -8px 0;
+        inset: -8px -3px;
       }
     }
 

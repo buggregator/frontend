@@ -5,10 +5,6 @@
   @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
 }
 
-.rules-page__hide-xs {
-  @apply sr-only sm:not-sr-only;
-}
-
 .rules-page__banner {
   @apply m-3;
 }

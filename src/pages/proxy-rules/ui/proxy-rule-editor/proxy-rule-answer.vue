@@ -76,6 +76,7 @@ const insertIntoBody = (snippet: string) =>
       <AppButton
         v-for="s in STATUS_CHIPS"
         :key="s"
+        class="font-mono"
         :pressed="rule.status === s"
         @click="emit('patch', { status: s })"
       >

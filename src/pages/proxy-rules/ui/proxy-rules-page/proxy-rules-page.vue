@@ -153,10 +153,11 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
         variant="primary"
         size="form"
         icon="plus"
+        aria-label="New rule"
         data-test="proxy-new-rule"
         @click="newRule()"
       >
-        <span class="rules-page__hide-xs">New rule</span>
+        <span class="header-word">New rule</span>
       </AppButton>
       <SetupHelpButton
         v-if="state === 'ready' && !isSetupShown"

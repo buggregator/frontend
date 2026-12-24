@@ -400,9 +400,10 @@ onBeforeUnmount(() => {
       <AppButton
         variant="primary"
         icon="plus"
+        aria-label="New rule"
         @click="newRule"
       >
-        <span class="mock-page__hide-xs">New rule</span>
+        <span class="header-word">New rule</span>
       </AppButton>
       <SetupHelpButton
         section-id="mock-server"
