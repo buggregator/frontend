@@ -23,7 +23,7 @@ export type TraceInsight = {
 export const UNKNOWN_SERVICE = 'unknown'
 
 export const serviceOf = (s: SentrySpan): string => s.service_name || UNKNOWN_SERVICE
-const endOf = (s: SentrySpan): number => s.start_offset_ms + s.duration_ms
+export const endOf = (s: SentrySpan): number => s.start_offset_ms + s.duration_ms
 const round = (n: number): number => Math.round(n * 10) / 10
 
 const byStart = (a: SpanTreeNode, b: SpanTreeNode) => a.span.start_offset_ms - b.span.start_offset_ms
@@ -50,6 +50,18 @@ const parentMap = (spans: SentrySpan[]): Map<string, SentrySpan> => {
   return parents
 }
 
+// How long at least one of the intervals [from, to] runs: what overlaps counts once.
+export const coveredMs = (intervals: number[][]): number => {
+  let covered = 0
+  let end = -Infinity
+  for (const [a, b] of [...intervals].sort((x, y) => x[0] - y[0])) {
+    if (b <= end) continue
+    covered += b - Math.max(a, end)
+    end = b
+  }
+  return covered
+}
+
 // Span duration minus the union of its children's intervals clipped to the span.
 export const selfTimes = (spans: SentrySpan[]): Map<string, number> => {
   const result = new Map<string, number>()
@@ -59,19 +71,7 @@ export const selfTimes = (spans: SentrySpan[]): Map<string, number> => {
     const intervals = node.children
       .map((c) => [Math.max(from, c.span.start_offset_ms), Math.min(to, endOf(c.span))])
       .filter(([a, b]) => b > a)
-      .sort((x, y) => x[0] - y[0])
-    let covered = 0
-    let curA = -Infinity
-    let curB = -Infinity
-    for (const [a, b] of intervals) {
-      if (a > curB) {
-        if (curB > curA) covered += curB - curA
-        curA = a
-        curB = b
-      } else curB = Math.max(curB, b)
-    }
-    if (curB > curA) covered += curB - curA
-    result.set(node.span.span_id, round(Math.max(0, node.span.duration_ms - covered)))
+    result.set(node.span.span_id, round(Math.max(0, node.span.duration_ms - coveredMs(intervals))))
     node.children.forEach(walk)
   }
   buildSpanTree(spans).forEach(walk)

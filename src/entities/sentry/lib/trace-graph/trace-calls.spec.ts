@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SentrySpan } from '../../types'
 import { buildTraceCalls } from './trace-calls'
+import { timeByService } from './trace-graph'
 
 const span = (
   id: string,
@@ -76,6 +77,28 @@ describe('buildTraceCalls (#12557)', () => {
     // No span of the call itself on the side of «a»: the time is that of «b».
     expect(twice.edges[0]).toMatchObject({ count: 2, ms: 20 })
     expect(twice.nodes[1]).toMatchObject({ calls: 2, ms: 20 })
+  })
+
+  it('a service called back by its callee does not work longer than the trace', () => {
+    const { nodes: boxes } = buildTraceCalls([
+      span('root', null, 'shop', 0, 412),
+      span('a', 'root', 'billing', 10, 380),
+      span('b', 'a', 'shop', 20, 340)
+    ])
+    expect(boxes.map((n) => [n.label, n.ms])).toEqual([['shop', 412], ['billing', 380]])
+  })
+
+  it('one failed call of many makes the line red', () => {
+    const calls = Array.from({ length: 25 }, (_, i) => span(`c${i}`, 'root', 'prices', i * 20, 15, { is_error: i === 3 }))
+    const [line] = buildTraceCalls([span('root', null, 'shop', 0, 520), ...calls]).edges
+    expect(line).toMatchObject({ isErr: true, errors: 1, count: 25, ms: 375 })
+  })
+
+  it('the marked service is the first of «By service»', () => {
+    const prices = Array.from({ length: 5 }, (_, i) => span(`p${i}`, 'root', 'prices', 100 + i * 60, 55))
+    const all = [span('root', null, 'shop', 0, 400), span('one', 'root', 'search', 0, 100), ...prices]
+    expect(timeByService(all)[0].name).toBe('prices')
+    expect(buildTraceCalls(all).nodes.filter((n) => n.longest).map((n) => n.id)).toEqual(['prices'])
   })
 
   it('no spans, a parent cycle, one service: nothing breaks', () => {
