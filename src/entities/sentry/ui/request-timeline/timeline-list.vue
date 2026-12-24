@@ -102,6 +102,8 @@ const duration = (item: TimelineItem) => {
 }
 
 .tl-list__label {
+  // Holds its hidden «failed»: left to the page, it makes a second scroll there.
+  position: relative;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
