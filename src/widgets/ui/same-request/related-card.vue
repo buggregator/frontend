@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { AppButton, EventTile, IconSvg, SectionCard } from '@/shared/ui'
 import type { RequestRow } from './request-rows'
@@ -11,10 +11,12 @@ type Props = {
   hint?: string
   rows?: RequestRow[]
   error?: string
+  // It is being asked again.
+  busy?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), { hint: '', rows: () => [], error: '' })
-defineEmits<{ retry: [] }>()
+const emit = defineEmits<{ retry: [] }>()
 
 const FIRST = 5
 const isOpen = ref(false)
@@ -30,12 +32,33 @@ watch(
   () => (isOpen.value = false)
 )
 
+const focusRow = (at: number) => list.value?.children[at]?.querySelector<HTMLElement>('a')?.focus()
+
+// «Try again» goes away with the error: the focus moves to what came, or, when
+// nothing did and the card goes too, to the page.
+let retried = false
+const retry = () => {
+  retried = true
+  emit('retry')
+}
+watch(
+  () => props.error,
+  async (error) => {
+    if (error || !retried) return
+    retried = false
+    await nextTick()
+    focusRow(0)
+  }
+)
+onBeforeUnmount(() => {
+  if (retried) document.getElementById('main-content')?.focus()
+})
+
 // The button goes away: the focus moves to the first row it opened.
 const open = async () => {
   isOpen.value = true
   await nextTick()
-  const row = list.value?.children[FIRST]
-  row?.querySelector<HTMLElement>('a')?.focus()
+  focusRow(FIRST)
 }
 </script>
 
@@ -51,7 +74,8 @@ const open = async () => {
     <AppButton
       v-if="error"
       size="sm"
-      @click="$emit('retry')"
+      :busy="busy"
+      @click="retry"
     >
       Try again
     </AppButton>
@@ -80,6 +104,7 @@ const open = async () => {
             :type="row.type"
             size="s"
           />
+          <span class="sr-only">{{ row.name }}:</span>
           <span
             class="related__title"
             :title="row.title"
@@ -145,6 +170,10 @@ const open = async () => {
 
 a.related__row:hover {
   background: var(--field);
+}
+
+a.related__row:hover .related__note {
+  color: var(--text-2);
 }
 
 a.related__row:focus-visible {

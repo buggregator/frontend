@@ -75,7 +75,9 @@ describe('useRequestContext', () => {
     await flushPromises()
     expect(context.error.value).toBe('database is locked')
     fetchMock.mockResolvedValueOnce(json(answer()))
-    await context.reload()
+    const again = context.reload()
+    expect(context.error.value).toBe('database is locked')
+    await again
     expect(context.error.value).toBe('')
     expect(context.tied.value).toHaveLength(1)
   })

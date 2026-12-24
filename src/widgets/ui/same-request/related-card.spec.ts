@@ -5,7 +5,7 @@ import RelatedCard from './related-card.vue'
 import type { RequestRow } from './request-rows'
 
 const rows = (n: number): RequestRow[] =>
-  Array.from({ length: n }, (_, i) => ({ key: `${i}`, type: 'smtp', title: `Mail ${i}`, to: `/smtp/${i}` }))
+  Array.from({ length: n }, (_, i) => ({ key: `${i}`, type: 'smtp', name: 'Mail', title: `Mail ${i}`, to: `/smtp/${i}` }))
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [{ path: '/:rest(.*)*', component: RouterLinkStub }]
@@ -17,8 +17,8 @@ describe('RelatedCard', () => {
   it('each row is one link', () => {
     const w = open({ title: 'Same request', rows: rows(2) })
     expect(w.findAll('a').map((a) => [a.attributes('href'), a.text()])).toEqual([
-      ['/smtp/0', 'Mail 0'],
-      ['/smtp/1', 'Mail 1']
+      ['/smtp/0', 'Mail:Mail 0'],
+      ['/smtp/1', 'Mail:Mail 1']
     ])
     w.unmount()
   })
@@ -43,11 +43,29 @@ describe('RelatedCard', () => {
     w.unmount()
   })
 
+  it('asked again and nothing found: the focus goes to the page', async () => {
+    const main = document.createElement('main')
+    main.id = 'main-content'
+    main.tabIndex = -1
+    document.body.append(main)
+    const w = open({ title: 'Same request', error: 'database is locked' })
+    await w.get('button').trigger('click')
+    w.unmount()
+    expect(document.activeElement).toBe(main)
+    main.remove()
+  })
+
   it('a failure can be tried again', async () => {
     const w = open({ title: 'Same request', error: 'database is locked' })
     expect(w.get('[role="status"]').text()).toContain('database is locked')
+    w.get('button').element.focus()
     await w.get('button').trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)
+    await w.setProps({ busy: true })
+    expect(document.activeElement).toBe(w.get('button').element)
+    await w.setProps({ busy: false, error: '', rows: rows(2) })
+    await w.vm.$nextTick()
+    expect(document.activeElement?.getAttribute('href')).toBe('/smtp/0')
     w.unmount()
   })
 })

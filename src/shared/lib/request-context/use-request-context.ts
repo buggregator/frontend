@@ -3,8 +3,9 @@ import { ApiError, useApiRequest } from '../api-request'
 import { REST_API_URL } from '../io/constants'
 import type { RelatedAnswer, RequestStart } from './types'
 
-// How far from the request the server looks for what is only close in time.
-export const NEARBY_SECONDS = 5
+// How far around the request, from its first to its last part, the server looks
+// for what is only close in time.
+const NEARBY_SECONDS = 5
 // The most the server gives in one answer.
 const LIMIT = 300
 
@@ -25,6 +26,7 @@ const isAnswer = (body: RelatedAnswer | null): body is RelatedAnswer =>
  * `nearby` only by time, which is a guess. Both are empty while it loads, when
  * nothing is stored, and with a server older than the route: that one answers
  * 404 or, 2.23 and before, with the page of the app.
+ * `error` stays while it is asked again.
  */
 export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) => {
   const request = useApiRequest()
@@ -36,16 +38,17 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
   const load = async () => {
     const from = toValue(start)
     const mine = ++asked
-    error.value = ''
     isLoading.value = !!from
     if (!from) return
     try {
       const body = await request<RelatedAnswer | null>(urlOf(from))
-      if (mine === asked) answer.value = isAnswer(body) ? body : null
+      if (mine !== asked) return
+      answer.value = isAnswer(body) ? body : null
+      error.value = ''
     } catch (e) {
       if (mine !== asked) return
       answer.value = null
-      if (!(e instanceof ApiError && e.unsupported)) error.value = (e as Error).message
+      error.value = e instanceof ApiError && e.unsupported ? '' : (e as Error).message
     } finally {
       if (mine === asked) isLoading.value = false
     }
@@ -59,6 +62,7 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
     },
     () => {
       answer.value = null
+      error.value = ''
       load()
     },
     { immediate: true }

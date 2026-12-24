@@ -9,6 +9,8 @@ export type RequestRow = {
   key: string
   // Which tile stands before it.
   type: string
+  // The type in words: the tile is only a picture.
+  name: string
   title: string
   // Beside the title: how many failed, how far in time.
   note?: string
@@ -31,6 +33,14 @@ const TILES: Record<string, string> = {
   log: EventTypes.Monolog
 }
 
+const NAMES: Record<string, string> = {
+  exception: 'Error',
+  transaction: 'Trace',
+  span: 'Trace',
+  log: 'Logs',
+  mail: 'Mail'
+}
+
 const tileOf = ({ type, kind }: RelatedItem) => type || TILES[kind] || kind
 
 const linkOf = ({ type, id, kind, trace_id: traceId, title }: RelatedItem) => {
@@ -50,6 +60,7 @@ const nameOf = (type: string) =>
 const itemRow = (item: RelatedItem): RequestRow => ({
   key: `${item.kind}:${item.id}`,
   type: tileOf(item),
+  name: NAMES[item.kind] ?? nameOf(tileOf(item)),
   title: item.title?.trim() || nameOf(tileOf(item)),
   failed: !!item.is_error && item.kind !== 'exception',
   to: linkOf(item)
@@ -84,6 +95,7 @@ export const tiedRows = (items: RelatedItem[], told: Told = {}): RequestRow[] =>
     return {
       key: `trace:${id}`,
       type: EventTypes.SentryTrace,
+      name: NAMES.transaction,
       title: root.title?.trim() || 'Trace',
       note: failed ? `${failed} failed` : undefined,
       failed: parts.some((p) => p.is_error),
@@ -102,6 +114,7 @@ export const tiedRows = (items: RelatedItem[], told: Told = {}): RequestRow[] =>
     return {
       key: `logs:${id}`,
       type: EventTypes.Monolog,
+      name: NAMES.log,
       title: `${count}${told.truncated && count >= READ_AT_MOST ? '+' : ''} ${fromLog ? 'other logs' : 'logs'}`,
       note: failed ? `${failed} ${failed === 1 ? 'error' : 'errors'}` : undefined,
       failed: failed > 0,
