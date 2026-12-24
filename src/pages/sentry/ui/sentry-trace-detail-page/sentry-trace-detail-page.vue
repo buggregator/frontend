@@ -217,10 +217,7 @@ onMounted(load)
         role="tabpanel"
         :aria-labelledby="tabIdOf(PANEL, activeTab)"
         class="trace-detail__content"
-        :class="{
-          'trace-detail__content--graph': isGraphTab,
-          'trace-detail__content--request': activeTab === 'request'
-        }"
+        :class="{ 'trace-detail__content--graph': isGraphTab }"
       >
         <RequestTimeline
           v-if="activeTab === 'request'"
@@ -370,11 +367,6 @@ onMounted(load)
   padding: 0 16px 16px;
 }
 
-// Edge to edge: the request view has its own padding and side panel.
-.trace-detail__content--request {
-  padding: 0;
-}
-
 // Edge to edge, down to the bottom of the screen; the graph scrolls itself.
 .trace-detail__content--graph {
   display: flex;
@@ -429,7 +421,7 @@ onMounted(load)
     padding: 10px;
   }
 
-  .trace-detail__content:not(.trace-detail__content--request, .trace-detail__content--graph) {
+  .trace-detail__content:not(.trace-detail__content--graph) {
     padding: 0 10px 10px;
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SentrySpan, SentryTraceDetail } from '../../types'
-import { buildRequestTimeline, GROUP_MIN, spanLane, timelineSummary } from './request-timeline'
+import { buildRequestTimeline, GROUP_MIN, MAX_LEVELS, spanLane, timelineSummary } from './request-timeline'
 
 const span = (id: string, over: Partial<SentrySpan> = {}): SentrySpan => ({
   span_id: id,
@@ -86,6 +86,22 @@ describe('buildRequestTimeline', () => {
     const t = buildRequestTimeline(detail([...reads, ...few]))
     expect(t.lanes.find((l) => l.lane === 'cache')!.items).toHaveLength(1)
     expect(t.lanes.find((l) => l.lane === 'http')!.items).toHaveLength(GROUP_MIN - 1)
+  })
+
+  it('bars that run at once stand under each other, the next one takes the free level', () => {
+    const call = (id: string, at: number, ms: number) =>
+      span(id, { op: 'http.client', start_offset_ms: at, duration_ms: ms })
+    const http = buildRequestTimeline(detail([call('a', 0, 100), call('b', 50, 10), call('c', 100, 5)])).lanes.find((l) => l.lane === 'http')!
+    expect([...http.levels]).toEqual([['a', 0], ['b', 1], ['c', 0]])
+    expect(http.height).toBe(2)
+    expect(http.spentMs).toBe(115)
+  })
+
+  it(`never more than ${MAX_LEVELS} levels; a lane of moments has one`, () => {
+    const many = Array.from({ length: 9 }, (_, i) => span(`h${i}`, { op: 'http.client', duration_ms: 50 }))
+    const t = buildRequestTimeline(detail(many), [{ id: 'm', lane: 'logs', atMs: 1, label: 'x' }])
+    expect(t.lanes.find((l) => l.lane === 'http')!.height).toBe(MAX_LEVELS)
+    expect(t.lanes.find((l) => l.lane === 'logs')!.height).toBe(1)
   })
 
   it('places markers by time, clamped to the scale, and orders the list by start', () => {

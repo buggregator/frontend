@@ -49,13 +49,13 @@ describe('RequestTimeline (#6715)', () => {
     const w = mountIt()
     expect(w.find('[aria-label="What the request did"]').text()).toContain('6 queries · 24 ms')
     const hint = w.find('[data-test="trace-n-plus-one"]').text()
-    expect(hint).toContain('6 identical queries')
-    expect(hint).toContain('took 24 ms. Load them')
+    expect(hint).toContain('The same query ran 6 times, 24 ms together.')
+    expect(hint).toContain('where id = ?. Load them')
     const cells = (b: ReturnType<typeof w.find>) => b.findAll('span').map((s) => s.text()).join(' | ')
     expect(w.findAll('[data-test="timeline-list"] button').map(cells)).toEqual([
-      '0 ms | req | POST /cart/checkout | 100 ms',
+      '0 ms | request | POST /cart/checkout | 100 ms',
       '10 ms | query ×6 | select * from products where id = ? | 24 ms',
-      '90 ms | mail | OpsAlert | —'
+      '90 ms | mail | OpsAlert | '
     ])
     w.unmount()
   })

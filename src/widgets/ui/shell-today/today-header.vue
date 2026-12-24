@@ -20,7 +20,10 @@ const head = computed(() => {
   const inObservability =
     navVariant.value === 'c' && observabilityTabOf(route.name, route.query) !== null
   const own = todayHead(route.name)
-  return inObservability ? { ...own, title: 'Observability', to: undefined, group: undefined } : own
+  if (!inObservability) return own
+  return own.own
+    ? { ...own, group: 'Observability' }
+    : { ...own, title: 'Observability', to: undefined, group: undefined }
 })
 const title = computed(() => head.value.title ?? props.title)
 </script>
