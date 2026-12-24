@@ -1,4 +1,5 @@
 import type { SentrySequence } from '../../types'
+import { formatMs } from '../request-timeline'
 import { isNotableOverrun, overrunText } from './trace-graph'
 
 // A trace's calls as a sequence diagram (#6533, trace page «Sequence» tab).
@@ -25,7 +26,7 @@ export type SequenceLayout = {
 
 export type SequenceBox = { width: number; top?: number; row?: number; side?: number }
 
-const ms = (n: number | null) => (n === null ? '' : `${Math.round(n)} ms`)
+const ms = (n: number | null) => (n === null ? '' : formatMs(n))
 
 type SeqEvent = { t: number; order: number; arrow: Omit<SequenceArrow, 'y' | 'fromX' | 'toX'> & { from: string; to: string }; callIndex: number; end?: boolean }
 
@@ -52,7 +53,7 @@ export const layoutSequence = (seq: SentrySequence, box: SequenceBox): SequenceL
         kind: 'call',
         from: c.from,
         to: c.to,
-        label: `${c.description || c.op_type}${c.duration_ms !== null ? ` · ${ms(c.duration_ms)}` : ''}${failed ? ` · ${c.status || 'error'}` : ''}`,
+        label: `${c.description || c.op_type}${c.duration_ms !== null ? `, ${ms(c.duration_ms)}` : ''}${failed ? `, ${c.status || 'error'}` : ''}`,
         isError: failed,
         late: false
       }

@@ -3,7 +3,6 @@ import type { SentrySpan } from '../../types'
 import {
   buildSpanTree,
   selfTimes,
-  serviceColors,
   timeByOperation,
   timeByService,
   toFlameNodes,
@@ -100,28 +99,23 @@ describe('timeByService / timeByOperation', () => {
   })
 })
 
-describe('serviceColors', () => {
-  it('gives each service its own color in order of appearance', () => {
-    const colors = serviceColors(checkout)
-    expect([...colors.keys()]).toEqual(['shop-web', 'checkout-api', 'payments-worker'])
-    expect(new Set(colors.values()).size).toBe(3)
-  })
-})
-
 describe('toFlameNodes', () => {
-  it('maps the span tree to flame-chart nodes colored by service', () => {
-    const colors = serviceColors(checkout)
-    const [root] = toFlameNodes(checkout, colors)
-    expect(root).toMatchObject({ name: 'POST /cart/checkout 372 ms', start: 0, duration: 372 })
-    expect(root.color).toBe(colors.get('shop-web'))
-    expect(root.children?.[1].children?.[0].color).toBe(colors.get('checkout-api'))
+  const colors = { worked: 'blue', failed: 'red', longest: 'orange' }
+  const [root] = toFlameNodes(checkout, colors, (s) => `${s.description} ${s.duration_ms}`)
+
+  it('maps the span tree, keeps the span id', () => {
+    expect(root).toMatchObject({ name: 'POST /cart/checkout 372', start: 0, duration: 372, type: 'root' })
+    expect(root.children?.[1].children?.[0].type).toBe('orders')
   })
 
-  it('marks error spans with a badge and keeps the span id', () => {
-    const [root] = toFlameNodes(checkout, serviceColors(checkout))
-    expect(root.badge).toBeTruthy()
-    expect(root.type).toBe('root')
-    expect(root.children?.[0].badge).toBeUndefined()
+  it('the colour says failed, worked, or worked the longest itself', () => {
+    const colorOf = new Map<string, string>()
+    const walk = (n: typeof root) => {
+      colorOf.set(n.type!, n.color!)
+      n.children?.forEach(walk)
+    }
+    walk(root)
+    expect([colorOf.get('root'), colorOf.get('sel'), colorOf.get('ext')]).toEqual(['red', 'blue', 'orange'])
   })
 })
 

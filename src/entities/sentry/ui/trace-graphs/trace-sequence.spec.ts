@@ -31,7 +31,7 @@ vi.mock('../../lib', () => ({
 
 describe('TraceSequence zoom (#6533 seq-zoom)', () => {
   it('zooms with the buttons and the keyboard, fits back with 0', async () => {
-    const w = mount(TraceSequence, { props: { traceId: 't1', colors: new Map() } })
+    const w = mount(TraceSequence, { props: { traceId: 't1' } })
     await flushPromises()
     const value = () => w.get('[data-test="seq-zoom-value"]').text()
     const start = value()
@@ -49,14 +49,14 @@ describe('TraceSequence zoom (#6533 seq-zoom)', () => {
   })
 
   it('draws every lane inside the diagram', async () => {
-    const w = mount(TraceSequence, { props: { traceId: 't1', colors: new Map() } })
+    const w = mount(TraceSequence, { props: { traceId: 't1' } })
     await flushPromises()
     expect(w.findAll('.trace-seq__lifeline')).toHaveLength(3)
   })
 
   it('#6549: a call inside one service is a loop, not a zero-length line', async () => {
     current = { ...seq, calls: [call('a', 'shop-web', 'shop-web')] } as unknown as SentrySequence
-    const w = mount(TraceSequence, { props: { traceId: 't1', colors: new Map() } })
+    const w = mount(TraceSequence, { props: { traceId: 't1' } })
     await flushPromises()
     expect(w.findAll('path.trace-seq__arrow')).toHaveLength(2)
     expect(w.get('[data-test="seq-view"]').findAll('line.trace-seq__arrow')).toHaveLength(0)
@@ -68,7 +68,7 @@ describe('TraceSequence zoom (#6533 seq-zoom)', () => {
       ...seq,
       calls: Array.from({ length: 450 }, (_, i) => call(`s${i}`, 'shop-web', 'checkout-api'))
     } as unknown as SentrySequence
-    const w = mount(TraceSequence, { props: { traceId: 't1', colors: new Map() } })
+    const w = mount(TraceSequence, { props: { traceId: 't1' } })
     await flushPromises()
     expect(w.get('[data-test="seq-capped"]').text()).toContain('first 300 of 450 calls')
     expect(w.findAll('.trace-seq__arrow--call')).toHaveLength(300)

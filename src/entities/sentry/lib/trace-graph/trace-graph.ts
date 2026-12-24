@@ -22,11 +22,7 @@ export type TraceInsight = {
 
 export const UNKNOWN_SERVICE = 'unknown'
 
-// Tailwind 400 shades: distinct in dark and light, none of them red (red marks
-// errors), and each ≥ 7:1 with the dark bar text (#111827) of the flame graph.
-const PALETTE = ['#a78bfa', '#22d3ee', '#fb923c', '#34d399', '#f472b6', '#facc15', '#60a5fa', '#a3e635']
-
-const serviceOf = (s: SentrySpan): string => s.service_name || UNKNOWN_SERVICE
+export const serviceOf = (s: SentrySpan): string => s.service_name || UNKNOWN_SERVICE
 const endOf = (s: SentrySpan): number => s.start_offset_ms + s.duration_ms
 const round = (n: number): number => Math.round(n * 10) / 10
 
@@ -117,27 +113,26 @@ export const timeByOperation = (spans: SentrySpan[], limit = 8): OperationRow[] 
     .slice(0, limit)
 }
 
-// A colour per name, in the order given (the flow view's lanes, #6533 C).
-export const paletteColors = (names: string[]): Map<string, string> => {
-  const colors = new Map<string, string>()
-  for (const name of names) if (!colors.has(name)) colors.set(name, PALETTE[colors.size % PALETTE.length])
-  return colors
-}
-
-export const serviceColors = (spans: SentrySpan[]): Map<string, string> =>
-  paletteColors([...spans].sort((a, b) => a.start_offset_ms - b.start_offset_ms).map(serviceOf))
-
-export const ERROR_BADGE = '#ef4444'
+// What a bar says by its colour, as in the waterfall.
+export type SpanState = 'worked' | 'failed' | 'longest'
 
 // `type` keeps the span id: the chart hands it back on select.
-export const toFlameNodes = (spans: SentrySpan[], colors: Map<string, string>): FlameChartNode[] => {
+export const toFlameNodes = (
+  spans: SentrySpan[],
+  colors: Record<SpanState, string>,
+  label: (span: SentrySpan) => string
+): FlameChartNode[] => {
+  const longest = longestSpanId(spans)
+  const stateOf = (s: SentrySpan): SpanState => {
+    if (s.is_error) return 'failed'
+    return s.span_id === longest ? 'longest' : 'worked'
+  }
   const toNode = (n: SpanTreeNode): FlameChartNode => ({
-    name: `${n.span.description || n.span.op} ${Math.round(n.span.duration_ms)} ms`,
+    name: label(n.span),
     start: n.span.start_offset_ms,
     duration: n.span.duration_ms,
     type: n.span.span_id,
-    color: colors.get(serviceOf(n.span)),
-    ...(n.span.is_error ? { badge: ERROR_BADGE } : {}),
+    color: colors[stateOf(n.span)],
     ...(n.children.length ? { children: n.children.map(toNode) } : {})
   })
   return buildSpanTree(spans).map(toNode)

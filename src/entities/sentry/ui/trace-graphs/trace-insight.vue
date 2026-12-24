@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { formatMs as ms } from '../../lib/request-timeline'
 import { overrunText, traceInsight } from '../../lib/trace-graph/trace-graph'
 import type { SentrySpan } from '../../types'
 import { TraceHint } from '../trace-hint'
@@ -10,18 +11,17 @@ import { TraceHint } from '../trace-hint'
 type Props = { spans: SentrySpan[] }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ (e: 'select', spanId: string): void }>()
+const emit = defineEmits<{ 'show-in-waterfall': [spanId: string] }>()
 
 const insight = computed(() => traceInsight(props.spans))
-const ms = (n: number) => `${Math.round(n)} ms`
 </script>
 
 <template>
   <TraceHint
     v-if="insight"
     data-test="trace-insight"
-    action-label="Select the span"
-    @action="emit('select', insight.spanId)"
+    action-label="Show in waterfall"
+    @action="emit('show-in-waterfall', insight.spanId)"
   >
     {{ overrunText(insight.service, insight.caller, ms(insight.overrunMs), insight.callerFailed) }}.
     <template #detail>

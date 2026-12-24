@@ -10,14 +10,6 @@ const PARTS: Record<string, Part> = {
     file: 'src/shared/ui/time-chart/_chart-tokens.scss',
     text: { '--chart-text': ['--chart-surface'], '--chart-muted': ['--chart-surface'] }
   },
-  'trace graphs and the service map': {
-    file: 'src/entities/sentry/ui/trace-graphs/trace-graph-theme.css',
-    text: {
-      '--tg-strong': ['--tg-node', '--tg-pill', '--tg-canvas'],
-      '--tg-muted': ['--tg-node', '--tg-canvas'],
-      '--tg-err': ['--tg-node', '--tg-pill', '--tg-canvas']
-    }
-  },
   'crons and queues': {
     file: 'src/entities/sentry/ui/sentry-crons/_cron-tokens.scss',
     text: Object.fromEntries(['ok', 'err', 'miss', 'run', 'wait'].map((state) => [`--cr-${state}`, ['--panel']]))
