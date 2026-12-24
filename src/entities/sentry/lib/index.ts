@@ -25,3 +25,4 @@ export * from "./log-line";
 export * from "./use-sentry-shown";
 export * from "./frames";
 export * from "./use-opened-errors";
+export * from './sentry-summary'

@@ -16,22 +16,39 @@ export const statusTone = (code: number): TagTone => {
 
 const BINARY = /^(image|audio|video)\/|octet-stream|zip|\btar\b|x-tar|pdf/
 
+// Where the request went, as a row or a title names it.
+export const requestTarget = (payload: HttpDump): string => {
+  // Decoded by the server already: a second decode throws on a lone «%».
+  const rawUri = payload.request.uri
+  if (payload.proxy) {
+    // The port of the scheme says nothing: api.stripe.com:443.
+    const port = payload.scheme === 'http' ? /:80$/ : /:443$/
+    return `${payload.host.replace(port, '')}${rawUri}`
+  }
+  // A replay went to a real API too: its path alone would not say where.
+  if (payload.replayed_from) return sentUrl(payload) ?? rawUri
+  return rawUri.startsWith('/') ? rawUri : `/${rawUri}`
+}
+
+// What the app got: the real API's answer, or what the mock server sent
+// (also when it passed the request on and got no answer: a 502 of its own).
+export const answerOf = ({ response, mock }: HttpDump): HttpDumpResponse | undefined => {
+  if (response) return response
+  if (mock?.status === undefined) return undefined
+  return {
+    status_code: mock.status,
+    headers: mock.headers ?? {},
+    body: mock.body ?? '',
+    body_truncated: mock.body_truncated,
+    body_size: mock.body_size
+  }
+}
+
 export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const isProxy = computed(() => !!event.value.payload.proxy)
   const method = computed(() => event.value.payload.request.method)
 
-  const uri = computed(() => {
-    // Decoded by the server already: a second decode throws on a lone «%».
-    const rawUri = event.value.payload.request.uri
-    if (isProxy.value) {
-      // The port of the scheme says nothing: api.stripe.com:443.
-      const port = event.value.payload.scheme === 'http' ? /:80$/ : /:443$/
-      return `${event.value.payload.host.replace(port, '')}${rawUri}`
-    }
-    // A replay went to a real API too: its path alone would not say where.
-    if (event.value.payload.replayed_from) return sentUrl(event.value.payload) ?? rawUri
-    return rawUri.startsWith('/') ? rawUri : `/${rawUri}`
-  })
+  const uri = computed(() => requestTarget(event.value.payload))
 
   // What «Copy URL» gives: with the scheme and the query where they are known.
   const fullUrl = computed(() => sentUrl(event.value.payload) ?? uri.value)
@@ -44,21 +61,8 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
 
   const contentType = computed(() => headerOf(event.value.payload.request.headers, 'content-type'))
 
-  // What the app got: the real API's answer, or what the mock server sent
-  // (also when it passed the request on and got no answer: a 502 of its own).
   const mock = computed(() => event.value.payload.mock)
-  const response = computed<HttpDumpResponse | undefined>(() => {
-    const { response: real } = event.value.payload
-    if (real) return real
-    if (mock.value?.status === undefined) return undefined
-    return {
-      status_code: mock.value.status,
-      headers: mock.value.headers ?? {},
-      body: mock.value.body ?? '',
-      body_truncated: mock.value.body_truncated,
-      body_size: mock.value.body_size
-    }
-  })
+  const response = computed(() => answerOf(event.value.payload))
 
   const statusCode = computed(() => response.value?.status_code)
   const durationMs = computed(() => event.value.payload.duration_ms)
