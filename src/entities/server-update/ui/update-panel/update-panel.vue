@@ -665,6 +665,11 @@ const hasMiddle = computed(() => {
     & > * {
       @apply flex-1;
     }
+
+    // Never narrower than its words: the row wraps instead.
+    & > .app-button {
+      flex: 1 0 auto;
+    }
   }
 
   &:empty {

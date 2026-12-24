@@ -219,13 +219,6 @@ const parts = (uri: string) => {
   @apply grid flex-1 min-w-0;
 }
 
-// As high as the field beside it.
-@media (max-width: 639px) {
-  .xdebug-bpadd__btn {
-    @apply h-11;
-  }
-}
-
 .xdebug-bpadd__list {
   @apply absolute left-0 right-0 z-20 m-0 py-1 list-none rounded-md border shadow-lg;
   @apply border-gray-200 bg-white dark:border-gray-600 dark:bg-gray-800;
