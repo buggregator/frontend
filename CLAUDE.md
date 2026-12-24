@@ -1,5 +1,14 @@
 # Buggregator Frontend
 
+## Виды приложения (looks)
+
+Видов три: `today`, `a`, `b` (`src/shared/stores/look`), выбор в Settings › Appearance. Содержимое страниц одно на все виды.
+
+- **Скин**: цвета. Их два: `today` и `brand` (общий для `a` и `b`), атрибут `data-skin` на `<html>`. Значения палитры лежат в `src/assets/skins/palette.mjs`, роли полей в `src/assets/index.css`.
+- В компонентах пиши классы палитры (`bg-gray-100`, `theme('colors.gray.100')`) или роли (`var(--f-bg)`), в своих токенах `rgb(var(--gray-100))`. Цвет, написанный руками, скин не перекрасит. Семейства под скином: gray, blue, red/rose, orange/amber, green.
+- Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.
+- `index.html` ставит тему и скин до первой отрисовки; `src/app/lib/first-paint.spec.ts` держит его равным сторам.
+
 ## Storybook
 
 ### Запуск
@@ -23,6 +32,10 @@ Storybook запускается на порту `6006`. Версия: **10.3.3*
 **Глобальный setup**: Pinia и Vue Router подключаются ко всем stories автоматически через `setup()` в `preview.ts`.
 
 **Темы**: Доступны `light` и `dark` (по умолчанию) через Storybook Backgrounds. Декоратор в preview.ts переключает CSS-класс на `<html>`.
+
+**Вид приложения**: переключатель «Look» в тулбаре (Classic, Calm, Desk) ставит `data-skin` на `<html>`, как `index.html` в приложении.
+
+**Снимки в CI**: снимаются stories изменённых `.vue`. Если изменились токены (`src/assets`), `tailwind.config.js` или оболочка, снимаются ещё 12 эталонных stories в двух скинах и двух темах: список в `.storybook/screenshots/references.mjs`.
 
 ### Расположение файлов stories
 

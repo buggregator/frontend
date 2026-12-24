@@ -6,6 +6,7 @@ import importX from 'eslint-plugin-import-x'
 import storybook from 'eslint-plugin-storybook'
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
+import noLook from './eslint-rules/no-look.mjs'
 import noTextIcons from './eslint-rules/no-text-icons.mjs'
 
 // Flat config of what .eslintrc.json had, in the same order: prettier first,
@@ -92,6 +93,20 @@ export default withVueTs(
     ignores: ['**/*.spec.ts', '**/*.stories.ts', '**/mocks/**', '**/mocks-*/**'],
     plugins: { buggregator: { rules: { 'no-text-icons': noTextIcons } } },
     rules: { 'buggregator/no-text-icons': 'error' }
+  },
+  {
+    // Three looks, one content (#12462): what is outside the shells must not
+    // know the look. A new shell adds its folder here.
+    name: 'buggregator/look',
+    files: ['src/**/*.{vue,ts}'],
+    ignores: [
+      'src/app/**',
+      'src/shared/stores/look/**',
+      'src/pages/settings/ui/settings-look/**',
+      '**/*.spec.ts'
+    ],
+    plugins: { look: { rules: { 'no-look': noLook } } },
+    rules: { 'look/no-look': 'error' }
   },
   {
     // Fields come from the kit (#11754): one look, focus, error and phone size.

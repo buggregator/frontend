@@ -1,6 +1,8 @@
 // Fails the build when the first load grows past its budget (audit 2.1, 2.2).
 // The first load is what dist/index.html pulls in: the entry script, its
 // modulepreloads and the stylesheets. Sizes are raw bytes after minification.
+// All looks (#12462) share it: both skins are in the one stylesheet. When a
+// shell becomes a chunk of its own, count it here, each look by itself.
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -28,7 +30,7 @@ for (const { path, kind } of refs) total[kind] += statSync(join(DIST, path)).siz
 const errors = []
 for (const kind of ['js', 'css']) {
   const kb = total[kind] / 1000
-  console.log(`first load ${kind}: ${kb.toFixed(1)} kB (budget ${BUDGET_KB[kind]} kB)`)
+  console.log(`first load ${kind}, every look: ${kb.toFixed(1)} kB (budget ${BUDGET_KB[kind]} kB)`)
   if (kb > BUDGET_KB[kind]) errors.push(`${kind} is ${kb.toFixed(1)} kB, over the ${BUDGET_KB[kind]} kB budget`)
 }
 for (const { path } of refs) {

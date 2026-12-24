@@ -96,7 +96,9 @@ jobs:
             const baseUrl = `https://raw.githubusercontent.com/buggregator/screenshots/${branch}`;
 
             let body = `## 📸 Storybook Screenshots\n\n`;
-            body += `Screenshots for **${manifest.length}** changed component${manifest.length > 1 ? 's' : ''} in this PR.\n\n`;
+            const references = manifest.filter((entry) => entry.title.startsWith('Reference: ')).length;
+            body += `**${manifest.length - references}** of changed components`;
+            body += references ? `, **${references}** reference shots (tokens, the Tailwind config or a shell changed).\n\n` : `.\n\n`;
 
             // Group by title
             const groups = {};
@@ -114,7 +116,7 @@ jobs:
               }
             }
 
-            body += `---\n*Auto-generated from Storybook stories of changed \`.vue\` files*`;
+            body += `---\n*Auto-generated from Storybook: stories of changed \`.vue\` files and, when needed, the reference stories*`;
 
             // Upsert comment
             const { data: comments } = await github.rest.issues.listComments({

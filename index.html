@@ -11,6 +11,21 @@
     <meta name="description" hid="description" content="" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Buggregator</title>
+    <!-- Theme and skin before the first paint, or the wrong ones flash until the
+         app has loaded. The same choice as in shared/stores (settings, look);
+         src/app/lib/first-paint.spec.ts keeps the two equal. -->
+    <script>
+      ;(function (root) {
+        var theme, look
+        try {
+          theme = localStorage.getItem('theme')
+          look = localStorage.getItem('look')
+        } catch (e) {}
+        var isDark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        root.classList.toggle('dark', isDark)
+        root.dataset.skin = look === 'a' || look === 'b' ? 'brand' : 'today'
+      })(document.documentElement)
+    </script>
   </head>
   <body>
     <div id="app"></div>

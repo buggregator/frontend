@@ -19,44 +19,56 @@
 
 /* ---- Fields (#11754) ----
    The colours of the kit of fields and its lists. Here once: in every field
-   they would be in the first load many times. */
+   they would be in the first load many times. The palette comes from the skin
+   (skins/palette.mjs). */
 :root {
-  --f-bg: #f3f4f6;
-  --f-hover: #e5e7eb;
-  --f-text: #1f2937;
-  --f-label: #4b5563;
-  --f-line: #6b7280;
-  --f-on-bg: #dbeafe;
-  --f-on-line: #2563eb;
-  --f-on-text: #1d4ed8;
-  --f-focus: #2563eb;
-  --f-err: #be123c;
-  --f-dis-text: #6b7280;
+  --f-bg: rgb(var(--gray-100));
+  --f-hover: rgb(var(--gray-200));
+  --f-text: rgb(var(--gray-800));
+  --f-label: rgb(var(--gray-600));
+  --f-line: rgb(var(--gray-500));
+  --f-on-bg: rgb(var(--blue-100));
+  --f-on-line: rgb(var(--blue-600));
+  --f-on-text: rgb(var(--blue-700));
+  --f-link: rgb(var(--blue-700));
+  --f-focus: rgb(var(--blue-600));
+  --f-err: rgb(var(--rose-700));
+  --f-dis-text: rgb(var(--gray-500));
   --pop: #fff;
-  --pause-text: #92400e;
-  --pause-bg: #fef3c7;
-  --pause-line: #b45309;
-  --pop-line: #d1d5db;
-  --pop-hover: #f3f4f6;
+  --pause-text: rgb(var(--amber-800));
+  --pause-bg: rgb(var(--amber-100));
+  --pause-line: rgb(var(--amber-700));
+  --pop-line: rgb(var(--gray-300));
+  --pop-hover: rgb(var(--gray-100));
 }
 
 .dark {
-  --f-bg: #374151;
-  --f-hover: #4b5563;
-  --f-text: #f3f4f6;
-  --f-label: #d1d5db;
-  --f-on-bg: #172554;
-  --f-on-line: #3b82f6;
-  --f-on-text: #93c5fd;
-  --f-focus: #60a5fa;
-  --f-err: #fda4af;
-  --f-dis-text: #9ca3af;
-  --pop: #1f2937;
-  --pause-text: #fcd34d;
+  --f-bg: rgb(var(--gray-700));
+  --f-hover: rgb(var(--gray-600));
+  --f-text: rgb(var(--gray-100));
+  --f-label: rgb(var(--gray-300));
+  --f-on-bg: rgb(var(--blue-950));
+  --f-on-line: rgb(var(--blue-500));
+  --f-on-text: rgb(var(--blue-300));
+  --f-link: rgb(var(--blue-300));
+  --f-focus: rgb(var(--blue-400));
+  --f-err: rgb(var(--rose-300));
+  --f-dis-text: rgb(var(--gray-400));
+  --pop: rgb(var(--gray-800));
+  --pause-text: rgb(var(--amber-300));
   --pause-bg: #3a2f1a;
-  --pause-line: #f59e0b;
-  --pop-line: #4b5563;
-  --pop-hover: #374151;
+  --pause-line: rgb(var(--amber-500));
+  --pop-line: rgb(var(--gray-600));
+  --pop-hover: rgb(var(--gray-700));
+}
+
+/* The brand skin in the dark: a field is one step above the card, and what is
+   chosen is a blue filling with white text. */
+:root.dark[data-skin='brand'] {
+  --f-bg: #1d2638;
+  --f-hover: rgb(var(--gray-700));
+  --f-on-bg: #1b3160;
+  --f-on-text: #fff;
 }
 
 /* ---- Base ---- */

@@ -20,6 +20,8 @@ export enum LocalStorageKeys {
   StickyLimit = "sticky_limit",
   // The left menu layout: a / b / c (#9245, variants of design #9236).
   NavVariant = "nav_variant",
+  // The look of the app: today / a / b (#12462).
+  Look = "look",
   // Whose synced settings this browser holds (user id from /api/me, #6772).
   SettingsOwner = "settings_owner",
 }
