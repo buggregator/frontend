@@ -318,6 +318,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
                 icon-only
                 class="llm-chat__close"
                 label="Close the calls"
+                title="Close (Esc)"
                 @click="isDrawerOpen = false"
               />
             </CallIndex>
