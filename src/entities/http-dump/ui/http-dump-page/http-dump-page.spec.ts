@@ -8,8 +8,8 @@ import type { HttpDump } from '../../types'
 import HttpDumpPage from './http-dump-page.vue'
 
 // Loaded on demand: here they are not what is tested.
-vi.mock('../http-replay/http-replay.vue', () => ({ default: { template: '<i data-test="replay" />' } }))
-vi.mock('../http-save/http-save.vue', () => ({ default: { template: '<i data-test="save" />' } }))
+vi.mock('../http-replay/http-replay.vue', () => ({ __esModule: true, default: { template: '<i data-test="replay" />' } }))
+vi.mock('../http-save/http-save.vue', () => ({ __esModule: true, default: { template: '<i data-test="save" />' } }))
 
 const { normalizeHttpDumpEvent } = useHttpDump()
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)', component: { template: '<div/>' } }] })
