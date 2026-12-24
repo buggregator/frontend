@@ -198,6 +198,11 @@ const submit = async () => {
 <style lang="scss" scoped>
 @use 'src/shared/ui/rule-kit/rule-kit' as *;
 
+// No line box around the button: it would be taller than its neighbours.
+.http-replay {
+  display: flex;
+}
+
 .http-replay__real {
   @apply border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200;
 }
