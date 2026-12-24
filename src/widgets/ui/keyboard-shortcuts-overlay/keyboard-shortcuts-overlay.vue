@@ -1,18 +1,18 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { ref, useId } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { SHORTCUT_GROUPS, capsOf, shortcutsIn } from '@/shared/lib/shortcuts'
-import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
 import { useSettingsStore } from '@/shared/stores'
-import { AppButton, SwitchField } from '@/shared/ui'
+import { AppDialog, SwitchField } from '@/shared/ui'
 
 const emit = defineEmits<{
   close: []
 }>()
 
-const modal = ref<HTMLElement | null>(null)
-const titleId = useId()
-useDialogFocus(modal, () => emit('close'))
+// Open as long as it is mounted: «?» takes it away without a click on «Close».
+const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
+onMounted(() => dialog.value?.open(undefined, 'button'))
+onBeforeUnmount(() => dialog.value?.close())
 
 const settingsStore = useSettingsStore()
 const { isSingleKeyShortcutsEnabled, isKeyHintsEnabled } = storeToRefs(settingsStore)
@@ -25,142 +25,74 @@ const sections = SHORTCUT_GROUPS
 
 <template>
   <Teleport to="body">
-    <Transition name="shortcuts-overlay">
-      <div
-        v-if="true"
-        class="shortcuts-backdrop"
-        @click.self="$emit('close')"
-      >
+    <AppDialog
+      ref="dialog"
+      title="Keyboard shortcuts"
+      width="lg"
+      light
+      @closed="emit('close')"
+    >
+      <p class="shortcuts-modal__note">
+        Most shortcuts work when the cursor is not in a text field.
+        <template v-if="!isSingleKeyShortcutsEnabled">
+          Single-key shortcuts are off: the dimmed ones do nothing.
+        </template>
+      </p>
+
+      <div class="shortcuts-modal__body">
         <div
-          ref="modal"
-          class="shortcuts-modal"
-          role="dialog"
-          aria-modal="true"
-          :aria-labelledby="titleId"
+          v-for="section in sections"
+          :key="section.title"
+          class="shortcuts-section"
         >
-          <div class="shortcuts-modal__header">
-            <h2
-              :id="titleId"
-              class="shortcuts-modal__title"
-            >
-              Keyboard shortcuts
-            </h2>
-            <AppButton
-              icon="times"
-              icon-only
-              label="Close"
-              @click="$emit('close')"
-            />
-          </div>
-
-          <p class="shortcuts-modal__note">
-            Most shortcuts work when the cursor is not in a text field.
-            <template v-if="!isSingleKeyShortcutsEnabled">
-              Single-key shortcuts are off: the dimmed ones do nothing.
-            </template>
-          </p>
-
-          <div class="shortcuts-modal__body">
+          <h3 class="shortcuts-section__title">
+            {{ section.title }}
+          </h3>
+          <div class="shortcuts-section__list">
             <div
-              v-for="section in sections"
-              :key="section.title"
-              class="shortcuts-section"
+              v-for="shortcut in section.shortcuts"
+              :key="shortcut.id"
+              class="shortcuts-row"
+              :class="{ 'shortcuts-row--off': shortcut.singleKey && !isSingleKeyShortcutsEnabled }"
             >
-              <h3 class="shortcuts-section__title">
-                {{ section.title }}
-              </h3>
-              <div class="shortcuts-section__list">
-                <div
-                  v-for="shortcut in section.shortcuts"
-                  :key="shortcut.id"
-                  class="shortcuts-row"
-                  :class="{ 'shortcuts-row--off': shortcut.singleKey && !isSingleKeyShortcutsEnabled }"
-                >
-                  <span class="shortcuts-row__keys">
-                    <kbd
-                      v-for="key in capsOf(shortcut)"
-                      :key="key"
-                      class="shortcuts-row__kbd"
-                    >{{
-                      key
-                    }}</kbd>
-                  </span>
-                  <span class="shortcuts-row__desc">{{ shortcut.label }}</span>
-                </div>
-              </div>
+              <span class="shortcuts-row__keys">
+                <kbd
+                  v-for="key in capsOf(shortcut)"
+                  :key="key"
+                  class="shortcuts-row__kbd"
+                >{{
+                  key
+                }}</kbd>
+              </span>
+              <span class="shortcuts-row__desc">{{ shortcut.label }}</span>
             </div>
-          </div>
-
-          <div class="shortcuts-modal__footer">
-            <SwitchField
-              label="Single-key shortcuts"
-              :model-value="isSingleKeyShortcutsEnabled"
-              @update:model-value="settingsStore.changeSingleKeyShortcuts()"
-            />
-            <SwitchField
-              label="Show key hints"
-              :model-value="isKeyHintsEnabled"
-              @update:model-value="settingsStore.changeKeyHints()"
-            />
           </div>
         </div>
       </div>
-    </Transition>
+
+      <template #footer>
+        <SwitchField
+          label="Single-key shortcuts"
+          :model-value="isSingleKeyShortcutsEnabled"
+          @update:model-value="settingsStore.changeSingleKeyShortcuts()"
+        />
+        <SwitchField
+          label="Show key hints"
+          :model-value="isKeyHintsEnabled"
+          @update:model-value="settingsStore.changeKeyHints()"
+        />
+      </template>
+    </AppDialog>
   </Teleport>
 </template>
 
 <style lang="scss" scoped>
-.shortcuts-backdrop {
-  @apply fixed inset-0 z-modal;
-  @apply flex items-center justify-center;
-  @apply bg-black/50;
-  backdrop-filter: blur(2px);
-}
-
-.shortcuts-modal {
-  @apply rounded-xl shadow-2xl overflow-hidden;
-  @apply bg-white dark:bg-gray-800;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply w-full max-w-2xl mx-4;
-  animation: modal-in 0.15s ease-out;
-}
-
-@keyframes modal-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.shortcuts-modal__header {
-  @apply flex items-center justify-between;
-  @apply px-5 py-4;
-  @apply border-b border-gray-200 dark:border-gray-700;
-}
-
-.shortcuts-modal__title {
-  @apply text-sm font-semibold;
-}
-
 .shortcuts-modal__note {
-  @apply px-5 pt-3 text-xs text-gray-500 dark:text-gray-400;
-}
-
-.shortcuts-modal__footer {
-  @apply flex flex-wrap items-center gap-x-6 gap-y-2;
-  @apply px-5 py-3;
-  @apply border-t border-gray-200 dark:border-gray-700;
+  @apply text-xs text-gray-500 dark:text-gray-400;
 }
 
 .shortcuts-modal__body {
-  @apply px-5 py-4;
   @apply grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5;
-  max-height: calc(100vh - 12rem);
-  overflow-y: auto;
 }
 
 .shortcuts-section__title {
@@ -204,16 +136,5 @@ const sections = SHORTCUT_GROUPS
 
 .shortcuts-row__desc {
   @apply text-xs text-gray-600 dark:text-gray-300;
-}
-
-/* Transition */
-.shortcuts-overlay-enter-active,
-.shortcuts-overlay-leave-active {
-  transition: opacity 0.15s ease;
-}
-
-.shortcuts-overlay-enter-from,
-.shortcuts-overlay-leave-to {
-  opacity: 0;
 }
 </style>
