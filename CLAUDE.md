@@ -16,6 +16,7 @@
   - «Same request» и «Around the same time» встают в колонку сами у каждого типа: их даёт `EventPageMapper` через `provideExtraSections`, данные берёт `useRequestContext` (`src/shared/lib/request-context`). В списке типа их не повторяй.
   - Новый тип: нормализатор в `event-normalizers`, карточка и страница в мапперах, при вкладках ещё `tabbed-types.ts`, строка списка в `event-summary`.
 - Строка списка у всех типов одна: `EventRow`. Что в ней сказано, тип отдаёт простой функцией `<тип>Summary(payload)`: `kind`, `title`, `line`, `state` с `tone`. Читает её `eventSummary(event)`.
+- Список событий на странице ставь через `EventFeed`: оболочка подставит свой (`Shell.feed`, у «Desk» это `EventStream`, строки по запросам), без него будут карточки `LayoutPreviewEvents`. Ссылку на событие даёт `eventLink(event)`.
 - Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.
 - `index.html` ставит тему и скин до первой отрисовки; `src/app/lib/first-paint.spec.ts` держит его равным сторам.
 
