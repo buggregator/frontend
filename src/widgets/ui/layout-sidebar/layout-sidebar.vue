@@ -35,6 +35,7 @@ const xdebugEnabled = useXdebugEnabled()
 const route = useRoute()
 
 const projectDd = ref<HTMLElement | undefined>()
+const userDd = ref<HTMLElement | undefined>()
 const userTrigger = ref<HTMLElement | undefined>()
 
 const isVisibleProfile = ref(false)
@@ -688,11 +689,13 @@ const kindNewBadge = (item: KindNavItem) => {
     <div class="layout-sidebar__bottom">
       <div
         v-if="isAuthEnabled"
+        ref="userDd"
         class="layout-sidebar__user"
       >
         <UserMenu
           v-if="isVisibleProfile"
           :anchor="userTrigger"
+          :place="userDd"
           @close="isVisibleProfile = false"
         />
 
@@ -1096,8 +1099,6 @@ const kindNewBadge = (item: KindNavItem) => {
   }
 }
 
-/* Who is signed in: a plain label, not an action (#6798) — no hand cursor,
-   no hover, no tab stop; the text can be selected and copied. */
 .layout-sidebar__user-avatar {
   @apply hover:opacity-75;
   @apply cursor-pointer;

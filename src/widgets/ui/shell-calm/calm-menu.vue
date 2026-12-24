@@ -1,3 +1,9 @@
+<script lang="ts">
+// Every page makes the menu anew. The strip the pointer has open stays open on
+// the next page, until the pointer leaves it.
+let isUnderPointer = false
+</script>
+
 <script lang="ts" setup>
 import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
@@ -33,6 +39,12 @@ const isFolded = ref(window.localStorage?.getItem(LocalStorageKeys.SidebarCollap
 const toggleFold = () => {
   isFolded.value = !isFolded.value
   window.localStorage?.setItem(LocalStorageKeys.SidebarCollapsed, String(isFolded.value))
+}
+
+const isPointerKept = ref(isUnderPointer)
+const onPointer = (isIn: boolean) => {
+  isUnderPointer = isIn
+  if (!isIn) isPointerKept.value = false
 }
 
 const projectButton = ref<HTMLElement | undefined>()
@@ -89,10 +101,12 @@ const paletteKey = paletteKeyCaption()
     class="calm-menu"
     :class="{
       'calm-menu--folded': isFolded,
-      'calm-menu--held': isProjects || isUser,
+      'calm-menu--held': isProjects || isUser || isPointerKept,
       'calm-menu--drawer': isDrawer
     }"
     @keydown.esc="onEsc"
+    @mouseenter="onPointer(true)"
+    @mouseleave="onPointer(false)"
   >
     <nav class="calm-menu__box" aria-label="Main">
       <div class="calm-menu__logo">

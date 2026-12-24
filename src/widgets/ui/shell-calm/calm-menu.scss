@@ -395,8 +395,10 @@
   }
 
   .calm-menu--drawer {
+    // At once: the focus cannot go into what is still hidden.
     visibility: visible;
     transform: none;
+    transition: transform 0.14s ease-out;
   }
 
   .calm-menu__box,
@@ -429,6 +431,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .calm-menu,
+  .calm-menu--drawer,
   .calm-menu .calm-menu__box {
     transition: none;
   }

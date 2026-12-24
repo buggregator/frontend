@@ -10,10 +10,11 @@ import { RouteName } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
 
 // Who is signed in, the audit log and the way out: opened by the person's
-// button in a menu (`anchor`). In <body>, as the list of projects.
+// button in a menu (`anchor`, which gets the focus back). It opens beside
+// `place`, or beside the button. In <body>, as the list of projects.
 const props = withDefaults(
-  defineProps<{ anchor?: HTMLElement; placement?: Placement }>(),
-  { anchor: undefined, placement: 'right' }
+  defineProps<{ anchor?: HTMLElement; place?: HTMLElement; placement?: Placement }>(),
+  { anchor: undefined, place: undefined, placement: 'right' }
 )
 const emit = defineEmits<{ close: [] }>()
 
@@ -44,7 +45,7 @@ onMounted(focusCurrent)
 onClickOutside(userMenu, () => closeProfile(false), { ignore: [toRef(props, 'anchor')] })
 
 // No room on the right (a phone): above, for the button is at the bottom.
-const { floatingStyles } = useFloating(toRef(props, 'anchor'), userMenu, {
+const { floatingStyles } = useFloating(computed(() => props.place ?? props.anchor), userMenu, {
   placement: props.placement,
   strategy: 'fixed',
   middleware: [flip({ fallbackPlacements: ['top-start'] }), shift({ padding: 8 })]
@@ -138,6 +139,8 @@ const logout = async () => {
   @apply h-4 w-4;
 }
 
+/* Who is signed in: a plain label, not an action (#6798) — no hand cursor,
+   no hover, no tab stop; the text can be selected and copied. */
 .layout-sidebar__user-who {
   @apply flex flex-col gap-0.5 px-4 py-2.5 max-w-72;
   @apply cursor-default select-text;

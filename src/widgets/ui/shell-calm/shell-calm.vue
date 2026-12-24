@@ -77,6 +77,11 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
   }
 }
 
+// Phone: the header has a «Rules» button instead of these tabs.
+.calm-page .events-list-page__phone-tabs {
+  display: none;
+}
+
 // The header has said it already.
 .calm-page.settings-page .event-detail__header {
   display: none;
