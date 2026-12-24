@@ -54,6 +54,19 @@ describe('rows of the page', () => {
     ])
   })
 
+  it('survives headers that are null and a version that is a number', () => {
+    const odd = { ...http, request: { ...http.request, version: 1.1, headers: null } }
+    expect(requestRows(of({ http: odd }))).toContainEqual({ label: 'HTTP version', value: '1.1' })
+    expect(responseRows(of({ context: { Response: { status_code: 200, headers: null } } }))).toEqual([{ label: 'status', value: 200 }])
+  })
+
+  it('shows the version and charset of an answer, and one that is only text', () => {
+    const Response = { status_code: 200, version: '1.1', charset: 'UTF-8' }
+    expect(responseRows(of({ context: { Response } })).map((r) => r.value)).toEqual([200, '1.1', 'UTF-8'])
+    expect(contextParts(of({ context: { Response } }))).toEqual([])
+    expect(contextParts(of({ context: { Response: 'OK' } }))).toEqual([{ title: 'Response', value: 'OK' }])
+  })
+
   it('keeps the rest of the context, without the empty and the answer', () => {
     const context = { 'Request Body': [], Response: { status_code: 200 }, 'Response Body': null, Command: { arguments: { command: 'orders:export' } } }
     expect(contextParts(of({ context }))).toEqual([{ title: 'Command', value: { arguments: { command: 'orders:export' } } }])

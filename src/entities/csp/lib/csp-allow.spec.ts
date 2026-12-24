@@ -14,6 +14,7 @@ describe('wholeInlineCode', () => {
 
   it.each([
     ['cut at 40 characters: its hash would be of another script', inline({ sample: 'a'.repeat(40) })],
+    ['cut at 40 units, fewer characters', inline({ sample: `/*${'🎉'.repeat(19)}` })],
     ['no sample', inline({ sample: '' })],
     ['a file', inline({ blocked: 'https://a.test/x.js' })],
     ['a handler: a hash alone does not allow it', inline({ directive: 'script-src-attr' })],
@@ -30,6 +31,7 @@ describe('allowLine', () => {
   it.each([
     ['adds the hash to the rule of the policy', "script-src 'self'; report-to csp", `script-src 'self' ${HASH}`],
     ['the closer rule is the one that counts', "script-src *; script-src-elem 'self'", `script-src-elem 'self' ${HASH}`],
+    ['of a rule written twice browsers take the first', "script-src 'self'; script-src https://ignored.test", `script-src 'self' ${HASH}`],
     ['a new rule keeps what default-src allowed', "default-src 'self' https://cdn.test", `script-src 'self' https://cdn.test ${HASH}`],
     ['«none» cannot stand beside a hash', "script-src 'none'", `script-src ${HASH}`],
     ['no policy was sent', '', `script-src ${HASH}`]

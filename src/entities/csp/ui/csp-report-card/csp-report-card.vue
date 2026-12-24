@@ -89,6 +89,10 @@ watch(
         :code="allow"
         wrap
       />
+      <p class="csp-report__condition">
+        It is right only when there is no space or line break between the tags and the code: a browser does not report them.
+        If the {{ isStyle ? 'style' : 'script' }} is still blocked, the console of the browser names the right hash.
+      </p>
     </div>
 
     <details
@@ -142,6 +146,10 @@ watch(
 
     font-size: 12px;
   }
+}
+
+.csp-report__condition {
+  font-size: 12.5px;
 }
 
 .csp-report__more {

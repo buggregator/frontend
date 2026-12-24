@@ -9,7 +9,7 @@ export const normalizeInspectorEvent = (event: ServerEvent<Inspector>): Normaliz
   return normalizeEvent(event, {
     type: EventTypes.Inspector,
     labels: inspectorLabels(event.payload),
-    origin: { name: transaction.host.hostname, ip: transaction.host.ip, os: transaction.host.os },
-    serverName: transaction.host.hostname,
+    origin: transaction.host ? { name: transaction.host.hostname, ip: transaction.host.ip, os: transaction.host.os } : null,
+    serverName: transaction.host?.hostname ?? '',
   })
 }

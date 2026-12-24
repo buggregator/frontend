@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventNote, EventTag, EventView, FactLine } from '@/shared/ui'
 import { errorsOf, hostText, resultOf } from '../../lib/inspector-details'
-import { msText, transactionOf } from '../../lib/inspector-segments'
+import { msText, toNumber, transactionOf } from '../../lib/inspector-segments'
 import { inspectorTimestampToDate } from '../../lib/inspector-timestamp'
 import type { Inspector } from '../../types'
 import { useInspectorSections } from './use-inspector-sections'
@@ -23,7 +23,7 @@ const result = computed(() => resultOf(props.event.payload))
 const facts = computed(() => {
   const { duration, memory_peak: memory } = transaction.value
   return [
-    { label: 'Took', value: msText(duration || 0) },
+    { label: 'Took', value: duration ? msText(toNumber(duration)) : '' },
     // The SDK sends it in MB (audit 5.18).
     { label: 'Peak memory', value: memory ? `${Number(Number(memory).toFixed(2))} MB` : '' },
     { label: 'Ran on', value: hostText(props.event.payload) }
