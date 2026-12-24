@@ -1,3 +1,34 @@
+/* Colours of today's look; the brand skin has its own (--kit-code-*). On the
+   light ground they are the code colours of the kit: the ones made for the dark
+   ground fell to 1.2:1 there. */
+pre.sf-dump {
+  --dump-text: #1c2740;
+  --dump-num: #6b3fc4;
+  --dump-const: #6b3fc4;
+  --dump-str: #14693b;
+  --dump-note: #174bb8;
+  --dump-dim: #596a88;
+  --dump-public: #1c2740;
+  --dump-protected: #7a5200;
+  --dump-private: #b81237;
+  --dump-meta: #596a88;
+  --dump-key: #174bb8;
+}
+
+.dark .sf-dump {
+  --dump-text: #c4c9d4;
+  --dump-num: #7dd3fc;
+  --dump-const: #c084fc;
+  --dump-str: rgb(var(--green-300));
+  --dump-note: #93c5fd;
+  --dump-dim: rgb(var(--gray-500));
+  --dump-public: rgb(var(--gray-200));
+  --dump-protected: rgb(var(--amber-400));
+  --dump-private: #f87171;
+  --dump-meta: #a78bfa;
+  --dump-key: #67e8f9;
+}
+
 pre.sf-dump {
   display: block;
   white-space: pre;
@@ -49,7 +80,7 @@ pre.sf-dump .sf-dump-toggle-icon svg {
 }
 
 pre.sf-dump a.sf-dump-toggle:hover .sf-dump-toggle-icon {
-  color: var(--kit-code-key, #93c5fd);
+  color: var(--kit-code-key, var(--dump-note));
 }
 
 /* String toggle SVGs */
@@ -62,7 +93,7 @@ pre.sf-dump .sf-dump-str-toggle svg {
 }
 
 pre.sf-dump .sf-dump-str-toggle:hover svg {
-  color: var(--kit-code-key, #93c5fd);
+  color: var(--kit-code-key, var(--dump-note));
 }
 
 /* Search bar & nav SVGs */
@@ -292,10 +323,9 @@ pre.sf-dump .sf-dump-search-nav:hover {
   border-radius: 3px;
 }
 
-/* Base colors — modern palette matching dark UI */
 pre.sf-dump,
 pre.sf-dump .sf-dump-default {
-  color: var(--kit-code-text, #c4c9d4);
+  color: var(--kit-code-text, var(--dump-text));
   line-height: 1.6em;
   word-wrap: break-word;
   white-space: pre-wrap;
@@ -304,72 +334,72 @@ pre.sf-dump .sf-dump-default {
   word-break: break-all;
 }
 
-/* Numbers — sky blue */
+/* Numbers */
 pre.sf-dump .sf-dump-num {
   font-weight: 600;
-  color: var(--kit-code-num, #7dd3fc);
+  color: var(--kit-code-num, var(--dump-num));
 }
 
-/* Constants — purple */
+/* Constants */
 pre.sf-dump .sf-dump-const {
   font-weight: 600;
-  color: var(--kit-code-num, #c084fc);
+  color: var(--kit-code-num, var(--dump-const));
 }
 
-/* Strings — green */
+/* Strings */
 pre.sf-dump .sf-dump-str {
   font-weight: normal;
-  color: var(--kit-code-str, #86efac);
+  color: var(--kit-code-str, var(--dump-str));
 }
 
-/* Class names, notes — blue */
+/* Class names, notes */
 pre.sf-dump .sf-dump-note {
-  color: var(--kit-code-key, #93c5fd);
+  color: var(--kit-code-key, var(--dump-note));
 }
 
 /* References — muted */
 pre.sf-dump .sf-dump-ref {
-  color: var(--kit-code-dim, #6b7280);
+  color: var(--kit-code-dim, var(--dump-dim));
 }
 
-/* Properties — public: white, protected: amber, private: red */
+/* Properties */
 pre.sf-dump .sf-dump-public {
-  color: var(--kit-code-text, #e5e7eb);
+  color: var(--kit-code-text, var(--dump-public));
 }
 
 pre.sf-dump .sf-dump-protected {
-  color: var(--kit-warn, #fbbf24);
+  color: var(--kit-warn, var(--dump-protected));
 }
 
 pre.sf-dump .sf-dump-private {
-  color: var(--kit-err, #f87171);
+  color: var(--kit-err, var(--dump-private));
 }
 
-/* Meta — violet */
+/* Meta */
 pre.sf-dump .sf-dump-meta {
-  color: var(--kit-code-dim, #a78bfa);
+  color: var(--kit-code-dim, var(--dump-meta));
 }
 
-/* Keys — cyan */
+/* Keys */
 pre.sf-dump .sf-dump-key {
-  color: var(--kit-code-key, #67e8f9);
+  color: var(--kit-code-key, var(--dump-key));
 }
 
-/* Index — sky blue */
+/* Index */
 pre.sf-dump .sf-dump-index {
-  color: var(--kit-code-num, #7dd3fc);
+  color: var(--kit-code-num, var(--dump-num));
 }
 
 /* Ellipsis — muted */
 pre.sf-dump .sf-dump-ellipsis {
-  color: var(--kit-code-dim, #6b7280);
+  color: var(--kit-code-dim, var(--dump-dim));
 }
 
 pre.sf-dump .sf-dump-ns {
   user-select: none;
-  color: var(--kit-code-dim, #6b7280);
+  color: var(--kit-code-dim, var(--dump-dim));
 }
 
 pre.sf-dump .sf-dump-ellipsis-note {
-  color: var(--kit-code-key, #93c5fd);
+  color: var(--kit-code-key, var(--dump-note));
 }

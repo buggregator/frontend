@@ -227,7 +227,9 @@
 
   --l1: rgb(var(--blue-800));
   --l2: rgb(var(--blue-500));
-  --l3: rgb(var(--blue-300));
+  /* The kit's own third line is 1.8:1 on white and 2.2:1 on the dark card, a
+     line needs 3. This is the nearest colour of the kit that is not p95's. */
+  --l3: var(--line-strong);
   --lbad: #d11f45;
   /* The same states for the parts where today's look has shades of its own:
      var(--kit-err, #dc2626). Never set them outside this skin. */
@@ -236,6 +238,7 @@
   --kit-warn: var(--warn);
   --kit-err: var(--err);
   --kit-err-fill: rgb(var(--rose-600));
+  --kit-err-fill-hover: rgb(var(--rose-700));
   --kit-quiet: var(--text-3);
   --kit-focus: var(--focus);
   --kit-field: var(--field);
@@ -392,7 +395,6 @@
   --code-bg: #090b10;
   --code-text: #d5deee;
   --l1: rgb(var(--blue-200));
-  --l3: rgb(var(--blue-700));
   --lbad: #e4556e;
   --kit-code-str: #8fe0b2;
   --kit-code-num: #d3bcff;
