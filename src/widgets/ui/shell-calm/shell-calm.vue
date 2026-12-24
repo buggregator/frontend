@@ -94,6 +94,9 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
 }
 
 .calm__main {
+  // Holds what is placed absolutely in it (sr-only words): outside of it they
+  // would make the document as tall as the page, and the app would scroll away.
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;

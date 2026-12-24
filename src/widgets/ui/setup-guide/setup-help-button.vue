@@ -20,6 +20,7 @@ const isOpen = ref(false)
   <AppButton
     icon="book"
     icon-only
+    class="setup-help-button"
     label="How to set up"
     aria-haspopup="dialog"
     :aria-expanded="isOpen"
@@ -33,3 +34,11 @@ const isOpen = ref(false)
     @close="isOpen = false"
   />
 </template>
+
+<style lang="scss" scoped>
+// Pressed as long as its panel is open; the header has a ground of its own for icon buttons.
+.app-button.app-button--icon.setup-help-button[aria-expanded='true'] {
+  background: var(--btn-hover);
+  color: var(--btn-text);
+}
+</style>

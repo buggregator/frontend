@@ -54,7 +54,7 @@ describe('MockImportForm', () => {
 
   it('asks for the url on the URL tab', async () => {
     const w = mount(MockImportForm)
-    await w.findAll('.mock-import__tab')[1].trigger('click')
+    await w.get('[data-test="mock-import-url"]').trigger('click')
     await w.find('form').trigger('submit')
     expect(w.emitted('submit')).toBeUndefined()
     expect(w.find('#mock-i-url').attributes('aria-invalid')).toBe('true')
@@ -63,7 +63,7 @@ describe('MockImportForm', () => {
 
   it('submits a url and an own base path', async () => {
     const w = mount(MockImportForm)
-    await w.findAll('.mock-import__tab')[1].trigger('click')
+    await w.get('[data-test="mock-import-url"]').trigger('click')
     await w.find('#mock-i-url').setValue('https://x/openapi.json')
     await w.find('input[type="checkbox"]').setValue(false)
     await w.find('#mock-i-base').setValue('/v2')
@@ -73,7 +73,7 @@ describe('MockImportForm', () => {
 
   it('shows a server error on the url field', async () => {
     const w = mount(MockImportForm, { props: { errors: { url: 'download: x answered 404' } } })
-    await w.findAll('.mock-import__tab')[1].trigger('click')
+    await w.get('[data-test="mock-import-url"]').trigger('click')
     expect(w.find('#mock-i-url').attributes('aria-invalid')).toBe('true')
     expect(noteOf(w, '#mock-i-url')).toBe('download: x answered 404')
   })

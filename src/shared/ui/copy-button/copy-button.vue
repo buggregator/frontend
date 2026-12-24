@@ -33,7 +33,7 @@ const shownIcon = computed(
       :icon="shownIcon"
       :icon-only="iconOnly"
       :label="said"
-      :title="hint || undefined"
+      :title="hint || (iconOnly ? said : undefined)"
       @click="copy"
     />
     <span

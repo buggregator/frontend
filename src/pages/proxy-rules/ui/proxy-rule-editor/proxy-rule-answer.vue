@@ -7,7 +7,7 @@ import {
   MockTemplateHelpers,
   MockTemplatePreview
 } from '@/entities/mock-server'
-import { NumberField, SwitchField, TextArea } from '@/shared/ui'
+import { AppButton, NumberField, SwitchField, TextArea } from '@/shared/ui'
 import { HeaderRows } from '@/shared/ui/header-rows'
 import { asMockRule } from '../../lib'
 
@@ -73,16 +73,15 @@ const insertIntoBody = (snippet: string) =>
       role="group"
       aria-label="Common status codes"
     >
-      <button
+      <AppButton
         v-for="s in STATUS_CHIPS"
         :key="s"
-        type="button"
-        class="rule-chip"
-        :aria-pressed="rule.status === s"
+        class="font-mono"
+        :pressed="rule.status === s"
         @click="emit('patch', { status: s })"
       >
         {{ s }}
-      </button>
+      </AppButton>
     </div>
   </div>
   <HeaderRows

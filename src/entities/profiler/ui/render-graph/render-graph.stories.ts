@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { ComponentProps } from "vue-component-type-helpers";
+import { longestPath, readCallGraph } from '../../lib/call-graph';
 import type { ProfilerCallGraph } from "../../types";
 import RenderGraph from './render-graph.vue';
 
@@ -90,6 +91,8 @@ const mockServerData: ProfilerCallGraph = {
   ]
 };
 
+const graph = readCallGraph(mockServerData)
+
 export default {
   title: "Entities/Profiler/RenderGraph",
   component: RenderGraph,
@@ -104,7 +107,10 @@ export default {
 
 export const Default: StoryObj<typeof RenderGraph> = {
   args: {
-    serverData: mockServerData,
+    graph,
+    metric: 'wt',
+    path: longestPath(graph),
+    selected: 'n5',
     height: 600,
   }
 };

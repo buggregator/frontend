@@ -111,6 +111,27 @@ describe('HttpDumpPage: who answered', () => {
     expect(w.get('[data-section="response"]').text()).toContain('card_declined')
   })
 
+  it('the mock server passed it on and got no answer: the error and the 502 the app got', () => {
+    const w = open(httpDumpMock, { mock: { matched: true, status: 502, headers: {}, body: 'mock proxy', forwarded: { url: 'https://api.test/a', error: 'connection refused' } } })
+    const note = w.get('[data-test="http-mock-note"]').text()
+    expect(note).toContain('No answer from the API')
+    expect(note).toContain('https://api.test/a')
+    expect(note).toContain('connection refused')
+    expect(w.get('[data-test="http-status"]').text()).toBe('502')
+    expect(w.get('[data-section="response"]').text()).toContain('mock proxy')
+  })
+
+  it('the mock server: a failed template and a cut answer are said', () => {
+    const w = open(httpDumpMock, { mock: { matched: true, status: 500, headers: {}, body: 'abc', body_size: 2048, body_truncated: true, template_error: 'no field x' } })
+    expect(w.get('[data-test="http-mock-note"]').text()).toContain('no field x')
+    expect(w.get('[data-section="response"] [role="note"]').text()).toBe('Body cut at 3 B of 2.0 KB: only its start is shown.')
+  })
+
+  it('an answer without a type or a body borrows neither from the request', () => {
+    const w = open(httpDumpMock, { response: { status_code: 204, headers: {}, body: '' }, request: { ...(httpDumpMock.payload as unknown as HttpDump).request, headers: { 'Content-Type': ['text/x-asked'] }, body: 'abc' } })
+    expect(w.get('header').text()).not.toMatch(/text\/x-asked|3 B/)
+  })
+
   it('a replay shows its full URL and links back to the request it repeats', () => {
     const w = open(httpDumpProxyErrorMock, { proxy: undefined, replayed_from: 'u9' as never, url: 'https://api.test/a?b=1' })
     expect(w.get('h2').text()).toContain('https://api.test/a?b=1')

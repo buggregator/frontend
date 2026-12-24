@@ -114,10 +114,16 @@ describe('smsFactRows', () => {
     expect(rows(text).code).toMatchObject({ warn: false, text: 'Not tied to a site.' })
   })
 
+  it('keeps a place for a code or a link only when there is one', () => {
+    expect(Object.keys(rows('Your code is 4417'))).toEqual(['length', 'encoding', 'code', 'sender'])
+    expect(Object.keys(rows('Hello'))).toEqual(['length', 'encoding', 'link', 'sender'])
+    expect(Object.keys(rows('Code 4417, https://a.example'))).toEqual(['length', 'encoding', 'code', 'link', 'sender'])
+  })
+
   it('warns about http', () => {
-    expect(rows('http://a.example').link).toMatchObject({ warn: true, open: 'http://a.example' })
-    expect(rows('https://a.example').link).toMatchObject({ warn: false, text: 'Opens over https.' })
-    expect(rows('https://a.example http://b.example').link.text).toBe('1 of 2 over http, not https.')
+    expect(rows('http://a.example').link).toMatchObject({ value: '1, over http, not https', warn: true, open: 'http://a.example' })
+    expect(rows('https://a.example').link).toMatchObject({ value: '1, over https', warn: false, text: 'a.example' })
+    expect(rows('https://a.example http://b.example').link).toMatchObject({ value: '2, 1 over http', text: 'a.example, b.example' })
   })
 
   it('names a character nobody can see', () => {
@@ -131,14 +137,14 @@ describe('smsFactRows', () => {
     expect(rows('Reply now', 'MG9752274e9e519418a7406176694466fa').sender).toMatchObject({
       value: 'Messaging Service',
       warn: false,
-      text: 'Twilio picks the sender from this Messaging Service.'
+      text: 'Twilio picks the sender from «MG9752274e9e519418a7406176694466fa».'
     })
     expect(rows('Hi', 'whatsapp:+14155238886').sender).toMatchObject({ value: 'Channel address', warn: false })
     expect(senderName('MG9752274e9e519418a7406176694466fa')).toBe('Sender picked by Twilio')
   })
 
   it('checks the sender', () => {
-    expect(rows('Hi', 'AcmeBankZurich').sender).toMatchObject({ value: 'Name, 14 of 11', warn: true })
+    expect(rows('Hi', 'AcmeBankZurich').sender).toMatchObject({ value: 'A name', warn: true, text: 'Too long: 14 characters, a name can have 11.' })
     expect(rows('Reply STOP', 'AcmeBank').sender.warn).toBe(true)
     expect(rows('Reply STOP', '+15005550006').sender.warn).toBe(false)
     expect(rows('', '').sender.value).toBe('Missing')

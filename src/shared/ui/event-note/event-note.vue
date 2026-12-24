@@ -1,9 +1,19 @@
 <script lang="ts" setup>
+import { computed } from 'vue'
 import { IconSvg, type IconName } from '../icon-svg'
 
-// One thing to know before reading on: a rule answered, the body is cut, the
-// mail was refused.
-withDefaults(defineProps<{ icon: IconName; tone?: 'info' | 'warn' | 'err' }>(), { tone: 'info' })
+// One line that has to be read first: what is wrong with the event, or what to
+// know before looking at it.
+type Props = {
+  tone?: 'err' | 'warn' | 'info'
+  // Without it, the icon of the tone.
+  icon?: IconName
+}
+
+const props = withDefaults(defineProps<Props>(), { tone: 'info', icon: undefined })
+
+const ICONS = { err: 'error', warn: 'alert', info: 'info' } as const
+const iconName = computed(() => props.icon ?? ICONS[props.tone])
 </script>
 
 <template>
@@ -12,7 +22,7 @@ withDefaults(defineProps<{ icon: IconName; tone?: 'info' | 'warn' | 'err' }>(), 
     :class="`event-note--${tone}`"
   >
     <IconSvg
-      :name="icon"
+      :name="iconName"
       size="sm"
       class="event-note__icon"
     />
@@ -28,18 +38,9 @@ withDefaults(defineProps<{ icon: IconName; tone?: 'info' | 'warn' | 'err' }>(), 
   gap: 10px;
   padding: 9px 12px;
   border-radius: 6px;
+  color: var(--text);
   font-size: 13px;
   line-height: 1.5;
-}
-
-@each $tone in info, warn, err {
-  .event-note--#{$tone} {
-    background: var(--#{$tone}-bg);
-
-    .event-note__icon {
-      color: var(--#{$tone});
-    }
-  }
 }
 
 .event-note__icon {
@@ -58,6 +59,22 @@ withDefaults(defineProps<{ icon: IconName; tone?: 'info' | 'warn' | 'err' }>(), 
 
     &:hover {
       text-decoration: underline;
+    }
+  }
+
+  :deep(code) {
+    @apply font-mono;
+
+    font-size: 12px;
+  }
+}
+
+@each $tone in err, warn, info {
+  .event-note--#{$tone} {
+    background: var(--#{$tone}-bg);
+
+    .event-note__icon {
+      color: var(--#{$tone});
     }
   }
 }

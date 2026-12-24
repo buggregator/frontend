@@ -12,12 +12,26 @@ describe('what the app got', () => {
     expect([200, 302, 404, 503].map(statusTone)).toEqual(['ok', 'info', 'warn', 'err'])
   })
 
-  it('the answer of the mock server is a response, unless it passed the request on', () => {
+  it('the answer of the mock server is a response', () => {
     const mock = { status: 402, headers: { 'Content-Type': 'application/json' }, body: '{"error":"x"}' }
     const own = read({ request, mock })
     expect(own.response.value).toMatchObject({ status_code: 402, body: '{"error":"x"}' })
     expect(own.responseContentType.value).toBe('application/json')
-    expect(read({ request, mock: { ...mock, forwarded: { url: 'https://a' } } }).hasResponse.value).toBe(false)
+  })
+
+  it('passed on: the answer of the API, or the 502 of the mock server when the API gave none', () => {
+    const mock = { status: 502, headers: {}, body: 'e', forwarded: { url: 'https://a', error: 'refused' } }
+    expect(read({ request, mock }).response.value).toMatchObject({ status_code: 502, body: 'e' })
+    const response = { status_code: 201, headers: {}, body: 'real' }
+    expect(read({ request, mock: { ...mock, status: 201 }, response }).response.value).toMatchObject(response)
+  })
+
+  it('a cut answer of the mock server says its whole size', () => {
+    const mock = { status: 200, headers: {}, body: 'a'.repeat(65536), body_size: 300_000, body_truncated: true }
+    const { responseBodySize, responseCut } = read({ request, mock })
+    expect(responseBodySize.value).toBe('293.0 KB')
+    expect(responseCut.value).toBe('Body cut at 64.0 KB of 293.0 KB')
+    expect(read({ request, mock: { ...mock, body: 'a', body_size: 1, body_truncated: false } }).responseCut.value).toBeNull()
   })
 
   it('leaves out the port of the scheme, keeps any other', () => {

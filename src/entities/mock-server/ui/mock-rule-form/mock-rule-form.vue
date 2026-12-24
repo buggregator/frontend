@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
-import { NumberField, SelectField, SwitchField, TextArea, TextField } from '@/shared/ui'
+import { AppButton, NumberField, SelectField, SwitchField, TextArea, TextField } from '@/shared/ui'
 import { HeaderRows } from '@/shared/ui/header-rows'
 import { formatJson } from '../../lib/mock-format'
 import { bodyBytes, MAX_BODY_BYTES } from '../../lib/mock-rule'
@@ -207,16 +207,15 @@ const bodyKind = computed(() => {
         role="group"
         aria-label="Common status codes"
       >
-        <button
+        <AppButton
           v-for="s in STATUS_CHIPS"
           :key="s"
-          type="button"
-          class="mock-rule-form__chip"
-          :aria-pressed="modelValue.status === s"
+          class="font-mono"
+          :pressed="modelValue.status === s"
           @click="patch({ status: s })"
         >
           {{ s }}
-        </button>
+        </AppButton>
       </div>
 
       <div class="mock-rule-form__group">
@@ -378,19 +377,6 @@ const bodyKind = computed(() => {
 
 .mock-rule-form__chips {
   @apply flex flex-wrap gap-1;
-}
-
-.mock-rule-form__chip {
-  @apply h-7 px-2 rounded font-mono text-xs border border-gray-300 dark:border-gray-600;
-  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5;
-
-  &[aria-pressed='true'] {
-    @apply border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400;
-  }
-
-  @media (max-width: 639px) {
-    @apply h-11 min-w-11;
-  }
 }
 
 .mock-rule-form__link {

@@ -31,6 +31,15 @@ describe('SearchField keys', () => {
 
   const mountBar = (modelValue = '') => mount(SearchField, { props: { modelValue }, attachTo: document.body })
 
+  it('takes one Tab when it is empty: its × leaves with the focus', async () => {
+    const wrapper = mountBar()
+    await wrapper.find('input').trigger('focus')
+    expect(wrapper.get('.search-field__clear').attributes('tabindex')).toBe('-1')
+    await wrapper.find('input').setValue('abc')
+    expect(wrapper.get('.search-field__clear').attributes('tabindex')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('focuses the box with /', () => {
     const wrapper = mountBar()
 

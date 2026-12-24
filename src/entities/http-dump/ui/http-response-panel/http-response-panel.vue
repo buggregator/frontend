@@ -4,6 +4,7 @@ import type { NormalizedEvent } from '@/shared/types'
 import { SectionCard } from '@/shared/ui'
 import { useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
+import { CutNote } from '../cut-note'
 import { HttpBodyCard } from '../http-body-card'
 import { HttpRowsCard } from '../http-rows-card'
 
@@ -19,6 +20,7 @@ const {
   responseBodyLanguage,
   isBinaryResponse,
   responseBodySize,
+  responseCut,
   hasResponseHeaders
 } = useHttpDumpEvent(toRef(props, 'event'))
 </script>
@@ -41,7 +43,14 @@ const {
       v-else
       :body="response.body"
       :language="responseBodyLanguage"
-    />
+    >
+      <template #note>
+        <CutNote
+          v-if="responseCut"
+          :text="`${responseCut}: only its start is shown.`"
+        />
+      </template>
+    </HttpBodyCard>
 
     <HttpRowsCard
       v-if="hasResponseHeaders"

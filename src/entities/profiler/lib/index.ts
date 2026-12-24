@@ -4,3 +4,6 @@ export * from './vue-flow';
 export * from './top-functions';
 export * from './profile-traits';
 export * from './metric-format';
+export * from './profile-facts';
+export * from './call-graph';
+export * from './profile-diff';

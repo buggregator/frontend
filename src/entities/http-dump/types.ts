@@ -4,6 +4,9 @@ export interface HttpDumpResponse {
   status_code: number,
   headers: Record<string, string[] | string>,
   body: string,
+  // Only from the mock server: it keeps the first 64 KB of what it sent.
+  body_truncated?: boolean,
+  body_size?: number,
 }
 
 // What a proxy rule did to the request (server #11558).
@@ -36,8 +39,14 @@ export interface HttpDumpServer {
     status?: number,
     headers?: Record<string, string>,
     body?: string,
+    // The body here is only its start, body_size is the whole of it in bytes.
+    body_truncated?: boolean,
+    body_size?: number,
     delay_ms?: number,
-    forwarded?: { url?: string }
+    // The rule's template failed: the app got a 500.
+    template_error?: string,
+    // Passed on to a real API; `error`: it did not answer, or was not asked.
+    forwarded?: { url?: string, error?: string }
   },
   duration_ms?: number,
   error?: string,
