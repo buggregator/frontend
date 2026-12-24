@@ -208,6 +208,10 @@
   --focus: rgb(var(--blue-600));
   --accent: #f35e35;
   --accent-text: #b23713;
+  --ok: #14693b;
+  --warn: #7a5200;
+  --err: #b81237;
+  --err-bg: #ffecef;
   --look: #ffe2d7;
   --on-look: #b23713;
   --on-accent: rgb(var(--gray-950));
@@ -390,6 +394,10 @@
   --focus: rgb(var(--blue-300));
   --accent: #ff875d;
   --accent-text: #ff875d;
+  --ok: #5cdb95;
+  --warn: #facc4b;
+  --err: #ff8095;
+  --err-bg: #301019;
   --look: #2b1812;
   --on-look: #ff875d;
   --code-bg: #090b10;

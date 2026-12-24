@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { AppButton } from '../app-button'
 import { SwitchField } from '../fields'
 import { IconSvg } from '../icon-svg'
 
@@ -141,32 +142,22 @@ const onKey = (e: KeyboardEvent) => {
       v-if="!readOnly"
       class="rule-row__actions"
     >
-      <button
-        type="button"
-        class="rule-row__icon"
-        :aria-label="`Move ${label} up`"
+      <AppButton
+        icon="arrow-up"
+        icon-only
+        :label="`Move ${label} up`"
         title="Move up (Alt+↑)"
         :disabled="!canMoveUp"
         @click="emit('move', -1)"
-      >
-        <IconSvg
-          name="arrow-up"
-          size="sm"
-        />
-      </button>
-      <button
-        type="button"
-        class="rule-row__icon"
-        :aria-label="`Move ${label} down`"
+      />
+      <AppButton
+        icon="arrow-down"
+        icon-only
+        :label="`Move ${label} down`"
         title="Move down (Alt+↓)"
         :disabled="!canMoveDown"
         @click="emit('move', 1)"
-      >
-        <IconSvg
-          name="arrow-down"
-          size="sm"
-        />
-      </button>
+      />
     </span>
   </div>
 </template>
@@ -277,13 +268,4 @@ const onKey = (e: KeyboardEvent) => {
   @apply flex justify-end gap-0.5;
 }
 
-.rule-row__icon {
-  @apply w-6 h-6 rounded text-xs text-gray-600 dark:text-gray-300;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply w-11 h-11;
-  }
-}
 </style>

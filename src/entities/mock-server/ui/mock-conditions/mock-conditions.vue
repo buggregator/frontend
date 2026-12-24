@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useElementSize } from '@vueuse/core'
 import { computed, nextTick, ref } from 'vue'
-import { IconSvg, SelectField, TextField } from '@/shared/ui'
+import { AppButton, IconSvg, SelectField, TextField } from '@/shared/ui'
 import {
   CONDITION_OPS,
   CONDITION_PLACES,
@@ -157,18 +157,14 @@ const nameLabel = (c: MockCondition, i: number) =>
           class="mock-conditions__value mock-conditions__novalue"
         >no value needed</span>
       </div>
-      <button
+      <AppButton
         v-if="!readOnly"
-        type="button"
-        class="mock-conditions__icon"
-        :aria-label="`Remove condition ${i + 1}${c.name ? ` (${c.name})` : ''}`"
+        size="form"
+        icon="times"
+        icon-only
+        :label="`Remove condition ${i + 1}${c.name ? ` (${c.name})` : ''}`"
         @click="remove(i)"
-      >
-        <IconSvg
-          name="times"
-          size="sm"
-        />
-      </button>
+      />
       <p
         v-if="errorOf(i)"
         :id="errorId(i)"
@@ -323,15 +319,6 @@ const nameLabel = (c: MockCondition, i: number) =>
 
   .mock-conditions--stacked & {
     @apply hidden;
-  }
-}
-
-.mock-conditions__icon {
-  @apply w-9 h-9 rounded text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply w-11 h-11;
   }
 }
 

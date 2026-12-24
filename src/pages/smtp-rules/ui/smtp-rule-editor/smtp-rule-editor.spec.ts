@@ -59,7 +59,7 @@ describe('SmtpRuleEditor', () => {
 
   it('quick codes fill the reply; the client sees it in the dialogue', async () => {
     const { w } = mountEditor({ ...emptyRule(), delay_ms: 2000 })
-    const chip = w.findAll('.rule-chip').find((c) => c.text() === '550')!
+    const chip = w.findAll('button').find((c) => c.text() === '550')!
     await chip.trigger('click')
     await vi.dynamicImportSettled()
     await flushPromises()
