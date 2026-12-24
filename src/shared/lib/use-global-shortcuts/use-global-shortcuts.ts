@@ -9,6 +9,10 @@ import { runToastAction, toastAction } from '../toast'
 import { hasCommandModifier, isModalOpen, isTextFieldFocused, showToast } from '../use-keyboard-nav'
 
 
+// The place of the key where the layout has no Latin letters («я» for Z).
+const isLetter = (e: KeyboardEvent, letter: string) =>
+  /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === letter : e.code === `Key${letter.toUpperCase()}`
+
 export const isShortcutsOverlayOpen = ref(false)
 
 export function useGlobalShortcuts() {
@@ -21,7 +25,7 @@ export function useGlobalShortcuts() {
   const handleKeydown = (e: KeyboardEvent) => {
     // Ctrl/⌘+K: the «Go to» window. It has a modifier, so it works in a text
     // field and with single-key shortcuts off. Shift+Ctrl+K is left alone.
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && isLetter(e, 'k')) {
       e.preventDefault()
       // Not over a dialog with something typed in it. The two of its own it may close.
       const isOwn = isShortcutsOverlayOpen.value || isCommandPaletteOpen.value
@@ -32,7 +36,7 @@ export function useGlobalShortcuts() {
     }
 
     // Ctrl/⌘+Z: the «Undo» of the notice on screen; in a text field it is the field's.
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && isLetter(e, 'z')) {
       if (!toastAction.value || isTextFieldFocused()) return
       e.preventDefault()
       runToastAction()

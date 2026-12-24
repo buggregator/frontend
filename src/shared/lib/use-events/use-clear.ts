@@ -1,19 +1,23 @@
 import { useEventsStore } from '../../stores'
 import type { EventType } from '../../types'
 import { isRequestOk } from '../io/request-result'
-import { showToast } from '../toast'
+import { dropToast, showToast, showToastAfterAction } from '../toast'
 import { useApiTransport } from '../use-api-transport'
+import { waitingClears } from '../waiting-clears'
+import { clearedText } from './cleared-text'
 
 // How long «Undo» is offered.
 export const UNDO_MS = 8000
 
-// Clears whose request has not left yet: they leave with the page.
-const waiting = new Set<() => void>()
 let isWatchingPage = false
-const watchPage = () => {
+const watchPage = (reload: () => void) => {
   if (isWatchingPage) return
   isWatchingPage = true
-  window.addEventListener('pagehide', () => [...waiting].forEach((leave) => leave()))
+  window.addEventListener('pagehide', () => [...waitingClears].forEach((clear) => clear.leave()))
+  // Back from the browser's cache: the clear has been sent since.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) reload()
+  })
 }
 
 // «Clear» without a question. The server cannot give events back, so they go
@@ -34,23 +38,27 @@ export const useClear = () => {
     }
   }
 
-  // `message`: what the line says, «SMTP events cleared».
-  return (message: string, type?: EventType) => {
-    watchPage()
+  // `title`: of the type, for the line, «SMTP».
+  return (type?: EventType, title = '') => {
+    watchPage(reload)
+    const message = clearedText({
+      what: title,
+      everyProject: store.isMultipleProjects && !store.activeProjectKey,
+      isNarrowed: store.isNarrowed,
+      favoritesStay: store.lockedIds.length > 0
+    })
     const clear = store.beginClear(type)
+    // The server has no clock to ask: an old one, which knows no bound either.
+    let isUnbounded = false
     const timeOfClick = getServerTime().then((time) => {
       clear.until = time
+      isUnbounded = time === null
     })
     // Read again in `send`; here only so that it is never «unhandled».
     timeOfClick.catch(() => {})
 
-    const request = (leaving: boolean) => {
-      const options = {
-        keepPinned: true,
-        project: clear.project,
-        until: clear.until ?? (leaving ? clear.newest : undefined),
-        leaving
-      }
+    const request = (until: number | undefined, leaving: boolean) => {
+      const options = { keepPinned: true, project: clear.project, until, leaving }
       return type ? deleteEventsByType(type, options) : deleteEventsAll(options)
     }
 
@@ -59,40 +67,54 @@ export const useClear = () => {
       return reload()
     }
 
-    const send = async () => {
-      waiting.delete(leave)
+    const sendNow = async () => {
       let ok = false
       try {
         await timeOfClick
-        ok = isRequestOk(await request(false))
+        ok = isRequestOk(await request(clear.until ?? undefined, false))
       } catch (e) {
         console.error(e)
       }
+      waitingClears.delete(waiting)
       if (ok) {
         store.endClear(clear)
         return
       }
-      showToast('Could not clear the events', 4000)
+      showToastAfterAction('Could not clear the events', 4000)
       await giveBack()
     }
 
-    // The page is closed or loaded anew: nobody is left to wait for an answer.
-    const leave = () => {
-      waiting.delete(leave)
-      request(true).catch(() => {})
+    let sent: Promise<void> | null = null
+    const send = () => {
+      if (!sent) {
+        sent = sendNow()
+        dropToast(undo)
+      }
+      return sent
     }
 
-    waiting.add(leave)
-    showToast(message, UNDO_MS, {
+    // Nobody is left to wait for an answer. Without any bound it is not sent:
+    // it would take what came after the click.
+    const leave = () => {
+      waitingClears.delete(waiting)
+      if (sent) return
+      dropToast(undo)
+      store.endClear(clear)
+      const until = clear.until ?? clear.newest
+      if (until || isUnbounded) request(until, true).catch(() => {})
+    }
+
+    const waiting = { send, leave }
+    const undo = {
       label: 'Undo',
       run: () => {
-        waiting.delete(leave)
+        waitingClears.delete(waiting)
         giveBack()
       },
-      // Already sent when the page was left.
-      onGone: () => {
-        if (waiting.has(leave)) send()
-      }
-    })
+      onGone: send
+    }
+
+    waitingClears.add(waiting)
+    showToast(message, UNDO_MS, undo)
   }
 }

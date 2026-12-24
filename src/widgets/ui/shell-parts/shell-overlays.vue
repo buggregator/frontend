@@ -40,10 +40,10 @@ const KeyboardShortcutsOverlay = defineAsyncComponent(() =>
           v-if="toastMessage"
           class="action-toast"
           :class="{ 'action-toast--acts': toastAction }"
-          @pointerenter="holdToast"
-          @pointerleave="releaseToast"
-          @focusin="holdToast"
-          @focusout="releaseToast"
+          @pointerenter="holdToast('pointer')"
+          @pointerleave="releaseToast('pointer')"
+          @focusin="holdToast('focus')"
+          @focusout="releaseToast('focus')"
         >
           {{ toastMessage }}
           <button

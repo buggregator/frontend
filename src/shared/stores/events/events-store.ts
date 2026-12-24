@@ -143,6 +143,9 @@ export const useEventsStore = defineStore("eventsStore", {
       }
       return countsMap.get(eventType) ?? 0;
     },
+    // The list may show less than the project has.
+    isNarrowed: ({ filters, period, searchQuery }) =>
+      filters.length > 0 || period !== DEFAULT_PERIOD || searchQuery.trim() !== '',
     isPaused: ({ keptIds }) => keptIds !== null,
     // The «N new» of the pause: one number for the whole app.
     newWhilePaused: ({ events, keptIds, storedWhilePaused }): number => {
@@ -253,7 +256,8 @@ export const useEventsStore = defineStore("eventsStore", {
     isCleared({ uuid, type, project, timestamp }: ServerEvent<unknown>): boolean {
       if (!this.clears.length || this.lockedIds.includes(uuid)) return false;
 
-      return this.clears.some((c) => c.ids.has(uuid) || (
+      // Later than the click: updated in place since, the server keeps it.
+      return this.clears.some((c) => (c.ids.has(uuid) && !(c.until !== null && timestamp > c.until)) || (
         c.until !== null && timestamp <= c.until && (!c.type || c.type === type) && (!c.project || c.project === project)
       ));
     },

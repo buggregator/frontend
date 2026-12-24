@@ -1,16 +1,12 @@
 <script lang="ts" setup>
-import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS } from '@/shared/constants'
-import { clearedText, useEvents } from '@/shared/lib/use-events'
-import { useEventsStore } from '@/shared/stores'
+import { useEvents } from '@/shared/lib/use-events'
 import type { EventType, PageEventTypes } from '@/shared/types'
 import { AppButton } from '@/shared/ui'
 import { SetupHelpButton, hasSetupHelp } from '../setup-guide'
 
-const { events, lockedIds } = useEvents()
-const eventsStore = useEventsStore()
-const { activeProjectKey, isMultipleProjects } = storeToRefs(eventsStore)
+const { events } = useEvents()
 
 type Props = {
   type: PageEventTypes
@@ -21,17 +17,8 @@ type Props = {
 const props = defineProps<Props>()
 
 // No question: the notice offers «Undo» for a few seconds.
-const clearEvents = () => {
-  const isAll = props.type === ALL_EVENT_TYPES
-  events.clear(
-    clearedText({
-      what: isAll ? '' : props.title,
-      everyProject: isMultipleProjects.value && !activeProjectKey.value,
-      favoritesStay: lockedIds.items.value.length > 0
-    }),
-    isAll ? undefined : (props.type as EventType)
-  )
-}
+const clearEvents = () =>
+  props.type === ALL_EVENT_TYPES ? events.clear() : events.clear(props.type as EventType, props.title)
 
 const hasEvents = computed(() =>
   props.type === ALL_EVENT_TYPES

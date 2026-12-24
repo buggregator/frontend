@@ -4,15 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
-import { ALL_PROJECTS, useEventsStore } from '@/shared/stores'
+import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import FeedControls from './feed-controls.vue'
 
 const clear = vi.fn()
 const pinnedIds = ref<string[]>([])
 
-vi.mock('@/shared/lib/use-events', async () => ({
-  clearedText: (await import('@/shared/lib/use-events/cleared-text')).clearedText,
+vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({
     events: {
       items: computed(() => [
@@ -59,24 +58,7 @@ describe('FeedControls: Clear', () => {
     await clickClear(ALL_EVENT_TYPES)
     await clickClear(EventTypes.Smtp)
 
-    expect(clear.mock.calls).toEqual([
-      ['Events cleared', undefined],
-      ['SMTP events cleared', 'smtp']
-    ])
+    expect(clear.mock.calls).toEqual([[], ['smtp', 'SMTP']])
     expect(confirm).not.toHaveBeenCalled()
-  })
-
-  it('says so when Clear reaches every project, and that favorites stay', async () => {
-    useEventsStore().setAvailableProjects([
-      { key: 'shop', name: 'Shop', is_default: true },
-      { key: 'mobile', name: 'Mobile', is_default: false }
-    ])
-    useEventsStore().setActiveProjectKey(ALL_PROJECTS)
-    pinnedIds.value = ['a']
-
-    await clickClear(ALL_EVENT_TYPES)
-
-    expect(clear).toHaveBeenCalledWith('Events of every project cleared, favorites stay', undefined)
-    sessionStorage.clear()
   })
 })

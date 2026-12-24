@@ -13,7 +13,8 @@ export type TUseEventsApi = {
   getItem: (id: EventId) => Promise<ServerEvent<unknown> | null>
   getAll: () => Promise<void>
   // Every event but the pinned ones, or those of one type; «Undo» is offered.
-  clear: (message: string, type?: EventType) => void
+  // `title`: of the type, for the notice.
+  clear: (type?: EventType, title?: string) => void
   removeById: (id: EventId) => Promise<boolean>
   removeList: (uuids: EventId[]) => Promise<boolean>
 }
