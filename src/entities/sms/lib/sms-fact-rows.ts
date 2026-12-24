@@ -112,7 +112,7 @@ const senderRow = ({ sender }: SmsFacts, { from, message }: Pick<SmsPayload, 'fr
   }
 
   if (sender === 'service') {
-    return { ...row, value: 'Messaging Service', warn: false, text: ['Twilio picks the sender from this Messaging Service.'] }
+    return { ...row, value: 'Messaging Service', warn: false, text: ['Twilio picks the sender from ', { code: from.trim() }, '.'] }
   }
   if (sender === 'address') {
     const channel = from.trim().split(':')[0]

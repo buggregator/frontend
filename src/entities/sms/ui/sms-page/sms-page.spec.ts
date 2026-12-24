@@ -135,6 +135,17 @@ describe('SmsPage', () => {
     expect(at('sms-fact-sender').text()).toContain('Missing')
   })
 
+  it('names the Messaging Service that picks the sender', () => {
+    const from = 'MG9752274e9e519418a7406176694466fa'
+    wrapper = open(event('now', { from, gateway: 'twilio' }))
+    expect(at('sms-fact-sender').text()).toContain(from)
+  })
+
+  it('lists several unfilled variables without a space before the comma', () => {
+    wrapper = open(event('now', { message: 'Hi {{ name }}, order :order_id' }))
+    expect(at('sms-unfilled').text()).toContain('{{ name }}, :order_id.')
+  })
+
   it('never renders the text as HTML, and links only in «Open»', () => {
     const message = '<img src=x onerror=alert(1)> <a href="https://evil.example">x</a> {{ name }}'
     wrapper = open(event('now', { message, from: '<b>x</b>' }))

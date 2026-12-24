@@ -30,7 +30,7 @@ export const SENDER_NAME_MAX = 11
 
 // Bounded, so that a long text of open braces stays quick to read. «:name» is
 // Laravel's; a time (14:00) and an emoji name (:smile:) are not variables.
-export const UNFILLED = /\{\{[^{}\n]{1,80}\}\}|\$\{[^{}\n]{1,80}\}|(?<!\S):[a-z][a-z0-9_]{1,40}\b(?!:)/g
+export const UNFILLED = /\{\{[^{}\n]{1,80}\}\}|\$\{[^{}\n]{1,80}\}|(?<![\w:/]):[a-z][a-z0-9_]{1,40}(?![\w:-])/g
 const LINK = /https?:\/\/[^\s<>"]+/gi
 const LINK_TAIL = new Set('.,;:!?)]}»\'’”')
 // The same digits as GET /api/sms/message/{uuid}/codes.

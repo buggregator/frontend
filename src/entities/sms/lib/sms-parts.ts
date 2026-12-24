@@ -63,8 +63,6 @@ export type SmsParts = {
   left: number
   // Where parts 2, 3, … start in the text.
   starts: number[]
-  // How full each part is, 0 to 1.
-  fill: number[]
   // The characters that make it Unicode, each once.
   foreign: string[]
 }
@@ -82,27 +80,24 @@ export const countParts = (text: string): SmsParts => {
   const base = { unicode, characters: readerLength(text), units, foreign }
 
   if (units <= single) {
-    return { ...base, parts: units ? 1 : 0, perPart: single, left: single - units, starts: [], fill: units ? [units / single] : [] }
+    return { ...base, parts: units ? 1 : 0, perPart: single, left: single - units, starts: [] }
   }
 
   const perPart = unicode ? 67 : 153
   const starts: number[] = []
-  const fill: number[] = []
   let used = 0
   let at = 0
   for (const c of chars) {
     // A character of two units is never split between parts.
     if (used + unitsOf(c) > perPart) {
       starts.push(at)
-      fill.push(used / perPart)
       used = 0
     }
     used += unitsOf(c)
     at += c.length
   }
-  fill.push(used / perPart)
 
-  return { ...base, parts: fill.length, perPart, left: perPart - used, starts, fill }
+  return { ...base, parts: starts.length + 1, perPart, left: perPart - used, starts }
 }
 
 export type PlainText = { replacements: string[]; parts: number }

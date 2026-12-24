@@ -121,6 +121,8 @@ const tabs = computed<TabItem[]>(() =>
 
 <style lang="scss" scoped>
 .event-view {
+  // Text for screen readers is placed inside the page, not below the window.
+  position: relative;
   container: event-view / inline-size;
   padding: 18px 24px 64px;
   color: var(--text);

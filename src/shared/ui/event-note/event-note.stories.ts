@@ -7,7 +7,7 @@ export default {
   render: (args) => ({
     components: { EventNote },
     setup: () => ({ args }),
-    template: '<EventNote v-bind="args"><b>The template is not filled in.</b> The person would read <code>{{ "{{ name }}" }}</code></EventNote>'
+    template: '<EventNote v-bind="args"><b>The template is not filled in.</b> The person would read <code v-pre>{{ name }}</code></EventNote>'
   })
 } as Meta<typeof EventNote>
 

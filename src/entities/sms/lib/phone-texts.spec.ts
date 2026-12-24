@@ -137,7 +137,7 @@ describe('smsFactRows', () => {
     expect(rows('Reply now', 'MG9752274e9e519418a7406176694466fa').sender).toMatchObject({
       value: 'Messaging Service',
       warn: false,
-      text: 'Twilio picks the sender from this Messaging Service.'
+      text: 'Twilio picks the sender from «MG9752274e9e519418a7406176694466fa».'
     })
     expect(rows('Hi', 'whatsapp:+14155238886').sender).toMatchObject({ value: 'Channel address', warn: false })
     expect(senderName('MG9752274e9e519418a7406176694466fa')).toBe('Sender picked by Twilio')
