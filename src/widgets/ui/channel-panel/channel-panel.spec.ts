@@ -61,7 +61,7 @@ describe('ChannelPanel', () => {
   it('traces and logs without a feed event: says what arrived, not «Nothing»', async () => {
     stored.value = { traces: 4, logs: 1 }
     const wrapper = await render()
-    expect(wrapper.text()).not.toContain('Nothing has arrived')
+    expect(wrapper.text()).not.toContain('Point your app at it')
     expect(wrapper.get('[data-test="channel-panel-stored"]').text()).toBe(
       'No events in the feed yet, but 4 traces and 1 log arrived in Shop backend.'
     )
@@ -89,10 +89,10 @@ describe('ChannelPanel', () => {
 
   it('names the project and counts the listening channels', async () => {
     const wrapper = await render()
-    expect(wrapper.text()).toContain('Listening · project Shop backend (shop)')
+    expect(wrapper.text()).toContain('project Shop backend (shop)')
     // 9 event channels + proxy + mock server listen; Xdebug is off.
-    expect(wrapper.get('h1').text()).toBe('Listening on 11 channels')
-    expect(wrapper.text()).toContain('Nothing has arrived in Shop backend yet.')
+    expect(wrapper.get('#channel-panel-all h2').text()).toBe('Listening on 11 channels')
+    expect(wrapper.get('h1').text()).toBe('Waiting for the first event')
     expect(wrapper.get('[data-test="channel-xdebug"] [data-test="channel-status"]').text()).toBe('Off on this server')
     expect(wrapper.get('[data-test="channel-xdebug"]').text()).toContain('Turn it on with XDEBUG_PROXY_ENABLED')
     wrapper.unmount()
@@ -102,7 +102,7 @@ describe('ChannelPanel', () => {
     useSettingsStore().hiddenMenuItems = ['sms']
     const wrapper = await render()
     expect(wrapper.find('[data-test="channel-sms"]').exists()).toBe(false)
-    expect(wrapper.get('h1').text()).toBe('Listening on 10 channels')
+    expect(wrapper.get('#channel-panel-all h2').text()).toBe('Listening on 10 channels')
     wrapper.unmount()
   })
 
@@ -122,6 +122,39 @@ describe('ChannelPanel', () => {
 
     await wrapper.get('[data-test="channel-panel-open-list"]').trigger('click')
     expect(wrapper.emitted('open-list')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('one ready block for an app: errors first, the others a tab away', async () => {
+    const wrapper = await render()
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('SENTRY_LARAVEL_DSN=http://sentry@')
+    await wrapper.findAll('[role="tab"]')[1].trigger('click')
+    expect(wrapper.get('[role="tabpanel"]').text()).toContain('MAIL_PORT=1025')
+    wrapper.unmount()
+  })
+
+  it('all setup guides stay folded until asked for', async () => {
+    const wrapper = await render()
+    const all = wrapper.get('[data-test="channel-panel-all"]')
+    expect(all.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('#channel-panel-all').isVisible()).toBe(false)
+    await all.trigger('click')
+    expect(all.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('#channel-panel-all').isVisible()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('sends a test event to the project on screen, once per click', async () => {
+    const post = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(new Response('{}')))
+    vi.stubGlobal('fetch', post)
+    const wrapper = await render()
+    await wrapper.get('[data-test="channel-panel-test-event"]').trigger('click')
+    await flushPromises()
+    const sent = post.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(sent).toHaveLength(1)
+    expect(sent[0][0]).toMatch(/\/api\/shop\/store\/$/)
+    expect(JSON.parse(String(sent[0][1]?.body)).event_id).toMatch(/^[0-9a-f]{32}$/)
+    vi.unstubAllGlobals()
     wrapper.unmount()
   })
 
@@ -148,7 +181,7 @@ describe('ChannelPanel', () => {
     wrapper.unmount()
   })
 
-  it('shows the update pill on the status line while the server updates, not otherwise', async () => {
+  it('shows the update pill above the title while the server updates, not otherwise', async () => {
     // The pill is a lazy chunk: load it first, so a busy full run does not
     // outlast waitFor's second.
     await import('../update-progress')
@@ -157,7 +190,7 @@ describe('ChannelPanel', () => {
     expect(wrapper.find('[data-test="update-pill"]').exists()).toBe(false)
 
     useServerUpdateStore().setStatus(downloadingStatus)
-    await vi.waitFor(() => expect(wrapper.find('.channel-panel__top [data-test="update-pill"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('.channel-panel__start [data-test="update-pill"]').exists()).toBe(true))
     useServerUpdateStore().stop()
     wrapper.unmount()
   })

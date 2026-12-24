@@ -6,21 +6,25 @@ import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
 import { useEvents } from '@/shared/lib/use-events'
+import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { EventTypes, RouteName } from '@/shared/types'
-import { AppButton } from '@/shared/ui'
+import { AppButton, BugPattern } from '@/shared/ui'
 import { useSetupValues } from '../setup-guide'
 import ChannelCard from './channel-card.vue'
 import { buildChannelGroups, type Channel } from './channels'
+import FirstAddress from './first-address.vue'
+import { sendTestEvent } from './test-event'
 
-// The home page while the project has no events (#6012, design #6005
-// variant 2): every way into this server as a card, counts filling in live.
+// The home page while the project has no events: one ready line for an app and
+// a test event (design #12459). Every way into this server is a card in the
+// list of all setup guides, counts filling in live (#6012).
 // It stays while the person is on it after the first event; `open-list`
 // asks the page for the usual list.
 const emit = defineEmits<{ 'open-list': [] }>()
 
-// No page header here, so the header's update pill sits on the status line
+// No page header here, so the header's update pill sits above the title
 // (#5802): an empty project is where a fresh install updates. Loaded only
 // while an update runs, as in the header.
 const updateStore = useServerUpdateStore()
@@ -109,6 +113,19 @@ const projectName = computed(() => setupProject.value?.name ?? 'Default')
 const projectKey = computed(() => setupProject.value?.key ?? 'default')
 // What arrived is counted over every project then; the samples still name one.
 const arrivedIn = computed(() => (isAllProjects.value ? 'all projects' : projectName.value))
+const heading = computed(() => {
+  if (!isConnectedWS.value) return 'Waiting for the server'
+  return total.value > 0 ? 'Events are coming in' : 'Waiting for the first event'
+})
+
+const isAllShown = ref(false)
+const isSending = ref(false)
+const sendTest = async () => {
+  isSending.value = true
+  // The event itself comes back over the socket and fills in the count.
+  if (!(await sendTestEvent(projectKey.value))) showToast('Could not send the test event', 4000)
+  isSending.value = false
+}
 const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 </script>
 
@@ -118,67 +135,95 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
     aria-labelledby="channel-panel-title"
     data-test="channel-panel"
   >
-    <div class="channel-panel__top">
-      <p
-        v-if="isConnectedWS"
-        class="channel-panel__status"
-        role="status"
-      >
-        <span
-          class="channel-panel__status-dot"
-          aria-hidden="true"
-        />
-        <b class="channel-panel__status-word">Listening</b>
-        <span class="channel-panel__status-project">
-          · project {{ projectName }} <span class="channel-panel__mono">({{ projectKey }})</span>
-        </span>
-      </p>
-      <p
-        v-else
-        class="channel-panel__status channel-panel__status--offline"
-        role="status"
-        data-test="channel-panel-offline"
-      >
-        <span
-          class="channel-panel__status-dot"
-          aria-hidden="true"
-        />
-        <b class="channel-panel__status-word">Not connected</b>
-        <span class="channel-panel__status-project">· reconnecting…</span>
-      </p>
+    <BugPattern class="channel-panel__art" />
+
+    <div class="channel-panel__start">
       <span
         v-if="updateStore.isActive"
         class="channel-panel__update"
       >
         <UpdatePill />
       </span>
-    </div>
 
-    <h1
-      id="channel-panel-title"
-      class="channel-panel__title"
-    >
-      {{
-        isConnectedWS
-          ? `Listening on ${listening} ${listening === 1 ? 'channel' : 'channels'}`
-          : 'Waiting for the server'
-      }}
-    </h1>
+      <h1
+        id="channel-panel-title"
+        class="channel-panel__title"
+      >
+        {{ heading }}
+      </h1>
 
-    <div class="channel-panel__lead">
-      <p v-if="total === 0 && storedTotal === 0">
-        Nothing has arrived in {{ arrivedIn }} yet. Each card shows where to point your app;
-        counts fill in as events come.
+      <p
+        v-if="total === 0 && storedTotal === 0"
+        class="channel-panel__lead"
+      >
+        <template v-if="isConnectedWS">
+          Buggregator is running. Point your app at it, and the event shows up here by itself.
+        </template>
+        <template v-else>
+          This page tries to connect again by itself. Your app can be set up meanwhile.
+        </template>
       </p>
-      <template v-else-if="total === 0">
-        <p data-test="channel-panel-stored">
-          No events in the feed yet, but {{ storedText }} arrived in {{ arrivedIn }}.
-        </p>
+      <p
+        v-else-if="total === 0"
+        class="channel-panel__lead"
+        data-test="channel-panel-stored"
+      >
+        No events in the feed yet, but {{ storedText }} arrived in {{ arrivedIn }}.
+      </p>
+      <p
+        v-else
+        class="channel-panel__lead"
+      >
+        {{ eventsWord(total) }}{{ storedTotal > 0 ? ` and ${storedText}` : '' }} so far.
+      </p>
+
+      <FirstAddress :values="values" />
+
+      <p
+        class="channel-panel__status"
+        :class="{ 'channel-panel__status--offline': !isConnectedWS }"
+        role="status"
+        :data-test="isConnectedWS ? undefined : 'channel-panel-offline'"
+      >
+        <span
+          class="channel-panel__status-dot"
+          aria-hidden="true"
+        />
+        <template v-if="isConnectedWS">
+          This server listens on {{ values.host }}:{{ values.http_port }}, project {{ projectName }}
+          <span class="channel-panel__mono">({{ projectKey }})</span>
+        </template>
+        <template v-else>
+          Not connected, trying again…
+        </template>
+      </p>
+
+      <div class="channel-panel__actions">
+        <AppButton
+          v-if="total > 0"
+          variant="primary"
+          size="lg"
+          data-test="channel-panel-open-list"
+          @click="emit('open-list')"
+        >
+          Open all events ({{ total }})
+        </AppButton>
+        <AppButton
+          v-else
+          variant="primary"
+          size="lg"
+          icon="play"
+          :busy="isSending"
+          :disabled="!isConnectedWS"
+          data-test="channel-panel-test-event"
+          @click="sendTest"
+        >
+          Send a test event
+        </AppButton>
         <AppButton
           v-if="stored.traces > 0"
           size="lg"
           :to="{ name: RouteName.SentryTraces }"
-          class="channel-panel__open"
           data-test="channel-panel-open-traces"
         >
           Open traces
@@ -187,23 +232,21 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
           v-if="stored.logs > 0"
           size="lg"
           :to="{ name: RouteName.SentryLogs }"
-          class="channel-panel__open"
           data-test="channel-panel-open-logs"
         >
           Open logs
         </AppButton>
-      </template>
-      <template v-else>
-        <p>{{ eventsWord(total) }}{{ storedTotal > 0 ? ` and ${storedText}` : '' }} so far.</p>
         <AppButton
           size="lg"
-          class="channel-panel__open"
-          data-test="channel-panel-open-list"
-          @click="emit('open-list')"
+          icon="book"
+          :aria-expanded="isAllShown"
+          aria-controls="channel-panel-all"
+          data-test="channel-panel-all"
+          @click="isAllShown = !isAllShown"
         >
-          Open all events ({{ total }})
+          All setup guides
         </AppButton>
-      </template>
+      </div>
     </div>
 
     <p
@@ -214,22 +257,30 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
     </p>
 
     <div
-      v-for="group in groups"
-      :key="group.id"
-      class="channel-panel__group"
+      v-show="isAllShown"
+      id="channel-panel-all"
     >
-      <h2 class="channel-panel__group-title">
-        {{ group.title }}
+      <h2 class="channel-panel__all-title">
+        Listening on {{ listening }} {{ listening === 1 ? 'channel' : 'channels' }}
       </h2>
-      <div class="channel-panel__grid">
-        <ChannelCard
-          v-for="channel in group.channels"
-          :key="channel.id"
-          :channel="channel"
-          :count="countOf(channel)"
-          :parts="partsOf(channel)"
-          :recent="isRecent(channel)"
-        />
+      <div
+        v-for="group in groups"
+        :key="group.id"
+        class="channel-panel__group"
+      >
+        <h3 class="channel-panel__group-title">
+          {{ group.title }}
+        </h3>
+        <div class="channel-panel__grid">
+          <ChannelCard
+            v-for="channel in group.channels"
+            :key="channel.id"
+            :channel="channel"
+            :count="countOf(channel)"
+            :parts="partsOf(channel)"
+            :recent="isRecent(channel)"
+          />
+        </div>
       </div>
     </div>
 
@@ -262,11 +313,42 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 
 <style lang="scss" scoped>
 .channel-panel {
-  @apply w-full max-w-[1040px] mx-auto px-8 pt-12 pb-10;
+  position: relative;
+  // The pattern ends where the page does.
+  isolation: isolate;
+  min-height: 100%;
+  overflow: hidden;
+  padding: 48px clamp(16px, 4%, 48px) 40px;
+
+  > * {
+    position: relative;
+    max-width: 1040px;
+  }
 
   @media (max-width: 639px) {
-    @apply px-4 pt-6;
+    padding-top: 24px;
   }
+}
+
+// One screen tall however long the list of guides below is.
+.channel-panel__art.channel-panel__art {
+  position: absolute;
+  z-index: -1;
+  max-width: none;
+  height: 100dvh;
+
+  // A phone has no free side for it.
+  @media (max-width: 899px) {
+    display: none;
+  }
+}
+
+.channel-panel__start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 620px;
 }
 
 .channel-panel__mono {
@@ -275,54 +357,50 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
   @apply text-xs;
 }
 
-.channel-panel__top {
-  @apply flex flex-wrap items-center gap-x-3 gap-y-2;
-}
-
-.channel-panel__status {
-  @apply flex flex-wrap items-center gap-x-1.5 text-[13px] leading-5;
-}
-
-.channel-panel__update {
-  @apply ml-auto inline-flex;
-
-  // Phone: its own line under the status.
-  @media (max-width: 639px) {
-    @apply ml-0 basis-full;
-  }
-}
-
-.channel-panel__status-dot {
-  @apply w-2 h-2 rounded-full bg-green-600 dark:bg-green-400;
-
-  .channel-panel__status--offline & {
-    @apply bg-transparent border border-amber-700 dark:border-amber-400;
-  }
-}
-
-.channel-panel__status-word {
-  @apply font-medium text-green-700 dark:text-green-400;
-
-  .channel-panel__status--offline & {
-    @apply text-amber-700 dark:text-amber-400;
-  }
-}
-
-.channel-panel__status-project {
-  @apply text-gray-600 dark:text-gray-400;
-}
-
 .channel-panel__title {
-  @apply mt-2 text-2xl leading-8 font-semibold text-gray-900 dark:text-gray-100;
-
-  @media (max-width: 639px) {
-    @apply text-xl leading-7;
-  }
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
 }
 
 .channel-panel__lead {
-  @apply mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gray-600 dark:text-gray-400;
-  max-width: 60ch;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.channel-panel__status {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.channel-panel__status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--ok);
+
+  .channel-panel__status--offline & {
+    background: var(--warn);
+  }
+}
+
+.channel-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.channel-panel__all-title {
+  margin-top: 40px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .channel-panel__group {
@@ -358,11 +436,5 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 
 .channel-panel__version {
   @apply ml-auto;
-}
-
-.channel-panel__open {
-  @media (max-width: 639px) {
-    width: 100%;
-  }
 }
 </style>

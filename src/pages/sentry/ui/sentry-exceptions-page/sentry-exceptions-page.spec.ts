@@ -111,7 +111,7 @@ describe('SentryExceptionsPage', () => {
         global: {
           stubs: {
             LayoutPreviewEvents: true,
-            SetupGuide: { template: '<div class="guide-stub" />' },
+            NoEventsYet: { template: '<div class="guide-stub" />' },
             RouterLink: RouterLinkStub
           }
         }

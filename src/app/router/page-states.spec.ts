@@ -129,10 +129,10 @@ describe('the state of every list page', () => {
     })
   })
 
-  it.each(['/404', '/a/b/c'])('%s: «Page not found» inside the usual layout', async (path) => {
+  it.each(['/404', '/a/b/c'])('%s: «No such page» inside the usual layout', async (path) => {
     serve('empty')
     const page = await open(path)
-    expect(page.get(PANEL).text()).toContain('Page not found')
+    expect(page.get(PANEL).text()).toContain('No such page')
     expect(page.find('layout-sidebar-stub').exists()).toBe(true)
     page.unmount()
   })

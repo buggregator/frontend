@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
-import { LayoutPreviewEvents, SetupGuide } from '@/widgets/ui'
+import { LayoutPreviewEvents, NoEventsYet } from '@/widgets/ui'
 import {
   useSentryExceptions,
   onSentryEvent,
@@ -146,11 +146,12 @@ onSentryEvent(() => {
         :logs="counts.logs"
       />
 
-      <SetupGuide
+      <NoEventsYet
         v-else-if="!sentryFilters.exceptionsLevel"
         section-id="sentry"
         section-title="Sentry"
-        kicker="Sentry · Exceptions"
+        title="No errors yet"
+        text="Good news, or your app is not connected."
       />
 
       <StatusPanel
@@ -175,12 +176,12 @@ onSentryEvent(() => {
       :type="EventTypes.Sentry"
       title="Sentry Exceptions"
       :filter="levelFilter"
-      @count="(shown, total) => (feed = { shown, total })"
       :filter-empty="{
         title: `No ${sentryFilters.exceptionsLevel} exceptions`,
         text: 'The level is matched over the events loaded on this page. Group by type searches all of them.',
         action: 'Show all levels'
       }"
+      @count="(shown, total) => (feed = { shown, total })"
       @clear-filter="sentryFilters.exceptionsLevel = ''"
     >
       <template

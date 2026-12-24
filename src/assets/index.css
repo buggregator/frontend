@@ -345,12 +345,6 @@
   --btn-bad-bg: var(--f-bg);
   --btn-bad-text: var(--f-text);
 
-  --panel-btn-h: 36px;
-  --panel-btn-r: 8px;
-  --panel-btn-bg: rgb(var(--blue-600));
-  --panel-btn-text: #fff;
-  --panel-btn-hover: rgb(var(--blue-700));
-
   --dlg-w: 680px;
   --dlg-top: 48px;
   --dlg-r: 14px;
