@@ -252,6 +252,7 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
     <p
       class="sr-only"
       aria-live="polite"
+      data-test="channel-panel-news"
     >
       {{ liveNote }}
     </p>

@@ -117,7 +117,7 @@ describe('ChannelPanel', () => {
     const sentry = wrapper.get('[data-test="channel-sentry"]')
     expect(sentry.get('[data-test="channel-count"]').text()).toBe('1 event · just now')
     expect(sentry.classes()).toContain('channel-card--events')
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe('1 new Sentry event')
+    expect(wrapper.get('[data-test="channel-panel-news"]').text()).toBe('1 new Sentry event')
     expect(wrapper.text()).toContain('1 event so far.')
 
     await wrapper.get('[data-test="channel-panel-open-list"]').trigger('click')

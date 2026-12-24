@@ -61,6 +61,7 @@ const emit = defineEmits<{ action: [] }>()
       <slot />
       <AppButton
         v-if="props.actionLabel"
+        class="status-panel__action"
         variant="primary"
         :size="props.compact ? 'md' : 'lg'"
         :icon="props.actionIcon"

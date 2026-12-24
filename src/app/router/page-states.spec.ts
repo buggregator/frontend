@@ -8,9 +8,10 @@ import { useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { routes } from './routes'
 
-// One look for every list (#11885): nothing yet is SetupGuide, a failed load
-// is StatusPanel, a running one is the skeleton. The real pages run here
-// against a server that answers nothing, an error or an empty list.
+// One look for every list (#11885): nothing yet is SetupGuide or, where the
+// setup help is a click away, StatusPanel; a failed load is StatusPanel, a
+// running one is the skeleton. The real pages run here against a server
+// that answers nothing, an error or an empty list.
 const GUIDE = '.setup-guide'
 const PANEL = '.status-panel'
 const FAILED = '.status-panel--error'
@@ -18,7 +19,7 @@ const SKELETON = '.skeleton, .metrics-page__skeletons'
 
 // Every list: its address and what it shows with nothing stored.
 const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
-  [RouteName.EventList]: { path: '/monolog', empty: GUIDE },
+  [RouteName.EventList]: { path: '/monolog', empty: PANEL },
   [RouteName.Favorites]: { path: '/favorites', empty: PANEL },
   [RouteName.Broadcast]: { path: '/broadcast', empty: GUIDE },
   [RouteName.Logs]: { path: '/logs', empty: GUIDE },
@@ -30,7 +31,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.ProxyRules]: { path: '/http-dump/rules', empty: GUIDE },
   [RouteName.SmtpRules]: { path: '/smtp/rules', empty: PANEL },
   [RouteName.Audit]: { path: '/audit', empty: PANEL },
-  [RouteName.SentryExceptions]: { path: '/sentry/exceptions', empty: GUIDE },
+  [RouteName.SentryExceptions]: { path: '/sentry/exceptions', empty: PANEL },
   [RouteName.SentryTraces]: { path: '/sentry/traces', empty: GUIDE },
   [RouteName.SentryLogs]: { path: '/sentry/logs', empty: GUIDE },
   [RouteName.SentryMetrics]: { path: '/sentry/metrics', empty: GUIDE },
