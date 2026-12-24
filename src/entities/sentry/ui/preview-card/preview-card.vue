@@ -25,9 +25,9 @@ const message = computed(() => sentryMessageText(props.event.payload))
 // A message is its own title, with a stack attached to it or not.
 const isMessage = computed(() => isSentryMessage(props.event.payload))
 const title = computed(() =>
-  isMessage.value ? message.value : exception.value?.type || 'Unknown error'
+  isMessage.value ? message.value : exception.value?.type || exception.value?.value || 'Unknown error'
 )
-const subtitle = computed(() => (isMessage.value ? '' : exception.value?.value || ''))
+const subtitle = computed(() => (isMessage.value || !exception.value?.type ? '' : exception.value.value || ''))
 
 const snippet = computed(() => frameSnippet(topFrame(exception.value)))
 

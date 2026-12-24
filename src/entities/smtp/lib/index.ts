@@ -7,3 +7,4 @@ export * from "./smtp-rule-from-mail";
 export * from "./use-smtp-rules";
 export * from "./smtp-feed-status";
 export * from "./use-smtp-rule-editor";
+export * from './smtp-summary'
