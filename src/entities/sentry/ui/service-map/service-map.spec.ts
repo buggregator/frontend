@@ -70,14 +70,12 @@ const render = async () => {
   return w
 }
 
-describe('ServiceMap (#6533 B, V1 from #6540)', () => {
+describe('ServiceMap (#6533, design #12459)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     window.localStorage.clear()
     getServiceMap.mockReset().mockResolvedValue(stand)
     getServiceMapEdge.mockReset()
-    // jsdom has no canvas: the particles draw nothing, the rest renders.
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   })
 
   afterEach(() => {
@@ -85,39 +83,44 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
     vi.restoreAllMocks()
   })
 
-  it('draws every service with its numbers and every line with count, share, errors and p95', async () => {
+  it('draws every service with its calls, and every line with its p95', async () => {
     const w = await render()
-    expect(w.findAll('.svc-map__node')).toHaveLength(4)
-    const shop = w.get('[data-test="svc-node-shop-web"]').text()
-    expect(shop).toContain('in 30')
-    expect(shop).toContain('out 30')
-    expect(shop).toContain('33% errors')
-    expect(w.get('[data-test="svc-node-payments.example"]').text()).toContain('external')
+    expect(w.findAll('button.svc-map__node')).toHaveLength(4)
+    expect(w.get('[data-test="svc-node-shop-web"]').text()).toBe('shop-web30, 33% fail')
+    expect(w.get('[data-test="svc-node-payments.example"]').text()).toContain('30 calls')
+    expect(w.get('[data-test="svc-node-payments.example"]').classes()).toContain('svc-map__node--external')
+    expect(w.get('[data-test="svc-clients"]').text()).toContain('clients')
 
     const line = w.get('[data-test="svc-edge-checkout-api-payments-worker"]')
-    expect(line.text()).toContain('30 · 100%')
-    expect(line.text()).toContain('33% err')
-    expect(line.find('[data-icon="error"]').exists()).toBe(true)
-    expect(line.text()).toContain('p95 303 ms')
+    expect(line.text()).toBe('303 ms')
+    expect(line.attributes('aria-label')).toBe('checkout-api to payments-worker: 30 calls, 100% of checkout-api, 33% failed, p95 303 ms')
     expect(line.classes()).toContain('svc-map__label--err')
-    expect(w.find('.svc-map__entry').text()).toContain('30 in')
   })
 
-  it('names the hot spots on the lines and in the table', async () => {
+  it('nothing moves: no canvas, no button to pause it', async () => {
     const w = await render()
-    const rows = w.findAll('[data-test="svc-hot-spots"] .svc-map__hot-row').map((r) => r.text().replace(/\s+/g, ' '))
-    expect(rows[0]).toContain('busiest')
-    expect(rows[0]).toContain('shop-web to checkout-api')
-    expect(rows.find((r) => r.includes('most errors'))).toContain('10 of 30 calls failed')
-    expect(rows.find((r) => r.includes('slowest'))).toContain('payments-worker to payments.example')
+    expect(w.find('canvas').exists()).toBe(false)
+    expect(w.text()).not.toContain('Pause')
   })
 
-  it('a service click opens its panel with Uses / Used and a Traces link; the rest dims; Esc clears', async () => {
+  it('«Look here first» names the lines that fail, are slow and are busy', async () => {
+    const w = await render()
+    const rows = w.findAll('[data-test="svc-hot-spots"] .svc-map__hot').map((r) => r.text().replace(/\s+/g, ' '))
+    expect(rows).toEqual([
+      expect.stringContaining('33% of 30 calls fail'),
+      expect.stringContaining('payments-worker to payments.example the slowest, p95 900 ms')
+    ])
+    await w.get('.svc-map__hot').trigger('click')
+    expect(w.get('.svc-map__hot').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-test="svc-drawer"]').exists()).toBe(true)
+  })
+
+  it('a service click opens its panel with «Called by», «Calls» and its traces; the rest dims; Esc clears', async () => {
     const w = await render()
     await w.get('[data-test="svc-node-checkout-api"]').trigger('click')
     const drawer = w.get('[data-test="svc-drawer"]')
-    expect(drawer.text()).toContain('Calls 1 service')
-    expect(drawer.text()).toContain('Called by 1 service')
+    expect(drawer.findAll('h4').map((h) => h.text())).toEqual(['Called by', 'Calls'])
+    expect(drawer.findAll('.svc-drawer__name').map((r) => r.text())).toEqual(['shop-web', 'payments-worker'])
     expect(w.get('[data-test="svc-drawer-traces"]').attributes('href')).toBe('/sentry/traces?service=checkout-api')
     expect(w.get('[data-test="svc-node-payments.example"]').classes()).toContain('is-dim')
     expect(w.get('[data-test="svc-node-shop-web"]').classes()).not.toContain('is-dim')
@@ -204,16 +207,6 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
     useEventsStore().setPeriod('1h')
     await flushPromises()
     expect(w.findAll('.svc-drawer__trace')).toHaveLength(21)
-  })
-
-  it('Pause traffic is a toggle remembered in this browser', async () => {
-    const w = await render()
-    const btn = w.get('[data-test="svc-map-pause"]')
-    expect(btn.attributes('aria-pressed')).toBe('false')
-    await btn.trigger('click')
-    expect(btn.attributes('aria-pressed')).toBe('true')
-    expect(btn.text()).toContain('Play traffic')
-    expect(window.localStorage.getItem('sentry_service_map_paused')).toBe('1')
   })
 
   it('says so when the period has no calls, and offers a retry on an error', async () => {
