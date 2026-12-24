@@ -157,6 +157,11 @@ const emit = defineEmits<{ action: [] }>()
   .status-panel:not(.status-panel--compact) .status-panel__say {
     margin-top: 110px;
   }
+
+  // The pattern is behind the words here.
+  .status-panel__text {
+    color: var(--text);
+  }
 }
 
 // A narrow pane has no room for it. A phone has: the orange beetle stands

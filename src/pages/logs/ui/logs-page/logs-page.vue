@@ -339,6 +339,11 @@ const setExpanded = (line: LogLine, open: boolean) => {
 <style lang="scss" scoped>
 .logs-page {
   @apply flex flex-col h-full min-h-0;
+
+  // It takes what the filters leave, not the height of the whole page.
+  > .status-panel {
+    min-height: 0;
+  }
 }
 
 .logs-page__chart {
