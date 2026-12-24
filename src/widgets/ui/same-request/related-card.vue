@@ -127,6 +127,7 @@ const open = async () => {
 
 .related__rows {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   margin: 0 -6px;
 }
