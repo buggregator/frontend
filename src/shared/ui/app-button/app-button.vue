@@ -214,11 +214,11 @@ $on: ":not(:disabled, [aria-disabled='true'])";
   --icon-accent: currentColor;
 
   border-color: transparent;
-  background: #c81e3e;
+  background: var(--kit-err-fill, #c81e3e);
   color: #fff;
 
   &:hover:where(#{$on}) {
-    background: #a81733;
+    background: var(--kit-err-fill-hover, #a81733);
   }
 }
 

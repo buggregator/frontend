@@ -1,13 +1,14 @@
 <script lang="ts" setup>
+import { useDebounceFn, useResizeObserver } from '@vueuse/core'
 import { FlameChart } from 'flame-chart-js'
-import debounce from 'lodash.debounce'
 import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
-import { useFormats } from '@/shared/lib/formats'
 import { isDarkTheme, onSkinChange, paletteColor } from '@/shared/lib/skin-colors'
 import { type EventId, GraphTypes } from '@/shared/types'
-import { AppButton, SearchField, SegmentedControl, type SegmentedOption } from '@/shared/ui'
+import { AppButton, SectionCard, SegmentedControl, type SegmentedOption, StatusPanel } from '@/shared/ui'
 import {
   flameChartUnits,
+  formatCost,
+  METRIC_LABELS,
   openingMetric,
   type ProfileMetric,
   useProfiler,
@@ -15,6 +16,7 @@ import {
 } from '../../lib'
 import type { CallStackHoverData, ProfileFlameChart, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../../ui/call-stat-board'
+import { FunctionSearch } from '../function-search'
 
 type Props = {
   id: EventId
@@ -27,7 +29,6 @@ type SandwichEntry = {
 }
 
 const { getFlameChart } = useProfiler()
-const { formatDuration, formatFileSize } = useFormats()
 
 const defaultPosition = { x: 0, y: 0 }
 
@@ -39,52 +40,35 @@ const metric = ref<GraphTypes>(openingMetric(traits.value) as GraphTypes)
 const canvas = ref<HTMLCanvasElement>()
 const graph = ref<HTMLElement>()
 let flameChartInstance: FlameChart | null = null
-let resizeHandler: (() => void) | null = null
 let flameData: ProfileFlameChart[] = []
+const isFailed = ref(false)
 
-const allMetrics: SegmentedOption<GraphTypes>[] = [
-  { label: 'Wall time', value: GraphTypes.WALL_TIME, title: 'Wall time in ms.' },
-  { label: 'CPU', value: GraphTypes.CPU, title: 'CPU time in ms.' },
-  { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage, axis in KB.' },
-  { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage, axis in KB.' }
-]
+const HINTS: Record<ProfileMetric, string> = {
+  wt: 'Wall time in ms',
+  cpu: 'CPU time in ms',
+  mu: 'Memory usage, the axis in KB',
+  pmu: 'Peak memory usage, the axis in KB'
+}
 // #421: only the measured metrics; one needs no switch.
-const toolbar = computed(() =>
-  allMetrics.filter((m) => traits.value.metrics.includes(m.value as ProfileMetric))
+const toolbar = computed<SegmentedOption<GraphTypes>[]>(() =>
+  (Object.keys(METRIC_LABELS) as ProfileMetric[])
+    .filter((key) => traits.value.metrics.includes(key))
+    .map((key) => ({ label: METRIC_LABELS[key], value: key as GraphTypes, title: HINTS[key] }))
 )
 
 // --- Tooltip ---
 const activeStatBoard = ref<CallStackHoverData>()
 const activeStatBoardPosition = ref(defaultPosition)
 
+const TOOLTIP_WIDTH = 420
 const activeStatBoardStyle = computed(() => {
-  const width = 750
-  const height = 150
-
-  let top = activeStatBoardPosition.value.y
-  let left = activeStatBoardPosition.value.x
-
-  if (width + activeStatBoardPosition.value.x > window.innerWidth - 80) {
-    const deltaX = width + activeStatBoardPosition.value.x - window.innerWidth + 100
-    left -= deltaX
-  }
-
-  if (height + activeStatBoardPosition.value.y > window.innerHeight) {
-    top = activeStatBoardPosition.value.y - height
-  }
-
-  return {
-    top: `${top + 10}px`,
-    left: `${left}px`,
-    width: `${width}px`
-  }
+  const { x, y } = activeStatBoardPosition.value
+  const paneWidth = graph.value?.clientWidth ?? 0
+  const width = Math.min(TOOLTIP_WIDTH, paneWidth)
+  return { top: `${y + 10}px`, left: `${Math.max(0, Math.min(x, paneWidth - width))}px`, width: `${width}px` }
 })
 
 // --- Search ---
-const searchQuery = ref('')
-const searchResults = ref<Array<{ name: string; count: number }>>([])
-const searchFocused = ref(false)
-
 function collectFunctionNames(nodes: ProfileFlameChart[]): Map<string, number> {
   const names = new Map<string, number>()
 
@@ -102,54 +86,11 @@ function collectFunctionNames(nodes: ProfileFlameChart[]): Map<string, number> {
   return names
 }
 
-function onSearchInput() {
-  if (!searchQuery.value.trim()) {
-    searchResults.value = []
-    return
-  }
-
-  const q = searchQuery.value.toLowerCase()
-  const names = collectFunctionNames(flameData)
-  searchResults.value = Array.from(names.entries())
-    .filter(([name]) => name.toLowerCase().includes(q))
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 15)
-}
-
-function onSearchSelect(name: string) {
-  searchQuery.value = ''
-  searchResults.value = []
-  searchFocused.value = false
-  openSandwich(name)
-}
-
-function onSearchSubmit() {
-  if (searchResults.value.length > 0) {
-    onSearchSelect(searchResults.value[0].name)
-  }
-}
-
-// Enter on the field's × clears it, it does not search.
-function onSearchEnter(e: KeyboardEvent) {
-  if (e.target instanceof HTMLInputElement) onSearchSubmit()
-}
-
-// The focus may go to the field's × and back: the last timer must not close it.
-let blurTimer: ReturnType<typeof setTimeout> | undefined
-
-function onSearchFocus() {
-  clearTimeout(blurTimer)
-  searchFocused.value = true
-}
-
-function onSearchBlur() {
-  clearTimeout(blurTimer)
-  blurTimer = setTimeout(() => {
-    searchFocused.value = false
-    searchResults.value = []
-  }, 200)
-}
+const find = (part: string) =>
+  Array.from(collectFunctionNames(flameData).entries())
+    .filter(([name]) => name.toLowerCase().includes(part))
+    .sort(([, a], [, b]) => b - a)
+    .map(([name, count]) => ({ id: name, name, note: count === 1 ? '1 place' : `${count} places` }))
 
 // --- Sandwich view ---
 const sandwichOpen = ref(false)
@@ -242,30 +183,9 @@ function closeSandwich() {
   sandwichSelf.value = null
 }
 
-function formatCostValue(key: string, value: number): string {
-  if (key === 'ct') return String(value)
-  if (key === 'mu' || key === 'pmu') return formatFileSize(value, 3) || '0'
-  return formatDuration(value) || '0'
-}
-
-const currentMetricKey = computed(() => {
-  const map: Record<string, string> = {
-    [GraphTypes.CPU]: 'cpu',
-    [GraphTypes.WALL_TIME]: 'wt',
-    [GraphTypes.MEMORY]: 'mu',
-    [GraphTypes.MEMORY_CHANGE]: 'pmu',
-    [GraphTypes.CALLS]: 'ct'
-  }
-  return map[metric.value] || 'wt'
-})
-
 // --- Chart rendering ---
 
 const destroyChart = () => {
-  if (resizeHandler) {
-    window.removeEventListener('resize', resizeHandler)
-    resizeHandler = null
-  }
   if (flameChartInstance) {
     flameChartInstance.interactionsEngine.destroy()
     flameChartInstance.removeAllListeners()
@@ -286,9 +206,12 @@ const renderChart = async () => {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   }
 
-  const data = await getFlameChart(props.id, { metric: metric.value })
+  isFailed.value = false
+  const data = await getFlameChart(props.id, { metric: metric.value }).catch(() => null)
   if (run !== renders) return
-  flameData = data
+  isFailed.value = !data
+  flameData = data ?? []
+  if (!data) return
   drawChart()
 }
 
@@ -299,7 +222,7 @@ const drawChart = () => {
 
   destroyChart()
 
-  const { width, height } = graph.value.getBoundingClientRect()
+  const { clientWidth: width, clientHeight: height } = graph.value
 
   canvas.value.width = width || 1
   canvas.value.height = height || 1
@@ -359,17 +282,17 @@ const drawChart = () => {
       openSandwich(d.node.source.name)
     }
   })
-
-  resizeHandler = debounce(() => {
-    if (!graph.value || !flameChartInstance) {
-      return
-    }
-    const { width: w, height: h } = graph.value.getBoundingClientRect()
-    flameChartInstance.resize(w, h)
-  }, 30)
-
-  window.addEventListener('resize', resizeHandler)
 }
+
+// The window, the menu and the list of callers change its size.
+useResizeObserver(
+  graph,
+  useDebounceFn(() => {
+    if (!graph.value || !flameChartInstance) return
+    const { clientWidth: width, clientHeight: height } = graph.value
+    flameChartInstance.resize(width, height)
+  }, 30)
+)
 
 watch(metric, () => {
   renderChart()
@@ -393,292 +316,208 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flame-wrapper">
-    <!-- Toolbar (above canvas) -->
-    <div class="flame-toolbar">
-      <template v-if="toolbar.length > 1">
-        <SegmentedControl
-          v-model="metric"
-          :options="toolbar"
-          label="Metric"
-          size="sm"
-        />
-
-        <span class="flame-toolbar__separator" />
-      </template>
-
-      <!-- Inline search -->
-      <div class="flame-toolbar__search-wrap">
-        <SearchField
-          v-model="searchQuery"
-          :shortcut="false"
-          placeholder="Search function..."
-          label="Search function"
-          @update:model-value="onSearchInput"
-          @keydown.enter="onSearchEnter"
-          @focusin="onSearchFocus"
-          @focusout="onSearchBlur"
-        />
-        <div
-          v-if="searchFocused && searchResults.length"
-          class="flame-toolbar__search-dropdown"
-        >
-          <button
-            v-for="item in searchResults"
-            :key="item.name"
-            class="flame-toolbar__search-item"
-            @mousedown.prevent="onSearchSelect(item.name)"
-          >
-            <span class="flame-toolbar__search-item-name">{{ item.name }}</span>
-            <span class="flame-toolbar__search-item-count">{{ item.count }}x</span>
-          </button>
-        </div>
-      </div>
+  <div class="flame">
+    <div class="flame__bar">
+      <SegmentedControl
+        v-if="toolbar.length > 1"
+        v-model="metric"
+        class="flame__metrics"
+        :options="toolbar"
+        label="Metric"
+        size="sm"
+      />
+      <FunctionSearch
+        :find="find"
+        @select="openSandwich"
+      />
+      <span class="flame__hint">Wheel: closer. Drag: move. Click: who calls it.</span>
     </div>
 
-    <!-- Canvas + sidebar -->
-    <div class="flame-content">
+    <StatusPanel
+      v-if="isFailed"
+      tone="error"
+      title="Could not load the flame chart"
+      action-label="Try again"
+      @action="renderChart"
+    />
+    <div
+      v-show="!isFailed"
+      class="flame__content"
+      :class="{ 'flame__content--open': sandwichOpen }"
+    >
       <div
         ref="graph"
-        class="flame-canvas-wrap"
+        class="flame__pane"
       >
         <canvas
           ref="canvas"
-          class="flame-canvas"
+          class="flame__canvas"
+        />
+        <CallStatBoard
+          v-if="activeStatBoard?.cost"
+          class="flame__tooltip"
+          :title="activeStatBoard.title || ''"
+          :cost="activeStatBoard.cost as StatBoardCost"
+          :style="activeStatBoardStyle"
         />
       </div>
 
-      <!-- Sandwich sidebar -->
-      <transition name="sidebar">
-        <div
-          v-if="sandwichOpen && sandwichSelf"
-          class="flame-sidebar"
+      <SectionCard
+        v-if="sandwichOpen && sandwichSelf"
+        class="flame__function"
+        :title="sandwichSelf.name"
+        data-test="flame-function"
+      >
+        <template #actions>
+          <AppButton
+            icon="times"
+            icon-only
+            label="Close"
+            @click="closeSandwich"
+          />
+        </template>
+        <p class="flame__self">
+          <b>{{ formatCost(metric, sandwichSelf.totalCost[metric] || 0) }}</b>
+          in {{ sandwichSelf.count }} {{ sandwichSelf.count === 1 ? 'place' : 'places' }}
+        </p>
+        <template
+          v-for="group in [
+            { title: 'Called by', entries: sandwichCallers },
+            { title: 'Calls', entries: sandwichCallees }
+          ]"
+          :key="group.title"
         >
-          <div class="flame-sidebar__header">
-            <h3 class="flame-sidebar__title">
-              Sandwich View
-            </h3>
-            <AppButton
-              icon="times"
-              icon-only
-              label="Close"
-              @click="closeSandwich"
-            />
-          </div>
-
-          <div class="flame-sidebar__body">
-            <!-- Self -->
-            <div class="flame-sandwich__section">
-              <div class="flame-sandwich__self">
-                <div class="flame-sandwich__fn-name">
-                  {{ sandwichSelf.name }}
-                </div>
-                <div class="flame-sandwich__fn-meta">
-                  <span class="flame-sandwich__fn-cost">
-                    {{
-                      formatCostValue(
-                        currentMetricKey,
-                        sandwichSelf.totalCost[currentMetricKey] || 0
-                      )
-                    }}
-                  </span>
-                  <span class="flame-sandwich__fn-count"> {{ sandwichSelf.count }}x calls </span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Callers -->
-            <div
-              v-if="sandwichCallers.length"
-              class="flame-sandwich__section"
+          <template v-if="group.entries.length">
+            <h4 class="flame__label">
+              {{ group.title }}
+            </h4>
+            <button
+              v-for="entry in group.entries"
+              :key="entry.name"
+              type="button"
+              class="flame__entry"
+              @click="openSandwich(entry.name)"
             >
-              <h4 class="flame-sandwich__label">
-                Called by
-              </h4>
-              <div
-                v-for="entry in sandwichCallers"
-                :key="'caller-' + entry.name"
-                class="flame-sandwich__entry"
-                @click="openSandwich(entry.name)"
-              >
-                <div class="flame-sandwich__entry-name">
-                  {{ entry.name }}
-                </div>
-                <div class="flame-sandwich__entry-meta">
-                  <span>{{
-                    formatCostValue(currentMetricKey, entry.totalCost[currentMetricKey] || 0)
-                  }}</span>
-                  <span class="flame-sandwich__entry-count">{{ entry.count }}x</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Callees -->
-            <div
-              v-if="sandwichCallees.length"
-              class="flame-sandwich__section"
-            >
-              <h4 class="flame-sandwich__label">
-                Calls
-              </h4>
-              <div
-                v-for="entry in sandwichCallees"
-                :key="'callee-' + entry.name"
-                class="flame-sandwich__entry"
-                @click="openSandwich(entry.name)"
-              >
-                <div class="flame-sandwich__entry-name">
-                  {{ entry.name }}
-                </div>
-                <div class="flame-sandwich__entry-meta">
-                  <span>{{
-                    formatCostValue(currentMetricKey, entry.totalCost[currentMetricKey] || 0)
-                  }}</span>
-                  <span class="flame-sandwich__entry-count">{{ entry.count }}x</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </transition>
+              <span class="flame__entry-name">{{ entry.name }}</span>
+              <span class="flame__entry-cost">{{ formatCost(metric, entry.totalCost[metric] || 0) }}</span>
+            </button>
+          </template>
+        </template>
+      </SectionCard>
     </div>
-
-    <!-- Tooltip -->
-    <CallStatBoard
-      v-if="activeStatBoard?.cost"
-      class="flame-tooltip"
-      :title="activeStatBoard.title || ''"
-      :cost="activeStatBoard.cost as StatBoardCost"
-      :style="activeStatBoardStyle"
-    />
   </div>
 </template>
 
 <style lang="scss" scoped>
-.flame-wrapper {
-  @apply relative flex flex-col h-full bg-gray-50 dark:bg-gray-900 overflow-hidden;
+.flame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  container: flame / inline-size;
 }
 
-/* Toolbar (in flow, above canvas) */
-.flame-toolbar {
-  @apply flex items-center backdrop-blur-sm bg-white/80 dark:bg-gray-800/80 px-3 py-2 gap-x-3 flex-shrink-0 border-b border-gray-200/50 dark:border-gray-600/50;
+.flame__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-/* Content: canvas + sidebar */
-.flame-content {
-  @apply flex flex-1 min-h-0 relative;
+.flame__hint {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 
-.flame-canvas-wrap {
-  @apply flex-1 overflow-hidden;
+.flame__content {
+  display: grid;
+  gap: 12px;
 }
 
-.flame-canvas {
-  @apply w-full h-full;
+.flame__pane {
+  position: relative;
+  min-width: 0;
+  height: clamp(360px, 62vh, 760px);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
 }
 
-.flame-toolbar__separator {
-  @apply w-px h-5 bg-gray-400 flex-shrink-0;
+.flame__canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
 }
 
-.flame-toolbar__search-wrap {
-  @apply relative grid min-w-[180px] max-w-[280px];
+.flame__tooltip {
+  position: absolute;
+  z-index: 5;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  pointer-events: none;
 }
 
-.flame-toolbar__search-dropdown {
-  @apply absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded shadow-lg max-h-60 overflow-y-auto z-30;
+.flame__function {
+  align-self: start;
+  max-height: clamp(360px, 62vh, 760px);
+  overflow-y: auto;
 }
 
-.flame-toolbar__search-item {
-  @apply flex justify-between items-center w-full px-3 py-2 text-xs text-left hover:bg-blue-50 dark:hover:bg-gray-600 transition-colors;
+.flame__self {
+  color: var(--text-2);
+  font-size: 12.5px;
+
+  b {
+    @apply font-mono;
+
+    color: var(--text);
+    font-weight: 600;
+  }
 }
 
-.flame-toolbar__search-item-name {
-  @apply text-gray-800 dark:text-gray-200 truncate mr-2;
+.flame__label {
+  margin: 10px 0 2px;
+  color: var(--text-3);
+  font-size: 12px;
 }
 
-.flame-toolbar__search-item-count {
-  @apply text-gray-500 dark:text-gray-400 font-mono whitespace-nowrap;
+.flame__entry {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  text-align: left;
+
+  &:hover {
+    background: var(--field);
+  }
 }
 
-/* Tooltip */
-.flame-tooltip {
-  @apply absolute z-10 h-auto pointer-events-none;
+.flame__entry-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-/* Sidebar */
-.flame-sidebar {
-  @apply w-[320px] flex-shrink-0 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-700 shadow-xl flex flex-col overflow-hidden;
+.flame__entry-cost {
+  @apply font-mono;
+
+  flex: none;
+  color: var(--text-2);
+  font-size: 12px;
 }
 
-.flame-sidebar__header {
-  @apply flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex-shrink-0;
+@container flame (min-width: 760px) {
+  .flame__content--open {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
 }
 
-.flame-sidebar__title {
-  @apply text-sm font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wide;
-}
-
-.flame-sidebar__body {
-  @apply flex-1 overflow-y-auto;
-}
-
-/* Sandwich */
-.flame-sandwich__section {
-  @apply border-b border-gray-200 dark:border-gray-700 px-4 py-3;
-}
-
-.flame-sandwich__self {
-  @apply bg-blue-50 dark:bg-blue-900/30 rounded p-3;
-}
-
-.flame-sandwich__fn-name {
-  @apply text-xs font-semibold text-gray-800 dark:text-gray-200 break-words leading-tight;
-}
-
-.flame-sandwich__fn-meta {
-  @apply flex items-center gap-3 mt-2;
-}
-
-.flame-sandwich__fn-cost {
-  @apply text-sm font-bold text-gray-700 dark:text-gray-300 font-mono;
-}
-
-.flame-sandwich__fn-count {
-  @apply text-xs text-gray-500 dark:text-gray-400;
-}
-
-.flame-sandwich__label {
-  @apply text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2;
-}
-
-.flame-sandwich__entry {
-  @apply py-2 px-2 -mx-2 rounded cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors;
-}
-
-.flame-sandwich__entry-name {
-  @apply text-xs text-gray-700 dark:text-gray-300 break-words leading-tight;
-}
-
-.flame-sandwich__entry-meta {
-  @apply flex items-center gap-2 mt-1 text-[11px] font-mono text-gray-500 dark:text-gray-400;
-}
-
-.flame-sandwich__entry-count {
-  @apply text-[10px] text-gray-500 dark:text-gray-400;
-}
-
-/* Transitions */
-.sidebar-enter-active,
-.sidebar-leave-active {
-  transition:
-    transform 0.25s ease,
-    opacity 0.25s ease;
-}
-
-.sidebar-enter-from,
-.sidebar-leave-to {
-  transform: translateX(100%);
-  opacity: 0;
+// More metrics than a phone has room for: they scroll.
+.flame__metrics {
+  max-width: 100%;
+  overflow-x: auto;
 }
 </style>

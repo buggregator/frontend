@@ -52,7 +52,7 @@ describe('MockTemplateHelpers', () => {
 
   it('searches fake generators, pages the list and inserts the example', async () => {
     const w = await mountHelpers()
-    await w.find('#mock-helpers-tab-fake').trigger('click')
+    await w.find('[data-test="mock-helpers-fake"]').trigger('click')
     expect(w.findAll('.mock-helpers__item')).toHaveLength(30)
     expect(w.text()).toContain('36 of 36 generators')
 
@@ -68,7 +68,7 @@ describe('MockTemplateHelpers', () => {
 
   it('says when no generator matches and clears the search', async () => {
     const w = await mountHelpers()
-    await w.find('#mock-helpers-tab-fake').trigger('click')
+    await w.find('[data-test="mock-helpers-fake"]').trigger('click')
     await w.find(SEARCH).setValue('zzz')
     expect(w.text()).toContain('No generator matches “zzz”')
 
@@ -81,7 +81,7 @@ describe('MockTemplateHelpers', () => {
 
   it('narrows the generators to a picked category and starts the paging over', async () => {
     const w = await mountHelpers()
-    await w.find('#mock-helpers-tab-fake').trigger('click')
+    await w.find('[data-test="mock-helpers-fake"]').trigger('click')
     await w.find('.mock-helpers__link').trigger('click') // Show 6 more
     await w.get('[aria-haspopup="listbox"]').trigger('click')
     await flushPromises()

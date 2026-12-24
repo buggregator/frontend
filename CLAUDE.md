@@ -12,6 +12,7 @@
   - `place: 'main'` это вкладка, `'side'` колонка сбоку, `'top'` стоит над открытой вкладкой. Важное до всего остального (письмо отклонено) идёт в слот `note`.
   - `lazy: true` для тяжёлых частей: строятся при открытии. Остальные живут и скрытыми, их состояние не теряется.
   - Часть собирай из `SectionCard` и `KeyValues`; строки без значения `KeyValues` убирает сам. Пустую часть в список не клади.
+  - «Same request» и «Around the same time» встают в колонку сами у каждого типа: их даёт `EventPageMapper` через `provideExtraSections`, данные берёт `useRequestContext` (`src/shared/lib/request-context`). В списке типа их не повторяй.
   - Новый тип: нормализатор в `event-normalizers`, карточка и страница в мапперах, при вкладках ещё `tabbed-types.ts`.
 - Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.
 - `index.html` ставит тему и скин до первой отрисовки; `src/app/lib/first-paint.spec.ts` держит его равным сторам.
