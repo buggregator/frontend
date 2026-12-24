@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 import defaultColors from 'tailwindcss/colors.js'
 import defaultTheme from 'tailwindcss/defaultTheme.js'
+import plugin from 'tailwindcss/plugin.js'
+import { paletteRules, skinnedColors } from './src/assets/skins/palette.mjs'
 
 // Tailwind 3 still exports the colors renamed in 2.2/3.0 as getters that warn
 // on every read; spreading them all logged five warnings per build.
@@ -121,13 +123,16 @@ export default {
     fontWeight: {
       ...defaultTheme.fontWeight
     },
+    // gray, blue, red, orange and green read the skin's variables (#12462).
     colors: {
       ...currentColors,
+      ...skinnedColors,
       transparent: 'transparent',
       current: 'currentColor',
       purple: defaultColors.indigo,
-      red: defaultColors.rose,
-      orange: defaultColors.amber
+      red: skinnedColors.rose,
+      orange: skinnedColors.amber
     }
-  }
+  },
+  plugins: [plugin(({ addBase }) => addBase(paletteRules))]
 }

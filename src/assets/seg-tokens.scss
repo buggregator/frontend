@@ -5,28 +5,25 @@
 // the first-load stylesheet (bundle budget).
 
 @mixin tokens {
-  --seg-bg: #f3f4f6;
-  --seg-line: #d1d5db;
-  --seg-text: #4b5563;
-  --seg-strong: #111827;
-  --seg-count: #4b5563;
-  --seg-hover: #e5e7eb;
-  --seg-on-bg: #dbeafe;
-  --seg-on-line: #2563eb;
-  --seg-on-text: #1d4ed8;
-  --seg-focus: #2563eb;
+  --seg-bg: rgb(var(--gray-100));
+  --seg-line: rgb(var(--gray-300));
+  --seg-text: rgb(var(--gray-600));
+  --seg-strong: rgb(var(--gray-900));
+  --seg-count: rgb(var(--gray-600));
+  --seg-hover: rgb(var(--gray-200));
+  // What is chosen looks as in the fields, in every skin.
+  --seg-on-bg: var(--f-on-bg);
+  --seg-on-line: var(--f-on-line);
+  --seg-on-text: var(--f-on-text);
+  --seg-focus: var(--f-focus);
 
   .dark & {
-    --seg-bg: #111827;
-    --seg-line: #374151;
-    --seg-text: #9ca3af;
-    --seg-strong: #f3f4f6;
-    --seg-count: #9ca3af;
-    --seg-hover: #1f2937;
-    --seg-on-bg: #172554;
-    --seg-on-line: #3b82f6;
-    --seg-on-text: #93c5fd;
-    --seg-focus: #60a5fa;
+    --seg-bg: rgb(var(--gray-900));
+    --seg-line: rgb(var(--gray-700));
+    --seg-text: rgb(var(--gray-400));
+    --seg-strong: rgb(var(--gray-100));
+    --seg-count: rgb(var(--gray-400));
+    --seg-hover: rgb(var(--gray-800));
   }
 }
 

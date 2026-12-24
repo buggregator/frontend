@@ -6,7 +6,7 @@ import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useDesktopNotify } from '@/shared/lib/desktop-notify'
 import { useStickyFromServer, useStickyLimitFit } from '@/shared/lib/sticky-events'
 import { useAppBadge } from '@/shared/lib/use-app-badge'
-import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
+import { useEventsStore, useLookStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { StatusPanel } from '@/shared/ui'
 import { useSettingsSync } from '../lib/settings-sync'
 
@@ -17,6 +17,9 @@ const settingsStore = useSettingsStore()
 const { fetchError: settingsError } = storeToRefs(settingsStore)
 // Theme «System» follows the system while the app is open.
 settingsStore.watchSystemTheme()
+// The skin is on <html> since index.html; this keeps it right where that
+// script did not run (Storybook, a strict CSP).
+useLookStore().reloadStoredLook()
 // Signed in: preferences follow the person (#6772); signed out or auth off,
 // they stay in this browser only.
 useSettingsSync()

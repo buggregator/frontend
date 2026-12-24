@@ -27,6 +27,15 @@ export const SETTINGS_ITEMS = {
     hint: 'Choose how Buggregator looks',
     keywords: ['light', 'dark', 'system', 'color', 'mode']
   },
+  look: {
+    id: 'look',
+    label: 'Look',
+    hint: 'How the whole app is drawn.',
+    more:
+      'The new looks are not finished: for now they change the colours only, the menu and the pages ' +
+      'follow step by step. Your other settings stay as they are, and you can switch back at any time.',
+    keywords: ['design', 'skin', 'style', 'appearance', 'layout', 'classic', 'calm', 'desk', 'new', 'old', 'preview', 'brand', 'color']
+  },
   pinHeader: {
     id: 'pin-header',
     label: 'Pin header',
@@ -149,7 +158,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: 'appearance',
     title: 'Appearance',
-    items: [SETTINGS_ITEMS.theme, SETTINGS_ITEMS.pinHeader, SETTINGS_ITEMS.eventCounts, SETTINGS_ITEMS.stickyLimit]
+    items: [SETTINGS_ITEMS.look, SETTINGS_ITEMS.theme, SETTINGS_ITEMS.pinHeader, SETTINGS_ITEMS.eventCounts, SETTINGS_ITEMS.stickyLimit]
   },
   {
     id: 'notifications',

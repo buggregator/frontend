@@ -30,6 +30,7 @@ import { version } from '../../../../../package.json' with { type: 'json' }
 import { SETTINGS_SEARCH, useSettingsSearch } from '../../lib/settings-search'
 import { useSectionSpy } from '../../lib/use-section-spy'
 import { SettingsDesktopNotifications } from '../settings-desktop-notifications'
+import { SettingsLook } from '../settings-look'
 import { SettingsMenuItems } from '../settings-menu-items'
 import { SettingsRow } from '../settings-row'
 
@@ -231,6 +232,7 @@ useTitle('Settings | Buggregator')
           tabindex="-1"
         >
           <div class="s-card">
+            <SettingsLook />
             <SettingsRow
               v-slot="{ labelId, hintId }"
               :item="SETTINGS_ITEMS.theme"

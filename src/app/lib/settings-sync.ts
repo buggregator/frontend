@@ -7,7 +7,7 @@ import {
   TRACE_VIEW_STORAGE,
 } from '@/entities/sentry'
 import { createSettingsRequests, createSettingsSync, type SettingsSync } from '@/shared/lib/settings-sync'
-import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
+import { useEventsStore, useLookStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { LocalStorageKeys } from '@/shared/types'
 
 // Preferences kept in localStorage that follow the signed-in person (#6772).
@@ -30,6 +30,7 @@ export const SYNCED_KEYS: readonly string[] = [
   // the cap follows the person; which events are sticky stays in this browser
   LocalStorageKeys.StickyLimit,
   LocalStorageKeys.NavVariant,
+  LocalStorageKeys.Look,
   ...SENTRY_FILTER_STORAGE_KEYS,
   TRACE_VIEW_STORAGE,
   SERVICE_MAP_PAUSE_STORAGE,
@@ -60,6 +61,7 @@ let syncedToken = ''
 // Lets the open app show preferences that were just written to localStorage.
 const applyStoredPreferences = () => {
   useSettingsStore().reloadStoredPreferences()
+  useLookStore().reloadStoredLook()
   useEventsStore().reloadStoredPeriod()
   reloadSentryFilters()
 }
