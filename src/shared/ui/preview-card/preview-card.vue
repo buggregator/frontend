@@ -1,24 +1,32 @@
 <script lang="ts" setup generic="T">
 import { ref, computed } from 'vue'
-import { cardLookOf } from '../../constants'
 import { copyBlobToClipboard } from '../../lib/clipboard'
-import { REST_API_URL } from '../../lib/io'
 import { logger } from '../../lib/logger'
 import { download, toBlob, toPng } from '../../lib/snapshot'
 import { UNFAVORITED_STICKY, useStickyEvents } from '../../lib/sticky-events'
 import { useEvents } from '../../lib/use-events'
 import { screenshotingEventId, showToast } from '../../lib/use-keyboard-nav'
-import type { NormalizedEvent } from '../../types'
+import { type NormalizedEvent, RouteName } from '../../types'
+import { EventTile } from '../event-tile'
+import { HighlightText } from '../highlight-text'
 import { collapsedCardIds } from './collapsed-cards'
 import PreviewCardFooter from './preview-card-footer.vue'
 import PreviewCardHeader from './preview-card-header.vue'
 import { DownloadType } from './types'
 
+// The frame of a feed card, the same for every type of event: the tile, the
+// title and the second line, the actions, the facts at the bottom. A type puts
+// only what is its own into the slot.
 type Props = {
   event: NormalizedEvent<T>
+  title?: string
+  // A line under the title: who to whom, what the error says.
+  subtitle?: string
+  // Nobody has opened it yet.
+  hot?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { title: '', subtitle: '', hot: false })
 
 const isCollapsed = computed({
   get: () => collapsedCardIds.value.has(props.event.id),
@@ -27,13 +35,16 @@ const isCollapsed = computed({
     else collapsedCardIds.value.delete(props.event.id)
   }
 })
-const isOptimized = ref(false)
 const isVisibleControlsLocal = ref(true)
 const isVisibleControls = computed(
   () => isVisibleControlsLocal.value && screenshotingEventId.value !== props.event.id
 )
 
-const eventRef = ref(null)
+const eventRef = ref<HTMLElement | null>(null)
+const link = computed(() => ({
+  name: RouteName.EventPage,
+  params: { type: props.event.type, id: props.event.id }
+}))
 // A card is open from its first frame (no grow-in on mount): the feed mounts
 // cards as they scroll into view, and a grow-in made them start at 0 px. New
 // events get the feed's own entry animation; deleting still collapses.
@@ -50,8 +61,6 @@ const normalizedOrigin = computed(() => {
 
   return originEntriesList.length > 0 ? Object.fromEntries(originEntriesList) : null
 })
-
-const eventUrl = computed(() => `${REST_API_URL}/api/event/${props.event.id}`)
 
 const toggleView = () => {
   isCollapsed.value = !isCollapsed.value
@@ -98,7 +107,7 @@ const downloadImage = () => {
   changeVisibleControls(false)
 
   if (eventRef.value) {
-    toPng(eventRef.value as HTMLElement)
+    toPng(eventRef.value)
       .then((dataUrl) => download(dataUrl, `${props.event.type}-${props.event.id}.png`))
       .catch((e) => logger(['UI: Operation failed', e]))
       .finally(() => {
@@ -136,7 +145,7 @@ const copyCode = () => {
 
   if (eventRef.value) {
     // TODO: fix console error on copy
-    toBlob(eventRef.value as HTMLElement)
+    toBlob(eventRef.value)
       .then((blob) => {
         if (blob) {
           copyBlobToClipboard(blob)
@@ -153,82 +162,88 @@ const copyCode = () => {
 <template>
   <div
     :id="event.id"
-    ref="eventRef"
     class="preview-card"
     :class="[
-      `preview-card--type-${cardLookOf(event.type)}`,
-      {
-        'preview-card--initialized': !isDeleting,
-        'preview-card--deleting': isDeleting
-      }
+      `preview-card--type-${event.type}`,
+      isDeleting ? 'preview-card--deleting' : 'preview-card--initialized'
     ]"
   >
-    <div class="preview-card__in">
-      <PreviewCardHeader
-        class="preview-card__header"
-        :event-url="eventUrl"
-        :event-type="event.type"
-        :event-id="event.id"
-        :labels="event.labels"
-        :event-date="event.date"
-        :is-open="!isCollapsed && !isOptimized"
-        :is-locked="isLocked"
-        :is-sticky="isSticky"
-        :replace-key="replaceKey"
-        :project-name="projectName"
-        :is-visible-controls="isVisibleControls && !isOptimized"
-        @toggle-view="toggleView"
-        @delete="deleteEvent"
-        @copy="copyCode"
-        @download="downloadEvent"
-        @lock="toggleEventLock"
-        @sticky="toggleSticky"
-        @dblclick="toggleView"
-      />
-
+    <div class="preview-card__fold">
       <div
-        v-if="!isCollapsed && !isOptimized"
-        ref="event_body"
-        class="preview-card__body"
+        ref="eventRef"
+        class="preview-card__in"
       >
-        <slot />
-      </div>
+        <EventTile
+          class="preview-card__tile"
+          :type="event.type"
+          :hot="hot"
+        />
 
-      <PreviewCardFooter
-        v-if="!isCollapsed && !isOptimized && (normalizedOrigin || event.serverName)"
-        class="preview-card__footer"
-        :server-name="event.serverName"
-        :origin-config="normalizedOrigin"
-      />
+        <PreviewCardHeader
+          :event-type="event.type"
+          :event-id="event.id"
+          :labels="event.labels"
+          :event-date="event.date"
+          :summary="title || subtitle"
+          :is-open="!isCollapsed"
+          :is-locked="isLocked"
+          :is-sticky="isSticky"
+          :replace-key="replaceKey"
+          :project-name="projectName"
+          :is-visible-controls="isVisibleControls"
+          @toggle-view="toggleView"
+          @delete="deleteEvent"
+          @copy="copyCode"
+          @download="downloadEvent"
+          @lock="toggleEventLock"
+          @sticky="toggleSticky"
+          @dblclick="toggleView"
+        />
+
+        <div
+          v-if="!isCollapsed"
+          class="preview-card__body"
+        >
+          <h2
+            v-if="title"
+            class="preview-card__title"
+          >
+            <RouterLink :to="link">
+              <HighlightText :text="title" />
+            </RouterLink>
+          </h2>
+          <p
+            v-if="subtitle || $slots.subtitle"
+            class="preview-card__subtitle"
+          >
+            <slot name="subtitle">
+              <HighlightText :text="subtitle" />
+            </slot>
+          </p>
+
+          <slot />
+
+          <PreviewCardFooter
+            v-if="normalizedOrigin || event.serverName || $slots.facts"
+            :server-name="event.serverName"
+            :origin-config="normalizedOrigin"
+          >
+            <slot name="facts" />
+          </PreviewCardFooter>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-/* Event type color map for left stripe
-   Tailwind safelist comment for JIT:
-   'border-l-rose-500' 'border-l-violet-500' 'border-l-amber-500'
-   'border-l-green-500' 'border-l-yellow-500' 'border-l-orange-500'
-   'border-l-teal-500' 'border-l-cyan-500' 'border-l-fuchsia-500'
-   'border-l-lime-500' 'border-l-sky-500' */
-$typeStripeMap: (
-  'sentry': 'rose',
-  'profiler': 'violet',
-  'smtp': 'amber',
-  'http-dump': 'green',
-  'inspector': 'lime',
-  'var-dump': 'sky',
-  'monolog': 'teal',
-  'ray': 'cyan',
-  'sms': 'fuchsia'
-);
-
 .preview-card {
   display: grid;
   grid-template-rows: 0fr;
   transition:
     grid-template-rows 0.2s ease-in-out,
     opacity 0.2s ease;
+  container: card / inline-size;
 }
 
 .preview-card--initialized {
@@ -236,43 +251,67 @@ $typeStripeMap: (
 }
 
 .preview-card--deleting {
-  grid-template-rows: 0fr;
   opacity: 0;
-  transition:
-    grid-template-rows 0.3s ease-in-out,
-    opacity 0.3s ease;
+  transition-duration: 0.3s;
+}
+
+.preview-card__fold {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--card-r);
 }
 
 .preview-card__in {
-  @apply flex flex-grow flex-col px-3 py-2.5 lg:px-4 lg:py-3 opacity-100 overflow-hidden;
-  @apply bg-white dark:bg-gray-800;
-  @apply border-l-[3px] border-l-gray-300 dark:border-l-gray-600;
-  @apply transition-all duration-100;
-
-  &:hover {
-    @apply bg-gray-50 dark:bg-gray-900;
-  }
-
-  .preview-card:not(.preview-card--initialized) & {
-    @apply p-0 opacity-0;
-  }
-}
-
-@each $type, $color in $typeStripeMap {
-  .preview-card--type-#{$type} .preview-card__in {
-    @apply border-l-#{$color}-500;
-  }
-}
-
-.preview-card__header {
-  @apply w-full;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 9px 10px 12px 12px;
+  border-radius: var(--card-r);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .preview-card__body {
-  @apply flex flex-col mt-2 lg:mt-2.5;
+  grid-column: 2;
+  min-width: 0;
+  padding-right: 6px;
 }
 
-.preview-card__footer {
-  @apply w-full mt-2 lg:mt-2.5;
+.preview-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+
+  a:hover {
+    color: var(--link);
+  }
+}
+
+.preview-card__subtitle {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+@container card (max-width: 640px) {
+  .preview-card__in {
+    gap: 0 10px;
+    padding: 8px 6px 10px 10px;
+  }
+
+  .preview-card__body {
+    grid-column: 1 / -1;
+    padding: 6px 4px 0 0;
+  }
 }
 </style>

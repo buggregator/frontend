@@ -16,6 +16,15 @@ describe('KeyboardShortcutsOverlay', () => {
       clear: () => items.clear(),
     })
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      if (!this.open) return
+      this.removeAttribute('open')
+      this.dispatchEvent(new Event('close'))
+    }
     setActivePinia(createPinia())
   })
 
@@ -24,22 +33,30 @@ describe('KeyboardShortcutsOverlay', () => {
     vi.unstubAllGlobals()
   })
 
-  it('is a named modal dialog that takes focus and closes on Escape', async () => {
+  it('is a named modal dialog that takes focus and gives it back', async () => {
     const opener = document.createElement('button')
     document.body.appendChild(opener)
     opener.focus()
 
     const wrapper = mount(KeyboardShortcutsOverlay, { attachTo: document.body })
-    const dialog = document.querySelector('[role="dialog"]') as HTMLElement
+    const dialog = document.querySelector('dialog') as HTMLDialogElement
+    await wrapper.vm.$nextTick()
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     const title = document.getElementById(dialog.getAttribute('aria-labelledby')!)
     expect(title?.textContent?.trim()).toBe('Keyboard shortcuts')
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Close')
 
-    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    // What the browser does on Escape.
+    dialog.close()
     expect(wrapper.emitted('close')).toHaveLength(1)
-
+    expect(document.activeElement).toBe(opener)
     wrapper.unmount()
+  })
+
+  it('gives the focus back when «?» takes it away', () => {
+    const opener = document.body.appendChild(document.createElement('button'))
+    opener.focus()
+    mount(KeyboardShortcutsOverlay, { attachTo: document.body }).unmount()
     expect(document.activeElement).toBe(opener)
   })
 

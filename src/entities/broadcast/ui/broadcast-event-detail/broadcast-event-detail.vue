@@ -5,7 +5,7 @@ import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
-import { CodeSnippet, EventDetailSection, TableBase, TableBaseRow, IconSvg, type IconName } from '@/shared/ui'
+import { AppButton, CodeSnippet, EventDetailSection, type IconName, IconSvg, TableBase, TableBaseRow } from '@/shared/ui'
 import { formatClock } from '../../lib/format'
 import { buildBroadcastCurl, dataBytes, hasJsonData, isDataCut } from '../../lib/payload'
 import { diffPayload, jsonShort, lostValuePaths } from '../../lib/payload-diff'
@@ -232,14 +232,13 @@ const copyCurl = () =>
       title="Details"
     >
       <template #actions>
-        <button
-          type="button"
-          class="bc-detail__btn"
+        <AppButton
           :disabled="!canCopy"
+          data-test="bc-copy-curl"
           @click="copyCurl"
         >
           Copy as cURL
-        </button>
+        </AppButton>
       </template>
       <TableBase class="bc-detail__meta">
         <TableBaseRow
@@ -402,22 +401,4 @@ const copyCurl = () =>
   color: var(--bc-err);
 }
 
-.bc-detail__btn {
-  @apply inline-flex items-center h-8 px-3 rounded border text-xs font-medium;
-  @apply bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700;
-
-  &:focus-visible {
-    outline: 2px solid var(--bc-focus);
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    @apply opacity-50 cursor-not-allowed;
-  }
-
-  @media (max-width: 639px) {
-    @apply h-11;
-  }
-}
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { RouteName } from '@/shared/types'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import {
   formatMs,
   formatPercent,
@@ -121,17 +121,12 @@ const isErr = (rate: number) => rate >= ERROR_LINE
           size="sm"
         /> <span class="sr-only">to</span> {{ edge.target }}
       </h3>
-      <button
-        type="button"
-        class="svc-drawer__close"
-        aria-label="Close the panel"
+      <AppButton
+        icon="times"
+        icon-only
+        label="Close the panel"
         @click="emit('close')"
-      >
-        <IconSvg
-          name="times"
-          size="md"
-        />
-      </button>
+      />
     </header>
 
     <div
@@ -308,15 +303,14 @@ const isErr = (rate: number) => rate >= ERROR_LINE
         >
           Could not load more: {{ moreError }}
         </p>
-        <button
+        <AppButton
           v-if="hasMore"
-          type="button"
-          class="svc-drawer__more"
           :disabled="loadingMore"
+          data-test="svc-drawer-more"
           @click="loadMore"
         >
           {{ loadingMore ? 'Loading…' : `Show more (${total - traces.length} left)` }}
-        </button>
+        </AppButton>
       </section>
     </div>
   </aside>
@@ -351,19 +345,6 @@ const isErr = (rate: number) => rate >= ERROR_LINE
   @apply inline-flex items-center h-7 max-sm:h-11 px-3 rounded font-medium text-white bg-blue-600 hover:bg-blue-700;
   @apply dark:bg-blue-500 dark:text-gray-900 dark:hover:bg-blue-400;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-blue-600;
-}
-
-.svc-drawer__close {
-  @apply w-7 h-7 max-sm:w-11 max-sm:h-11 rounded text-lg leading-none;
-  color: var(--tg-muted);
-
-  &:hover {
-    color: var(--tg-strong);
-  }
-
-  &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600;
-  }
 }
 
 .svc-drawer__body {
@@ -454,12 +435,4 @@ const isErr = (rate: number) => rate >= ERROR_LINE
   }
 }
 
-.svc-drawer__more {
-  @apply h-8 max-sm:h-11 px-3 rounded text-xs font-medium;
-  border: 1px solid var(--tg-pill-line);
-
-  &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600;
-  }
-}
 </style>

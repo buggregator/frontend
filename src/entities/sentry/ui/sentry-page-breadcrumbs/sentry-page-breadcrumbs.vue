@@ -2,7 +2,7 @@
 import moment from 'moment'
 import { ref, computed, nextTick, watch } from 'vue'
 import { shortcutFor } from '@/shared/lib/shortcuts'
-import { CodeSnippet, IconSvg } from '@/shared/ui'
+import { AppButton, CodeSnippet } from '@/shared/ui'
 import type { SentryBreadcrumb } from '../../types'
 
 type Props = {
@@ -95,30 +95,22 @@ const formatDate = (timestamp?: number | string): string => {
         <span class="breadcrumbs__nav-position">
           {{ selectedIndex + 1 }} / {{ breadcrumbs.length }}
         </span>
-        <button
-          class="breadcrumbs__nav-btn"
+        <AppButton
+          icon="chevron-up"
+          icon-only
           :disabled="!hasPrev"
+          label="Previous breadcrumb"
           title="Previous (↑)"
-          aria-label="Previous breadcrumb"
           @click="prev"
-        >
-          <IconSvg
-            name="chevron-up"
-            size="sm"
-          />
-        </button>
-        <button
-          class="breadcrumbs__nav-btn"
+        />
+        <AppButton
+          icon="chevron-down"
+          icon-only
           :disabled="!hasNext"
+          label="Next breadcrumb"
           title="Next (↓)"
-          aria-label="Next breadcrumb"
           @click="next"
-        >
-          <IconSvg
-            name="chevron-down"
-            size="sm"
-          />
-        </button>
+        />
       </div>
     </div>
 
@@ -218,15 +210,6 @@ const formatDate = (timestamp?: number | string): string => {
 
 .breadcrumbs__nav-position {
   @apply text-2xs font-mono text-gray-500 dark:text-gray-400 mr-1;
-}
-
-.breadcrumbs__nav-btn {
-  @apply w-6 h-6 flex items-center justify-center rounded text-2xs;
-  @apply text-gray-600 dark:text-gray-400;
-  @apply bg-gray-100 dark:bg-gray-800;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-700;
-  @apply disabled:opacity-30 disabled:cursor-not-allowed;
-  @apply transition-colors;
 }
 
 .breadcrumbs__table {

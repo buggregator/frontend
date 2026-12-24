@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, useId, watch } from 'vue'
 import { usePanZoom } from '@/shared/lib/use-pan-zoom'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 import { useSentryRequests } from '../../lib'
 import { layoutSequence } from '../../lib/trace-graph/sequence-layout'
 import { paletteColors } from '../../lib/trace-graph/trace-graph'
@@ -111,45 +111,34 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
         role="toolbar"
         aria-label="Zoom"
       >
-        <button
-          type="button"
-          class="trace-seq__zoom-btn"
-          aria-label="Zoom out"
+        <AppButton
+          icon="minus"
+          icon-only
+          label="Zoom out"
           title="Zoom out (−)"
           data-test="seq-zoom-out"
           @click="zoomOut"
-        >
-          <IconSvg
-            name="minus"
-            size="sm"
-          />
-        </button>
+        />
         <span
           class="trace-seq__zoom-value"
           data-test="seq-zoom-value"
         >{{ percent }}%</span>
-        <button
-          type="button"
-          class="trace-seq__zoom-btn"
-          aria-label="Zoom in"
+        <AppButton
+          icon="plus"
+          icon-only
+          label="Zoom in"
           title="Zoom in (+)"
           data-test="seq-zoom-in"
           @click="zoomIn"
-        >
-          <IconSvg
-            name="plus"
-            size="sm"
-          />
-        </button>
-        <button
-          type="button"
-          class="trace-seq__zoom-btn trace-seq__zoom-btn--fit"
+        />
+        <AppButton
+          variant="quiet"
           title="Fit to view (0)"
           data-test="seq-zoom-fit"
           @click="fitView"
         >
           Fit
-        </button>
+        </AppButton>
       </div>
       <p
         v-if="loading && !layout"
@@ -415,15 +404,6 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
   border: 1px solid var(--tg-node-line);
   background: var(--tg-node);
   color: var(--tg-strong);
-}
-
-.trace-seq__zoom-btn {
-  @apply min-w-[28px] h-7 px-1.5 rounded text-sm leading-none hover:bg-gray-100 dark:hover:bg-gray-700;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60;
-}
-
-.trace-seq__zoom-btn--fit {
-  @apply text-2xs font-semibold;
 }
 
 .trace-seq__zoom-value {

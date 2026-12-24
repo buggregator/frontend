@@ -13,7 +13,7 @@ import {
 import { useNavVariant } from '@/shared/lib/shell'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
-import { PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { BarHistogram } from '@/shared/ui/bar-histogram'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import {
@@ -323,14 +323,12 @@ const setExpanded = (line: LogLine, open: boolean) => {
             v-if="hasMore"
             class="logs-page__more"
           >
-            <button
-              type="button"
-              class="logs-page__more-btn"
+            <AppButton
               :disabled="loadingMore"
               @click="data.loadMore()"
             >
               {{ loadingMore ? 'Loading…' : 'Load older lines' }}
-            </button>
+            </AppButton>
           </div>
         </div>
       </template>
@@ -357,13 +355,4 @@ const setExpanded = (line: LogLine, open: boolean) => {
   @apply flex justify-center py-3;
 }
 
-.logs-page__more-btn {
-  @apply h-7 px-3 rounded text-xs font-medium;
-  @apply bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-50 transition-colors;
-
-  &:focus-visible {
-    @apply outline-none ring-2 ring-blue-600 dark:ring-blue-400;
-  }
-}
 </style>

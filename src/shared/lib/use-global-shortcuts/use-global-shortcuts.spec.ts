@@ -56,6 +56,23 @@ describe('useGlobalShortcuts', () => {
     vi.unstubAllGlobals()
   })
 
+  // «0» in the Replay window went home, with what was typed there lost.
+  it('does nothing behind an open dialog', async () => {
+    const { router, wrapper } = await setup()
+    const dialog = document.body.appendChild(document.createElement('dialog'))
+    dialog.setAttribute('open', '')
+    dialog.setAttribute('aria-modal', 'true')
+    press('0')
+    press('?')
+    press('k', { ctrlKey: true })
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp')
+    expect(isShortcutsOverlayOpen.value).toBe(false)
+    expect(isCommandPaletteOpen.value).toBe(false)
+    dialog.remove()
+    wrapper.unmount()
+  })
+
   it('goes home with 0', async () => {
     const { router, wrapper } = await setup()
 

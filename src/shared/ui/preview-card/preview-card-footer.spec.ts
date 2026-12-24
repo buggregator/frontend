@@ -10,11 +10,9 @@ describe('PreviewCardFooter', () => {
     const wrapper = mount(PreviewCardFooter, {
       props: { originConfig: { file: '/app/src/Foo.php', line_number: '12' } },
     })
-    const links = wrapper.findAll('a.pc-footer__tag--link')
-    expect(links).toHaveLength(2)
-    for (const link of links) {
-      expect(link.attributes('href')).toMatch(/^\w+:\/\/.*Foo\.php/)
-      expect(link.attributes('target')).toBeUndefined()
-    }
+    const link = wrapper.get('a')
+    expect(link.text()).toBe('/app/src/Foo.php:12')
+    expect(link.attributes('href')).toMatch(/^\w+:\/\/.*Foo\.php/)
+    expect(link.attributes('target')).toBeUndefined()
   })
 })

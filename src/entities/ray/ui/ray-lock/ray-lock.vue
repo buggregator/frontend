@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 import { type RayLockStatus, lockStatusFromReply } from '../../lib/lock-status'
 import type { RayContentLock, RayLockState } from '../../types'
 
@@ -57,28 +57,23 @@ const release = async (asked: RayLockState) => {
 <template>
   <div class="ray-lock">
     <div class="ray-lock__buttons">
-      <button
+      <AppButton
+        variant="primary"
+        icon="play"
         :disabled="disabled"
-        class="ray-lock__button ray-lock__button--continue"
+        data-test="ray-lock-continue"
         @click="release('continued')"
       >
-        <span class="ray-lock__button-icon">
-          <IconSvg
-            name="play"
-            class="text-green-600 dark:text-green-400"
-          />
-        </span>
-
-        <span>Continue</span>
-      </button>
-      <button
+        Continue
+      </AppButton>
+      <AppButton
+        variant="danger"
         :disabled="disabled"
-        class="ray-lock__button ray-lock__button--stop"
+        data-test="ray-lock-stop"
         @click="release('stopped')"
       >
-        <span class="ray-lock__button-text" />
-        <span>Stop execution</span>
-      </button>
+        Stop execution
+      </AppButton>
     </div>
     <p
       class="ray-lock__status"
@@ -96,7 +91,7 @@ const release = async (asked: RayLockState) => {
 }
 
 .ray-lock__buttons {
-  @apply flex items-center;
+  @apply flex flex-wrap items-center gap-2;
 }
 
 .ray-lock__status {
@@ -112,23 +107,4 @@ const release = async (asked: RayLockState) => {
   @apply text-red-700 dark:text-red-400;
 }
 
-.ray-lock__button {
-  @apply px-5 py-2 flex items-center space-x-3 bg-gray-100 dark:bg-gray-800 border dark:border-gray-600 text-sm font-medium hover:bg-gray-50 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-100 dark:disabled:hover:bg-gray-800; // active:bg-grey-300;
-}
-
-.ray-lock__button--continue {
-  @apply rounded-l-full;
-}
-
-.ray-lock__button--stop {
-  @apply border-l-0 rounded-r-full; // active:bg-grey-300;
-}
-
-.ray-lock__button-text {
-  @apply w-3 h-3 bg-red-700 block;
-}
-
-.ray-lock__button-icon {
-  @apply w-3 h-3 block;
-}
 </style>
