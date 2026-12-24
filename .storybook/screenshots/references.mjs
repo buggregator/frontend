@@ -7,6 +7,7 @@ export const REFERENCE_TITLES = [
   'Shared/TableBase',
   'Shared/CodeLines',
   'Shared/StatusPanel',
+  'Shared/TimeChart',
   'Widgets/LayoutSidebar',
   'Entities/Sentry/SentryPage',
   'Entities/Sentry/TraceWaterfall',

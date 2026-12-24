@@ -68,7 +68,8 @@ describe.each(Object.entries(PARTS))('tokens of %s', (_, { file, text, known = [
 const KIT: Record<string, [string, string]> = {
   '--l1': ['#133680', '#bfd6fe'],
   '--l2': ['#3b82f6', '#3b82f6'],
-  '--l3': ['#93c5fd', '#174bb8'],
+  // Not the kit's #93c5fd and #174bb8: too weak for a line, see index.css.
+  '--l3': ['#6c7c9b', '#6c7c9b'],
   '--lbad': ['#d11f45', '#e4556e'],
   '--ok': ['#14693b', '#5cdb95'],
   '--warn': ['#7a5200', '#facc4b'],
@@ -112,10 +113,25 @@ it.each(THEMES)('writes links, states and quiet text readably on every ground of
   expect(weakPairs(vars, text)).toEqual([])
 })
 
+// The lines of a chart are told from its ground.
+it.each(THEMES)('draws every line of a chart at 3:1 or more in the brand skin: %s', (theme) => {
+  const vars = { ...tokensOf(PARTS.charts.file, 'brand', theme) }
+  const lines = Object.fromEntries(['p50', 'p95', 'p99'].map((name) => [`--chart-${name}`, ['--chart-surface']]))
+  expect(weakPairs(vars, lines, 3)).toEqual([])
+})
+
 // They fall back to today's own shades where they are used: a value here would recolour today's look.
 it.each(THEMES)('keeps the names of the brand skin out of the look of today: %s', (theme) => {
   const names = Object.keys(rolesOf('today', theme)).filter((name) => /^--(kit-|l\d$|lbad$)/.test(name))
   expect(names).toEqual([])
+})
+
+const DUMP = 'src/assets/symfony-var-dump.css'
+const DUMP_NAMES = ['text', 'num', 'const', 'str', 'note', 'dim', 'public', 'protected', 'private', 'meta', 'key']
+
+it("writes a dump readably in the light theme of today's look", () => {
+  const text = Object.fromEntries(DUMP_NAMES.map((name) => [`--dump-${name}`, ['--code']]))
+  expect(weakPairs({ ...tokensOf(DUMP, 'today', 'light'), '--code': CODE.light }, text)).toEqual([])
 })
 
 // Dumps are always drawn with these, on the ground of highlighted code.
