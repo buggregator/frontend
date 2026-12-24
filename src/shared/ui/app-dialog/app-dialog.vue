@@ -10,6 +10,8 @@ type Props = {
   // The body is a form: Enter in a field and a submit button emit `submit`.
   form?: boolean
   width?: 'md' | 'lg'
+  // A click beside it closes it: only where nothing typed can be lost.
+  light?: boolean
 }
 withDefaults(defineProps<Props>(), { width: 'md' })
 const emit = defineEmits<{ submit: []; closed: [] }>()
@@ -48,7 +50,10 @@ defineExpose({ open, close, el: dialog })
     v-bind="$attrs"
     class="app-dialog"
     :class="`app-dialog--${width}`"
+    :aria-modal="isOpen || undefined"
     :aria-labelledby="titleId"
+    @click.self="light && close()"
+    @keydown.esc.stop
     @close="onClosed"
   >
     <component

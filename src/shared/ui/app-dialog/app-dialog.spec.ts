@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { isModalOpen } from '../../lib/use-keyboard-nav'
 import { AppDialog } from '.'
 
 describe('AppDialog', () => {
@@ -61,5 +62,31 @@ describe('AppDialog', () => {
     const dialog = mountIt({ form: true }, { footer: '<button type="submit">Send</button>' })
     await dialog.get('form').trigger('submit')
     expect(dialog.emitted('submit')).toHaveLength(1)
+  })
+
+  it('keeps its keys from the page behind', async () => {
+    const dialog = mountIt()
+    expect(isModalOpen()).toBe(false)
+    await dialog.vm.open()
+    expect(isModalOpen()).toBe(true)
+
+    const onKey = vi.fn()
+    document.addEventListener('keydown', onKey)
+    await dialog.get('button').trigger('keydown', { key: 'Escape' })
+    document.removeEventListener('keydown', onKey)
+    expect(onKey).not.toHaveBeenCalled()
+  })
+
+  it('closes on a click beside it only when it is light', async () => {
+    const dialog = mountIt()
+    await dialog.vm.open()
+    await dialog.get('dialog').trigger('click')
+    expect(dialog.emitted('closed')).toBeUndefined()
+
+    await dialog.setProps({ light: true })
+    await dialog.get('header').trigger('click')
+    expect(dialog.emitted('closed')).toBeUndefined()
+    await dialog.get('dialog').trigger('click')
+    expect(dialog.emitted('closed')).toHaveLength(1)
   })
 })

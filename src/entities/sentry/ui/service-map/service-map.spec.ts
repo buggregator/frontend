@@ -143,7 +143,7 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
     const drawer = w.get('[data-test="svc-drawer"]')
     expect(drawer.findAll('.svc-drawer__trace')).toHaveLength(20)
     expect(drawer.text()).toContain('25 left')
-    await drawer.get('.svc-drawer__more').trigger('click')
+    await drawer.get('[data-test="svc-drawer-more"]').trigger('click')
     await flushPromises()
     expect(getServiceMapEdge).toHaveBeenCalledWith(expect.objectContaining({ source: 'checkout-api', target: 'payments-worker', offset: '20' }))
     expect(w.findAll('.svc-drawer__trace')).toHaveLength(21)
@@ -178,7 +178,7 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
     getServiceMapEdge.mockReturnValueOnce(new Promise((r) => (resolveMore = r)))
     const w = await render()
     await w.get('[data-test="svc-edge-checkout-api-payments-worker"]').trigger('click')
-    await w.get('.svc-drawer__more').trigger('click')
+    await w.get('[data-test="svc-drawer-more"]').trigger('click')
     // Pick another line before the reply.
     await w.get('[data-test="svc-edge-shop-web-checkout-api"]').trigger('click')
     resolveMore({ total: 45, traces: [{ trace_id: 'late'.padEnd(32, '0'), start_ts: '2026-11-20T18:06:00Z', duration_ms: 10, is_error: false }] })
@@ -195,10 +195,10 @@ describe('ServiceMap (#6533 B, V1 from #6540)', () => {
       ]
     })
     await w.get('[data-test="svc-edge-checkout-api-payments-worker"]').trigger('click')
-    await w.get('.svc-drawer__more').trigger('click')
+    await w.get('[data-test="svc-drawer-more"]').trigger('click')
     await flushPromises()
     expect(w.findAll('.svc-drawer__trace')).toHaveLength(21)
-    expect(w.find('.svc-drawer__more').exists()).toBe(false)
+    expect(w.find('[data-test="svc-drawer-more"]').exists()).toBe(false)
 
     getServiceMap.mockResolvedValueOnce(structuredClone(stand))
     useEventsStore().setPeriod('1h')
