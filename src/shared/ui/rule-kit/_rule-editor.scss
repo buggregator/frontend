@@ -52,7 +52,7 @@
   @apply flex flex-wrap items-center gap-2 px-4 py-2 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
 
   @media (max-width: 639px) {
-    .rule-btn {
+    .app-button {
       @apply flex-1;
     }
 

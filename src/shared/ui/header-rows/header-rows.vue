@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { nextTick, ref } from 'vue'
+import { AppButton } from '../app-button'
 import { TextField } from '../fields'
 import { IconSvg } from '../icon-svg'
 
@@ -91,18 +92,14 @@ const isBad = (row: HeaderRow) =>
           @update:model-value="update(i, { value: $event })"
         />
       </div>
-      <button
+      <AppButton
         v-if="!readOnly"
-        type="button"
-        class="rule-icon"
-        :aria-label="`Remove header ${row.name || i + 1}`"
+        size="form"
+        icon="times"
+        icon-only
+        :label="`Remove header ${row.name || i + 1}`"
         @click="remove(i)"
-      >
-        <IconSvg
-          name="times"
-          size="sm"
-        />
-      </button>
+      />
     </div>
     <p
       v-if="error"

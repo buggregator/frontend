@@ -21,7 +21,7 @@
    Colours, sizes and corners of fields, tabs, segments and lists: the roles a
    skin gives values to. Here once: in every field they would be in the first
    load many times. The palette comes from the skin (skins/palette.mjs).
-   Names that only the brand skin sets (--tabs-…, --tag-…) have today's value
+   Names that only the brand skin sets (--tabs-…, --tag-…, --dlg-…) have today's value
    as the fallback where they are used. kit-roles.spec.ts checks the contrast. */
 :root {
   --f-bg: rgb(var(--gray-100));
@@ -64,6 +64,15 @@
   --seg-opt-r-sm: 4px;
   --seg-size: 13px;
   --seg-on-weight: 600;
+
+  --btn-bg: rgb(var(--gray-100));
+  --btn-line: rgb(var(--gray-300));
+  --btn-text: rgb(var(--gray-700));
+  --btn-text-sm: rgb(var(--gray-600));
+  --btn-hover: rgb(var(--gray-200));
+  --btn-icon-text: rgb(var(--gray-600));
+  --btn-bad: rgb(var(--rose-700));
+  --btn-bad-hover: rgb(var(--rose-50));
 }
 
 .dark {
@@ -91,14 +100,50 @@
   --seg-text: rgb(var(--gray-400));
   --seg-strong: rgb(var(--gray-100));
   --seg-hover: rgb(var(--gray-800));
+
+  --btn-bg: rgb(var(--gray-800));
+  --btn-line: rgb(var(--gray-600));
+  --btn-text: rgb(var(--gray-200));
+  --btn-text-sm: rgb(var(--gray-400));
+  --btn-hover: rgb(var(--gray-700));
+  --btn-icon-text: rgb(var(--gray-300));
+  --btn-bad: rgb(var(--rose-300));
+  --btn-bad-hover: rgb(var(--rose-950));
 }
 
 /* The brand skin: values of the common kit of Calm and Desk (#12459). What is
    chosen is a blue filling with blue text, without an edge. */
 :root[data-skin='brand'] {
-  --f-text: rgb(var(--gray-900));
-  --f-label: #596a88;
-  --f-line: #6c7c9b;
+  /* Named as in the design (kit-values.md): the shells and shared parts. */
+  --nav: #fff;
+  --page: rgb(var(--gray-50));
+  --card: #fff;
+  --field: rgb(var(--gray-100));
+  --field-hover: rgb(var(--gray-200));
+  --edge: #dde4f1;
+  --line: rgb(var(--gray-200));
+  --line-strong: #6c7c9b;
+  --text: rgb(var(--gray-900));
+  --text-2: rgb(var(--gray-600));
+  --text-3: #596a88;
+  --link: rgb(var(--blue-700));
+  --action: rgb(var(--blue-600));
+  --chosen: rgb(var(--blue-100));
+  --on-chosen: rgb(var(--blue-700));
+  --focus: rgb(var(--blue-600));
+  --accent: #f35e35;
+  --on-accent: rgb(var(--gray-950));
+
+  --f-bg: var(--field);
+  --f-hover: var(--field-hover);
+  --f-text: var(--text);
+  --f-label: var(--text-3);
+  --f-label-hover: var(--text-2);
+  --f-on-bg: var(--chosen);
+  --f-on-text: var(--on-chosen);
+  --f-link: var(--link);
+  --f-focus: var(--focus);
+  --f-line: var(--line-strong);
   --f-on-line: transparent;
   --f-r: 6px;
   --f-size: 12.5px;
@@ -110,19 +155,26 @@
   --f-mark-r: 4px;
   --f-switch-h: 20px;
   --f-switch-h-small: 16px;
-  --pop-line: rgb(var(--gray-200));
+  --pop: var(--card);
+  --pop-line: var(--line);
+  --pop-hover: var(--field);
   --pop-r: 10px;
   --pop-sheet-r: 14px;
   --pop-row: 30px;
   --pop-on: var(--f-on-bg);
   --pop-on-text: var(--f-on-text);
+  --pop-on-active: inset 0 0 0 1px var(--f-on-text);
   --seg-size-sm: 12.5px;
   --chips-bg: var(--f-bg);
   --chips-line: transparent;
   --chips-r: 8px;
   --chips-opt-r: 6px;
 
+  --seg-bg: var(--field);
   --seg-line: transparent;
+  --seg-text: var(--text-2);
+  --seg-strong: var(--text);
+  --seg-hover: var(--field-hover);
   --seg-edge: 0px;
   --seg-h: 24px;
   --seg-h-sm: 24px;
@@ -142,6 +194,43 @@
   --tabs-hover: var(--f-bg);
   --tabs-ring: -2px;
 
+  --btn-bg: var(--f-bg);
+  --btn-line: transparent;
+  --btn-text: var(--f-text);
+  --btn-hover: var(--f-hover);
+  --btn-icon-text: var(--f-label);
+  --btn-accent: var(--f-link);
+  --btn-edge: 0px;
+  --btn-gap: 6px;
+  --btn-pad: 10px;
+  --btn-weight: 600;
+  --btn-text-sm: var(--f-text);
+  --btn-hover-sm: var(--btn-hover);
+  --btn-h-sm: 28px;
+  --btn-h-sm-phone: 40px;
+  --btn-size-sm: 12.5px;
+  --btn-h-form: 28px;
+  --btn-r-lg: 8px;
+  --btn-icon: 26px;
+  --btn-quiet-text: var(--f-label-hover);
+  --btn-quiet-hover: var(--f-bg);
+  --btn-bad-line: transparent;
+  --btn-bad-bg: var(--f-bg);
+  --btn-bad-text: var(--f-text);
+
+  --dlg-w: 680px;
+  --dlg-top: 48px;
+  --dlg-r: 14px;
+  --dlg-line: var(--pop-line);
+  --dlg-title: 15px;
+  --dlg-side: 18px;
+  --dlg-gap: 14px;
+  --dlg-shadow: 0 30px 80px -20px #000;
+  --dlg-w-phone: 100%;
+  --dlg-h-phone: 100dvh;
+  --dlg-m-phone: 0;
+  --dlg-r-phone: 0;
+
   --tag-h: 18px;
   --tag-r: 5px;
   --tag-edge: 0px;
@@ -156,20 +245,24 @@
 }
 
 :root.dark[data-skin='brand'] {
-  --f-bg: #1d2638;
-  --f-hover: rgb(var(--gray-700));
-  --f-text: #fff;
-  --f-label: rgb(var(--gray-400));
-  --f-on-bg: #10213f;
-  --f-focus: rgb(var(--blue-300));
-  --f-err: rgb(var(--rose-400));
-  --pop-line: rgb(var(--gray-700));
-  --pop-hover: var(--f-bg);
+  --nav: rgb(var(--gray-950));
+  --page: rgb(var(--gray-900));
+  --card: rgb(var(--gray-800));
+  --field: #1d2638;
+  --field-hover: rgb(var(--gray-700));
+  --edge: #222c40;
+  --line: rgb(var(--gray-700));
+  --text: #fff;
+  --text-2: rgb(var(--gray-300));
+  --text-3: rgb(var(--gray-400));
+  --link: rgb(var(--blue-300));
+  --chosen: #10213f;
+  --on-chosen: rgb(var(--blue-300));
+  --focus: rgb(var(--blue-300));
+  --accent: #ff875d;
 
-  --seg-bg: var(--f-bg);
-  --seg-text: rgb(var(--gray-300));
-  --seg-strong: #fff;
-  --seg-hover: rgb(var(--gray-700));
+  --f-err: rgb(var(--rose-400));
+  --btn-bad: rgb(var(--rose-400));
 }
 
 /* ---- Base ---- */
