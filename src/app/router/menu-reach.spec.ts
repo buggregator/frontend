@@ -1,0 +1,73 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref, type Component } from 'vue'
+import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
+import { LayoutSidebar } from '@/widgets/ui/layout-sidebar'
+import { entryOfRoute, isEntryActive, MENU_ENTRIES, PAGES_WITHOUT_ENTRY, type MenuEntry } from '@/widgets/ui/menu'
+import { ShellCalm } from '@/widgets/ui/shell-calm'
+import { useSettingsStore } from '@/shared/stores'
+import { RouteName } from '@/shared/types'
+import { routes } from './routes'
+
+vi.mock('@/shared/lib/use-events', () => ({
+  useEvents: () => ({ events: { getAll: vi.fn() }, getItemsCount: ref(() => 0) })
+}))
+vi.mock('@/entities/xdebug/lib', () => ({ useXdebugEnabled: () => ref(true) }))
+
+// The real addresses, without the pages and their guards.
+const Page = { template: '<div/>' }
+const bare = (list: readonly unknown[]): RouteRecordRaw[] =>
+  (list as RouteRecordRaw[]).map(({ path, name, redirect, children }) =>
+    redirect
+      ? { path, redirect }
+      : ({ path, name, component: Page, children: bare(children ?? []) } as RouteRecordRaw)
+  )
+
+const linksOf = async (menu: Component) => {
+  const router = createRouter({ history: createMemoryHistory(), routes: bare(routes) })
+  await router.push('/')
+  const wrapper = mount(menu, {
+    props: { title: 'Page' },
+    global: { plugins: [router], stubs: { ShellOverlays: true } }
+  })
+  await flushPromises()
+  const pages = wrapper.findAll('a[href^="/"]').map((a) => router.resolve(a.attributes('href')!))
+  wrapper.unmount()
+  return pages
+}
+
+// Every page is one click from the menu, or belongs to one that is (#12476).
+describe('the menu reaches every page', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    setActivePinia(createPinia())
+    useSettingsStore().availableEvents = [
+      'sentry', 'ray', 'var-dump', 'inspector', 'monolog', 'smtp', 'sms', 'csp',
+      'html', 'broadcast', 'http-dump', 'profiler', 'xdebug-trace', 'genai'
+    ]
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('every route has an entry in the registry, or is known to have none', () => {
+    const lost = Object.values(RouteName).filter(
+      (name) => !entryOfRoute({ name, params: { type: 'smtp', id: '1' } })
+    )
+    expect(lost.sort()).toEqual([...PAGES_WITHOUT_ENTRY].sort())
+  })
+
+  it.each([
+    ['Calm', ShellCalm, 'a'],
+    ['today, Navigation A', LayoutSidebar, 'a'],
+    ['today, Navigation B', LayoutSidebar, 'b'],
+    ['today, Navigation C', LayoutSidebar, 'c']
+  ] as const)('%s: every entry has a link', async (_, menu, variant) => {
+    useSettingsStore().navVariant = variant
+    const pages = await linksOf(menu)
+    const missing = Object.values<MenuEntry>(MENU_ENTRIES)
+      .filter((entry) => !pages.some((page) => isEntryActive(entry, page)))
+      .map((entry) => entry.id)
+    expect(missing).toEqual([])
+  })
+})

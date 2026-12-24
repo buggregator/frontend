@@ -1,0 +1,435 @@
+// Not scoped: the entry (calm-menu-link) and the box share these. Values are
+// of the kit (kit-values.md on #12459).
+.calm-menu {
+  --row: 28px;
+
+  position: relative;
+  z-index: var(--z-sidebar);
+  flex: none;
+  width: 244px;
+  height: 100%;
+}
+
+.calm-menu__box {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: 244px;
+  overflow: hidden;
+  border-right: 1px solid var(--edge);
+  background: var(--nav);
+
+  > * {
+    flex: none;
+    width: 243px;
+  }
+}
+
+.calm-menu__logo {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+
+  a {
+    border-radius: 6px;
+    color: var(--text);
+  }
+}
+
+.calm-menu .calm-menu__logo-full {
+  width: auto;
+  height: 21px;
+
+  svg {
+    width: auto;
+    height: 100%;
+  }
+}
+
+.calm-menu .calm-menu__logo-mark {
+  display: none;
+  width: 27px;
+  height: 19px;
+}
+
+.calm-menu__top {
+  display: grid;
+  gap: 2px;
+  padding: 0 8px;
+}
+
+.calm-menu .calm-menu__scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+.calm-menu__heading {
+  padding: 14px 8px 7px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.calm-menu__two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 4px;
+
+  .calm-item {
+    gap: 7px;
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+}
+
+.calm-menu__foot {
+  padding: 6px 8px;
+  border-top: 1px solid var(--edge);
+}
+
+.calm-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  height: var(--row);
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--field);
+    color: var(--text);
+  }
+}
+
+.calm-item__icon {
+  --icon-accent: var(--link);
+
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+
+  .icon-svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.calm-item__dot,
+.calm-menu__project-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--link);
+  box-shadow: 0 0 0 2px var(--nav);
+}
+
+.calm-item__word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calm-item__count {
+  margin-left: auto;
+  color: var(--text-3);
+  font: 500 11px/1 theme('fontFamily.mono');
+}
+
+.calm-item__count--new {
+  color: var(--link);
+}
+
+.calm-item--none {
+  color: var(--text-3);
+  font-weight: 400;
+
+  .calm-item__icon {
+    --icon-accent: currentColor;
+  }
+}
+
+.calm-item--hot .calm-item__count {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.calm-item--on,
+.calm-item--on:hover {
+  background: var(--chosen);
+  color: var(--on-chosen);
+
+  .calm-item__icon {
+    --icon-accent: currentColor;
+  }
+
+  .calm-item__count {
+    color: inherit;
+  }
+}
+
+.calm-menu__project {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--field-hover);
+  }
+}
+
+.calm-menu__project-dot {
+  top: 5px;
+  right: auto;
+  left: 25px;
+}
+
+.calm-menu__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+}
+
+.calm-menu__key {
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-3);
+  font: 500 10.5px/16px theme('fontFamily.mono');
+}
+
+.calm-menu__live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding-left: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.calm-menu__live-word {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.calm-menu__version {
+  color: var(--text-3);
+}
+
+.calm-menu__extra + .calm-menu__extra {
+  margin-left: -8px;
+}
+
+.calm-menu__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.calm-menu__dot--paused,
+.calm-menu__dot--reconnecting {
+  background: var(--warn);
+}
+
+.calm-menu__dot--lost {
+  background: var(--err);
+}
+
+.calm-icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--text-3);
+
+  &:hover {
+    background: var(--field);
+    color: var(--text);
+  }
+
+  .icon-svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+:is(.calm-menu, .calm-top) :is(a, button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.calm-menu :is(a, button):focus-visible {
+  outline-offset: -1px;
+}
+
+// The strip. Under the pointer, or while the keyboard is in it, the whole menu
+// lies over the page; the page does not move.
+@media (min-width: 701px) {
+  .calm-menu--folded {
+    // Open, it lies over the header too.
+    z-index: var(--z-overlay);
+    width: 56px;
+
+    .calm-menu__box {
+      width: 56px;
+      transition: width 0.14s ease-out;
+    }
+
+    &:is(:hover, :has(:focus-visible), .calm-menu--held) .calm-menu__box {
+      width: 244px;
+      box-shadow: 16px 0 40px -12px rgb(0 0 0 / 50%);
+    }
+
+    &:not(:hover, :has(:focus-visible), .calm-menu--held) {
+      .calm-menu__box > * {
+        width: 55px;
+      }
+
+      .calm-menu__logo {
+        justify-content: center;
+        padding: 0;
+      }
+
+      .calm-menu__logo-mark {
+        display: block;
+      }
+
+      .calm-menu__logo-full,
+      .calm-menu__heading,
+      .calm-menu__types,
+      .calm-item__word,
+      .calm-item__count,
+      .calm-menu__key,
+      .calm-menu__chevron,
+      .calm-menu__extra {
+        display: none;
+      }
+
+      .calm-item,
+      .calm-menu__project {
+        justify-content: center;
+        height: 32px;
+        padding: 0;
+      }
+
+      .calm-menu__project {
+        background: none;
+      }
+
+      .calm-menu__two {
+        grid-template-columns: 1fr;
+      }
+
+      .calm-menu__live {
+        justify-content: center;
+        padding: 0;
+      }
+
+      .calm-menu__scroll::before {
+        content: '';
+        display: block;
+        height: 1px;
+        margin: 8px 10px;
+        background: var(--edge);
+      }
+    }
+  }
+}
+
+.calm-menu__backdrop {
+  display: none;
+}
+
+// Phone: a drawer over the page; 40 px rows for a finger.
+@media (max-width: 700px) {
+  .calm-menu {
+    --row: 40px;
+
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--z-overlay);
+    width: min(300px, 100vw - 48px);
+    // Closed: also out of the way of the keyboard.
+    visibility: hidden;
+    transform: translateX(-102%);
+    transition:
+      transform 0.14s ease-out,
+      visibility 0.14s;
+  }
+
+  .calm-menu--drawer {
+    visibility: visible;
+    transform: none;
+  }
+
+  .calm-menu__box,
+  .calm-menu__box > * {
+    width: 100%;
+  }
+
+  .calm-menu__project,
+  .calm-menu__live {
+    height: 40px;
+  }
+
+  .calm-menu .calm-icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .calm-menu .calm-menu__fold {
+    display: none;
+  }
+
+  .calm-menu__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: block;
+    background: rgb(6 8 13 / 60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calm-menu,
+  .calm-menu .calm-menu__box {
+    transition: none;
+  }
+}

@@ -1,5 +1,12 @@
+<script lang="ts">
+// Another look may bring another shell, and the page is then made anew within
+// the same update: the focus goes back to the picked look.
+let hadFocus = false
+</script>
+
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { SETTINGS_ITEMS } from '@/shared/constants'
 import { LOOK_PREVIEWS, useLookStore } from '@/shared/stores'
 import { LOOK_OPTIONS } from '../../lib/look-options'
@@ -8,12 +15,23 @@ import { SettingsRow } from '../settings-row'
 // The one place outside the shells that may know the look: it is chosen here.
 const lookStore = useLookStore()
 const { look } = storeToRefs(lookStore)
+
+const group = ref<HTMLElement | null>(null)
+onMounted(() => {
+  if (hadFocus) group.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+})
+onBeforeUnmount(() => {
+  hadFocus = !!group.value?.contains(document.activeElement)
+  // Leaving Settings for another page: nothing to give back later.
+  nextTick(() => (hadFocus = false))
+})
 </script>
 
 <template>
   <SettingsRow :item="SETTINGS_ITEMS.look">
     <template #extra>
       <div
+        ref="group"
         class="looks"
         role="group"
         :aria-label="SETTINGS_ITEMS.look.label"
