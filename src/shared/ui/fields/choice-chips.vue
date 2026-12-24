@@ -33,9 +33,16 @@ const nameOf = (o: FieldOption) =>
       :data-test="testPrefix ? `${testPrefix}${o.value}` : undefined"
       @click="toggle(o.value)"
     >
-      <IconSvg v-if="isOn(o.value)" name="check" size="xs" />
+      <IconSvg
+        v-if="isOn(o.value)"
+        name="check"
+        size="xs"
+      />
       {{ optionLabel(o) }}
-      <span v-if="o.count != null" class="choice-chips__count">{{ formatCount(o.count) }}</span>
+      <span
+        v-if="o.count != null"
+        class="choice-chips__count"
+      >{{ formatCount(o.count) }}</span>
     </button>
   </div>
 </template>
@@ -74,6 +81,8 @@ const nameOf = (o: FieldOption) =>
   }
 
   &:hover {
+    --f-label: var(--f-label-hover);
+
     background: var(--f-hover);
   }
 
@@ -85,7 +94,7 @@ const nameOf = (o: FieldOption) =>
     background: var(--f-on-bg);
     box-shadow: inset 0 0 0 1px var(--f-on-line);
     color: var(--f-on-text);
-    font-weight: 600;
+    font-weight: var(--seg-on-weight);
   }
 
   &:disabled {

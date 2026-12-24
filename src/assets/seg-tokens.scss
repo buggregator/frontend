@@ -83,7 +83,7 @@
 @mixin item-sm {
   height: 24px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--seg-size-sm, 12px);
 
   @media (max-width: 639px) {
     height: var(--seg-h-phone);

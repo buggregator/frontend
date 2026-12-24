@@ -52,6 +52,11 @@ const picked = computed(() =>
     @clear="model = ''"
     @load="$emit('load')"
   >
-    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
   </PickerField>
 </template>

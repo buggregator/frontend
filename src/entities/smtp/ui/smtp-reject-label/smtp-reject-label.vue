@@ -39,7 +39,9 @@ const ICONS: Record<Props['kind'], IconName> = {
   height: var(--tag-h, 22px);
   border-width: var(--tag-edge, 1px);
   border-radius: var(--tag-r, 3px);
-  @apply text-xs font-semibold whitespace-nowrap shrink-0;
+  @apply text-xs whitespace-nowrap shrink-0;
+  font-size: var(--tag-size, 0.75rem);
+  font-weight: var(--tag-weight, 600);
 }
 
 .smtp-reject-label--rejected {

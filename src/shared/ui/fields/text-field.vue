@@ -53,7 +53,12 @@ defineExpose({ focus: () => input.value?.focus() })
     :error="error"
     :hint="hint"
   >
-    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
     <template #default="{ describedBy }">
       <span
         class="text-field"
@@ -62,7 +67,10 @@ defineExpose({ focus: () => input.value?.focus() })
           { 'text-field--mono': mono, 'text-field--short': short, 'text-field--error': isBad }
         ]"
       >
-        <span v-if="prefix" class="text-field__affix">{{ prefix }}</span>
+        <span
+          v-if="prefix"
+          class="text-field__affix"
+        >{{ prefix }}</span>
         <input
           :id="controlId"
           ref="input"
@@ -75,8 +83,11 @@ defineExpose({ focus: () => input.value?.focus() })
           :aria-describedby="describedBy ?? ($attrs['aria-describedby'] as string)"
           :disabled="disabled"
           :readonly="readonly"
-        />
-        <span v-if="suffix" class="text-field__affix">{{ suffix }}</span>
+        >
+        <span
+          v-if="suffix"
+          class="text-field__affix"
+        >{{ suffix }}</span>
       </span>
     </template>
   </FieldFrame>
