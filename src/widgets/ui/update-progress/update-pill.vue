@@ -4,7 +4,7 @@ import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { RouteName } from '@/shared/types'
 
 // In the header while the server updates itself: «Updating 42%» or
-// «Restarting…», a link to Settings › About & updates.
+// «Restarting…», a link to Settings › Updates.
 const { indicator } = storeToRefs(useServerUpdateStore())
 </script>
 

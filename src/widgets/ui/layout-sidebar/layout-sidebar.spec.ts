@@ -92,7 +92,7 @@ describe('LayoutSidebar: server update', () => {
 
     expect(link.find('[data-test="settings-update-dot"]').exists()).toBe(true)
     expect(link.attributes('aria-label')).toBe('Settings, Buggregator 2.10.0 is available')
-    // It lands on About & updates.
+    // It lands on Updates.
     expect(link.attributes('href')).toBe('/settings#updates')
   })
 

@@ -174,7 +174,8 @@ export const usePaletteCommands = () => {
   // As on the page: not those the shell in use has no use for.
   const shell = useShell()
   const settings = computed<Command[]>(() =>
-    SETTINGS_SECTIONS.flatMap((section) =>
+    // «Updates» needs GET /api/update, older servers have none.
+    SETTINGS_SECTIONS.filter((section) => section.id !== 'updates' || updateStore.supported !== false).flatMap((section) =>
       section.items.filter((item) => !shell.value?.hiddenSettings?.includes(item.id)).map<Command>((item) => ({
         id: `setting-${item.id}`,
         group: 'settings',
