@@ -12,13 +12,13 @@ const event = (timestamp: number): ServerEvent<{ a: number }> => ({
 
 // Audit 1.14: the shared part of every normalize-*-event.
 describe('normalizeEvent', () => {
-  it('puts the time label first and fills the defaults', () => {
+  it('leaves out a label that repeats the type, and fills the defaults', () => {
     const local = new Date(2026, 0, 2, 13, 4, 5)
-    const result = normalizeEvent(event(local.getTime() / 1000), { type: EventTypes.Sms, labels: [EventTypes.Sms] })
+    const result = normalizeEvent(event(local.getTime() / 1000), { type: EventTypes.Sms, labels: [EventTypes.Sms, 'x'] })
     expect(result).toEqual({
       id: 'id-1',
       type: EventTypes.Sms,
-      labels: ['13:04:05', EventTypes.Sms],
+      labels: ['x'],
       origin: null,
       serverName: '',
       date: local,
@@ -27,7 +27,7 @@ describe('normalizeEvent', () => {
     expect('meta' in result).toBe(false)
   })
 
-  it('has no date and no time label without a timestamp', () => {
+  it('has no date without a timestamp', () => {
     const result = normalizeEvent(event(0), { type: EventTypes.Sms, labels: ['x'] })
     expect(result.date).toBeNull()
     expect(result.labels).toEqual(['x'])

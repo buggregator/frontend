@@ -79,7 +79,7 @@ describe.each(['today', 'brand'] as const)('kit of the skin %s', (skin) => {
   })
 })
 
-// Only the brand skin has them.
+// The values of the kit, on the ground they are drawn on.
 it.each(['light', 'dark'] as const)('has readable colours of the states in the %s theme', (theme) => {
   const vars = rolesOf('brand', theme)
   const pairs = [['--ok', '--card'], ['--warn', '--card'], ['--err', '--err-bg'], ['--accent-text', '--card']]
