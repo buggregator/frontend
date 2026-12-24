@@ -118,6 +118,7 @@ export function useKeyboardNav(
             // Gone already while its deletion is shown: the place it had.
             const at = ids.indexOf(focusedId.value)
             const deletedIndex = at < 0 ? focusedIndex.value : at
+            focusedIndex.value = deletedIndex
             options.onDelete(focusedId.value)
             if (ids.length > 1) {
               const nextIndex = deletedIndex < ids.length - 1 ? deletedIndex : deletedIndex - 1
