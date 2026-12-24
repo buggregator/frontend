@@ -232,7 +232,8 @@
   --l1: rgb(var(--blue-800));
   --l2: rgb(var(--blue-500));
   /* The kit's own third line is 1.8:1 on white and 2.2:1 on the dark card, a
-     line needs 3. This is the nearest colour of the kit that is not p95's. */
+     line needs 3. The kit's blues that have it read as p95; this is the
+     nearest colour that does not. */
   --l3: var(--line-strong);
   --lbad: #d11f45;
   /* The same states for the parts where today's look has shades of its own:

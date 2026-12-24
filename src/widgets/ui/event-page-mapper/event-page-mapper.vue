@@ -13,8 +13,10 @@ import { SmtpPage } from '@/entities/smtp'
 import { VarDumpPage } from '@/entities/var-dump'
 import { XdebugTracePage } from '@/entities/xdebug-trace'
 import { type ServerEvent, EventTypes } from '@/shared/types'
+import { provideExtraSections } from '@/shared/ui'
 import { useNormalizedEvent } from '../event-normalizers'
 import { PreviewCardDefault } from '../preview-card-default'
+import { useSameRequestSections } from '../same-request'
 
 type Props = {
   event: ServerEvent<T>
@@ -40,6 +42,10 @@ const PAGES: Partial<Record<string, Component>> = {
 const normalize = useNormalizedEvent()
 const view = computed(() => PAGES[props.event.type] ?? PreviewCardDefault)
 const normalized = computed(() => normalize(props.event))
+
+// The same for every type: what else belongs to the request of the event.
+const { sections } = useSameRequestSections(() => props.event.uuid)
+const { placed } = provideExtraSections(sections)
 </script>
 
 <template>
@@ -47,4 +53,27 @@ const normalized = computed(() => normalize(props.event))
     :is="view"
     :event="normalized"
   />
+  <!-- A page that is not built of sections yet: under it. -->
+  <aside
+    v-if="!placed && sections.length"
+    class="event-page-extra"
+    aria-label="More about the event"
+  >
+    <component
+      :is="section.component"
+      v-for="section in sections"
+      :key="section.id"
+      v-bind="section.props"
+    />
+  </aside>
 </template>
+
+<style lang="scss" scoped>
+.event-page-extra {
+  display: grid;
+  gap: 12px;
+  flex: none;
+  max-width: 640px;
+  padding: 12px 24px 64px;
+}
+</style>

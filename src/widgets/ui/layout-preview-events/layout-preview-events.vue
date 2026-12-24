@@ -480,14 +480,16 @@ const clearSearch = () => {
 // Sticky events (frontend#415): outside the scrolling feed, so they stay on
 // top; at most half the list's height, then they scroll on their own.
 .layout-preview-events__sticky {
-  @apply shrink-0 max-h-[50%] overflow-y-auto;
+  @apply relative shrink-0 max-h-[50%] overflow-y-auto;
   @apply border-b-2 border-blue-300 dark:border-blue-500/50;
   @apply bg-blue-50/40 dark:bg-blue-500/[0.04];
   @extend %cards;
 }
 
 .layout-preview-events__events {
-  @apply flex-1 overflow-y-auto;
+  // Positioned: a hidden word of a card (sr-only) would stand outside the list
+  // and give the page a second scroll, down to an empty screen.
+  @apply relative flex-1 overflow-y-auto;
   // useVirtualFeed keeps the first visible card in place itself.
   overflow-anchor: none;
 }

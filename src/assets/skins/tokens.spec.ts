@@ -35,19 +35,6 @@ const PARTS: Record<string, Part> = {
     },
     known: ['light: --g-faint on --g-hover', 'light: --g-faint on --g-new']
   },
-  SMS: {
-    file: 'src/entities/sms/ui/sms-tokens.scss',
-    text: {
-      '--sms-text': ['--sms-card', '--sms-soft', '--sms-soft-hover'],
-      '--sms-strong': ['--sms-card'],
-      '--sms-muted': ['--sms-card', '--sms-soft'],
-      '--sms-accent-text': ['--sms-card', '--sms-accent-bg'],
-      '--sms-good': ['--sms-card'],
-      '--sms-err': ['--sms-err-bg'],
-      '--sms-warn': ['--sms-card', '--sms-warn-bg']
-    },
-    known: ['dark: --sms-muted on --sms-soft']
-  },
   'highlighted code': {
     file: 'src/shared/ui/code-snippet/code-theme.css',
     text: Object.fromEntries(
@@ -107,6 +94,12 @@ it.each(THEMES)('has the values of the kit in the brand skin: %s', (theme) => {
 // What code-lines.vue is drawn with, the line that broke included.
 it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('shows lines of code readably: %s, %s', (skin, theme) => {
   const text = { '--code-text': ['--code-bg', '--look'], '--text-3': ['--code-bg'], '--on-look': ['--look'] }
+  expect(weakPairs(rolesOf(skin, theme), text)).toEqual([])
+})
+
+// What stands above an event page (event-note.vue), and the shades of the parts of an SMS (sms-text.vue).
+it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('writes notes and shaded text readably: %s, %s', (skin, theme) => {
+  const text = { '--text': ['--err-bg', '--warn-bg', '--info-bg', '--field-hover'] }
   expect(weakPairs(rolesOf(skin, theme), text)).toEqual([])
 })
 

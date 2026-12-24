@@ -1,21 +1,24 @@
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { describe, expect, it } from 'vitest'
-import { useProfiler } from '../../lib'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useProfiler, useProfilerCompare } from '../../lib'
 import { profilerMock } from '../../mocks'
 import ProfilerPage from './profiler-page.vue'
+
+const push = vi.fn()
+vi.mock('vue-router', async (original) => ({ ...(await original<object>()), useRouter: () => ({ push }) }))
 
 setActivePinia(createPinia())
 const { normalizeProfilerEvent } = useProfiler()
 
 describe('ProfilerPage: tabs (#6737 A)', () => {
-  it('Call graph, Flamechart, Top functions as a tablist; only the open view is mounted', async () => {
+  it('Call graph, Flame, Top functions as a tablist; only the open view is mounted', async () => {
     const w = mount(ProfilerPage, {
       props: { event: normalizeProfilerEvent(profilerMock as never) },
       global: { stubs: { CallGraph: true, FlameGraph: true, TopFunctions: true } },
     })
     expect(w.get('[role="tablist"]').attributes('aria-label')).toBe('Event sections')
-    expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Call graph', 'Flamechart', 'Top functions'])
+    expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Call graph', 'Flame', 'Top functions'])
     expect(w.find('call-graph-stub').exists()).toBe(true)
     await w.findAll('[role="tab"]')[2].trigger('click')
     expect(w.find('call-graph-stub').exists()).toBe(false)
@@ -35,12 +38,12 @@ describe('ProfilerPage: a profile sampled by Sentry (#527)', () => {
       source: 'sentry', sampled: true, samples: 120, period_ns: 10_100_000, trace_id: 'abc',
       peaks: { ct: 120, wt: 1_212_000, cpu: 0, mu: 0, pmu: 0 },
     })
-    expect(w.get('.profiler-page__sampled').text()).toContain('Sampled by Sentry · wall time only · 120 samples, one every 10.1 ms')
+    expect(w.get('[data-test="profile-note"]').text()).toContain('Sampled by Sentry · wall time only · 120 samples, one every 10.1 ms')
     expect(w.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'sentry-trace-detail', params: { traceId: 'abc' } })
   })
 
   it('shows no note for a full profile', () => {
-    expect(mountPage({}).find('.profiler-page__sampled').exists()).toBe(false)
+    expect(mountPage({}).find('[data-test="profile-note"]').exists()).toBe(false)
   })
 
   it('is marked «Sentry» in the feed', () => {
@@ -76,5 +79,34 @@ describe('ProfilerPage: the source of any profile (#421)', () => {
   it('a trace id alone links to the trace, whatever the source', () => {
     expect(mountPage({ trace_id: 'abc' }).getComponent(RouterLinkStub).props('to'))
       .toEqual({ name: 'sentry-trace-detail', params: { traceId: 'abc' } })
+  })
+})
+
+describe('ProfilerPage: compare with another', () => {
+  const { compareBase, compareTarget, reset } = useProfilerCompare()
+  const click = async () => {
+    const w = mount(ProfilerPage, {
+      props: { event: normalizeProfilerEvent(profilerMock as never) },
+      global: { stubs: { CallGraph: true, FlameGraph: true, TopFunctions: true } },
+    })
+    await w.get('[data-test="profiler-page-compare"]').trigger('click')
+  }
+
+  beforeEach(() => {
+    push.mockReset()
+    reset()
+  })
+
+  it('goes to the list for the other one', async () => {
+    await click()
+    expect([compareBase.value, compareTarget.value]).toEqual([profilerMock.uuid, null])
+    expect(push).toHaveBeenCalledWith({ name: 'event-list', params: { type: 'profiler' } })
+  })
+
+  it('is the other one when the first was picked before', async () => {
+    compareBase.value = 'first'
+    await click()
+    expect([compareBase.value, compareTarget.value]).toEqual(['first', profilerMock.uuid])
+    expect(push).toHaveBeenCalledWith({ name: 'profiler-compare' })
   })
 })

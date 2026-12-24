@@ -93,8 +93,10 @@ export const useProfilerRequests: TUseProfilerRequests = () => {
     })
 
 
+  // The most the server gives: it picks them by time, the table sorts by memory
+  // and calls, too.
   const compareProfiles = (baseId: EventId, compareId: EventId) => fetch(
-    `${REST_API_URL}/api/profiler/compare?base=${baseId}&compare=${compareId}`,
+    `${REST_API_URL}/api/profiler/compare?base=${baseId}&compare=${compareId}&limit=1000`,
     { headers: headers() },
   ).then((response) => response.json())
 

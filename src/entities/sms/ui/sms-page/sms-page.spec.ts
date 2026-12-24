@@ -121,12 +121,29 @@ describe('SmsPage', () => {
     expect(at('sms-thread-caption').text()).toBe('Could not load earlier SMS.')
   })
 
+  it('says that one letter makes the SMS dearer, and shows each part', () => {
+    wrapper = open(event('now', { message: `Can’t ${'a'.repeat(140)}` }))
+    expect(at('sms-saving').text()).toBe('3 parts cost three times one SMS. Without ’ the same text fits in one.')
+    expect(wrapper.findAll('.sms-text__start').map((s) => s.text())).toEqual(['part 2', 'part 3'])
+  })
+
   it('says what is missing and draws an empty phone', () => {
     wrapper = open(event('now', { from: '', message: '', gateway: 'twilio', warnings: ['From|MessagingServiceSid', 'Body'] }))
     expect(at('sms-missing').text()).toContain('Twilio would refuse this SMS.')
     expect(at('sms-missing').text()).toContain('From or MessagingServiceSid')
     expect(at('sms-notification').text()).toContain('The app sent no text')
     expect(at('sms-fact-sender').text()).toContain('Missing')
+  })
+
+  it('names the Messaging Service that picks the sender', () => {
+    const from = 'MG9752274e9e519418a7406176694466fa'
+    wrapper = open(event('now', { from, gateway: 'twilio' }))
+    expect(at('sms-fact-sender').text()).toContain(from)
+  })
+
+  it('lists several unfilled variables without a space before the comma', () => {
+    wrapper = open(event('now', { message: 'Hi {{ name }}, order :order_id' }))
+    expect(at('sms-unfilled').text()).toContain('{{ name }}, :order_id.')
   })
 
   it('never renders the text as HTML, and links only in «Open»', () => {
