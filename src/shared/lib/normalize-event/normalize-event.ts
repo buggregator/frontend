@@ -1,13 +1,11 @@
-import moment from "moment";
 import type { NormalizedEvent, ServerEvent } from "../../types";
 
 type Fields<M> = Pick<NormalizedEvent<unknown, M>, 'type' | 'labels'>
   & Partial<Pick<NormalizedEvent<unknown, M>, 'origin' | 'serverName' | 'meta'>>
 
-// The part every event type's normalizer shares: id, date from the
-// timestamp, and the «HH:mm:ss» label in front of the type's own labels.
-// A type adds its labels, origin and server name; labels pushed afterwards
-// land after the time.
+// The part every event type's normalizer shares: id, date from the timestamp
+// and the type's own labels. The card says the type and the time itself, so a
+// label that repeats the type is left out.
 export const normalizeEvent = <T, M = unknown>(
   event: ServerEvent<T>,
   { type, labels, origin = null, serverName = "", meta }: Fields<M>,
@@ -17,7 +15,7 @@ export const normalizeEvent = <T, M = unknown>(
   return {
     id: event.uuid,
     type,
-    labels: date ? [moment(date).format("HH:mm:ss"), ...labels] : [...labels],
+    labels: labels.filter((label) => label !== type),
     origin,
     serverName,
     date,

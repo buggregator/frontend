@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { reactive } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
-import { EditorLink, IconSvg } from '@/shared/ui'
+import { AppButton, EditorLink, IconSvg } from '@/shared/ui'
 import { formatMemoryDelta, formatSeconds } from '../../lib/trace-format'
 import { shortPath } from '../../lib/trace-path'
 import { ROOT, type TraceTreeState } from '../../lib/use-trace-tree'
@@ -161,25 +161,21 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
       role="alert"
     >
       Could not load calls: {{ tree.errorOf(parent) }}
-      <button
-        type="button"
-        class="trace-level__btn"
+      <AppButton
         @click="tree.retry(parent)"
       >
         Retry
-      </button>
+      </AppButton>
     </li>
     <li
       v-else-if="tree.hasMore(parent)"
       class="trace-level__state"
     >
-      <button
-        type="button"
-        class="trace-level__btn"
+      <AppButton
         @click="tree.loadMore(parent)"
       >
         Show more calls
-      </button>
+      </AppButton>
     </li>
   </ul>
 </template>
@@ -303,9 +299,4 @@ a.trace-row__file {
   @apply text-red-700 dark:text-red-400;
 }
 
-.trace-level__btn {
-  @apply ml-1 px-2 py-0.5 rounded border border-gray-300 dark:border-gray-600;
-  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
-}
 </style>

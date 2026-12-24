@@ -4,7 +4,7 @@ import moment from 'moment'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useSettingsStore } from '@/shared/stores'
-import { IconSvg, SegmentedControl } from '@/shared/ui'
+import { AppButton, SegmentedControl } from '@/shared/ui'
 import {
   NOTIFICATION_OPTIONS,
   PHONES,
@@ -129,19 +129,13 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
         size="sm"
         test-prefix="sms-phone-"
       />
-      <button
-        type="button"
-        class="sms-phones__theme"
-        :aria-label="`Show the phone in ${otherTheme}`"
-        :title="`Phone in ${otherTheme}`"
+      <AppButton
+        :icon="theme === 'dark' ? 'sun' : 'moon'"
+        icon-only
+        :label="`Show the phone in ${otherTheme}`"
         data-test="sms-phone-theme"
         @click="theme = otherTheme"
-      >
-        <IconSvg
-          :name="theme === 'dark' ? 'sun' : 'moon'"
-          size="sm"
-        />
-      </button>
+      />
     </div>
 
     <div
@@ -260,26 +254,6 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
   overflow-wrap: anywhere;
 }
 
-.sms-phones__theme {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  background: var(--sms-soft);
-  color: var(--sms-text);
-
-  &:hover {
-    background: var(--sms-soft-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--sms-accent);
-    outline-offset: 1px;
-  }
-}
-
 .sms-phones__row {
   display: flex;
   gap: var(--phones-gap);
@@ -318,10 +292,6 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
     flex-basis: 100%;
   }
 
-  .sms-phones__theme {
-    width: 44px;
-    height: 44px;
-  }
 
   // To the edges of the screen: 20 px is the padding of the page.
   .sms-phones__row {

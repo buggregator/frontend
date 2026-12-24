@@ -9,6 +9,7 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { EventTypes, RouteName } from '@/shared/types'
+import { AppButton } from '@/shared/ui'
 import { useSetupValues } from '../setup-guide'
 import ChannelCard from './channel-card.vue'
 import { buildChannelGroups, type Channel } from './channels'
@@ -173,33 +174,35 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
         <p data-test="channel-panel-stored">
           No events in the feed yet, but {{ storedText }} arrived in {{ arrivedIn }}.
         </p>
-        <RouterLink
+        <AppButton
           v-if="stored.traces > 0"
+          size="lg"
           :to="{ name: RouteName.SentryTraces }"
           class="channel-panel__open"
           data-test="channel-panel-open-traces"
         >
           Open traces
-        </RouterLink>
-        <RouterLink
+        </AppButton>
+        <AppButton
           v-if="stored.logs > 0"
+          size="lg"
           :to="{ name: RouteName.SentryLogs }"
           class="channel-panel__open"
           data-test="channel-panel-open-logs"
         >
           Open logs
-        </RouterLink>
+        </AppButton>
       </template>
       <template v-else>
         <p>{{ eventsWord(total) }}{{ storedTotal > 0 ? ` and ${storedText}` : '' }} so far.</p>
-        <button
-          type="button"
+        <AppButton
+          size="lg"
           class="channel-panel__open"
           data-test="channel-panel-open-list"
           @click="emit('open-list')"
         >
           Open all events ({{ total }})
-        </button>
+        </AppButton>
       </template>
     </div>
 
@@ -322,17 +325,6 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
   max-width: 60ch;
 }
 
-.channel-panel__open {
-  @apply inline-flex items-center h-10 px-3 rounded-md border text-sm font-medium;
-  @apply border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800;
-  @apply text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
-
-  @media (max-width: 639px) {
-    @apply w-full h-11 justify-center;
-  }
-}
-
 .channel-panel__group {
   @apply mt-7;
 
@@ -366,5 +358,11 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 
 .channel-panel__version {
   @apply ml-auto;
+}
+
+.channel-panel__open {
+  @media (max-width: 639px) {
+    width: 100%;
+  }
 }
 </style>

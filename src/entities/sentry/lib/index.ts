@@ -23,3 +23,5 @@ export * from "./use-known-traces";
 export * from "./use-trace-related";
 export * from "./log-line";
 export * from "./use-sentry-shown";
+export * from "./frames";
+export * from "./use-opened-errors";

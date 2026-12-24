@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEventsStore } from '@/shared/stores'
 import type { ServerEvent } from '@/shared/types'
-import { resetKnownTraces, useSentry } from '../../lib'
+import { resetKnownTraces, useOpenedErrors, useSentry } from '../../lib'
 import { sentryLaravelMock } from '../../mocks'
 import type { Sentry } from '../../types'
 import PreviewCard from './preview-card.vue'
@@ -30,8 +30,10 @@ const eventWith = (traceId?: string, place: 'contexts' | 'preview' = 'contexts')
 }
 
 const stubs = {
-  PreviewCard: { template: '<div><slot /></div>' },
-  SentryException: { template: '<div><slot /></div>' },
+  PreviewCard: {
+    props: ['title', 'subtitle', 'hot'],
+    template: '<div :data-hot="hot"><h2>{{ title }}</h2><p>{{ subtitle }}</p><slot /><slot name="facts" /></div>'
+  },
   RouterLink: RouterLinkStub
 }
 const mountCard = (traceId?: string, place: 'contexts' | 'preview' = 'contexts') =>
@@ -68,8 +70,7 @@ describe('Sentry PreviewCard: trace link', () => {
     await flushPromises()
 
     const link = w.get('[data-test="sentry-card-trace"]')
-    expect(link.text()).toBe('trace')
-    expect(link.find('[data-icon="arrow-right"]').exists()).toBe(true)
+    expect(link.text()).toBe('Trace')
     expect(link.findComponent(RouterLinkStub).props('to')).toEqual({
       name: 'sentry-trace-detail',
       params: { traceId: 'abc123' }
@@ -151,11 +152,41 @@ describe('PreviewCard: a chained exception (#9406)', () => {
         { type: 'PaymentDeclinedException', value: 'x', stacktrace: { frames: [] } }
       ]
     } as Sentry['exception']
-    const w = mount(PreviewCard, {
-      props: { event },
-      global: { stubs: { ...stubs, SentryException: { props: ['exception'], template: '<div class="exc-stub">{{ exception.type }}</div>' } } }
-    })
-    expect(w.get('.exc-stub').text()).toBe('PaymentDeclinedException')
+    const w = mount(PreviewCard, { props: { event }, global: { stubs } })
+    expect(w.get('h2').text()).toBe('PaymentDeclinedException')
+    expect(w.get('p').text()).toBe('x')
     w.unmount()
+  })
+})
+
+describe('Sentry PreviewCard: a message with a stack attached', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('is titled by its text', () => {
+    const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
+    const stacktrace = { frames: [{ filename: 'a.php', lineno: 1 }] }
+    Object.assign(event.payload, { exception: undefined, message: 'Payment gateway slow', stacktrace })
+    const w = mount(PreviewCard, { props: { event: normalizeSentryEvent(event) }, global: { stubs } })
+    expect(w.get('h2').text()).toBe('Payment gateway slow')
+    expect(w.get('p').text()).toBe('')
+  })
+})
+
+describe('Sentry PreviewCard: an error nobody opened yet', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"known":[]}'))))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is marked until it is opened', async () => {
+    const w = mountCard()
+    expect(w.attributes('data-hot')).toBe('true')
+    useOpenedErrors().markOpened(eventWith().id)
+    await flushPromises()
+    expect(w.attributes('data-hot')).toBe('false')
   })
 })

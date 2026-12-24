@@ -166,7 +166,7 @@ const eventUuids = computed(() => visibleEvents.value.map((e) => e.uuid))
 
 // Only the cards near the screen are in the DOM (audit 2.3: 500 cards made
 // ~37 000 nodes and a 1 s first render).
-const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(eventUuids)
+const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(eventUuids, { gap: 8 })
 const renderedEvents = computed(() =>
   visibleEvents.value
     .slice(range.value.start, range.value.end)
@@ -230,7 +230,8 @@ const { focusedId } = useKeyboardNav(navIds, {
   onScreenshot: async (id) => {
     // the focused card may be off screen, so not rendered
     if (!stickyIdSet.value.has(id)) await scrollToKey(id, 'auto')
-    const el = document.getElementById(id)
+    // The card itself: its outer box also folds it when it is deleted.
+    const el = document.getElementById(id)?.querySelector('.preview-card__in')
     if (el) {
       screenshotingEventId.value = id
       // Wait a tick for Vue to hide controls
@@ -339,7 +340,7 @@ const clearSearch = () => {
     >
       <div
         class="layout-preview-events__list"
-        :style="{ paddingTop: `${padTop}px`, paddingBottom: `${padBottom}px` }"
+        :style="{ '--above': `${padTop}px`, '--below': `${padBottom}px` }"
       >
         <EventCardMapper
           v-for="{ event, position } in renderedEvents"
@@ -353,7 +354,6 @@ const clearSearch = () => {
           data-virtual-item
           class="layout-preview-events__event"
           :class="{
-            'layout-preview-events__event--last': position === visibleEvents.length,
             'layout-preview-events__event--focused': focusedId === event.uuid,
             'layout-preview-events__event--animate': recentEventIds.has(event.uuid)
           }"
@@ -443,45 +443,48 @@ const clearSearch = () => {
 </template>
 
 <style lang="scss">
-@use 'src/assets/mixins' as mixins;
-
 .layout-preview-events {
   @apply flex flex-col h-full w-full;
+}
+
+%cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: 1400px;
+  // Of the pane's width: 8 px on a phone, 16 px from 800 px on.
+  padding: 12px clamp(8px, 2%, 16px);
 }
 
 // Sticky events (frontend#415): outside the scrolling feed, so they stay on
 // top; at most half the list's height, then they scroll on their own.
 .layout-preview-events__sticky {
-  @include mixins.border-style;
   @apply shrink-0 max-h-[50%] overflow-y-auto;
   @apply border-b-2 border-blue-300 dark:border-blue-500/50;
   @apply bg-blue-50/40 dark:bg-blue-500/[0.04];
-}
-
-.layout-preview-events__event--sticky:last-child {
-  @apply border-b-0;
+  @extend %cards;
 }
 
 .layout-preview-events__events {
-  @include mixins.border-style;
   @apply flex-1 overflow-y-auto;
   // useVirtualFeed keeps the first visible card in place itself.
   overflow-anchor: none;
 }
 
-// Every card has the same bottom border, whichever card is rendered first, so
-// a card keeps its measured height when the rendered range moves.
+// The cards that are not rendered: useVirtualFeed says how much room they take.
+.layout-preview-events__list {
+  @extend %cards;
+
+  padding-top: calc(12px + var(--above));
+  padding-bottom: calc(12px + var(--below));
+}
+
 .layout-preview-events__hint-room {
   @apply hidden md:block h-10;
 }
 
 .layout-preview-events__event {
-  @apply border-b border-gray-200 dark:border-gray-700;
-}
-
-// The frame of the feed draws the last line.
-.layout-preview-events__event--last {
-  @apply border-b-0;
+  scroll-margin: 8px;
 }
 
 .layout-preview-events__event--animate {
@@ -505,41 +508,14 @@ const clearSearch = () => {
 }
 
 .layout-preview-events__event--focused {
-  @apply relative;
-  @apply bg-blue-50/60 dark:bg-blue-500/[0.06];
-  outline: 2px solid theme('colors.blue.500');
-  outline-offset: -2px;
-  z-index: 1;
+  outline: none;
 
-  .dark & {
-    outline-color: theme('colors.blue.400');
+  .preview-card__in {
+    box-shadow: inset 0 0 0 2px var(--focus);
   }
 }
 
 .layout-preview-events__welcome {
   @apply flex-1 flex flex-col items-center;
-}
-
-.layout-preview-events__btn-stop-events {
-  @apply mr-3 text-xs text-gray-800 dark:text-white rounded-sm hover:opacity-100 transition-all duration-300 opacity-40 relative;
-
-  &[disabled] {
-    @apply hover:opacity-40;
-  }
-}
-
-.layout-preview-events__btn-stop-events--active {
-  @apply opacity-100 text-blue-500 dark:text-blue-500;
-}
-
-.layout-preview-events__btn-stop-events-count {
-  @apply absolute right-0 bottom-0 bg-red-600 text-white w-4 h-4 rounded-full flex justify-center;
-
-  transform: translate(60%, -60%);
-}
-
-.layout-preview-events__clear-button {
-  @include mixins.button;
-  @apply bg-red-800 hover:bg-red-700;
 }
 </style>
