@@ -16,10 +16,7 @@
       "title": "Send your first exception",
       "lead": "Buggregator accepts events from the official Sentry SDKs and, over OTLP, traces and logs from OpenTelemetry SDKs and the Collector. Errors, traces and logs show up on these pages.",
       "docs": "https://docs.buggregator.dev/config/sentry.html",
-      "steps": [
-        "Install the Sentry SDK for your stack.",
-        "Set the DSN below."
-      ],
+      "steps": ["Install the Sentry SDK for your stack.", "Set the DSN below."],
       "stacks": [
         {
           "id": "laravel",
@@ -66,10 +63,10 @@
           "label": "Python",
           "file": "settings.py",
           "lang": "python",
-          "code": "import sentry_sdk\n\nsentry_sdk.init(\n    dsn=\"http://{project}@{host}:{http_port}/1\",\n    traces_sample_rate=1.0,\n    enable_logs=True,\n)",
-          "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. A key with no such project lands in default.",
+          "code": "import sentry_sdk\nfrom sentry_sdk.integrations.logging import LoggingIntegration\n\nsentry_sdk.init(\n    dsn=\"http://{project}@{host}:{http_port}/1\",\n    traces_sample_rate=1.0,\n    # sentry-sdk 2.x: write enable_logs=True instead of integrations\n    integrations=[LoggingIntegration()],\n)",
+          "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. A key with no such project lands in default. Version 3 of the SDK has no enable_logs and stops the app on it; version 2 (2.35 or later) sends no logs without it.",
           "checked": true,
-          "note": null
+          "note": "Run 2026-12-24, server 2.23.0: sentry-sdk 3.1.0 as is; 2.35.0 and 2.78.0 as is (no logs) and with enable_logs."
         },
         {
           "id": "go",
@@ -196,10 +193,10 @@
           "label": "Python",
           "file": "settings.py",
           "lang": "python",
-          "code": "import sentry_sdk\n\nsentry_sdk.init(\n    dsn=\"http://{project}@{host}:{http_port}/1\",\n    traces_sample_rate=1.0,\n    enable_logs=True,\n)",
-          "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. A key with no such project lands in default.",
+          "code": "import sentry_sdk\nfrom sentry_sdk.integrations.logging import LoggingIntegration\n\nsentry_sdk.init(\n    dsn=\"http://{project}@{host}:{http_port}/1\",\n    traces_sample_rate=1.0,\n    # sentry-sdk 2.x: write enable_logs=True instead of integrations\n    integrations=[LoggingIntegration()],\n)",
+          "hint": "This SDK accepts only a number after the last slash, so the project key goes before @. A key with no such project lands in default. Version 3 of the SDK has no enable_logs and stops the app on it; version 2 (2.35 or later) sends no logs without it.",
           "checked": true,
-          "note": null,
+          "note": "Run 2026-12-24, server 2.23.0: sentry-sdk 3.1.0 as is; 2.35.0 and 2.78.0 as is (no logs) and with enable_logs.",
           "steps": [
             "Install the Sentry SDK for your stack and turn tracing on: a sample rate of 1.0 sends every transaction.",
             "Set the DSN below."
@@ -440,13 +437,23 @@
         },
         {
           "id": "django",
-          "label": "Django",
+          "label": "Django 6.1+",
+          "file": "settings.py",
+          "lang": "python",
+          "code": "MAILERS = {\n    \"default\": {\n        \"BACKEND\": \"django.core.mail.backends.smtp.EmailBackend\",\n        \"OPTIONS\": {\n            \"host\": \"{host}\",\n            \"port\": {smtp_port},\n            \"username\": \"{project}\",\n            \"password\": \"any\",\n        },\n    },\n}",
+          "hint": "For a settings.py that has MAILERS: Django 6.1 and later write it into a new project. No MAILERS there? Take the Django EMAIL_* tab. With both, Django does not start.",
+          "checked": true,
+          "note": "Run 2026-12-24, server 2.23.0: Django 6.1.4, new project."
+        },
+        {
+          "id": "django-email",
+          "label": "Django EMAIL_*",
           "file": "settings.py",
           "lang": "python",
           "code": "EMAIL_BACKEND = \"django.core.mail.backends.smtp.EmailBackend\"\nEMAIL_HOST = \"{host}\"\nEMAIL_PORT = {smtp_port}\nEMAIL_HOST_USER = \"{project}\"\nEMAIL_HOST_PASSWORD = \"any\"",
-          "hint": null,
+          "hint": "For a settings.py without MAILERS: Django before 6.1, or a project made there and upgraded. With MAILERS in the file, take the Django 6.1+ tab.",
           "checked": true,
-          "note": null
+          "note": "Run 2026-12-24, server 2.23.0: Django 5.2.20, and 6.1.4 without MAILERS."
         },
         {
           "id": "node",
@@ -1234,10 +1241,7 @@
       "title": "Server metrics are off",
       "lead": "Buggregator can count its own events, connections and webhook deliveries. Turn metrics on to see the numbers here.",
       "docs": "https://docs.buggregator.dev/config/metrics.html",
-      "steps": [
-        "Add the setting below.",
-        "Restart Buggregator and open this page again."
-      ],
+      "steps": ["Add the setting below.", "Restart Buggregator and open this page again."],
       "stacks": [
         {
           "id": "yaml",
