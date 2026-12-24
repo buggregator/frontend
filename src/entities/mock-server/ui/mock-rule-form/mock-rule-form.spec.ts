@@ -85,7 +85,7 @@ describe('MockRuleForm', () => {
 
   it('sets the status from a chip', async () => {
     const w = mountForm()
-    await w.findAll('.mock-rule-form__chip').find((b) => b.text() === '404')!.trigger('click')
+    await w.findAll('.mock-rule-form__chips button').find((b) => b.text() === '404')!.trigger('click')
     expect(lastValue(w).status).toBe(404)
   })
 

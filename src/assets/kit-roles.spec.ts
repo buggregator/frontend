@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { rolesOf, weakPairs } from './skins/read-roles'
+import { contrast, rolesOf, weakPairs } from './skins/read-roles'
 
 // Text over the grounds it is drawn on.
 const TEXT: Record<string, string[]> = {
@@ -27,6 +27,13 @@ describe.each(['today', 'brand'] as const)('kit of the skin %s', (skin) => {
     const weak = [...weakPairs(vars, TEXT), ...weakPairs(vars, EDGES, 3)]
     expect(weak.filter((pair) => !KNOWN_WEAK[skin].includes(pair))).toEqual([])
   })
+})
+
+// The values of the kit, on the ground they are drawn on.
+it.each(['light', 'dark'] as const)('has readable colours of the states in the %s theme', (theme) => {
+  const vars = rolesOf('brand', theme)
+  const pairs = [['--ok', '--card'], ['--warn', '--card'], ['--err', '--err-bg'], ['--accent-text', '--card']]
+  expect(pairs.filter(([text, ground]) => contrast(vars, text, ground) < 4.5)).toEqual([])
 })
 
 // The label is lighter in the brand skin: too weak on a field under the pointer.

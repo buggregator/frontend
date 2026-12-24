@@ -14,4 +14,7 @@ export type EventSection = {
   place: 'top' | 'main' | 'side'
   // Built when it is opened, not before: a part that is heavy to draw.
   lazy?: boolean
+  // For a part added from outside (extra-sections.ts): the part it stands before,
+  // when the event has one. Otherwise it is the last.
+  before?: string
 }
