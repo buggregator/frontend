@@ -28,11 +28,12 @@ const PARTS: Record<string, Part> = {
       '--g-strong': ['--g-bg', '--g-sub'],
       '--g-text': ['--g-bg', '--g-hover'],
       '--g-muted': ['--g-bg', '--g-sub', '--g-hover', '--g-new'],
-      '--g-faint': ['--g-bg'],
+      '--g-faint': ['--g-bg', '--g-hover', '--g-new'],
       '--g-accent': ['--g-bg', '--g-sel'],
       '--g-err': ['--g-bg', '--g-err-bg'],
       '--g-warn': ['--g-warn-bg']
-    }
+    },
+    known: ['light: --g-faint on --g-hover', 'light: --g-faint on --g-new']
   },
   SMS: {
     file: 'src/entities/sms/ui/sms-tokens.scss',

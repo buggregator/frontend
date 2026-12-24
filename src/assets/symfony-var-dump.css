@@ -287,8 +287,8 @@ pre.sf-dump .sf-dump-search-nav:hover {
 .sf-dump-private.sf-dump-highlight-active,
 .sf-dump-str.sf-dump-highlight-active,
 .sf-dump-key.sf-dump-highlight-active {
-  background: rgba(251, 191, 36, 0.2);
-  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgb(var(--amber-400) / 0.2);
+  border: 1px solid rgb(var(--amber-400) / 0.4);
   border-radius: 3px;
 }
 
