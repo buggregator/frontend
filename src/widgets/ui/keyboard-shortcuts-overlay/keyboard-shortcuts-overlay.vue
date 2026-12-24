@@ -71,17 +71,18 @@ const sections = SHORTCUT_GROUPS
       </div>
 
       <template #footer>
-        <SwitchField
-          label="Single-key shortcuts"
-          :model-value="isSingleKeyShortcutsEnabled"
-          @update:model-value="settingsStore.changeSingleKeyShortcuts()"
-        />
-        <SwitchField
-          class="shortcuts-modal__last"
-          label="Show key hints"
-          :model-value="isKeyHintsEnabled"
-          @update:model-value="settingsStore.changeKeyHints()"
-        />
+        <div class="shortcuts-modal__switches">
+          <SwitchField
+            label="Single-key shortcuts"
+            :model-value="isSingleKeyShortcutsEnabled"
+            @update:model-value="settingsStore.changeSingleKeyShortcuts()"
+          />
+          <SwitchField
+            label="Show key hints"
+            :model-value="isKeyHintsEnabled"
+            @update:model-value="settingsStore.changeKeyHints()"
+          />
+        </div>
       </template>
     </AppDialog>
   </Teleport>
@@ -97,8 +98,8 @@ const sections = SHORTCUT_GROUPS
 }
 
 // The switches stand at the left, buttons of a dialog at the right.
-.shortcuts-modal__last {
-  @apply mr-auto;
+.shortcuts-modal__switches {
+  @apply flex flex-wrap gap-x-6 gap-y-2 mr-auto;
 }
 
 .shortcuts-section__title {
