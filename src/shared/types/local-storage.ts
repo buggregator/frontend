@@ -24,6 +24,8 @@ export enum LocalStorageKeys {
   Look = "look",
   // Ids of the errors the person has opened (#12501).
   OpenedErrors = "opened_errors",
+  // The preview beside the list of traces is on (#12557).
+  TracesPreview = "traces_preview",
   // Whose synced settings this browser holds (user id from /api/me, #6772).
   SettingsOwner = "settings_owner",
 }
