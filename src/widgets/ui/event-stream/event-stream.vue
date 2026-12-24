@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import { useThrottleFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useOpenedErrors } from '@/entities/sentry'
 import { PAGE_TYPES } from '@/shared/constants'
@@ -21,9 +20,11 @@ import { hasHead, isWaiting, SILENCE_SECONDS } from './group-head'
 import NewEventsBar from './new-events-bar.vue'
 import StreamGroup from './stream-group.vue'
 import type { StreamGroup as Group, StreamLine } from './types'
+import { useFollowNewest } from './use-follow-newest'
 import { useHeldEvents } from './use-held-events'
 import { useSeconds } from './use-seconds'
 import { useStreamKeys } from './use-stream-keys'
+import { useStreamNews } from './use-stream-news'
 import { useStreamPane } from './use-stream-pane'
 import { useStreamPrefs } from './use-stream-prefs'
 import { useTraceHeads } from './use-trace-heads'
@@ -95,21 +96,6 @@ watch(scroller, (el) => {
 
 const favorites = computed(() => new Set(lockedIds.items.value))
 
-// ---- what came while the page was open ----
-const fresh = ref(new Set<string>())
-const note = ref('')
-watch(
-  () => [visibleEvents.value, asked.value] as const,
-  ([list, now], [before, askedBefore]) => {
-    if (now !== askedBefore || listState.value !== 'ready') return
-    const known = new Set(before.map(({ uuid }) => uuid))
-    const came = list.filter(({ uuid }) => !known.has(uuid))
-    if (!came.length) return
-    came.forEach(({ uuid }) => fresh.value.add(uuid))
-    note.value = `${came.length} new ${came.length === 1 ? 'event' : 'events'}`
-  }
-)
-
 const showNew = async () => {
   if (keptIds.value) eventsStore.resume()
   release()
@@ -177,40 +163,17 @@ useStreamKeys({ nextError, showNew })
 
 // ---- beside the open event ----
 const isLoading = computed(() => listState.value === 'loading')
-const { openId, canShow, replaceOpen } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
+const isReady = computed(() => listState.value === 'ready')
+const { openId, openLine, canShow, replaceOpen } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
 
-// Under a burst the pages between are skipped: nobody could read them.
-let isLeft = false
-onBeforeUnmount(() => (isLeft = true))
-const openNewest = useThrottleFn(
-  (line: StreamLine) => {
-    // Not a step in the history of the browser: they may come by the second.
-    if (!isLeft && follow.value && canShow()) router.replace(eventLink(opens(line)))
-  },
-  500,
-  true
-)
-
-// Only a new request: an event more in the one that is open does not leave it.
-watch(
-  () => [groups.value, asked.value] as const,
-  ([list, now], [before, askedBefore]) => {
-    if (!follow.value || now !== askedBefore || listState.value !== 'ready') return
-    const known = new Set(before.map(({ key }) => key))
-    const [newest] = list.filter(({ key }) => !known.has(key))
-    if (newest) openNewest(newest.lines[0])
-  }
-)
-
-// Who looks at one of equal events has seen the row.
-watch(
-  openId,
-  (id) => {
-    const row = id && [...lines.value.values()].find(({ line }) => line.events.some(({ uuid }) => uuid === id))
-    if (row) row.line.events.forEach(({ uuid }) => fresh.value.delete(uuid))
-  },
-  { immediate: true }
-)
+useFollowNewest({
+  groups,
+  asked,
+  isReady,
+  // Not a step in the history of the browser: they may come by the second.
+  show: (line) => canShow() && router.replace(eventLink(opens(line)))
+})
+const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, openLine })
 </script>
 
 <template>

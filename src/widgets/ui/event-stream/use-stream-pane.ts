@@ -98,5 +98,5 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
     if (next) router.replace(eventLink(opens(next.line)))
   }
 
-  return { pane, openId, canShow, replaceOpen }
+  return { openId, openLine, canShow, replaceOpen }
 }
