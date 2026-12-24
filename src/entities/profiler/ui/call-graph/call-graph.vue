@@ -3,7 +3,7 @@ import { useElementSize, useLocalStorage } from '@vueuse/core'
 import { ref, computed, nextTick, watchEffect } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
-import { IconSvg, NumberField, SearchField } from '@/shared/ui'
+import { AppButton, IconSvg, NumberField, SearchField } from '@/shared/ui'
 import { isMeasuredKey, openingMetric, signedDelta, useProfiler, useProfileTraits } from '../../lib'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../call-stat-board'
@@ -254,16 +254,12 @@ const currentMetricKey = computed(() => {
           <h3 class="call-graph__sidebar-title">
             Call Path
           </h3>
-          <button
-            class="call-graph__sidebar-close"
-            aria-label="Close"
+          <AppButton
+            icon="times"
+            icon-only
+            label="Close"
             @click="closeSidebar"
-          >
-            <IconSvg
-              name="times"
-              size="md"
-            />
-          </button>
+          />
         </div>
 
         <div class="call-graph__sidebar-body">
@@ -540,10 +536,6 @@ const currentMetricKey = computed(() => {
 
 .call-graph__sidebar-title {
   @apply text-sm font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wide;
-}
-
-.call-graph__sidebar-close {
-  @apply text-xl text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 leading-none px-1;
 }
 
 .call-graph__sidebar-body {

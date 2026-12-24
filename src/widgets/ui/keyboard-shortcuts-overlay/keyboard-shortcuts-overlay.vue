@@ -4,7 +4,7 @@ import { ref, useId } from 'vue'
 import { SHORTCUT_GROUPS, capsOf, shortcutsIn } from '@/shared/lib/shortcuts'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
 import { useSettingsStore } from '@/shared/stores'
-import { IconSvg, SwitchField } from '@/shared/ui'
+import { AppButton, SwitchField } from '@/shared/ui'
 
 const emit = defineEmits<{
   close: []
@@ -45,17 +45,12 @@ const sections = SHORTCUT_GROUPS
             >
               Keyboard shortcuts
             </h2>
-            <button
-              type="button"
-              class="shortcuts-modal__close"
-              aria-label="Close"
+            <AppButton
+              icon="times"
+              icon-only
+              label="Close"
               @click="$emit('close')"
-            >
-              <IconSvg
-                name="times"
-                size="md"
-              />
-            </button>
+            />
           </div>
 
           <p class="shortcuts-modal__note">
@@ -149,16 +144,6 @@ const sections = SHORTCUT_GROUPS
 
 .shortcuts-modal__title {
   @apply text-sm font-semibold;
-}
-
-.shortcuts-modal__close {
-  @apply w-7 h-7 flex items-center justify-center rounded;
-  @apply text-gray-500 dark:text-gray-400;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-700;
-  @apply hover:text-gray-600 dark:hover:text-gray-300;
-  @apply cursor-pointer transition-colors;
-  @apply text-lg leading-none;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 }
 
 .shortcuts-modal__note {

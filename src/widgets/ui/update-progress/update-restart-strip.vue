@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
+import { AppButton } from '@/shared/ui'
 
 // Top of the page, under the header, while the server restarts into the new version: the
 // socket is down on purpose, the page reloads by itself.
@@ -23,13 +24,12 @@ const target = computed(() => status.value?.state.version || status.value?.lates
     <template v-if="restartGaveUp">
       <span><b>The server has not come back after 90 seconds.</b> Check the window or the log where
         Buggregator runs; if it stopped, start it again.</span>
-      <button
-        type="button"
+      <AppButton
         class="update-strip__btn"
         @click="store.reload()"
       >
         Reload
-      </button>
+      </AppButton>
     </template>
     <template v-else>
       <span
@@ -58,17 +58,6 @@ const target = computed(() => status.value?.state.version || status.value?.lates
   @apply dark:bg-red-500/10 dark:text-red-100 dark:border-red-400/30;
 }
 
-.update-strip__btn {
-  @apply ml-auto flex-none min-h-[32px] px-3 rounded-md text-sm font-medium;
-  @apply bg-white text-gray-900 border border-gray-300 hover:bg-gray-50;
-  @apply dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:hover:bg-gray-700;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
-
-  @media (max-width: 639px) {
-    @apply min-h-[44px];
-  }
-}
-
 .update-strip__spinner {
   @apply inline-block flex-none rounded-full text-amber-600 dark:text-amber-400;
   width: 14px;
@@ -86,5 +75,9 @@ const target = computed(() => status.value?.state.version || status.value?.lates
   to {
     transform: rotate(360deg);
   }
+}
+
+.update-strip__btn {
+  margin-left: auto;
 }
 </style>
