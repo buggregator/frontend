@@ -54,6 +54,7 @@ const TEXT: Record<string, string[]> = {
   '--seg-text': ['--seg-bg'],
   '--seg-strong': ['--seg-hover'],
   '--btn-text': ['--btn-bg', '--btn-hover'],
+  '--btn-text-sm': ['--btn-bg'],
   '--btn-icon-text': ['--pop'],
   '--btn-bad': ['--pop', '--btn-bad-hover']
 }

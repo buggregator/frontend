@@ -464,7 +464,7 @@ onMounted(() => {
           variant="primary"
           size="form"
           type="submit"
-          :disabled="!canSave"
+          :disabled="!canSave && !saving"
           :busy="saving"
           data-test="smtp-rule-save"
         >

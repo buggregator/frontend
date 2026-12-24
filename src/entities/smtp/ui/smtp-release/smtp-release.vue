@@ -183,7 +183,8 @@ const send = async () => {
           size="form"
           variant="primary"
           type="submit"
-          :disabled="!canSend"
+          :disabled="!canSend && !sending"
+          :busy="sending"
           data-test="smtp-release-send"
         >
           {{ sending ? 'Sending…' : 'Send' }}

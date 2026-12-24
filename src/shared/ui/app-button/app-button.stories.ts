@@ -36,7 +36,7 @@ export const Dialog: StoryObj = {
       ;(this as unknown as { dialog: InstanceType<typeof AppDialog> }).dialog.open()
     },
     template: `
-      <AppButton @click="dialog.open()">Send to inbox</AppButton>
+      <div style="min-height: 100vh; padding: 16px"><AppButton @click="dialog.open()">Send to inbox</AppButton></div>
       <AppDialog ref="dialog" title="Send to a real inbox" form @submit="dialog.close()">
         <TextField v-model="to" label="To" placeholder="me@example.com" hint="Separate several with commas" />
         <template #footer>
