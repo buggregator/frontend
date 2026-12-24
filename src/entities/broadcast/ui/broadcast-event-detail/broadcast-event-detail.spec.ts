@@ -44,7 +44,7 @@ describe('BroadcastEventDetail', () => {
     expect(wrapper.find('.bc-detail__lost').text()).toContain('e.order.status')
     expect(wrapper.find('[data-test="bc-payload"]').text()).toContain('"status": null')
     expect(wrapper.find('[data-test="bc-payload"] .code-snippet__copy').exists()).toBe(true)
-    expect(wrapper.findAll('.table-row__name').map((r) => r.text())).toContain('Except socket')
+    expect(wrapper.findAll('dt').map((r) => r.text())).toContain('Except socket')
     expect(getItem).not.toHaveBeenCalled()
   })
 

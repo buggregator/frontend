@@ -40,10 +40,6 @@ const PARTS: Record<string, Part> = {
       ['key', 'title', 'value', 'head', 'string', 'name', 'list', 'note', 'tag', 'text'].map((name) => [`--hl-${name}`, ['--code']])
     ),
     known: ['dark: --hl-head on --code']
-  },
-  'the broadcast console': {
-    file: 'src/entities/broadcast/ui/broadcast-theme.css',
-    text: Object.fromEntries(['key', 'err', 'warn', 'info', 'live'].map((name) => [`--bc-${name}`, ['--panel']]))
   }
 }
 

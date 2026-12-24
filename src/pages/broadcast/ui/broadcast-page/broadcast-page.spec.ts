@@ -5,7 +5,6 @@ import { reactive, ref } from 'vue'
 import type { BroadcastEvent } from '@/entities/broadcast'
 import { broadcastMocks, broadcastOrderStatusMock } from '@/entities/broadcast/mocks'
 import { useEventsStore } from '@/shared/stores'
-import { SelectField } from '@/shared/ui'
 import BroadcastPage from './broadcast-page.vue'
 
 const items = ref<BroadcastEvent[]>([])
@@ -86,8 +85,17 @@ describe('BroadcastPage (channel console)', () => {
     expect(guide.attributes('data-title')).toBe('Broadcast')
   })
 
-  it('no channel selected: a hint and a way to all channels', async () => {
+  it('opens on all channels, without writing that into the address', async () => {
     items.value = broadcastMocks
+    const wrapper = await render()
+    expect(wrapper.findAll('.bc-row')).toHaveLength(broadcastMocks.length)
+    expect(wrapper.get('[aria-current="true"]').text()).toContain('All channels')
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('a channel that is gone: a hint and a way to all channels', async () => {
+    items.value = broadcastMocks
+    route.query = { channel: 'private-gone' }
     const wrapper = await render()
     expect(wrapper.find('[data-test="bc-no-channel"]').text()).toContain('Pick a channel')
     await wrapper.find('[data-test="bc-no-channel"] button').trigger('click')
@@ -109,7 +117,7 @@ describe('BroadcastPage (channel console)', () => {
       'OrderShipped',
       'OrderStatusUpdated'
     ])
-    expect(wrapper.find('.bc-page__toolbar').text()).toContain('private · 3 events · 1 sent with toOthers')
+    expect(wrapper.find('.bc-page__toolbar').text()).toContain('private, 3 events, 1 sent with toOthers')
 
     await rows[0].trigger('click')
     await settle()
@@ -125,21 +133,6 @@ describe('BroadcastPage (channel console)', () => {
     expect(wrapper.find('.bc-page__stream-title').text()).toBe('private-orders.42')
     expect(wrapper.find('.bc-row--open .bc-row__name').text()).toBe('OrderStatusUpdated')
     expect(wrapper.find(`#bc-detail-${broadcastOrderStatusMock.uuid}`).exists()).toBe(true)
-  })
-
-  it('phone: the select picks a channel too', async () => {
-    items.value = broadcastMocks
-    const wrapper = await render()
-    const field = wrapper.findComponent(SelectField)
-    expect(wrapper.find('#bc-channel-select').attributes('aria-label')).toBe('Channel: Choose a channel')
-    const labels = () => field.props('options').map((o) => o.label)
-    expect(labels().slice(0, 2)).toEqual(['Choose a channel', `All channels (${broadcastMocks.length})`])
-    field.vm.$emit('update:modelValue', 'private-cart.9f2c1a')
-    await settle()
-    expect(wrapper.find('#bc-channel-select').attributes('aria-label')).toBe('Channel: private-cart.9f2c1a (1)')
-    expect(labels()).not.toContain('Choose a channel')
-    expect(wrapper.find('.bc-page__stream-title').text()).toBe('private-cart.9f2c1a')
-    expect(wrapper.findAll('.bc-row')).toHaveLength(1)
   })
 
   it('paused: shows only the events kept when the pause began', async () => {
@@ -197,7 +190,7 @@ describe('BroadcastPage (channel console)', () => {
     const wrapper = await render()
     await settle()
     expect(wrapper.find('[data-test="bc-event-missing"]').text()).toContain('not found')
-    expect(wrapper.find('[data-test="bc-no-channel"]').exists()).toBe(true)
+    expect(wrapper.findAll('.bc-row')).toHaveLength(broadcastMocks.length)
   })
 
   it('a picked channel stays picked when its family folds (#367 review)', async () => {
