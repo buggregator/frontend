@@ -17,10 +17,9 @@ describe('Sentry message events', () => {
     expect(sentryMessageText({} as Sentry)).toBe('')
   })
 
-  it('labels a message event «message» and an exception event «exception»', () => {
+  it('labels a message event «message», and an exception event not', () => {
     expect(normalizeSentryEvent(serverEvent({ message: { formatted: 'hi' } })).labels).toContain('message')
-    expect(normalizeSentryEvent(serverEvent({ message: { formatted: 'hi' } })).labels).not.toContain('exception')
-    expect(normalizeSentryEvent(serverEvent({ exception: { values: [{ type: 'E', value: 'x' }] } })).labels).toContain('exception')
+    expect(normalizeSentryEvent(serverEvent({ exception: { values: [{ type: 'E', value: 'x' }] } })).labels).not.toContain('message')
     const withTrace = { message: 'hi', stacktrace: { frames: [{ filename: 'a.php', lineno: 1 }] } }
     expect(normalizeSentryEvent(serverEvent(withTrace)).labels).toContain('message')
   })

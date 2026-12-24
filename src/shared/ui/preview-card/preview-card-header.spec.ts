@@ -1,8 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PreviewCardHeader from './preview-card-header.vue'
 
 const props = { eventType: 'monolog', eventId: 'ev1', labels: [], isOpen: true, isLocked: false, isVisibleControls: true }
+
+beforeEach(() => setActivePinia(createPinia()))
 
 describe('PreviewCardHeader: live marker (frontend#416)', () => {
   it('marks an event the server updates in place and names its key', () => {
