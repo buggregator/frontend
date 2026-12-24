@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { rolesOf, weakPairs } from './skins/read-roles'
+import { contrast, rolesOf, weakPairs } from './skins/read-roles'
 
 // Text over the grounds it is drawn on.
 const TEXT: Record<string, string[]> = {
