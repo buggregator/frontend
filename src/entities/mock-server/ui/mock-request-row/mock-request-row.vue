@@ -57,9 +57,20 @@ const time = computed(() =>
 
 <style lang="scss" scoped>
 .mock-request-row {
-  @apply grid w-full items-center gap-x-3 gap-y-1 px-4 py-2 text-left;
-  @apply border-b border-gray-200 dark:border-gray-700;
-  @apply hover:bg-gray-100 dark:hover:bg-white/5;
+  @apply grid w-full items-center gap-x-3 gap-y-1 text-left;
+  min-height: 34px;
+  padding: 5px 14px;
+  border-top: 1px solid var(--edge);
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
   grid-template-columns: 4.5rem auto minmax(0, 1fr) auto minmax(0, 12rem) 3.5rem;
 
   @media (max-width: 639px) {
@@ -77,8 +88,7 @@ const time = computed(() =>
 }
 
 .mock-request-row--selected {
-  @apply bg-blue-50 dark:bg-blue-500/10;
-  box-shadow: inset 3px 0 0 theme('colors.blue.600');
+  background: var(--chosen);
 }
 
 .mock-request-row--fresh {
@@ -91,13 +101,15 @@ const time = computed(() =>
 
 @keyframes mock-request-row-fresh {
   from {
-    @apply bg-blue-50 dark:bg-blue-500/10;
+    background: var(--chosen);
   }
 }
 
 .mock-request-row__time,
 .mock-request-row__delay {
-  @apply font-mono text-2xs text-gray-500 dark:text-gray-400 whitespace-nowrap;
+  @apply font-mono whitespace-nowrap;
+  color: var(--text-3);
+  font-size: 12px;
 }
 
 .mock-request-row__delay {
@@ -105,6 +117,8 @@ const time = computed(() =>
 }
 
 .mock-request-row__rule {
-  @apply text-xs text-gray-600 dark:text-gray-300 truncate;
+  @apply truncate;
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 </style>

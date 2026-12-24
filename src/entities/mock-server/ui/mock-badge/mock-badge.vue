@@ -20,7 +20,7 @@ const text = computed(() =>
 <template>
   <span
     class="mock-badge"
-    :class="tone"
+    :class="[tone, { 'mock-badge--method': status === undefined }]"
   >{{ text }}</span>
 </template>
 
@@ -31,5 +31,15 @@ const text = computed(() =>
   border-radius: var(--tag-r, 0.25rem);
   font-size: var(--tag-size, 0.7rem);
   font-weight: var(--tag-weight, 600);
+}
+
+// A method is a word in its colour, only the answer has a ground.
+.mock-badge.mock-badge--method {
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
 }
 </style>

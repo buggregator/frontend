@@ -3,7 +3,8 @@
 // Use: @use 'src/shared/ui/rule-kit/rule-kit' as *; in a scoped style.
 
 .rule-link {
-  @apply self-start text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline rounded;
+  @apply self-start text-xs font-medium hover:underline rounded;
+  color: var(--link);
   @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
 
   @media (max-width: 639px) {
@@ -40,14 +41,19 @@
 }
 
 .rule-callout {
-  @apply flex flex-wrap items-center gap-3 p-3 rounded text-xs;
-  @apply border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--err-bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.rule-callout--yaml {
-  @apply border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-200;
-}
-
+.rule-callout--yaml,
 .rule-callout--note {
-  @apply border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200;
+  background: var(--info-bg);
 }
