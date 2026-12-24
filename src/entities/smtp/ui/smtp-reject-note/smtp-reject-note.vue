@@ -41,7 +41,7 @@ const lead = computed(() => {
 
 <style lang="scss" scoped>
 .smtp-note {
-  @apply flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 mb-1.5 text-xs text-gray-600 dark:text-gray-300;
+  @apply flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300;
 }
 
 .smtp-note__refused {

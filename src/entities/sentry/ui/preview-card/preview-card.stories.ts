@@ -46,11 +46,3 @@ export const PythonLog: StoryObj<typeof PreviewCard> = {
     event: normalizeSentryEvent(sentryPythonLogMock as unknown as ServerEvent<Sentry>), // TODO: fix ServerEvent<Sentry>
   }
 };
-
-export const WithOccurrenceBadge: StoryObj<typeof PreviewCard> = {
-  args: {
-    event: normalizeSentryEvent(sentryLaravelMock),
-    occurrenceCount: 184,
-  }
-};
-

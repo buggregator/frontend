@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { contrast, rolesOf, tokensOf, toRgb, weakPairs } from './read-roles'
+import { rolesOf, tokensOf, toRgb, weakPairs } from './read-roles'
 
 // Text drawn with the tokens of a part of the app, over the grounds it has there.
 // `known`: weaker than 4.5 in today's look, which stays as it is.
@@ -64,15 +63,10 @@ it.each(THEMES)('has the values of the kit in the brand skin: %s', (theme) => {
   )
 })
 
-// code-lines.vue is dark in both themes.
-it('numbers the lines of code readably on their dark ground', () => {
-  const style = readFileSync('src/shared/ui/code-lines/code-lines.vue', 'utf8')
-  const number = style.match(/\.code-lines__number \{[^}]*\}/)?.[0] ?? ''
-  expect(number).toContain("color: theme('colors.gray.400')")
-  expect(number).not.toMatch(/text-gray-/)
-  for (const theme of THEMES) {
-    expect(contrast(rolesOf('brand', theme), 'rgb(var(--gray-400))', 'rgb(var(--gray-900))')).toBeGreaterThan(4.5)
-  }
+// What code-lines.vue is drawn with, the line that broke included.
+it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('shows lines of code readably: %s, %s', (skin, theme) => {
+  const text = { '--code-text': ['--code-bg', '--look'], '--text-3': ['--code-bg'], '--on-look': ['--look'] }
+  expect(weakPairs(rolesOf(skin, theme), text)).toEqual([])
 })
 
 // text-blue-600 and its like: colours of links and states as text.

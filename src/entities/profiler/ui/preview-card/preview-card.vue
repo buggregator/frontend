@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { NormalizedEvent } from '@/shared/types'
 import { RouteName } from '@/shared/types'
-import { PreviewCard } from '@/shared/ui'
+import { AppButton, PreviewCard } from '@/shared/ui'
 import { profileTraits, provideProfileTraits } from '../../lib/profile-traits'
 import { useProfilerCompare } from '../../lib/use-profiler-compare'
 import type { Profiler } from '../../types'
@@ -39,24 +39,23 @@ const onCompareClick = () => {
     </RouterLink>
 
     <div class="profiler-actions">
-      <button
-        class="profiler-compare-btn"
-        :class="{
-          'profiler-compare-btn--selected': isSelected,
-          'profiler-compare-btn--picking': isSelecting && !isSelected
-        }"
+      <AppButton
+        size="sm"
+        :pressed="isSelected || undefined"
+        data-test="profiler-compare"
         @click.stop="onCompareClick"
       >
         {{ isSelected ? 'Base selected' : isSelecting ? 'Compare with this' : 'Compare' }}
-      </button>
+      </AppButton>
 
-      <button
+      <AppButton
         v-if="isSelecting"
-        class="profiler-compare-btn profiler-compare-btn--reset"
+        size="sm"
+        variant="quiet"
         @click.stop="resetCompare"
       >
         Cancel
-      </button>
+      </AppButton>
     </div>
   </PreviewCard>
 </template>
@@ -71,27 +70,4 @@ const onCompareClick = () => {
   @apply flex items-center gap-2 mt-2;
 }
 
-.profiler-compare-btn {
-  @apply text-2xs px-2 py-0.5 rounded cursor-pointer;
-  @apply bg-gray-100 dark:bg-gray-700;
-  @apply text-gray-600 dark:text-gray-300;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-600;
-  @apply transition-colors;
-}
-
-.profiler-compare-btn--selected {
-  @apply bg-blue-100 dark:bg-blue-500/20;
-  @apply text-blue-600 dark:text-blue-400;
-}
-
-.profiler-compare-btn--picking {
-  @apply bg-green-100 dark:bg-green-500/20;
-  @apply text-green-600 dark:text-green-400;
-  @apply hover:bg-green-200 dark:hover:bg-green-500/30;
-}
-
-.profiler-compare-btn--reset {
-  @apply text-gray-500 dark:text-gray-400;
-  @apply hover:text-red-500 dark:hover:text-red-400;
-}
 </style>

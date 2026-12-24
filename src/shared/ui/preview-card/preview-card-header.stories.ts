@@ -22,11 +22,11 @@ export default {
 
 export const Default: StoryObj<typeof PreviewCardHeader> = {
   args: {
-    eventUrl: 'https://github.com/buggregator/spiral-app',
+    eventDate: new Date(1673266869 * 1000),
     eventType: EventTypes.Sentry,
     isOpen: true,
     isVisibleControls: true,
     eventId: 'test-event-id',
-    labels: ['one', 'two', 'tree'],
+    labels: [{ text: 'error', color: 'red' }, 'php', 'checkout@2026.12.4'],
   }
 };

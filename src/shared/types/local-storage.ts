@@ -22,6 +22,8 @@ export enum LocalStorageKeys {
   NavVariant = "nav_variant",
   // The look of the app: today / a / b (#12462).
   Look = "look",
+  // Ids of the errors the person has opened (#12501).
+  OpenedErrors = "opened_errors",
   // Whose synced settings this browser holds (user id from /api/me, #6772).
   SettingsOwner = "settings_owner",
 }

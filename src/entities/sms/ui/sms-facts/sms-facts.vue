@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import type { FactRow } from '../../lib/sms-fact-rows'
 import { SmsCopyButton } from '../sms-copy-button'
 
@@ -40,20 +40,17 @@ defineProps<Props>()
             :what="`the code ${row.copy}`"
           />
           <!-- Only on a click, and the page it opens learns nothing of us. -->
-          <a
+          <AppButton
             v-if="row.open"
-            class="sms-facts__open"
+            icon="external"
             :href="row.open"
             :title="row.open"
             :aria-label="`Open ${row.open} in a new tab`"
             target="_blank"
             rel="noopener noreferrer nofollow"
           >
-            <IconSvg
-              name="external"
-              size="xs"
-            />Open
-          </a>
+            Open
+          </AppButton>
         </div>
         <div class="sms-facts__text">
           <span
@@ -147,10 +144,6 @@ defineProps<Props>()
     color: var(--sms-text);
     white-space: pre-wrap;
   }
-}
-
-.sms-facts__open {
-  @include sms.button;
 }
 
 .sms-facts__bars {

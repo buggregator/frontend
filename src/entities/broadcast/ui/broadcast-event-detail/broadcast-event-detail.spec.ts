@@ -86,12 +86,12 @@ describe('BroadcastEventDetail', () => {
     // the load starts in setup: no «not JSON» flash before it
     expect(wrapper.text()).not.toContain('not JSON')
     expect(wrapper.text()).toContain('Loading the full events')
-    expect(wrapper.find('.bc-detail__btn').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-test="bc-copy-curl"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-test="bc-payload"] .code-snippet__copy').exists()).toBe(false)
     await flushPromises()
     expect(wrapper.find('[data-test="bc-load-failed"]').text()).toContain('Could not load the full event')
     expect(wrapper.text()).not.toContain('not JSON')
-    expect(wrapper.find('.bc-detail__btn').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-test="bc-copy-curl"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-test="bc-payload"] .code-snippet__copy').exists()).toBe(false)
   })
 
