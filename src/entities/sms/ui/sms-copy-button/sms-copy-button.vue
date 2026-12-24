@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, toRef } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 import { useCopyCode } from '@/shared/ui/code-snippet'
 
 type Props = {
@@ -18,24 +18,11 @@ const label = computed(() => LABELS[state.value])
 </script>
 
 <template>
-  <button
-    type="button"
-    class="sms-copy"
+  <AppButton
+    :icon="state === 'copied' ? 'check' : 'copy'"
     :aria-label="state === 'idle' ? `Copy ${what}` : label"
     @click="copy"
   >
-    <IconSvg
-      :name="state === 'copied' ? 'check' : 'copy'"
-      size="xs"
-    />
     <span aria-live="polite">{{ label }}</span>
-  </button>
+  </AppButton>
 </template>
-
-<style lang="scss" scoped>
-@use '../sms-tokens' as sms;
-
-.sms-copy {
-  @include sms.button;
-}
-</style>

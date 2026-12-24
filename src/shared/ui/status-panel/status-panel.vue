@@ -77,10 +77,27 @@ const emit = defineEmits<{ action: [] }>()
   @apply text-sm text-gray-600 dark:text-gray-300 break-words;
 }
 
+// Only the brand skin sets the --panel-btn-* roles (index.css).
 .status-panel__action {
-  @apply inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-sm font-medium;
-  @apply bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900;
-  @apply hover:bg-gray-700 dark:hover:bg-white transition-colors;
+  @apply inline-flex items-center gap-1 px-3 text-sm font-medium transition-colors;
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+
+  height: var(--panel-btn-h, 2rem);
+  border-radius: var(--panel-btn-r, 0.375rem);
+  background: var(--panel-btn-bg, rgb(var(--gray-900)));
+  color: var(--panel-btn-text, #fff);
+
+  .dark & {
+    background: var(--panel-btn-bg, rgb(var(--gray-100)));
+    color: var(--panel-btn-text, rgb(var(--gray-900)));
+  }
+
+  &:hover {
+    background: var(--panel-btn-hover, rgb(var(--gray-700)));
+  }
+
+  .dark &:hover {
+    background: var(--panel-btn-hover, #fff);
+  }
 }
 </style>

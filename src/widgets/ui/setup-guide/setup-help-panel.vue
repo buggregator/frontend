@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
-import { IconSvg } from '@/shared/ui'
+import { AppButton, IconSvg } from '@/shared/ui'
 import SetupGuide from './setup-guide.vue'
 import content from './setup-help.json'
 
@@ -60,17 +60,12 @@ onMounted(() => nextTick(() => guide.value?.focusTabs()))
           size="xs"
         /><span class="sr-only">
           (opens in a new tab)</span></a>
-        <button
-          type="button"
-          class="setup-panel__close"
-          aria-label="Close"
+        <AppButton
+          icon="times"
+          icon-only
+          label="Close"
           @click="emit('close')"
-        >
-          <IconSvg
-            name="times"
-            class="setup-panel__close-icon"
-          />
-        </button>
+        />
       </div>
       <div class="setup-panel__body">
         <SetupGuide
@@ -121,19 +116,6 @@ onMounted(() => nextTick(() => guide.value?.focusTabs()))
   @media (max-width: 639px) {
     @apply inline-flex items-center min-h-[44px];
   }
-}
-
-.setup-panel__close {
-  @apply flex items-center justify-center w-8 h-8 rounded flex-shrink-0;
-  @apply text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700;
-
-  @media (max-width: 639px) {
-    @apply w-11 h-11;
-  }
-}
-
-.setup-panel__close-icon {
-  @apply w-4 h-4;
 }
 
 .setup-panel__body {

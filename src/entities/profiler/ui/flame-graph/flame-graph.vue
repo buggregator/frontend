@@ -4,7 +4,7 @@ import debounce from 'lodash.debounce'
 import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
-import { SearchField, SegmentedControl, type SegmentedOption, IconSvg } from '@/shared/ui'
+import { AppButton, SearchField, SegmentedControl, type SegmentedOption } from '@/shared/ui'
 import {
   flameChartUnits,
   openingMetric,
@@ -440,16 +440,12 @@ onBeforeUnmount(() => {
             <h3 class="flame-sidebar__title">
               Sandwich View
             </h3>
-            <button
-              class="flame-sidebar__close"
-              aria-label="Close"
+            <AppButton
+              icon="times"
+              icon-only
+              label="Close"
               @click="closeSandwich"
-            >
-              <IconSvg
-                name="times"
-                size="md"
-              />
-            </button>
+            />
           </div>
 
           <div class="flame-sidebar__body">
@@ -603,10 +599,6 @@ onBeforeUnmount(() => {
 
 .flame-sidebar__title {
   @apply text-sm font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wide;
-}
-
-.flame-sidebar__close {
-  @apply text-xl text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 leading-none px-1;
 }
 
 .flame-sidebar__body {

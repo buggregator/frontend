@@ -2,7 +2,7 @@
 import { useTitle } from '@vueuse/core'
 import { onMounted } from 'vue'
 import { PageFrame } from '@/widgets/ui'
-import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { auditActionLabel, auditTime, isAuditFailure, isAuditRoute, useAuditLog } from '../../lib'
 
 // Who did what on this server (#6772): sign-ins, sign-outs, deletions and
@@ -121,14 +121,12 @@ onMounted(load)
           >
             Could not load older entries: {{ moreError }}
           </p>
-          <button
-            type="button"
-            class="audit-page__more-btn"
+          <AppButton
             :disabled="loadingMore"
             @click="loadMore"
           >
             {{ loadingMore ? 'Loading…' : moreError ? 'Try again' : 'Show older' }}
-          </button>
+          </AppButton>
         </div>
       </template>
     </div>
@@ -206,15 +204,6 @@ onMounted(load)
 
 .audit-page__more-error {
   @apply text-sm text-red-600 dark:text-red-400;
-}
-
-.audit-page__more-btn {
-  @apply h-8 px-3 rounded text-sm font-medium;
-  @apply text-gray-700 dark:text-gray-200;
-  @apply bg-gray-100 dark:bg-gray-700;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-600;
-  @apply disabled:opacity-60 disabled:cursor-wait;
-  @apply transition-colors;
 }
 
 /* Phone: each record as a small card; the header row is not needed. */

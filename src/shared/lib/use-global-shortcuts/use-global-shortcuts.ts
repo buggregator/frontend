@@ -5,7 +5,7 @@ import { useConnectionStore, useEventsStore, useSettingsStore } from '../../stor
 import { RouteName } from '../../types'
 import { isCommandPaletteOpen } from '../command-palette'
 import { NAV_TYPES, shortcutFor } from '../shortcuts'
-import { hasCommandModifier, isTextFieldFocused, showToast } from '../use-keyboard-nav'
+import { hasCommandModifier, isModalOpen, isTextFieldFocused, showToast } from '../use-keyboard-nav'
 
 
 export const isShortcutsOverlayOpen = ref(false)
@@ -22,6 +22,8 @@ export function useGlobalShortcuts() {
     // field and with single-key shortcuts off. Shift+Ctrl+K is left alone.
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
       e.preventDefault()
+      // A <dialog> is over everything: the window would open under it.
+      if (document.querySelector('dialog[open]') && !isShortcutsOverlayOpen.value) return
       isShortcutsOverlayOpen.value = false
       isCommandPaletteOpen.value = !isCommandPaletteOpen.value
       return
@@ -40,14 +42,14 @@ export function useGlobalShortcuts() {
     const id = shortcutFor('everywhere', e.key)
 
     if (id === 'help') {
-      if (isTextFieldFocused() && !isShortcutsOverlayOpen.value) return
+      if ((isTextFieldFocused() || isModalOpen()) && !isShortcutsOverlayOpen.value) return
       e.preventDefault()
       isShortcutsOverlayOpen.value = !isShortcutsOverlayOpen.value
       return
     }
 
-    // All other shortcuts: skip if input focused or overlay open
-    if (!id || isTextFieldFocused() || isShortcutsOverlayOpen.value) return
+    // All other shortcuts: skip in a text field and behind a dialog
+    if (!id || isTextFieldFocused() || isShortcutsOverlayOpen.value || isModalOpen()) return
 
     if (id === 'go-home') {
       e.preventDefault()
