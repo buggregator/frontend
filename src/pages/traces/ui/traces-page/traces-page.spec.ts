@@ -13,6 +13,7 @@ vi.mock('@/widgets/ui', async () => ({
   PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
   ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
   OBSERVABILITY_PHONE_QUERY: '(max-width: 639px)',
+  SetupHelpButton: { template: '<button />' },
   SetupGuide: { props: ['sectionId'], template: '<div data-test="setup-guide">{{ sectionId }}</div>' }
 }))
 
@@ -20,6 +21,10 @@ vi.mock('@/widgets/ui', async () => ({
 const sentryHandlers: Array<() => void> = []
 vi.mock('@/entities/sentry/lib/use-sentry-events-bus', () => ({
   onSentryEvent: (fn: () => void) => sentryHandlers.push(fn)
+}))
+
+vi.mock('@/entities/sentry/ui/service-map', () => ({
+  ServiceMap: { template: '<div data-test="service-map-stub" />' }
 }))
 
 const trace = (id: string) => ({
@@ -131,16 +136,15 @@ describe('TracesPage (#9245)', () => {
   })
 
   // #9237: the server's has_errors and sort.
-  it('«With errors» and the order (the table head) go to the URL and the request', async () => {
+  it('«Failed» and the order go to the URL and the request', async () => {
     list = [trace('t1')]
-    screen(1440)
     const { w, router } = await render()
     const errors = w.get('[data-test="traces-errors"]')
     expect(errors.attributes('aria-pressed')).toBe('false')
 
     await errors.trigger('click')
     await flushPromises()
-    await w.get('[data-test="trace-sort-duration"]').trigger('click')
+    await pick(w, 'traces-sort', 'duration')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toMatchObject({ errors: '1', sort: 'duration' })
@@ -148,6 +152,75 @@ describe('TracesPage (#9245)', () => {
     const q = traceCalls().at(-1)!.searchParams
     expect(q.get('has_errors')).toBe('1')
     expect(q.get('sort')).toBe('duration')
+  })
+
+  it('the service map is a view of the page, in the URL; the filters of the list wait', async () => {
+    list = [trace('t1')]
+    const { w, router } = await render('/traces?q=/orders')
+    await w.get('[data-test="traces-view-map"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ q: '/orders', view: 'map' })
+    expect(w.find('[data-test="service-map-stub"]').exists()).toBe(true)
+    expect(w.find('[data-test="trace-row"]').exists()).toBe(false)
+    expect(w.find('[data-test="traces-errors"]').exists()).toBe(false)
+    expect(w.find('[data-test="header-count"]').exists()).toBe(false)
+
+    await w.get('[data-test="traces-view-list"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ q: '/orders' })
+    expect(w.findAll('[data-test="trace-row"]')).toHaveLength(1)
+  })
+
+  it('a preview beside the list is a choice the browser keeps', async () => {
+    window.localStorage.clear()
+    list = [trace('t1'), trace('t2')]
+    screen(1440)
+    const first = await render()
+    await first.w.get('[data-test="traces-preview"]').trigger('click')
+    await flushPromises()
+    // Turned on, it shows the first trace at once.
+    expect(first.w.find('[data-test="trace-preview"]').exists()).toBe(true)
+    first.w.unmount()
+
+    const { w } = await render()
+    expect(w.get('[data-test="traces-preview"]').attributes('aria-pressed')).toBe('true')
+    await w.get('[data-test="trace-preview-close"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="trace-preview"]').exists()).toBe(false)
+    expect(w.get('[data-test="traces-preview"]').attributes('aria-pressed')).toBe('false')
+    w.unmount()
+  })
+
+  it('the map does not read the list behind it; back to the list does', async () => {
+    list = [trace('t1')]
+    const { router } = await render('/traces?view=map')
+    sentryHandlers.forEach((fn) => fn())
+    await flushPromises()
+    expect(traceCalls()).toHaveLength(0)
+    await router.push('/traces')
+    await flushPromises()
+    expect(traceCalls()).toHaveLength(1)
+  })
+
+  it('a new trace does not take the preview away from the one being read', async () => {
+    window.localStorage.setItem('traces_preview', 'true')
+    list = [trace('t1'), trace('t2')]
+    screen(1440)
+    const { w } = await render()
+    const shown = () => w.get('[data-test="trace-row"][aria-current="true"]').attributes('data-trace-id')
+    expect(shown()).toBe('t1')
+    list = [trace('t0'), ...list]
+    sentryHandlers.forEach((fn) => fn())
+    await flushPromises()
+    expect(shown()).toBe('t1')
+    // A busy list pushed it out: still there to read.
+    list = [trace('t5'), trace('t4')]
+    sentryHandlers.forEach((fn) => fn())
+    await flushPromises()
+    expect(w.findComponent({ name: 'TracePreviewPane' }).props('trace')).toMatchObject({ trace_id: 't1' })
+    window.localStorage.clear()
+    w.unmount()
   })
 
   it('Clear takes «with errors» off and keeps the order', async () => {
@@ -163,15 +236,6 @@ describe('TracesPage (#9245)', () => {
     await pick(w, 'filter-slower', '1000')
     await flushPromises()
     expect(router.currentRoute.value.query.slower).toBe('1000')
-  })
-
-  it('a narrow page, where the table has no head, has the order as a field', async () => {
-    list = [trace('t1')]
-    screen(768)
-    const { w, router } = await render()
-    await pick(w, 'traces-sort', 'duration')
-    await flushPromises()
-    expect(router.currentRoute.value.query.sort).toBe('duration')
   })
 
   // Menu variant C (#9246): the Traces tab of «Observability», a trace panel from 1280 px.

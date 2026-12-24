@@ -1,18 +1,25 @@
 <script lang="ts" setup>
-import { useMediaQuery, useTitle } from '@vueuse/core'
+import { useLocalStorage, useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   PageFrame,
   OBSERVABILITY_PHONE_QUERY,
   ObservabilityTabs,
-  SetupGuide
+  SetupGuide,
+  SetupHelpButton
 } from '@/widgets/ui'
-import { onSentryEvent, TraceTable, useSentryTraces } from '@/entities/sentry'
+import { onSentryEvent, ServiceMap, TraceTable, useSentryTraces } from '@/entities/sentry'
+import type { SentryTrace } from '@/entities/sentry/types'
 import { useNavVariant } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
+import { LocalStorageKeys } from '@/shared/types'
 import {
+  AppButton,
   PeriodSelect,
+  SegmentedControl,
+  type SegmentedOption,
   SelectField,
   SkeletonLoader,
   StatusPanel
@@ -29,7 +36,8 @@ import { TracePreviewPane } from '../trace-preview-pane'
 
 // Traces from every source in one list (#9245, design #9236 A): Sentry SDK
 // and OpenTelemetry, filtered by source, route, duration and service, the
-// filters in the URL, new traces live.
+// filters in the URL, new traces live. ?view=map: the services of the period
+// and the calls between them; the filters of the list do not reach it.
 
 useTitle('Traces | Buggregator')
 
@@ -59,12 +67,20 @@ const applyFilters = () => {
 }
 applyFilters()
 
-// A filter change is a user action: show the loading state.
+// The map has its own request: the list behind it is not read.
+const route = useRoute()
+const isMap = computed(() => route.query.view === 'map')
+const refresh = () => {
+  if (!isMap.value) fetchList()
+}
+// A filter change is a user action: show the loading state, another list has
+// another trace beside it.
 const reload = () => {
   hasLoaded.value = false
-  fetchList()
+  shown.value = null
+  refresh()
 }
-watch(filters, () => {
+watch([filters, isMap], () => {
   eventsStore.restartPause()
   applyFilters()
   reload()
@@ -74,9 +90,23 @@ const eventsStore = useEventsStore()
 const { activeProjectKey, period } = storeToRefs(eventsStore)
 watch([activeProjectKey, period], reload)
 
-onSentryEvent(fetchList, ['trace'])
+onSentryEvent(refresh, ['trace'])
 
-onMounted(fetchList)
+onMounted(refresh)
+
+// ---- list or map ---------------------------------------------------------------
+const router = useRouter()
+const VIEWS: SegmentedOption<string>[] = [
+  { value: 'list', label: 'List', icon: 'view-list' },
+  { value: 'map', label: 'Service map', icon: 'view-map' }
+]
+const pageView = computed({
+  get: () => (isMap.value ? 'map' : 'list'),
+  set: (value) => {
+    const { view: _view, ...rest } = route.query
+    router.push({ query: value === 'map' ? { ...rest, view: 'map' } : rest })
+  }
+})
 
 // ---- filters ------------------------------------------------------------------
 const sort = computed({
@@ -111,7 +141,7 @@ const barFilters = computed<BarFilter[]>(() => [
     label: 'Status',
     kind: 'choice',
     value: filters.value.errors ? ['errors'] : [],
-    options: [{ value: 'errors', label: 'With errors' }],
+    options: [{ value: 'errors', label: 'Failed' }],
     testPrefix: 'traces-'
   },
   {
@@ -152,27 +182,37 @@ const narrowed = computed(
       filters.value.errors
     )
 )
-// Below 1024 px the table has no head to sort by.
-const hasHead = useMediaQuery('(min-width: 1024px)')
 // The order stays: it hides nothing.
 const clearFilters = () => {
   search.value = ''
   setFilters({ source: '', q: '', slower: 0, service: '', errors: false })
 }
 
-// ---- the trace panel (variant C) ----------------------------------------------
-// From 1280 px the selected trace shows beside the list; narrower, a row opens
-// the trace page as everywhere else.
+// ---- a preview beside the list --------------------------------------------------
+// From 1280 px. Always there in menu variant C of today's look, a choice of
+// the person elsewhere; without it a row opens the trace page.
 const isWide = useMediaQuery('(min-width: 1280px)')
-const hasPane = computed(() => isObservability.value && isWide.value)
-const selectedId = ref<string | null>(null)
+const previewOn = useLocalStorage(LocalStorageKeys.TracesPreview, false)
+const hasPane = computed(() => isWide.value && (isObservability.value || previewOn.value))
+// The trace in it stays while it is read: new traces come above it, a busy
+// list may push it out.
+const shown = shallowRef<SentryTrace | null>(null)
 const body = ref<HTMLElement | undefined>()
-const selected = computed(() =>
-  hasPane.value ? (traces.value.find((t) => t.trace_id === selectedId.value) ?? null) : null
+const selected = computed(() => (hasPane.value ? shown.value : null))
+watch(
+  [traces, hasPane],
+  () => {
+    const id = shown.value?.trace_id
+    const fresh = traces.value.find((t) => t.trace_id === id)
+    if (fresh || !traces.value.length) shown.value = fresh ?? null
+    else if (!id && hasPane.value && !isObservability.value) shown.value = traces.value[0]
+  },
+  { immediate: true }
 )
 const closePane = async () => {
-  const id = selectedId.value
-  selectedId.value = null
+  const id = selected.value?.trace_id
+  shown.value = null
+  if (!isObservability.value) previewOn.value = false
   await nextTick()
   // Back to the row the panel was opened from.
   Array.from(body.value?.querySelectorAll<HTMLElement>('[data-trace-id]') ?? [])
@@ -188,7 +228,7 @@ const view = computed(() => {
   return 'list'
 })
 const count = computed(() =>
-  view.value === 'list' || view.value === 'no-match' ? { shown: total.value } : null
+  !isMap.value && (view.value === 'list' || view.value === 'no-match') ? { shown: total.value } : null
 )
 </script>
 
@@ -201,21 +241,47 @@ const count = computed(() =>
       <ObservabilityTabs />
     </template>
 
+    <template #controls>
+      <SegmentedControl
+        v-model="pageView"
+        :options="VIEWS"
+        label="Traces view"
+        size="sm"
+        icon-only-on-phone
+        test-prefix="traces-view-"
+      />
+      <AppButton
+        v-if="isWide && !isObservability && !isMap"
+        class="traces-page__preview-button"
+        icon="sidebar-left"
+        icon-only
+        label="Show a trace beside the list"
+        :pressed="previewOn"
+        data-test="traces-preview"
+        @click="previewOn = !previewOn"
+      />
+      <SetupHelpButton
+        section-id="traces"
+        section-title="Tracing"
+      />
+    </template>
+
     <div class="traces-page">
       <ObservabilityTabs
         v-if="isObservability && isPhone"
         block
       />
       <FilterBar
-        v-model:search="search"
+        :search="isMap ? undefined : search"
         label="traces"
         placeholder="Search route or transaction"
-        :filters="barFilters"
+        :filters="isMap ? [] : barFilters"
         copy-link
+        @update:search="search = $event"
         @apply="applyPatch"
       >
         <template
-          v-if="!hasHead"
+          v-if="!isMap"
           #view
         >
           <SelectField
@@ -230,8 +296,10 @@ const count = computed(() =>
         </template>
       </FilterBar>
 
+      <ServiceMap v-if="isMap" />
+
       <SkeletonLoader
-        v-if="view === 'loading'"
+        v-else-if="view === 'loading'"
         variant="card"
         :rows="6"
         aria-label="Loading traces"
@@ -273,10 +341,7 @@ const count = computed(() =>
             :traces="traces"
             :selectable="hasPane"
             :selected-id="selected?.trace_id ?? null"
-            :compact="!!selected"
-            :sort="filters.sort"
-            @sort="sort = $event"
-            @select="selectedId = $event.trace_id"
+            @select="shown = $event"
           />
         </div>
         <TracePreviewPane
@@ -296,14 +361,32 @@ const count = computed(() =>
   @apply flex flex-col;
 }
 
-.traces-page__body--pane {
-  @apply grid gap-0 items-start;
-  grid-template-columns: minmax(0, 1fr) 24rem;
+// The icon of the menu, for the other side.
+.traces-page__preview-button :deep(svg) {
+  transform: scaleX(-1);
 }
+
 .traces-page__list {
-  @apply min-w-0;
+  min-width: 0;
+  max-width: 1432px;
+  padding: 12px 16px;
 }
+
+.traces-page__body--pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: start;
+}
+
 .traces-page__pane {
-  @apply sticky top-0 max-h-[calc(100vh-7rem)];
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 96px);
+}
+
+@media (max-width: 700px) {
+  .traces-page__list {
+    padding: 10px;
+  }
 }
 </style>

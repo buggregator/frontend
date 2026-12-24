@@ -70,7 +70,7 @@ const emptyText = computed(() =>
           type="button"
           class="metric-card__name"
           :title="item.name"
-          :aria-expanded="selected"
+          aria-haspopup="dialog"
           @click="emit('open')"
         >
           {{ item.name }}
