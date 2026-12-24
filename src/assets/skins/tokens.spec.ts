@@ -47,6 +47,13 @@ const PARTS: Record<string, Part> = {
     },
     known: ['dark: --sms-muted on --sms-soft']
   },
+  'highlighted code': {
+    file: 'src/shared/ui/code-snippet/code-theme.css',
+    text: Object.fromEntries(
+      ['key', 'title', 'value', 'head', 'string', 'name', 'list', 'note', 'tag', 'text'].map((name) => [`--hl-${name}`, ['--code']])
+    ),
+    known: ['dark: --hl-head on --code']
+  },
   'the broadcast console': {
     file: 'src/entities/broadcast/ui/broadcast-theme.css',
     text: Object.fromEntries(['key', 'err', 'warn', 'info', 'live'].map((name) => [`--bc-${name}`, ['--panel']]))
@@ -56,12 +63,15 @@ const PARTS: Record<string, Part> = {
 // What a card of the app is filled with (bg-white dark:bg-gray-800).
 const PANEL = { light: '#ffffff', dark: 'rgb(var(--gray-800))' }
 
+// The ground of highlighted code (bg-gray-50 dark:bg-gray-900).
+const CODE = { light: 'rgb(var(--gray-50))', dark: 'rgb(var(--gray-900))' }
+
 const SKINS = ['today', 'brand'] as const
 const THEMES = ['light', 'dark'] as const
 
 describe.each(Object.entries(PARTS))('tokens of %s', (_, { file, text, known = [] }) => {
   it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('are readable: %s, %s', (skin, theme) => {
-    const weak = weakPairs({ ...tokensOf(file, skin, theme), '--panel': PANEL[theme] }, text).map((pair) => `${theme}: ${pair}`)
+    const weak = weakPairs({ ...tokensOf(file, skin, theme), '--panel': PANEL[theme], '--code': CODE[theme] }, text).map((pair) => `${theme}: ${pair}`)
     expect(weak).toEqual(skin === 'today' ? known.filter((pair) => pair.startsWith(theme)) : [])
   })
 })
@@ -88,4 +98,11 @@ it.each(THEMES)('writes links, states and quiet text readably on every ground of
 it.each(THEMES)('keeps the names of the brand skin out of the look of today: %s', (theme) => {
   const names = Object.keys(rolesOf('today', theme)).filter((name) => /^--(kit-|l\d$|lbad$)/.test(name))
   expect(names).toEqual([])
+})
+
+// Dumps are always drawn with these, on the ground of highlighted code.
+it.each(THEMES)('writes a dump readably in the brand skin: %s', (theme) => {
+  const names = ['--kit-code-text', '--kit-code-key', '--kit-code-str', '--kit-code-num', '--kit-code-dim', '--kit-warn', '--kit-err']
+  const text = Object.fromEntries(names.map((name) => [name, ['--code', '--kit-code-bg']]))
+  expect(weakPairs({ ...rolesOf('brand', theme), '--code': CODE[theme] }, text)).toEqual([])
 })

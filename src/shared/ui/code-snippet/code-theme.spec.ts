@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const themeCss = readFileSync('node_modules/highlight.js/styles/github-dark.css', 'utf8')
-const snippet = readFileSync('src/shared/ui/code-snippet/code-snippet.vue', 'utf8')
+const ownCss = readFileSync('src/shared/ui/code-snippet/code-theme.css', 'utf8')
 
 const tokensOf = (selectors: string): string[] => selectors.match(/\.hljs-[\w-]+/g) ?? []
 
@@ -12,14 +12,14 @@ const darkTokens = [...themeCss.matchAll(/([^{}]+)\{([^}]*)\}/g)]
   .filter(([, , body]) => /(^|[\s;])color:/.test(body) && !body.includes('background-color:'))
   .flatMap(([, selectors]) => tokensOf(selectors))
 
-const lightTokens = snippet
+const ownTokens = ownCss
   .split('\n')
-  .filter((line) => line.startsWith(':global(html:not(.dark) .code-theme'))
+  .filter((line) => line.startsWith('.code-theme') && line.includes('color: var(--hl-'))
   .flatMap(tokensOf)
 
-describe('light code theme', () => {
-  it('has a colour for every token the dark theme colours', () => {
+describe('code theme', () => {
+  it('has a colour for every token highlight.js colours', () => {
     expect(darkTokens).toContain('.hljs-keyword')
-    expect([...new Set(darkTokens)].filter((token) => !lightTokens.includes(token))).toEqual([])
+    expect([...new Set(darkTokens)].filter((token) => !ownTokens.includes(token))).toEqual([])
   })
 })

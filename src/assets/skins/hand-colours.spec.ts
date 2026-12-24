@@ -11,7 +11,6 @@ const OWN_COLOURS = [
   'src/entities/sentry/lib/trace-graph/', // services: told apart, not themed
   'src/entities/sentry/ui/trace-graphs/trace-flame-graph.vue', // dark text on those bars
   'src/entities/sentry/ui/service-map/', // a service without a colour
-  'src/assets/symfony-var-dump.css',
   'src/assets/skins/'
 ]
 
@@ -24,6 +23,9 @@ const MOVED = new Map(
   )
 )
 
+// var(--kit-err, #f87171) follows the skin already: the hex is today's own shade.
+const withoutFallbacks = (text: string) => text.replace(/var\(--(kit-[\w-]+|l\d|lbad),\s*#\w+\)/g, '')
+
 const withoutComments = (text: string) =>
   text.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
 
@@ -32,7 +34,7 @@ it('writes a shade of the palette as its variable, so that it follows the skin',
     (file) => !/\.(spec|stories)\.ts$|\/mocks?\/|\.d\.ts$/.test(file) && !OWN_COLOURS.some((path) => file.startsWith(path))
   )
   const found = files.flatMap((file) =>
-    [...withoutComments(readFileSync(file, 'utf8')).matchAll(/#[0-9a-f]{6}\b/gi)]
+    [...withoutFallbacks(withoutComments(readFileSync(file, 'utf8'))).matchAll(/#[0-9a-f]{6}\b/gi)]
       .filter(([hex]) => MOVED.has(hex.toLowerCase()))
       .map(([hex]) => `${file}: ${hex} is ${MOVED.get(hex.toLowerCase())}`)
   )
