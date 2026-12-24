@@ -51,6 +51,22 @@ it('does not lose or repeat a slow answer when new values come', async () => {
   expect(ids(values)[0]).toBe('failed')
 })
 
+it('traces that could not be read are not «none»', async () => {
+  getTraces.mockRejectedValue(new Error('offline'))
+  const values = useMetricValues()
+  values.load(metricItem(), step, { withTraces: true })
+  await flushPromises()
+  expect(values.tracesError.value).toContain('offline')
+  expect(values.tracesTotal.value).toBeNull()
+
+  // Another step asks anew.
+  getTraces.mockResolvedValue(answer('a'))
+  values.load(metricItem(), step, { withTraces: true })
+  expect(values.tracesError.value).toBe('')
+  await flushPromises()
+  expect(values.tracesTotal.value).toBe(1)
+})
+
 it('drops the traces of a step that is no longer picked', async () => {
   const values = useMetricValues()
   values.load(metricItem(), step, { withTraces: true })

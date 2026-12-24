@@ -24,6 +24,7 @@ export const useTraceTree = (load: LoadTreePage) => {
   const levels = reactive(new Map<number, Level>())
   const expanded = reactive(new Set<number>())
   const highlighted = ref<number | null>(null)
+  const reveals = ref(0) // grows with each reveal, of the same call too
 
   const level = (key: number): Level => {
     if (!levels.has(key)) levels.set(key, emptyLevel())
@@ -118,10 +119,12 @@ export const useTraceTree = (load: LoadTreePage) => {
     }
     await pageUntil(parent, hit.offset)
     highlighted.value = hit.offset
+    reveals.value++
   }
 
   return {
     highlighted,
+    reveals,
     loadRoot,
     loadMore,
     retry,

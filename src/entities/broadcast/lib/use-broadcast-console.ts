@@ -115,8 +115,10 @@ export const listKeyTarget = (key: string, index: number, length: number): numbe
   if (!length) return null
   switch (key) {
     case 'ArrowDown':
+    case 'ArrowRight':
       return Math.min(index + 1, length - 1)
     case 'ArrowUp':
+    case 'ArrowLeft':
       return Math.max(index - 1, 0)
     case 'Home':
       return 0
