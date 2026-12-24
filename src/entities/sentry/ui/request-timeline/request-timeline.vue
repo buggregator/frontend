@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref } from 'vue'
+import { SectionCard } from '@/shared/ui'
 import { buildRequestTimeline, timelineSummary, type TimelineItem, type TimelineMarker } from '../../lib/request-timeline'
 import type { SentryTraceDetail } from '../../types'
-import { SectionCard } from '@/shared/ui'
 import TimelineDetails from './timeline-details.vue'
 import TimelineLanes from './timeline-lanes.vue'
 import TimelineList from './timeline-list.vue'
@@ -27,8 +27,12 @@ const summary = computed(() => timelineSummary(timeline.value))
 const selected = ref<TimelineItem | null>(null)
 const list = ref<InstanceType<typeof TimelineList> | null>(null)
 
-const select = (item: TimelineItem) => {
+// On a narrow page the item opens over the list, maybe out of sight.
+const aside = ref<HTMLElement | null>(null)
+const select = async (item: TimelineItem) => {
   selected.value = item
+  await nextTick()
+  aside.value?.scrollIntoView?.({ block: 'nearest' })
 }
 
 // From the N+1 hint: open its block and bring its row into view.
@@ -109,6 +113,7 @@ const close = async () => {
 
       <aside
         v-if="selected"
+        ref="aside"
         class="request-timeline__aside"
         aria-label="Selected item"
       >

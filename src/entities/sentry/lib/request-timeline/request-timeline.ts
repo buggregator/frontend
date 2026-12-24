@@ -1,5 +1,5 @@
-import type { SentryNPlusOne, SentrySpan, SentryTraceDetail } from '../../types'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
+import type { SentryNPlusOne, SentrySpan, SentryTraceDetail } from '../../types'
 import { spansWithRoot } from '../otel'
 
 // One request on one time scale (#6715, concept 3 of #6689): every span of
