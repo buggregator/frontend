@@ -31,8 +31,8 @@ describe('countParts', () => {
 
   it('says where the next part starts and how much is left', () => {
     const count = countParts('a'.repeat(160))
-    expect(count).toMatchObject({ perPart: 160, left: 0, starts: [], fill: [1] })
-    expect(countParts('a'.repeat(200))).toMatchObject({ perPart: 153, left: 106, starts: [153], fill: [1, 47 / 153] })
+    expect(count).toMatchObject({ perPart: 160, left: 0, parts: 1, starts: [] })
+    expect(countParts('a'.repeat(200))).toMatchObject({ perPart: 153, left: 106, parts: 2, starts: [153] })
     // 66 of 67 units: the 34th emoji needs two and goes to part 2.
     expect(countParts('🎉'.repeat(36)).starts).toEqual([66])
   })

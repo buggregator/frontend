@@ -113,6 +113,7 @@ const shade = (part: number) =>
 .sms-text__mark--code {
   border-radius: 3px;
   background: var(--chosen);
+  box-shadow: 0 0 0 1px var(--on-chosen);
   color: var(--on-chosen);
   font-weight: 600;
 }

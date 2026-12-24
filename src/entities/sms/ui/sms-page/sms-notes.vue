@@ -47,9 +47,7 @@ const saving = computed(() => {
       v-for="(field, i) in missing"
       :key="field"
     >
-      <template v-if="i">
-        ,
-      </template><code>{{ missingFieldName(field) }}</code>
+      {{ i ? ', ' : '' }}<code>{{ missingFieldName(field) }}</code>
     </template>. No phone would get it.
   </EventNote>
   <EventNote
@@ -63,9 +61,7 @@ const saving = computed(() => {
       v-for="(variable, i) in facts.unfilled"
       :key="variable"
     >
-      <template v-if="i">
-        ,
-      </template><code>{{ variable }}</code>
+      {{ i ? ', ' : '' }}<code>{{ variable }}</code>
     </template>.
   </EventNote>
   <EventNote
