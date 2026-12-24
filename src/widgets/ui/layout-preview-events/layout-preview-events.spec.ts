@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
 import { reloadStickyEvents, UNFAVORITED_STICKY } from '@/shared/lib/sticky-events'
 import { toastMessage } from '@/shared/lib/use-keyboard-nav'
-import { useEventsStore, useSettingsStore } from '@/shared/stores'
+import { DEFAULT_PERIOD, useEventsStore, useSettingsStore } from '@/shared/stores'
 import LayoutPreviewEvents from './layout-preview-events.vue'
 
 const items = ref<unknown[]>([])
@@ -73,15 +73,25 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
     expect(wrapper.text()).toContain('The star on an event keeps it here.')
   })
 
-  // #5989: the owner asked for no dot grid behind the setup help.
-  it('no dot grid behind the setup help; the plain welcome keeps it', async () => {
-    const guide = await render({ type: 'smtp' })
-    // the setup guide is an async component: wait for it, a fixed sleep is flaky under load
-    await vi.waitFor(() => expect(guide.find('[data-test="setup-guide"]').exists()).toBe(true))
-    expect(guide.get('.layout-preview-events__welcome').classes()).not.toContain('layout-preview-events__welcome--dots')
+  it('an empty type says what will be here and opens its setup help', async () => {
+    useEventsStore().setListState('ready')
+    const wrapper = await render({ type: 'smtp' })
+    // an async component: wait for it, a fixed sleep is flaky under load
+    await vi.waitFor(() => expect(wrapper.find('[data-test="no-events-yet"]').exists()).toBe(true))
+    expect(wrapper.text()).toContain('No SMTP events yet')
 
-    const plain = await render()
-    expect(plain.get('.layout-preview-events__welcome').classes()).toContain('layout-preview-events__welcome--dots')
+    await wrapper.get('[data-test="no-events-yet"] button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('SMTP'))
+    wrapper.unmount()
+  })
+
+  it.each([undefined, 'smtp', 'sentry'])('nothing in a short period (%s): a way to all time, not «nothing yet»', async (type) => {
+    const store = useEventsStore()
+    store.setListState('ready')
+    store.period = '24h'
+    const wrapper = await render(type ? { type } : {})
+    await wrapper.get('[data-test="empty-period"] button').trigger('click')
+    expect(store.period).toBe(DEFAULT_PERIOD)
   })
 
   // Review of #353: a page filter that hides every event said «waiting for the
@@ -94,7 +104,7 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
       filterEmpty: { title: 'No fatal exceptions', action: 'Show all levels' },
     })
 
-    expect(wrapper.find('[data-test="setup-guide"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="no-events-yet"]').exists()).toBe(false)
     const panel = wrapper.get('[data-test="feed-filter-empty"]')
     expect(panel.text()).toContain('No fatal exceptions')
     await panel.get('button').trigger('click')

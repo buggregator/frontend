@@ -30,6 +30,13 @@ describe('CopyButton', () => {
     expect(w.get('button').attributes('aria-label')).toBe('Copied')
   })
 
+  it('an icon alone has its name as a tooltip, a hint takes its place', () => {
+    const title = (hint?: string) =>
+      mount(CopyButton, { props: { text: 'a', label: 'Copy URL', iconOnly: true, hint } }).get('button').attributes('title')
+    expect(title()).toBe('Copy URL')
+    expect(title('Only its start')).toBe('Only its start')
+  })
+
   it('a refusal of the browser is not «Copied»', async () => {
     writeText.mockRejectedValue(new Error('no'))
     expect((await click()).get('button').text()).toBe('Copy failed')

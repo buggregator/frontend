@@ -48,4 +48,19 @@ describe('EventView', () => {
     expect(w.find('aside').exists()).toBe(false)
     w.unmount()
   })
+
+  it('stacked: every main part at once, without tabs', () => {
+    const w = mount(EventView, { props: { type: 'monolog', title: 'Hi', stacked: true, sections: [section('context', 'main'), section('extra', 'main')] } })
+    expect(w.find('[role="tab"]').exists()).toBe(false)
+    expect(w.get('.event-view__main').text()).toBe('context:0extra:0')
+  })
+
+  it('keeps the tab in the address when asked to', async () => {
+    window.history.replaceState(null, '', '/http-dump/1#b')
+    const w = mount(EventView, { props: { type: 'http-dump', title: 'GET /', urlFragment: true, sections: [section('a', 'main'), section('b', 'main')] } })
+    expect(w.get('[aria-selected="true"]').text()).toBe('b')
+    await w.findAll('[role="tab"]')[0].trigger('click')
+    expect(window.location.hash).toBe('#a')
+    window.history.replaceState(null, '', '/')
+  })
 })

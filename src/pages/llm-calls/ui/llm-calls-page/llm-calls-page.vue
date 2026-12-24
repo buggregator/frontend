@@ -256,6 +256,10 @@ const count = computed(() =>
     > :not(.chat-table) {
       margin-inline: 12px;
     }
+
+    > .status-panel {
+      width: calc(100% - 24px);
+    }
   }
 }
 
