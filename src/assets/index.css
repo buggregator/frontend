@@ -163,6 +163,7 @@
   --pop-row: 30px;
   --pop-on: var(--f-on-bg);
   --pop-on-text: var(--f-on-text);
+  --pop-on-active: inset 0 0 0 1px var(--f-on-text);
   --seg-size-sm: 12.5px;
   --chips-bg: var(--f-bg);
   --chips-line: transparent;
