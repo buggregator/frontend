@@ -3,7 +3,7 @@ import { useElementSize, useLocalStorage } from '@vueuse/core'
 import { ref, computed, nextTick, watchEffect } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { type EventId, GraphTypes } from '@/shared/types'
-import { AppButton, IconSvg, NumberField, SearchField } from '@/shared/ui'
+import { AppButton, NumberField, SearchField } from '@/shared/ui'
 import { isMeasuredKey, openingMetric, signedDelta, useProfiler, useProfileTraits } from '../../lib'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
 import { CallStatBoard } from '../call-stat-board'
@@ -306,64 +306,58 @@ const currentMetricKey = computed(() => {
 
     <!-- Top-left toolbar: fullscreen + metrics + hottest path -->
     <div class="call-graph__toolbar">
-      <button
-        title="Full screen"
+      <AppButton
+        icon="fullscreen"
+        icon-only
+        label="Full screen"
         @click="toggleFullScreen"
-      >
-        <IconSvg
-          name="fullscreen"
-          class="call-graph__toolbar-icon"
-        />
-      </button>
+      />
 
-      <button
+      <AppButton
         v-for="tool in metricTools"
         :key="tool.metric"
         class="call-graph__toolbar-action"
-        :class="{
-          'call-graph__toolbar-action--active': metric === tool.metric
-        }"
+        variant="quiet"
+        :pressed="metric === tool.metric"
         :title="tool.description"
         @click="setMetric(tool.metric)"
       >
         {{ tool.label }}
-      </button>
+      </AppButton>
 
       <span
         v-if="metricTools.length"
         class="call-graph__toolbar-separator"
       />
 
-      <button
-        class="call-graph__toolbar-btn call-graph__toolbar-btn--hot"
+      <AppButton
+        variant="quiet"
+        icon="bolt"
         title="Highlight the most expensive call path"
         @click="showHottestPath"
       >
-        <IconSvg
-          name="bolt"
-          class="call-graph__toolbar-icon call-graph__toolbar-icon--hot"
-        />
         Hottest path
-      </button>
+      </AppButton>
 
-      <button
-        class="call-graph__toolbar-btn"
+      <AppButton
+        variant="quiet"
         title="Search function"
+        :aria-expanded="searchOpen"
         @click="toggleSearch"
       >
         Search
-      </button>
+      </AppButton>
 
-      <button
+      <AppButton
         v-if="canCollapseRecursion"
-        class="call-graph__toolbar-btn call-graph__toolbar-btn--recursion"
-        :class="{ 'call-graph__toolbar-btn--active': collapseRecursion }"
-        :aria-pressed="collapseRecursion"
+        class="call-graph__toolbar-btn--recursion"
+        variant="quiet"
+        :pressed="collapseRecursion"
         title="Show a recursive function as one node calling itself, not a node per recursion level"
         @click="toggleRecursion"
       >
         Collapse recursion
-      </button>
+      </AppButton>
     </div>
 
     <!-- Search dropdown -->
@@ -453,43 +447,15 @@ const currentMetricKey = computed(() => {
 }
 
 .call-graph__toolbar {
-  @apply absolute top-3 left-3 flex items-center backdrop-blur-sm bg-white/80 dark:bg-gray-800/80 p-2 rounded-md gap-x-3 shadow-md border border-gray-200/50 dark:border-gray-600/50 z-10;
+  @apply absolute top-3 left-3 flex items-center backdrop-blur-sm bg-white/80 dark:bg-gray-800/80 p-1.5 rounded-md gap-1 shadow-md border border-gray-200/50 dark:border-gray-600/50 z-10;
 }
 
 .call-graph__toolbar--right {
   @apply right-3 left-auto py-1;
 }
 
-.call-graph__toolbar-icon {
-  @apply w-4 h-4 fill-blue-500;
-}
-
-.call-graph__toolbar-icon--hot {
-  @apply fill-orange-500;
-}
-
-.call-graph__toolbar-action {
-  @apply text-xs uppercase text-gray-600 dark:text-gray-300;
-}
-
-.call-graph__toolbar-action--active {
-  @apply font-bold;
-}
-
 .call-graph__toolbar-separator {
   @apply w-px h-5 bg-gray-400;
-}
-
-.call-graph__toolbar-btn {
-  @apply text-xs uppercase text-gray-600 dark:text-gray-300 flex items-center gap-1 px-2 py-1 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors;
-}
-
-.call-graph__toolbar-btn--hot {
-  @apply text-orange-600 dark:text-orange-400 font-semibold;
-}
-
-.call-graph__toolbar-btn--active {
-  @apply bg-gray-200 dark:bg-gray-700 font-semibold text-blue-600 dark:text-blue-400;
 }
 
 .call-graph__toolbar-input-wr {
