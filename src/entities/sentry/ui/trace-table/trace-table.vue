@@ -164,7 +164,9 @@ const rows = computed(() =>
           <span class="trace-table__state">
             <EventTag
               v-if="row.failed"
+              class="trace-table__tag"
               tone="err"
+              :title="row.failed"
               data-test="trace-row-failed"
             >{{ row.failed }}</EventTag>
           </span>
@@ -188,7 +190,7 @@ const rows = computed(() =>
 .trace-table__head,
 .trace-table__row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1.6fr) minmax(0, 1.3fr) 72px minmax(0, 1.5fr) 92px;
+  grid-template-columns: 112px minmax(0, 1.6fr) minmax(0, 1.3fr) 84px minmax(0, 1.5fr) 92px;
   gap: 0 16px;
   align-items: center;
   padding: 0 14px;
@@ -221,6 +223,10 @@ const rows = computed(() =>
 .trace-table__row--selected,
 .trace-table__row--selected:hover {
   background: var(--chosen);
+
+  .trace-table__time {
+    color: var(--text-2);
+  }
 }
 
 .trace-table__time,
@@ -250,6 +256,12 @@ const rows = computed(() =>
   color: var(--link);
 }
 
+.trace-table__op {
+  flex: 0 1 auto;
+  max-width: 45%;
+}
+
+.trace-table__op,
 .trace-table__route,
 .trace-table__services {
   overflow: hidden;
@@ -272,6 +284,11 @@ const rows = computed(() =>
 
 .trace-table__state {
   min-width: 0;
+}
+
+.trace-table__tag {
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .trace-table__duration {
