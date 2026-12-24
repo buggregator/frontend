@@ -209,7 +209,9 @@ const copyCode = () => {
             class="preview-card__title"
           >
             <RouterLink :to="link">
-              <HighlightText :text="title" />
+              <slot name="title">
+                <HighlightText :text="title" />
+              </slot>
             </RouterLink>
           </h2>
           <p

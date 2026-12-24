@@ -23,6 +23,15 @@ defineProps<Props>()
 
 <style lang="scss" scoped>
 .feedback-list {
-  @apply flex flex-col gap-2 p-3 sm:p-4 max-w-3xl;
+  display: grid;
+  gap: 8px;
+  max-width: 1432px;
+  padding: 12px 16px;
+}
+
+@media (max-width: 700px) {
+  .feedback-list {
+    padding: 10px;
+  }
 }
 </style>
