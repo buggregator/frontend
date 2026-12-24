@@ -2,11 +2,14 @@ import { computed, onBeforeUnmount, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { eventLink } from '@/shared/lib/event-link'
 import { usePane } from '@/shared/lib/shell'
+import type { ServerEvent } from '@/shared/types'
 import type { StreamLine } from './types'
 
 type Options = {
   // The rows from top to bottom, by their id; the ones kept on top come first.
   rows: Ref<Map<string, { line: StreamLine; key?: string }>>
+  // The event a click on a row opens.
+  opens: (line: StreamLine) => ServerEvent<unknown>
   isLoading: Ref<boolean>
   // The row the keys stand on, and what moves them.
   focusedId: Ref<string | null>
@@ -18,7 +21,7 @@ type Options = {
  * The stream beside the event that is open: what the shell may open from it,
  * and which row stands for the open one. Without a pane it is alone.
  */
-export const useStreamPane = ({ rows, isLoading, focusedId, select, step }: Options) => {
+export const useStreamPane = ({ rows, opens, isLoading, focusedId, select, step }: Options) => {
   const router = useRouter()
   const pane = usePane()
   const openId = computed(() => pane?.openId.value)
@@ -44,12 +47,13 @@ export const useStreamPane = ({ rows, isLoading, focusedId, select, step }: Opti
     // The newest one is offered first, the ones kept on top last.
     const offers = computed(() => {
       const [own, sticky] = [true, false].map((inFeed) => all.value.filter(({ key }) => !!key === inFeed))
-      return [...own, ...sticky].flatMap(({ line }) =>
-        [line.target, ...line.events.filter((e) => e !== line.target)].map((event) => ({
+      return [...own, ...sticky].flatMap(({ line }) => {
+        const first = opens(line)
+        return [first, ...line.events.filter((e) => e !== first)].map((event) => ({
           id: event.uuid,
           to: eventLink(event)
         }))
-      )
+      })
     })
     watch(
       [offers, isLoading],
@@ -60,12 +64,12 @@ export const useStreamPane = ({ rows, isLoading, focusedId, select, step }: Opti
           canBeWide: true,
           marked: () => {
             const line = focused()
-            return line && eventLink(line.target)
+            return line && eventLink(opens(line))
           },
           step: (by) => {
             step(by)
             const line = focused()
-            if (line && line.id !== openLine.value?.id && canShow()) router.push(eventLink(line.target))
+            if (line && line.id !== openLine.value?.id && canShow()) router.push(eventLink(opens(line)))
           }
         }
       },
@@ -78,7 +82,7 @@ export const useStreamPane = ({ rows, isLoading, focusedId, select, step }: Opti
   const replaceOpen = (at: number) => {
     if (!pane || pane.isAddressed.value) return
     const next = all.value[Math.min(at, all.value.length - 1)]
-    if (next) router.replace(eventLink(next.line.target))
+    if (next) router.replace(eventLink(opens(next.line)))
   }
 
   return { pane, openId, canShow, replaceOpen }

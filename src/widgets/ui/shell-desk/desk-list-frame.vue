@@ -132,6 +132,7 @@ watch(
 }
 
 .desk-list__foot {
+  container: desk-foot / inline-size;
   display: flex;
   flex: none;
   align-items: center;
@@ -161,6 +162,23 @@ watch(
 
   // Icons alone; the names are in their hints.
   .header-word {
+    display: none;
+  }
+}
+
+// The hint goes first, then the end of the word beside the switch.
+.desk-list__follow {
+  min-width: 0;
+  color: var(--text-2);
+
+  > :last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@container desk-foot (max-width: 379px) {
+  .desk-list__keys {
     display: none;
   }
 }

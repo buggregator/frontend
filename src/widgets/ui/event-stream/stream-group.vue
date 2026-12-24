@@ -4,9 +4,10 @@ import { RouterLink } from 'vue-router'
 import { useOpenedErrors } from '@/entities/sentry'
 import type { SentryTrace } from '@/entities/sentry/types'
 import { eventLink } from '@/shared/lib/event-link'
-import { EventTypes, RouteName, type ServerEvent } from '@/shared/types'
+import { RouteName, type ServerEvent } from '@/shared/types'
 import { AppButton, EventRow, EventTag, IconSvg } from '@/shared/ui'
 import { clock, clockHint } from './clock'
+import { unopenedError } from './fold-lines'
 import { groupHead, hasHead } from './group-head'
 import type { StreamGroup, StreamLine } from './types'
 
@@ -42,14 +43,17 @@ const isStarred = computed(() => props.group.events.some(({ uuid }) => props.fav
 
 const has = (line: StreamLine, test: (event: ServerEvent<unknown>) => boolean) => line.events.some(test)
 const rows = computed(() =>
-  props.group.lines.map((line) => ({
-    line,
-    selected: !!props.openId && has(line, ({ uuid }) => uuid === props.openId),
-    hot: line.type === EventTypes.Sentry && has(line, ({ uuid }) => !isOpened(uuid)),
-    fresh: has(line, ({ uuid }) => props.fresh.has(uuid)),
-    starred: has(line, ({ uuid }) => props.favorites.has(uuid)),
-    to: eventLink(line.target)
-  }))
+  props.group.lines.map((line) => {
+    const unopened = unopenedError(line, isOpened)
+    return {
+      line,
+      selected: !!props.openId && has(line, ({ uuid }) => uuid === props.openId),
+      hot: !!unopened,
+      fresh: has(line, ({ uuid }) => props.fresh.has(uuid)),
+      starred: has(line, ({ uuid }) => props.favorites.has(uuid)),
+      to: eventLink(unopened ?? line.target)
+    }
+  })
 )
 </script>
 
