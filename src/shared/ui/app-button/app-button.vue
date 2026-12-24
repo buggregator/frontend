@@ -203,7 +203,8 @@ const onClick = (event: Event) => {
     background: rgb(var(--blue-800));
   }
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled='true'] {
     background: rgb(var(--blue-600));
   }
 }
