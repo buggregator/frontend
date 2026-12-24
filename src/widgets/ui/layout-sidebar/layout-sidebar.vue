@@ -1,20 +1,19 @@
 <script lang="ts" setup>
-import { flip, shift, useFloating } from '@floating-ui/vue'
-import { onClickOutside, useMediaQuery, useResizeObserver } from '@vueuse/core'
+import { useMediaQuery, useResizeObserver } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
 import { GENAI_MODULE, MENU_EVENT_GROUPS, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { isCommandPaletteOpen, paletteKeyCaption } from '@/shared/lib/command-palette'
 import { useEvents } from '@/shared/lib/use-events'
-import { useMenuKeys } from '@/shared/lib/use-menu-keys'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
-import { ALL_PROJECTS, useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stores'
+import { useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stores'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
+import { MENU_ENTRIES, ProjectMenu, UserMenu } from '../menu'
 import { observabilityTabOf, observabilityTotal } from '../observability-tabs/observability-tabs'
 import { isKindActive, kindLinkLabel, type KindNavItem } from './kind-nav'
 import LiveControl from './live-control.vue'
@@ -25,21 +24,18 @@ import { useSidebarDrawer } from './use-sidebar-drawer'
 
 const { isVisibleEventCounts, isAuthEnabled } = storeToRefs(useSettingsStore())
 const eventsStore = useEventsStore()
-const { projectChoices, isMultipleProjects, activeProject, newCountOf, hasNewElsewhere, lockedIds } = storeToRefs(eventsStore)
+const { isMultipleProjects, activeProject, hasNewElsewhere, lockedIds } = storeToRefs(eventsStore)
 
 const profileStore = useProfileStore()
-const { profile, isAdmin } = storeToRefs(profileStore)
+const { profile } = storeToRefs(profileStore)
 
 const { getItemsCount } = useEvents()
 const xdebugEnabled = useXdebugEnabled()
 
 const route = useRoute()
-const router = useRouter()
 
 const projectDd = ref<HTMLElement | undefined>()
-const projectMenu = ref<HTMLElement | undefined>()
-const userDd = ref<HTMLElement | undefined>()
-const userMenu = ref<HTMLElement | undefined>()
+const userTrigger = ref<HTMLElement | undefined>()
 
 const isVisibleProfile = ref(false)
 const isVisibleProjects = ref(false)
@@ -130,36 +126,6 @@ onUnmounted(() => document?.documentElement?.classList?.remove('sidebar-overlay'
 // TODO: need to check why project is empty on first load
 const isProjectLoading = computed(() => !activeProject.value)
 
-onClickOutside(
-  projectMenu,
-  () => {
-    isVisibleProjects.value = false
-  },
-  { ignore: [projectDd] }
-)
-
-onClickOutside(userMenu, () => {
-  isVisibleProfile.value = false
-})
-
-// On a phone there is no room on the right: a menu opens below (the project
-// list, at the top) or above (the user menu, at the bottom), kept inside the
-// screen.
-const fitBelow = [flip({ fallbackPlacements: ['bottom-start'] }), shift({ padding: 8 })]
-const fitAbove = [flip({ fallbackPlacements: ['top-start'] }), shift({ padding: 8 })]
-
-const { floatingStyles: projectDdStyles } = useFloating(projectDd, projectMenu, {
-  placement: 'right-start',
-  strategy: 'fixed',
-  middleware: fitBelow
-})
-
-const { floatingStyles: userDdStyles } = useFloating(userDd, userMenu, {
-  placement: 'right',
-  strategy: 'fixed',
-  middleware: fitAbove
-})
-
 // Self-update: a dot on Settings when something waits there.
 const updateStore = useServerUpdateStore()
 const { hasAttention: hasUpdateAttention, attentionText: updateAttentionText } =
@@ -182,79 +148,13 @@ const avatar = computed(() => {
   return profile.value.avatar
 })
 
-// Who is signed in, at the top of the user menu. Some providers send no
-// email, some no name: the line that would repeat the other is left out.
-const profileName = computed(() => profile.value?.username || profile.value?.email || '')
-const profileEmail = computed(() => {
-  const email = profile.value?.email || ''
-  return email && email !== profileName.value ? email : ''
-})
-
-const userTrigger = ref<HTMLElement | undefined>()
-
-const closeProfile = async (returnFocus = true) => {
-  isVisibleProfile.value = false
-  if (returnFocus) {
-    await nextTick()
-    userTrigger.value?.focus()
-  }
-}
-
-const { onKeydown: onUserMenuKeydown, focusCurrent: focusFirstUserItem } = useMenuKeys(
-  userMenu,
-  () => closeProfile()
-)
-
-const toggleProfileDropdown = async () => {
-  if (isVisibleProfile.value) return closeProfile()
-  isVisibleProfile.value = true
-  await nextTick()
-  focusFirstUserItem()
-}
-
-const { onKeydown: onProjectMenuKeydown, focusCurrent: focusCurrentProject } = useMenuKeys(
-  projectMenu,
-  () => closeProjects()
-)
-
-const closeProjects = async (returnFocus = true) => {
-  isVisibleProjects.value = false
-  if (returnFocus) {
-    await nextTick()
-    projectDd.value?.focus()
-  }
-}
-
-const toggleProjects = async () => {
-  if (isVisibleProjects.value) return closeProjects()
-  isVisibleProjects.value = true
-  await nextTick()
-  focusCurrentProject()
-}
-
-const logout = async () => {
-  isVisibleProfile.value = false
-  await profileStore.logout()
-  router.push('/login')
-}
+const toggleProfileDropdown = () => (isVisibleProfile.value = !isVisibleProfile.value)
+const toggleProjects = () => (isVisibleProjects.value = !isVisibleProjects.value)
 
 const { availableEvents, hiddenMenuItems, isMockServerAvailable } = storeToRefs(useSettingsStore())
 
 // Opens the Ctrl/⌘+K window: the way in without a keyboard.
 const paletteKey = paletteKeyCaption()
-
-const setProject = (projectKey: string) => {
-  eventsStore.setActiveProjectKey(projectKey)
-
-  closeProjects()
-}
-
-// The key line under a project's name only when it says something new.
-const keyRepeatsName = (project: { key: string; name: string }) =>
-  project.key === ALL_PROJECTS ||
-  project.key.toLowerCase() === project.name.toLowerCase()
-
-const newCountText = (n: number) => (n > 99 ? '99+' : String(n))
 
 const projectSwitcherLabel = computed(
   () =>
@@ -337,6 +237,14 @@ const isToolsLogsShown = computed(
 )
 
 const isToolsLlmShown = computed(() => isLlmShown.value && !isObserveShown.value)
+const tools = computed(() =>
+  [
+    isToolsLogsShown.value && MENU_ENTRIES.logs,
+    isToolsLlmShown.value && MENU_ENTRIES['llm-calls'],
+    isMockServerShown.value && MENU_ENTRIES['mock-server'],
+    isXdebugShown.value && MENU_ENTRIES.xdebug
+  ].filter((entry) => !!entry)
+)
 
 const { groups: kindGroups } = useKindNav(isKindNav)
 const navTypesCount = computed(() => navGroups.value.reduce((n, g) => n + g.types.length, 0))
@@ -690,7 +598,7 @@ const kindNewBadge = (item: KindNavItem) => {
         </div>
 
         <div
-          v-if="!isKindNav && (isToolsLogsShown || isToolsLlmShown || isMockServerShown || isXdebugShown)"
+          v-if="!isKindNav && tools.length"
           role="group"
           aria-labelledby="nav-group-tools"
           class="layout-sidebar__group"
@@ -703,75 +611,22 @@ const kindNewBadge = (item: KindNavItem) => {
           </p>
 
           <RouterLink
-            v-if="isToolsLogsShown"
-            :to="{ name: RouteName.Logs }"
-            title="Logs"
-            aria-label="Logs"
+            v-for="tool in tools"
+            :key="tool.id"
+            :to="tool.to"
+            :title="tool.label"
+            :aria-label="tool.label"
             class="layout-sidebar__link"
-            :class="{ 'layout-sidebar__link--active': isRouteActive(RouteName.Logs) }"
-            data-test="nav-logs"
+            :class="{ 'layout-sidebar__link--active': tool.routes.some(isRouteActive) }"
+            :data-test="`nav-${tool.id}`"
           >
             <span class="layout-sidebar__link-icon-wrap">
               <IconSvg
                 class="layout-sidebar__link-icon"
-                name="logs"
+                :name="tool.icon"
               />
             </span>
-            <span class="layout-sidebar__link-label">Logs</span>
-            <span class="layout-sidebar__new">new</span>
-          </RouterLink>
-
-          <RouterLink
-            v-if="isToolsLlmShown"
-            :to="{ name: RouteName.LlmCalls }"
-            title="LLM calls"
-            aria-label="LLM calls"
-            class="layout-sidebar__link"
-            :class="{ 'layout-sidebar__link--active': isRouteActive(RouteName.LlmCalls) || isRouteActive(RouteName.LlmChat) }"
-          >
-            <span class="layout-sidebar__link-icon-wrap">
-              <IconSvg
-                class="layout-sidebar__link-icon"
-                name="llm"
-              />
-            </span>
-            <span class="layout-sidebar__link-label">LLM calls</span>
-            <span class="layout-sidebar__new">new</span>
-          </RouterLink>
-
-          <RouterLink
-            v-if="isMockServerShown"
-            :to="{ name: RouteName.MockServer }"
-            title="Mock server"
-            aria-label="Mock server"
-            class="layout-sidebar__link"
-            :class="{ 'layout-sidebar__link--active': isRouteActive(RouteName.MockServer) }"
-          >
-            <span class="layout-sidebar__link-icon-wrap">
-              <IconSvg
-                class="layout-sidebar__link-icon"
-                name="mock-server"
-              />
-            </span>
-            <span class="layout-sidebar__link-label">Mock server</span>
-            <span class="layout-sidebar__new">new</span>
-          </RouterLink>
-
-          <RouterLink
-            v-if="isXdebugShown"
-            :to="{ name: RouteName.Xdebug }"
-            title="Xdebug"
-            aria-label="Xdebug"
-            class="layout-sidebar__link"
-            :class="{ 'layout-sidebar__link--active': isRouteActive(RouteName.Xdebug) }"
-          >
-            <span class="layout-sidebar__link-icon-wrap">
-              <IconSvg
-                class="layout-sidebar__link-icon"
-                name="bug"
-              />
-            </span>
-            <span class="layout-sidebar__link-label">Xdebug</span>
+            <span class="layout-sidebar__link-label">{{ tool.label }}</span>
             <span class="layout-sidebar__new">new</span>
           </RouterLink>
         </div>
@@ -824,123 +679,22 @@ const kindNewBadge = (item: KindNavItem) => {
       </div>
     </nav>
 
-    <!-- The sidebar's menus live in <body>: above the page header whatever
-         the layout does (#6795), and out of the nav's overflow. -->
-    <Teleport to="body">
-      <div
-        v-if="isVisibleProjects"
-        ref="projectMenu"
-        role="menu"
-        aria-label="Project list"
-        class="layout-sidebar__dropdown-items"
-        :style="projectDdStyles"
-        @keydown="onProjectMenuKeydown"
-      >
-        <button
-          v-for="project in projectChoices"
-          :key="project.key"
-          class="layout-sidebar__dropdown-item"
-          role="menuitemradio"
-          :title="project.name"
-          :aria-checked="activeProject.key === project.key ? 'true' : 'false'"
-          :aria-current="activeProject.key === project.key ? 'true' : undefined"
-          :class="{
-            'layout-sidebar__dropdown-item--active': activeProject.key === project.key
-          }"
-          tabindex="-1"
-          @click="setProject(project.key)"
-        >
-          <ProjectAvatar
-            class="layout-sidebar__project"
-            :project-key="project.key"
-          />
-
-          <div class="layout-sidebar__dropdown-item-text">
-            <span
-              v-if="!keyRepeatsName(project)"
-              class="layout-sidebar__dropdown-item-text-key"
-            >
-              {{ project.key }}
-            </span>
-            {{ project.name }}
-          </div>
-
-          <span
-            v-if="newCountOf(project.key)"
-            class="layout-sidebar__project-new"
-            data-test="project-new"
-            :aria-label="`${newCountOf(project.key)} new`"
-          >{{ newCountText(newCountOf(project.key)) }}</span>
-
-          <IconSvg
-            v-if="activeProject.key === project.key"
-            class="layout-sidebar__dropdown-item-check"
-            data-test="project-current"
-            name="check"
-          />
-        </button>
-        <p
-          class="layout-sidebar__dropdown-hint"
-          aria-hidden="true"
-        >
-          ↑↓ choose · Enter open · Esc close
-        </p>
-      </div>
-    </Teleport>
+    <ProjectMenu
+      v-if="isVisibleProjects"
+      :anchor="projectDd"
+      @close="isVisibleProjects = false"
+    />
 
     <div class="layout-sidebar__bottom">
       <div
         v-if="isAuthEnabled"
-        ref="userDd"
         class="layout-sidebar__user"
       >
-        <Teleport to="body">
-          <div
-            v-if="isVisibleProfile"
-            ref="userMenu"
-            role="menu"
-            aria-label="User menu"
-            class="layout-sidebar__dropdown-items"
-            :style="userDdStyles"
-            @keydown="onUserMenuKeydown"
-          >
-            <div
-              v-if="profileName"
-              class="layout-sidebar__user-who"
-              data-test="user-menu-who"
-            >
-              <span class="layout-sidebar__user-name">{{ profileName }}</span>
-              <span
-                v-if="profileEmail"
-                class="layout-sidebar__user-email"
-              >{{ profileEmail }}</span>
-            </div>
-            <RouterLink
-              v-if="isAdmin"
-              role="menuitem"
-              class="layout-sidebar__dropdown-item"
-              :to="{ name: RouteName.Audit }"
-              @click="closeProfile(false)"
-            >
-              <IconSvg
-                class="layout-sidebar__dropdown-item-icon"
-                name="lock"
-              />
-              Audit log
-            </RouterLink>
-            <button
-              role="menuitem"
-              class="layout-sidebar__dropdown-item"
-              @click="logout"
-            >
-              <IconSvg
-                class="layout-sidebar__dropdown-item-icon"
-                name="logout"
-              />
-              Logout
-            </button>
-          </div>
-        </Teleport>
+        <UserMenu
+          v-if="isVisibleProfile"
+          :anchor="userTrigger"
+          @close="isVisibleProfile = false"
+        />
 
         <div
           v-if="profile"
@@ -1320,12 +1074,6 @@ const kindNewBadge = (item: KindNavItem) => {
   @apply bg-blue-600 dark:bg-blue-400;
 }
 
-.layout-sidebar__project-new {
-  @apply ml-auto px-1.5 rounded-full flex-shrink-0;
-  @apply text-2xs font-medium tabular-nums;
-  @apply bg-blue-600 text-white dark:bg-blue-400 dark:text-gray-900;
-}
-
 /* ---- Dropdown ---- */
 .layout-sidebar__dropdown {
   @apply h-10;
@@ -1348,77 +1096,8 @@ const kindNewBadge = (item: KindNavItem) => {
   }
 }
 
-.layout-sidebar__dropdown-hint {
-  @apply px-4 py-2 text-2xs text-gray-500 dark:text-gray-400;
-}
-
-.layout-sidebar__dropdown-items {
-  @apply z-popover;
-  @apply divide-y divide-gray-100 dark:divide-gray-700;
-  @apply rounded-lg shadow-xl;
-  @apply min-w-60;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800;
-}
-
-.layout-sidebar__dropdown-item {
-  @apply px-4 py-2.5;
-  @apply text-sm;
-  @apply cursor-pointer;
-  @apply bg-white dark:bg-gray-800;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700;
-  @apply flex gap-3 items-center text-left w-full;
-  @apply transition-colors;
-
-  &:first-child {
-    @apply rounded-t-lg;
-  }
-
-  &:last-child {
-    @apply rounded-b-lg;
-  }
-}
-
-.layout-sidebar__dropdown-item--active {
-  @apply font-medium;
-  @apply bg-gray-50 dark:bg-gray-700;
-}
-
-.layout-sidebar__dropdown-item-check {
-  @apply w-4 h-4 ml-auto flex-shrink-0;
-  @apply text-blue-600 dark:text-blue-400;
-}
-
-.layout-sidebar__dropdown-item-icon {
-  @apply h-4 w-4;
-}
-
-.layout-sidebar__dropdown-item-text {
-  @apply flex flex-col;
-}
-
-.layout-sidebar__dropdown-item-text-key {
-  @apply text-2xs uppercase font-normal -mt-0.5;
-  @apply text-gray-500 dark:text-gray-400;
-}
-
 /* Who is signed in: a plain label, not an action (#6798) — no hand cursor,
    no hover, no tab stop; the text can be selected and copied. */
-.layout-sidebar__user-who {
-  @apply flex flex-col gap-0.5 px-4 py-2.5 max-w-72;
-  @apply cursor-default select-text;
-}
-
-.layout-sidebar__user-name {
-  @apply text-sm font-medium truncate;
-  @apply text-gray-900 dark:text-gray-100;
-}
-
-.layout-sidebar__user-email {
-  @apply text-xs truncate;
-  @apply text-gray-500 dark:text-gray-400;
-}
-
 .layout-sidebar__user-avatar {
   @apply hover:opacity-75;
   @apply cursor-pointer;

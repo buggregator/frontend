@@ -2,15 +2,10 @@
 import { storeToRefs } from 'pinia'
 import { defineAsyncComponent, ref, watch } from 'vue'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
-import { isCommandPaletteOpen } from '@/shared/lib/command-palette'
-import { filtersKey } from '@/shared/lib/feed-filters'
-import { useEvents } from '@/shared/lib/use-events'
-import { useGlobalShortcuts } from '@/shared/lib/use-global-shortcuts'
-import { toastMessage } from '@/shared/lib/use-keyboard-nav'
-import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { IconSvg } from '@/shared/ui'
 import { useLiveState, useSidebarDrawer } from '../layout-sidebar'
+import { ShellOverlays, useShellFeed } from '../shell-parts'
 
 type Props = {
   // The page's h1. Pages with a visible h1 of their own leave it out.
@@ -19,9 +14,7 @@ type Props = {
 
 const props = withDefaults(defineProps<Props>(), { heading: '' })
 
-const { activeProjectKey, period, filters } = storeToRefs(useEventsStore())
 const { isLostWS } = storeToRefs(useConnectionStore())
-const { events } = useEvents()
 // A self-update restarts the server: the socket drop is expected then, and the
 // restart strip explains it instead of the red banner.
 const updateStore = useServerUpdateStore()
@@ -32,16 +25,6 @@ const UpdateTopline = defineAsyncComponent(() => loadUpdateProgress().then((m) =
 const UpdateRestartStrip = defineAsyncComponent(() =>
   loadUpdateProgress().then((m) => m.UpdateRestartStrip)
 )
-const { isShortcutsOverlayOpen } = useGlobalShortcuts()
-// Ctrl/⌘+K: loaded on first open, its styles stay out of the first load.
-const CommandPalette = defineAsyncComponent(() =>
-  import('../command-palette').then((m) => m.CommandPalette)
-)
-// The same for the list of shortcuts (?).
-const KeyboardShortcutsOverlay = defineAsyncComponent(() =>
-  import('../keyboard-shortcuts-overlay').then((m) => m.KeyboardShortcutsOverlay)
-)
-
 // The skip link moves focus by hand: following its href would leave
 // #main-content in the URL (and in the history).
 const mainRef = ref<HTMLElement | null>(null)
@@ -55,20 +38,7 @@ const live = useLiveState()
 const isDismissed = ref(false)
 watch(isLostWS, () => (isDismissed.value = false))
 
-// The period and the feed filters are inputs of the query just like the
-// project: when any of them changes, the feed is fetched again.
-//
-// The getter returns a string rather than an array: an array is a fresh object
-// every time and watch would compare it by reference, so re-setting the same
-// project (when the project list refreshes, say) would refetch the whole feed —
-// which is visible as a flicker.
-watch(
-  () => `${activeProjectKey.value ?? ''}|${period.value}|${filtersKey(filters.value)}`,
-  () => {
-    events.getAll()
-  },
-  { immediate: true }
-)
+useShellFeed()
 </script>
 
 <template>
@@ -143,24 +113,7 @@ watch(
       <slot />
     </main>
 
-    <KeyboardShortcutsOverlay
-      v-if="isShortcutsOverlayOpen"
-      @close="isShortcutsOverlayOpen = false"
-    />
-
-    <CommandPalette v-if="isCommandPaletteOpen" @close="isCommandPaletteOpen = false" />
-
-    <!-- Action toast. The live region stays in the DOM, so a screen reader
-         hears each new message («Event deleted»). -->
-    <Teleport to="body">
-      <div role="status" aria-live="polite" class="action-toast-region">
-        <transition name="toast">
-          <div v-if="toastMessage" class="action-toast">
-            {{ toastMessage }}
-          </div>
-        </transition>
-      </div>
-    </Teleport>
+    <ShellOverlays />
   </div>
 </template>
 
@@ -345,48 +298,5 @@ watch(
   @media (max-width: 639px) {
     --hdr-bar: 52px;
   }
-}
-
-.action-toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--z-toast);
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  background: theme('colors.gray.800');
-  color: theme('colors.gray.100');
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  pointer-events: none;
-
-  .dark & {
-    background: theme('colors.gray.200');
-    color: theme('colors.gray.800');
-  }
-}
-
-.toast-enter-active {
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-}
-
-.toast-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.toast-enter-from {
-  opacity: 0;
-  transform: translateX(-50%) translateY(8px);
-}
-
-.toast-leave-to {
-  opacity: 0;
-  transform: translateX(-50%) translateY(-4px);
 }
 </style>
