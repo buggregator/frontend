@@ -36,6 +36,7 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
 export const useSectionSpy = (ids: () => string[], hash: () => string = () => '') => {
   const active = ref(ids()[0] ?? '')
   let pinned = ''
+  let hasMoved = false
   let scroller: HTMLElement | null = null
 
   const update = () => {
@@ -60,16 +61,19 @@ export const useSectionSpy = (ids: () => string[], hash: () => string = () => ''
 
   const unpin = () => {
     pinned = ''
+    hasMoved = true
   }
   const unpinOnKey = (e: KeyboardEvent) => {
     if (SCROLL_KEYS.has(e.key)) unpin()
   }
 
+  // The named section may join the list later (Updates waits for the server):
+  // it is marked then only if the person has not gone elsewhere.
   watch(
-    hash,
-    (value) => {
-      const id = value.slice(1)
-      if (ids().includes(id)) setActive(id)
+    [hash, () => ids().includes(hash().slice(1))] as const,
+    ([value, isThere], [before]) => {
+      if (value !== before) hasMoved = false
+      if (isThere && !hasMoved) setActive(value.slice(1))
     },
     { immediate: true }
   )

@@ -139,6 +139,60 @@ describe('ServiceMap (#6533, design #12459)', () => {
     expect(document.activeElement).toBe(node.element)
   })
 
+  it('a line opened from a row of the panel takes the focus, Esc gives it back to the service', async () => {
+    const w = await render()
+    const box = w.get<HTMLElement>('[data-test="svc-node-checkout-api"]')
+    box.element.focus()
+    await box.trigger('click')
+    const row = w.get<HTMLElement>('.svc-drawer__row')
+    row.element.focus()
+    await row.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.get('.svc-drawer__title').element)
+    await w.get('.svc-drawer__title').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(w.find('[data-test="svc-drawer"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(box.element)
+  })
+
+  it('the open service leaves the map: the panel closes, the focus stays on the map', async () => {
+    const w = await render()
+    const box = w.get<HTMLElement>('[data-test="svc-node-checkout-api"]')
+    box.element.focus()
+    await box.trigger('click')
+    getServiceMap.mockResolvedValueOnce({ ...stand, nodes: [node('fresh-api', 5)], edges: [] })
+    useEventsStore().setPeriod('1h')
+    await flushPromises()
+    expect(w.find('[data-test="svc-drawer"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(w.get('.svc-map__scroller').element)
+  })
+
+  it('a refresh that fails keeps the map and says so, until one succeeds', async () => {
+    const w = await render()
+    getServiceMap.mockRejectedValueOnce(new Error('Request failed: 500'))
+    useEventsStore().setPeriod('1h')
+    await flushPromises()
+    expect(w.findAll('button.svc-map__node')).toHaveLength(4)
+    await w.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(w.get('.svc-map__scroller').element)
+  })
+
+  it('an empty period, then one that fails: the error, not «nothing here»', async () => {
+    getServiceMap.mockResolvedValueOnce({ nodes: [], edges: [], window_minutes: 60 })
+    const w = await render()
+    getServiceMap.mockRejectedValueOnce(new Error('Request failed: 500'))
+    useEventsStore().setPeriod('1h')
+    await flushPromises()
+    expect(w.text()).toContain('Could not load the service map')
+  })
+
+  it('a few failures of many calls are no red dot', async () => {
+    getServiceMap.mockResolvedValue({ ...stand, edges: [edge('shop-web', 'checkout-api', 1000, 3, 300)] })
+    expect((await render()).find('.svc-map__dot--err').exists()).toBe(false)
+  })
+
   it('a line click lists its traces, and loads the rest on demand', async () => {
     getServiceMapEdge.mockResolvedValue({ total: 45, traces: [{ trace_id: 'more'.padEnd(32, '0'), start_ts: '2026-11-20T18:06:00Z', duration_ms: 10, is_error: false }] })
     const w = await render()

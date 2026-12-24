@@ -19,27 +19,25 @@ const emit = defineEmits<{ select: [chat: GenAIChat] }>()
 type Column = { label: string; width?: string; right?: boolean }
 const COLUMNS: Record<ChatTableLayout, Column[]> = {
   full: [
-    { label: 'Last call', width: '84px' },
-    { label: 'First prompt / last answer' },
-    { label: 'Calls', width: '64px', right: true },
+    { label: 'Last call', width: '100px' },
+    { label: 'First prompt' },
+    { label: 'Calls', width: '132px', right: true },
     { label: 'Model', width: '196px' },
     { label: 'Tokens in / out', width: '128px', right: true },
-    { label: 'Cost (est.)', width: '126px' },
-    { label: 'Duration', width: '118px', right: true },
-    { label: 'Result', width: '164px' }
+    { label: 'Cost', width: '112px', right: true },
+    { label: 'Time', width: '92px', right: true }
   ],
   narrow: [
     { label: 'Last call', width: '84px' },
-    { label: 'First prompt / last answer' },
-    { label: 'Calls', width: '60px', right: true },
+    { label: 'First prompt' },
+    { label: 'Calls', width: '120px', right: true },
     { label: 'Model', width: '150px' },
-    { label: 'Cost (est.)', width: '110px' },
-    { label: 'Result', width: '120px' }
+    { label: 'Cost', width: '100px', right: true }
   ],
   phone: [
     { label: 'Time', width: '78px' },
     { label: 'Chat' },
-    { label: 'Cost', width: '96px' }
+    { label: 'Cost', width: '96px', right: true }
   ]
 }
 const columns = computed(() => COLUMNS[props.layout])
@@ -96,7 +94,8 @@ const columns = computed(() => COLUMNS[props.layout])
   @include g.table;
 
   border: 1px solid var(--g-line);
-  border-radius: 6px;
+  border-radius: var(--card-r);
+  background: var(--g-bg);
 
   th {
     white-space: normal;

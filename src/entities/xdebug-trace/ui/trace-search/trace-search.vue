@@ -122,56 +122,91 @@ const emit = defineEmits<{
 
 <style lang="scss" scoped>
 .trace-search {
-  @apply flex flex-col gap-2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 .trace-search__form {
-  @apply flex items-center gap-2;
-}
-
-.trace-search__hints {
-  @apply mt-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
 }
 
 .trace-search__results {
-  @apply flex flex-col gap-1 p-2 rounded border border-gray-200 dark:border-gray-700;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
 }
 
 .trace-search__state {
-  @apply text-xs text-gray-600 dark:text-gray-300;
+  padding: 0 6px;
+  color: var(--text-2);
+  font-size: 12.5px;
 }
 
 .trace-search__state--error {
-  @apply text-red-700 dark:text-red-400;
+  color: var(--err);
 }
 
 .trace-search__link {
-  @apply ml-1 text-blue-700 dark:text-blue-400 hover:underline;
+  margin-left: 4px;
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .trace-search__list {
-  @apply max-h-64 overflow-y-auto;
+  max-height: 264px;
+  overflow-y: auto;
 }
 
 .trace-search__hit {
-  @apply w-full flex flex-wrap items-baseline gap-x-3 px-1.5 py-1 rounded text-left text-xs;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-800;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
+  @apply font-mono;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 5px;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: left;
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 
 .trace-search__func {
-  @apply font-mono font-medium text-gray-900 dark:text-gray-100 break-all;
+  color: var(--text);
+  font-weight: 500;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
 }
 
 .trace-search__where {
-  @apply font-mono text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
 }
 
 .trace-search__time {
-  @apply ml-auto font-mono tabular-nums text-gray-600 dark:text-gray-300;
+  margin-left: auto;
 }
 
 .trace-search__more {
-  align-self: flex-start;
+  justify-self: start;
 }
 </style>

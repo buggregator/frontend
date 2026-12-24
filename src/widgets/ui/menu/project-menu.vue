@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { flip, shift, useFloating, type Placement } from '@floating-ui/vue'
+import { flip, shift, size, useFloating, type Placement } from '@floating-ui/vue'
 import { onClickOutside } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { nextTick, onMounted, ref, toRef } from 'vue'
@@ -34,11 +34,20 @@ onMounted(focusCurrent)
 onClickOutside(projectMenu, () => close(false), { ignore: [toRef(props, 'anchor')] })
 
 // On a phone there is no room on the right: the list opens below, kept inside
-// the screen.
+// the screen. A long list ends above the edge of the window and scrolls.
 const { floatingStyles } = useFloating(toRef(props, 'anchor'), projectMenu, {
   placement: props.placement,
   strategy: 'fixed',
-  middleware: [flip({ fallbackPlacements: ['bottom-start'] }), shift({ padding: 8 })]
+  middleware: [
+    flip({ fallbackPlacements: ['bottom-start'] }),
+    shift({ padding: 8 }),
+    size({
+      padding: 8,
+      apply: ({ availableHeight, elements }) => {
+        elements.floating.style.maxHeight = `${Math.max(120, availableHeight)}px`
+      }
+    })
+  ]
 })
 
 const setProject = (projectKey: string) => {
@@ -59,55 +68,51 @@ const newCountText = (n: number) => (n > 99 ? '99+' : String(n))
       ref="projectMenu"
       role="menu"
       aria-label="Project list"
-      class="layout-sidebar__dropdown-items"
+      class="menu-popup"
       :style="floatingStyles"
       @keydown="onKeydown"
     >
       <button
         v-for="project in projectChoices"
         :key="project.key"
-        class="layout-sidebar__dropdown-item"
+        class="menu-popup__item"
         role="menuitemradio"
         :title="project.name"
         :aria-checked="activeProject.key === project.key ? 'true' : 'false'"
         :aria-current="activeProject.key === project.key ? 'true' : undefined"
         :class="{
-          'layout-sidebar__dropdown-item--active': activeProject.key === project.key
+          'project-menu__item--active': activeProject.key === project.key
         }"
         tabindex="-1"
         @click="setProject(project.key)"
       >
         <ProjectAvatar
-          class="layout-sidebar__project"
+          class="project-menu__avatar"
           :project-key="project.key"
         />
 
-        <div class="layout-sidebar__dropdown-item-text">
-          <span
-            v-if="!keyRepeatsName(project)"
-            class="layout-sidebar__dropdown-item-text-key"
-          >
-            {{ project.key }}
-          </span>
-          {{ project.name }}
-        </div>
+        <span class="project-menu__name">{{ project.name }}</span>
+        <span
+          v-if="!keyRepeatsName(project)"
+          class="project-menu__key"
+        >{{ project.key }}</span>
 
         <span
           v-if="newCountOf(project.key)"
-          class="layout-sidebar__project-new"
+          class="project-menu__new"
           data-test="project-new"
           :aria-label="`${newCountOf(project.key)} new`"
         >{{ newCountText(newCountOf(project.key)) }}</span>
 
         <IconSvg
           v-if="activeProject.key === project.key"
-          class="layout-sidebar__dropdown-item-check"
+          class="project-menu__check"
           data-test="project-current"
           name="check"
         />
       </button>
       <p
-        class="layout-sidebar__dropdown-hint"
+        class="project-menu__hint"
         aria-hidden="true"
       >
         ↑↓ choose · Enter open · Esc close
@@ -116,64 +121,71 @@ const newCountText = (n: number) => (n > 99 ? '99+' : String(n))
   </Teleport>
 </template>
 
+<style lang="scss" scoped src="./menu-popup.scss"></style>
+
 <style lang="scss" scoped>
-.layout-sidebar__project-new {
-  @apply ml-auto px-1.5 rounded-full flex-shrink-0;
-  @apply text-2xs font-medium tabular-nums;
-  @apply bg-blue-600 text-white dark:bg-blue-400 dark:text-gray-900;
+.project-menu__item--active,
+.project-menu__item--active:hover {
+  background: var(--chosen);
+  color: var(--on-chosen);
+  font-weight: 500;
 }
 
-.layout-sidebar__dropdown-hint {
-  @apply px-4 py-2 text-2xs text-gray-500 dark:text-gray-400;
+.project-menu__avatar {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
-.layout-sidebar__dropdown-items {
-  @apply z-popover;
-  @apply divide-y divide-gray-100 dark:divide-gray-700;
-  @apply rounded-lg shadow-xl;
-  @apply min-w-60;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800;
+.project-menu__name,
+.project-menu__key {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.layout-sidebar__dropdown-item {
-  @apply px-4 py-2.5;
-  @apply text-sm;
-  @apply cursor-pointer;
-  @apply bg-white dark:bg-gray-800;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700;
-  @apply flex gap-3 items-center text-left w-full;
-  @apply transition-colors;
+.project-menu__key {
+  @apply font-mono;
 
-  &:first-child {
-    @apply rounded-t-lg;
+  flex: 0 2 auto;
+  min-width: 24px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.project-menu__new {
+  @apply tabular-nums;
+
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--look);
+  color: var(--on-look);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 17px;
+}
+
+.project-menu__check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+}
+
+.project-menu__new + .project-menu__check {
+  margin-left: 0;
+}
+
+.project-menu__hint {
+  padding: 6px 8px 4px;
+  color: var(--text-3);
+  font-size: 12px;
+
+  @media (max-width: 700px) {
+    display: none;
   }
-
-  &:last-child {
-    @apply rounded-b-lg;
-  }
-}
-
-.layout-sidebar__dropdown-item--active {
-  @apply font-medium;
-  @apply bg-gray-50 dark:bg-gray-700;
-}
-
-.layout-sidebar__dropdown-item-check {
-  @apply w-4 h-4 ml-auto flex-shrink-0;
-  @apply text-blue-600 dark:text-blue-400;
-}
-
-.layout-sidebar__dropdown-item-text {
-  @apply flex flex-col;
-}
-
-.layout-sidebar__dropdown-item-text-key {
-  @apply text-2xs uppercase font-normal -mt-0.5;
-  @apply text-gray-500 dark:text-gray-400;
-}
-
-.layout-sidebar__project {
-  @apply h-7 w-7;
 }
 </style>

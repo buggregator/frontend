@@ -20,8 +20,7 @@ const PARTS: Record<string, Part> = {
       '--g-accent': ['--g-bg', '--g-sel'],
       '--g-err': ['--g-bg', '--g-err-bg'],
       '--g-warn': ['--g-warn-bg']
-    },
-    known: ['light: --g-faint on --g-hover', 'light: --g-faint on --g-new']
+    }
   },
   'highlighted code': {
     file: 'src/shared/ui/code-snippet/code-theme.css',
@@ -29,10 +28,6 @@ const PARTS: Record<string, Part> = {
       ['key', 'title', 'value', 'head', 'string', 'name', 'list', 'note', 'tag', 'text'].map((name) => [`--hl-${name}`, ['--code']])
     ),
     known: ['dark: --hl-head on --code']
-  },
-  'the broadcast console': {
-    file: 'src/entities/broadcast/ui/broadcast-theme.css',
-    text: Object.fromEntries(['key', 'err', 'warn', 'info', 'live'].map((name) => [`--bc-${name}`, ['--panel']]))
   }
 }
 

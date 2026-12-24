@@ -1,6 +1,7 @@
 <script lang="ts" setup>
+import { computed } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
-import { EditorLink } from '@/shared/ui'
+import { EditorLink, SectionCard } from '@/shared/ui'
 import { formatMemoryDelta, formatSeconds } from '../../lib/trace-format'
 import { shortPath } from '../../lib/trace-path'
 import type { XdebugTraceSummary } from '../../types'
@@ -9,20 +10,19 @@ type Props = {
   summary: XdebugTraceSummary
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const { buildLink } = useIdeLink()
+// A bar is the own time of a function beside the biggest.
+const most = computed(() => Math.max(0, ...props.summary.top.map((stat) => stat.self)))
 </script>
 
 <template>
   <div class="trace-summary">
-    <section class="trace-summary__section">
-      <h3 class="trace-summary__title">
-        Top self-time
-      </h3>
-      <p class="trace-summary__hint">
-        Functions by time spent in their own code, callees left out.
-      </p>
+    <SectionCard
+      title="Functions by own time"
+      flush
+    >
       <div class="trace-summary__scroll">
         <table class="trace-summary__table">
           <thead>
@@ -40,13 +40,14 @@ const { buildLink } = useIdeLink()
                 scope="col"
                 class="trace-summary__num"
               >
-                Self
+                Own time
               </th>
+              <td class="trace-summary__bars" />
               <th
                 scope="col"
                 class="trace-summary__num"
               >
-                Incl.
+                With children
               </th>
             </tr>
           </thead>
@@ -64,8 +65,19 @@ const { buildLink } = useIdeLink()
               <td class="trace-summary__num">
                 {{ stat.count.toLocaleString('en-US') }}
               </td>
-              <td class="trace-summary__num trace-summary__num--main">
+              <td
+                class="trace-summary__num trace-summary__num--main"
+                :class="{ 'trace-summary__num--most': stat.self === most }"
+              >
                 {{ formatSeconds(stat.self) }}
+              </td>
+              <td class="trace-summary__bars">
+                <span
+                  v-if="stat.self > 0"
+                  class="trace-summary__bar"
+                  :class="{ 'trace-summary__bar--most': stat.self === most }"
+                  :style="{ width: `max(2px, ${(stat.self / most) * 100}%)` }"
+                />
               </td>
               <td class="trace-summary__num">
                 {{ formatSeconds(stat.incl) }}
@@ -73,7 +85,7 @@ const { buildLink } = useIdeLink()
             </tr>
             <tr v-if="!summary.top.length">
               <td
-                colspan="4"
+                colspan="5"
                 class="trace-summary__empty"
               >
                 No calls recorded.
@@ -82,15 +94,12 @@ const { buildLink } = useIdeLink()
           </tbody>
         </table>
       </div>
-    </section>
+    </SectionCard>
 
-    <section class="trace-summary__section">
-      <h3 class="trace-summary__title">
-        Slowest calls
-      </h3>
-      <p class="trace-summary__hint">
-        Single calls by inclusive time.
-      </p>
+    <SectionCard
+      title="Slowest calls"
+      flush
+    >
       <div class="trace-summary__scroll">
         <table class="trace-summary__table">
           <thead>
@@ -105,13 +114,13 @@ const { buildLink } = useIdeLink()
                 scope="col"
                 class="trace-summary__num"
               >
-                Incl.
+                With children
               </th>
               <th
                 scope="col"
                 class="trace-summary__num"
               >
-                Self
+                Own time
               </th>
               <th
                 scope="col"
@@ -161,72 +170,125 @@ const { buildLink } = useIdeLink()
           </tbody>
         </table>
       </div>
-    </section>
+    </SectionCard>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .trace-summary {
-  @apply grid gap-6 xl:grid-cols-2;
-}
-
-.trace-summary__section {
-  @apply min-w-0;
-}
-
-.trace-summary__title {
-  @apply text-sm font-semibold text-gray-900 dark:text-gray-100;
-}
-
-.trace-summary__hint {
-  @apply mb-2 text-xs text-gray-500 dark:text-gray-400;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  container: trace-summary / inline-size;
 }
 
 .trace-summary__scroll {
-  @apply overflow-x-auto;
+  overflow-x: auto;
 }
 
 .trace-summary__table {
-  @apply w-full text-xs;
+  width: 100%;
+  font-size: 12px;
 
   th {
-    @apply py-1 pr-3 text-left font-medium text-2xs uppercase tracking-wide text-gray-500 dark:text-gray-400;
-    @apply border-b border-gray-200 dark:border-gray-700;
+    height: 32px;
+    padding: 0 14px;
+    color: var(--text-3);
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
   }
 
   td {
-    @apply py-1 pr-3 border-b border-gray-100 dark:border-gray-800 align-top;
+    padding: 5px 14px;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--edge);
+
+    &:hover {
+      background: var(--field);
+    }
   }
 }
 
 .trace-summary__func {
-  @apply font-mono font-medium text-gray-900 dark:text-gray-100;
-  // Long class names wrap only when they must, not at every column edge.
+  @apply font-mono;
+
   min-width: 14rem;
+  color: var(--text);
+  font-weight: 500;
+  font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }
 
 .trace-summary__func--internal {
-  @apply font-normal text-gray-600 dark:text-gray-400;
+  color: var(--text-2);
+  font-weight: 400;
 }
 
 .trace-summary__file {
-  @apply font-mono text-gray-500 dark:text-gray-400 whitespace-nowrap;
+  @apply font-mono;
+
+  color: var(--text-3);
+  white-space: nowrap;
 
   a {
-    @apply text-blue-700 dark:text-blue-400 hover:underline;
+    color: var(--link);
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
 .trace-summary__table .trace-summary__num {
-  @apply text-right font-mono tabular-nums whitespace-nowrap text-gray-600 dark:text-gray-300;
+  text-align: right;
+  white-space: nowrap;
 }
 
-.trace-summary__table .trace-summary__num--main {
-  @apply font-medium text-gray-900 dark:text-gray-100;
+.trace-summary__table td.trace-summary__num {
+  @apply font-mono;
+
+  color: var(--text-2);
+}
+
+.trace-summary__table td.trace-summary__num--main {
+  color: var(--text);
+}
+
+.trace-summary__table td.trace-summary__num--most {
+  color: var(--accent-text);
+}
+
+.trace-summary__bars {
+  width: 24%;
+  min-width: 100px;
+}
+
+.trace-summary__bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--blue-500));
+}
+
+.trace-summary__bar--most {
+  background: var(--accent);
 }
 
 .trace-summary__empty {
-  @apply text-gray-500 dark:text-gray-400;
+  color: var(--text-2);
+}
+
+@container trace-summary (max-width: 700px) {
+  .trace-summary__table .trace-summary__bars {
+    display: none;
+  }
+
+  .trace-summary__table th,
+  .trace-summary__table td {
+    padding-inline: 10px;
+  }
 }
 </style>

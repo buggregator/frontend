@@ -2,106 +2,229 @@
 // right; one pane at a time below 1024 px.
 
 .rules-page {
-  @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--page);
+  color: var(--text);
+  font-size: 13px;
 }
 
 .rules-page__banner {
-  @apply m-3;
+  margin: 12px;
 }
 
 .rules-page__panes {
-  @apply flex flex-1 min-h-0;
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 .rules-page__left {
-  @apply flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
-  @apply w-full lg:w-[400px] xl:w-[440px] lg:shrink-0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+
+  @media (min-width: 1024px) {
+    flex: none;
+    width: clamp(340px, 32%, 420px);
+    border-right: 1px solid var(--edge);
+  }
 }
 
 .rules-page__right {
-  @apply flex flex-col flex-1 min-h-0 min-w-0 bg-white dark:bg-gray-900;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
 @media (max-width: 1023px) {
   .rules-page__panes[data-show='rules'] .rules-page__right,
   .rules-page__panes[data-show='right'] .rules-page__left {
-    @apply hidden;
+    display: none;
   }
 }
 
 .rules-page__seg {
-  @apply flex lg:hidden m-3;
+  display: flex;
+  margin: 12px;
+
+  @media (min-width: 1024px) {
+    display: none;
+  }
 }
 
 .rules-page__ph {
-  @apply flex flex-wrap items-center gap-2 px-3 md:px-4 min-h-[44px] py-1.5 border-b border-gray-200 dark:border-gray-700;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
 
   h2 {
-    @apply text-sm font-semibold text-gray-900 dark:text-white;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+// What came last, as a card of its own height; its rows scroll inside.
+.rules-page__card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 900px;
+  min-height: 0;
+  border-radius: var(--card-r);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge);
+
+  .rules-page__scroll {
+    flex: 0 1 auto;
+  }
+}
+
+.rules-page__stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px 16px 24px;
+
+  @media (max-width: 1023px) {
+    padding: 0 12px 16px;
   }
 }
 
 .rules-page__scroll {
-  @apply flex-1 min-h-0 overflow-auto;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .rules-page__count {
-  @apply ml-1 px-1.5 rounded-full text-2xs font-mono bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
+  @apply font-mono;
+
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
 .rules-page__muted {
-  @apply text-xs text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  font-size: 12.5px;
 
   code {
     @apply font-mono;
+
+    font-size: 12px;
   }
 }
 
 .rules-page__pad {
-  @apply px-4 py-3;
+  padding: 12px 14px;
 }
 
 .rules-page__center {
-  @apply text-center;
+  text-align: center;
+}
+
+.rules-page__spacer {
+  flex: 1;
 }
 
 .rules-page__grp {
-  @apply flex items-center gap-2 px-3 py-1.5 text-2xs font-medium;
-  @apply bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 6px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .rules-page__yaml {
-  @apply px-1 rounded bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .rules-page__templates {
-  @apply grid grid-cols-2 gap-2 w-full;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
 }
 
 .rules-page__template {
-  @apply flex flex-col items-start gap-0.5 p-2 rounded text-left border border-gray-300 dark:border-gray-600;
-  @apply hover:bg-gray-100 dark:hover:bg-white/5;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-align: left;
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 
   code {
-    @apply font-mono text-xs font-semibold text-gray-900 dark:text-gray-100;
+    @apply font-mono;
+
+    font-size: 12px;
+    font-weight: 600;
   }
 
   span {
-    @apply text-2xs text-gray-500 dark:text-gray-400;
+    color: var(--text-3);
+    font-size: 12px;
   }
 }
 
-.rules-page__recent {
-  @apply flex flex-col;
-}
-
 .rules-page__recent-link {
-  @apply flex flex-wrap items-center gap-2 px-4 py-2 border-b border-gray-200 dark:border-gray-700;
-  @apply hover:bg-gray-100 dark:hover:bg-white/5;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 34px;
+  padding: 5px 14px;
+  border-top: 1px solid var(--edge);
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 
 .rules-page__recent-what {
-  @apply flex-1 min-w-0 truncate text-sm text-gray-800 dark:text-gray-100;
+  // Wide enough to tell a line from the next one, else the rest goes under it.
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

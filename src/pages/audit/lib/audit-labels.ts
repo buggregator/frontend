@@ -26,3 +26,10 @@ export const auditTime = (at: string): string => {
 }
 
 export const isAuditFailure = (entry: Pick<AuditEntry, 'status'>): boolean => entry.status >= 400
+
+// The result in a word; the code stays in its hint and in the file.
+export const auditResult = (entry: Pick<AuditEntry, 'status'>): string => {
+  if (!isAuditFailure(entry)) return 'done'
+  if (entry.status === 401 || entry.status === 403) return 'refused'
+  return 'failed'
+}

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted } from 'vue'
-import { SkeletonLoader, TableBase, TableBaseRow } from '@/shared/ui'
+import { EventNote, SkeletonLoader, TableBase, TableBaseRow } from '@/shared/ui'
 import { relayAddress, relaySender, useSmtpRelay } from '../../lib/smtp-relay'
 import SmtpRelaySetup from './smtp-relay-setup.vue'
 
@@ -66,13 +66,13 @@ const rows = computed(() => {
           class="relay-status__text"
         >«Send to inbox» on an email page sends it out.</span>
       </p>
-      <p
+      <EventNote
         v-if="info.configured && !info.enabled && info.reason"
-        class="relay-status__reason"
+        tone="warn"
         data-test="smtp-relay-reason"
       >
         {{ info.reason }}
-      </p>
+      </EventNote>
       <TableBase
         v-if="rows.length"
         data-test="smtp-relay-rows"
@@ -95,30 +95,38 @@ const rows = computed(() => {
 
 <style lang="scss" scoped>
 .relay-status {
-  @apply flex flex-col gap-2 mt-2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .relay-status__line {
-  @apply flex flex-wrap items-center gap-2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .relay-status__text {
-  @apply text-xs text-gray-600 dark:text-gray-300;
+  color: var(--text-2);
+  font-size: 13px;
 }
 
 .relay-status__pill {
-  @apply text-2xs font-semibold uppercase px-2 py-0.5 rounded;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .relay-status__pill--on {
-  @apply bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-400;
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 
 .relay-status__pill--off {
-  @apply bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300;
-}
-
-.relay-status__reason {
-  @apply text-xs p-2 rounded bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300;
+  background: var(--field);
+  color: var(--text-2);
 }
 </style>
