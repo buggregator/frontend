@@ -403,7 +403,7 @@ const truncate = (text: string, max: number) => {
 }
 
 .trace-wf__bar--error {
-  outline: 1.5px solid #e24b4a;
+  outline: 1.5px solid var(--kit-err, #e24b4a);
 }
 
 .trace-wf__error-tag {

@@ -102,6 +102,8 @@ export default withVueTs(
     ignores: [
       'src/app/**',
       'src/shared/stores/look/**',
+      // Tells a canvas to take its colours again.
+      'src/shared/lib/skin-colors/**',
       'src/pages/settings/ui/settings-look/**',
       '**/*.spec.ts'
     ],

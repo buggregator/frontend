@@ -61,7 +61,7 @@ describe('mapToVueFlow: functions calling each other', () => {
       ['e-log-fib', BACK_EDGE],
     ])
     // Its label is placed on the curve, not shifted off it as the labels of the calls down are
-    expect(edges[2].labelStyle).toEqual({ fontSize: '8px', fill: '#999' })
+    expect(edges[2].labelStyle).toEqual({ fontSize: '8px', fill: 'var(--kit-quiet, #999)' })
   })
 })
 

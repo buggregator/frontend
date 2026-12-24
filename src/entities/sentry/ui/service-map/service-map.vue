@@ -634,7 +634,7 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
   }
 
   &:focus-visible {
-    outline: 2px solid #f43f5e;
+    outline: 2px solid rgb(var(--rose-500));
     outline-offset: 2px;
   }
 }
@@ -681,7 +681,7 @@ const serviceCount = computed(() => model.value?.nodes.length ?? 0)
   }
 
   &:focus-visible {
-    outline: 2px solid #f43f5e;
+    outline: 2px solid rgb(var(--rose-500));
     outline-offset: 2px;
   }
 }

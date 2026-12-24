@@ -164,26 +164,26 @@ const itemClass = (item: TimelineItem) => ({
 // Over the bar's own colours in both themes.
 .tl-lanes__item.tl-lanes__item--error {
   @apply text-white;
-  background-color: #ef4444;
+  background-color: var(--kit-err-fill, #ef4444);
 }
 
 .tl-lanes__item.tl-lanes__item--warning {
-  background-color: #f59e0b;
+  background-color: rgb(var(--amber-500));
 }
 
 .tl-lanes__item--n1 {
   @apply dark:bg-amber-400 text-gray-900 font-semibold;
-  background-color: #fcd34d;
-  outline: 1px dashed #d97706;
+  background-color: rgb(var(--amber-300));
+  outline: 1px dashed rgb(var(--amber-600));
   outline-offset: 1px;
 }
 
 .tl-lanes__item--selected {
   @apply z-10;
-  box-shadow: 0 0 0 1px #fff, 0 0 0 3px #3b82f6;
+  box-shadow: 0 0 0 1px #fff, 0 0 0 3px rgb(var(--blue-500));
 
   :global(.dark) & {
-    box-shadow: 0 0 0 1px #1f2937, 0 0 0 3px #60a5fa;
+    box-shadow: 0 0 0 1px rgb(var(--gray-800)), 0 0 0 3px rgb(var(--blue-400));
   }
 }
 
@@ -213,7 +213,7 @@ const itemClass = (item: TimelineItem) => ({
 }
 
 .tl-lanes__key--n1 {
-  background-color: #fcd34d;
-  outline: 1px dashed #d97706;
+  background-color: rgb(var(--amber-300));
+  outline: 1px dashed rgb(var(--amber-600));
 }
 </style>

@@ -1,41 +1,41 @@
 /* Trace graphs readability tokens and parts (#6531, style V1). Shared by A/B/C. */
 
 .tg-scope {
-  --tg-canvas: #f9fafb;
-  --tg-canvas-dot: #e5e7eb;
+  --tg-canvas: rgb(var(--gray-50));
+  --tg-canvas-dot: rgb(var(--gray-200));
   --tg-node: #ffffff;
-  --tg-node-line: #9ca3af;
-  --tg-edge: #6b7280;
-  --tg-edge-hi: #111827;
-  --tg-edge-err: #dc2626;
+  --tg-node-line: rgb(var(--gray-400));
+  --tg-edge: rgb(var(--gray-500));
+  --tg-edge-hi: rgb(var(--gray-900));
+  --tg-edge-err: var(--kit-err, #dc2626);
   --tg-pill: #ffffff;
-  --tg-pill-line: #d1d5db;
+  --tg-pill-line: rgb(var(--gray-300));
   --tg-dim: 0.28;
-  --tg-strong: #111827;
-  --tg-muted: #4b5563;
-  --tg-err: #dc2626;
+  --tg-strong: rgb(var(--gray-900));
+  --tg-muted: rgb(var(--gray-600));
+  --tg-err: var(--kit-err, #dc2626);
   --tg-cluster: 7%;
   --tg-flow-dot: #ffffff;
   /* Service map particles (#6540) */
-  --tg-dot: #111827;
+  --tg-dot: rgb(var(--gray-900));
   --tg-band-op: 0.45;
 }
 
 .dark .tg-scope {
-  --tg-canvas: #111827;
-  --tg-canvas-dot: #374151;
-  --tg-node: #1f2937;
-  --tg-node-line: #6b7280;
-  --tg-edge: #9ca3af;
+  --tg-canvas: rgb(var(--gray-900));
+  --tg-canvas-dot: rgb(var(--gray-700));
+  --tg-node: rgb(var(--gray-800));
+  --tg-node-line: rgb(var(--gray-500));
+  --tg-edge: rgb(var(--gray-400));
   --tg-edge-hi: #ffffff;
-  --tg-edge-err: #f87171;
-  --tg-pill: #111827;
-  --tg-pill-line: #4b5563;
-  --tg-strong: #f3f4f6;
-  --tg-muted: #9ca3af;
-  --tg-err: #f87171;
+  --tg-edge-err: var(--kit-err, #f87171);
+  --tg-pill: rgb(var(--gray-900));
+  --tg-pill-line: rgb(var(--gray-600));
+  --tg-strong: rgb(var(--gray-100));
+  --tg-muted: rgb(var(--gray-400));
+  --tg-err: var(--kit-err, #f87171);
   --tg-cluster: 10%;
-  --tg-flow-dot: #111827;
+  --tg-flow-dot: rgb(var(--gray-900));
   --tg-dot: #ffffff;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .tg-canvas .vue-flow__node:focus-visible {
-  outline: 2px solid #f43f5e;
+  outline: 2px solid rgb(var(--rose-500));
   outline-offset: 2px;
 }
 
