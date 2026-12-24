@@ -230,7 +230,6 @@ onMounted(() => {
         variant="primary"
         size="form"
         type="submit"
-        :disabled="saving"
         :busy="saving"
         data-test="proxy-rule-save"
       >

@@ -43,12 +43,13 @@ defineExpose({
 
 const tag = computed(() => (props.to ? RouterLink : props.href ? 'a' : 'button'))
 const target = computed(() => {
-  if (props.to) return { to: props.to }
-  if (props.href) return { href: props.href }
+  const off = { 'aria-disabled': props.disabled || undefined }
+  if (props.to) return { to: props.to, ...off }
+  if (props.href) return { href: props.href, ...off }
   return { type: props.type, disabled: props.disabled }
 })
 const onClick = (event: Event) => {
-  if (!props.busy) return
+  if (!props.busy && !props.disabled) return
   event.preventDefault()
   event.stopImmediatePropagation()
 }
@@ -165,8 +166,14 @@ const onClick = (event: Event) => {
   border-width: 0;
   font-size: var(--btn-size-sm, 0.7rem);
 
-  &:not(.app-button--primary) {
+  &.app-button--plain {
     color: var(--btn-text-sm);
+
+    // Today the ground stays under the pointer, only the word gets stronger.
+    &:hover:not([aria-pressed='true']) {
+      background: var(--btn-hover-sm, var(--btn-bg));
+      color: var(--btn-text);
+    }
   }
 
   @media (max-width: 639px) {

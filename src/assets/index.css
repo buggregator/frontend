@@ -205,6 +205,7 @@
   --btn-pad: 10px;
   --btn-weight: 600;
   --btn-text-sm: var(--f-text);
+  --btn-hover-sm: var(--btn-hover);
   --btn-h-sm: 28px;
   --btn-h-sm-phone: 40px;
   --btn-size-sm: 12.5px;
@@ -222,6 +223,8 @@
   --dlg-r: 14px;
   --dlg-line: var(--pop-line);
   --dlg-title: 15px;
+  --dlg-side: 18px;
+  --dlg-gap: 14px;
   --dlg-shadow: 0 30px 80px -20px #000;
   --dlg-w-phone: 100%;
   --dlg-h-phone: 100dvh;
