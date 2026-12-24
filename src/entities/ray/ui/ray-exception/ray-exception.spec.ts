@@ -8,7 +8,9 @@ import RayException from './ray-exception.vue'
 // 52 frames, innermost first, as spatie/ray sends them.
 const exception = rayExceptionMock.payload.payloads[0].content as RayContentException
 
-const titles = (w: ReturnType<typeof mount>) => w.findAll('.ray-file__fn').map((el) => el.text())
+// The function of a frame; a frame without one is named by its place.
+const titles = (w: ReturnType<typeof mount>) =>
+  w.findAll('.ray-file').map((el) => el.find('.ray-file__fn').exists() ? el.get('.ray-file__fn').text() : el.get('.ray-file__path').text())
 
 describe('RayException', () => {
   // RayFile builds IDE links from the settings store.

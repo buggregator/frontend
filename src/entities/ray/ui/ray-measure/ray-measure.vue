@@ -1,84 +1,74 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { formatFileSize } from '@/shared/lib/formats/format-file-size'
+import { EventNote } from '@/shared/ui'
 import type { RayContentMeasure } from '../../types'
 
-type Props = {
-  measure: RayContentMeasure
-}
+const props = defineProps<{ measure: RayContentMeasure }>()
 
-const props = defineProps<Props>()
+const took = (ms: number) =>
+  ms > 0 && ms < 1 ? `${ms.toFixed(2)} ms` : formatDuration(ms || 0, { unit: 'ms', style: 'compact' })
 
-const convertMilliseconds = (milliseconds: number): string => (milliseconds / 1000).toFixed(4)
-
-const prettySize = (bytes: number): string => {
-  if (!bytes) return 'n/a'
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB']
-  const i = Math.min(
-    Number(parseInt(String(Math.floor(Math.log(bytes) / Math.log(1024))), 10)),
-    sizes.length - 1
-  )
-  return `${(bytes / 1024 ** i).toFixed(2)} ${sizes[i]}`
-}
-
-const totalTime = computed(() => `${convertMilliseconds(props.measure.total_time)} s`)
-const timeSinceLastCall = computed(
-  () => `${convertMilliseconds(props.measure.time_since_last_call)} s`
-)
-const maxMemoryUsage = computed(() => prettySize(props.measure.max_memory_usage_during_total_time))
+const numbers = computed(() => {
+  const { time_since_last_call: last, total_time: total } = props.measure
+  const memory = props.measure.max_memory_usage_during_total_time
+  return [
+    { value: took(last), of: 'since the last call' },
+    { value: took(total), of: 'since the first' },
+    { value: memory ? formatFileSize(memory) : 'n/a', of: 'peak memory' }
+  ]
+})
 </script>
 
 <template>
-  <div class="ray-measure">
+  <EventNote
+    v-if="measure.is_new_timer"
+    icon="clock"
+  >
+    The timer started here.
+  </EventNote>
+  <dl
+    v-else
+    class="ray-measure"
+  >
     <div
-      v-if="measure.is_new_timer"
-      class="ray-measure__new"
+      v-for="number in numbers"
+      :key="number.of"
+      class="ray-measure__item"
     >
-      Start measuring performance...
+      <dd class="ray-measure__value">
+        {{ number.value }}
+      </dd>
+      <dt class="ray-measure__of">
+        {{ number.of }}
+      </dt>
     </div>
-
-    <div
-      v-else
-      class="ray-measure__board"
-    >
-      <div class="ray-measure__item">
-        <span class="ray-measure__label">Total time</span>
-        <strong class="ray-measure__value">{{ totalTime }}</strong>
-      </div>
-      <div class="ray-measure__item">
-        <span class="ray-measure__label">Since last call</span>
-        <strong class="ray-measure__value">{{ timeSinceLastCall }}</strong>
-      </div>
-      <div class="ray-measure__item">
-        <span class="ray-measure__label">Peak memory</span>
-        <strong class="ray-measure__value">{{ maxMemoryUsage }}</strong>
-      </div>
-    </div>
-  </div>
+  </dl>
 </template>
 
 <style lang="scss" scoped>
-.ray-measure__new {
-  @apply text-xs font-medium text-gray-500 dark:text-gray-400 italic;
-}
-
-.ray-measure__board {
-  @apply flex flex-col sm:flex-row rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply divide-y sm:divide-y-0 sm:divide-x divide-gray-200 dark:divide-gray-700;
-  @apply bg-gray-50 dark:bg-gray-900;
+.ray-measure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
 }
 
 .ray-measure__item {
-  @apply flex flex-row justify-between sm:flex-col sm:justify-start flex-auto;
-  @apply w-full sm:w-auto;
-  @apply py-2 px-3 sm:py-3 sm:px-4;
-}
-
-.ray-measure__label {
-  @apply text-2xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wide;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .ray-measure__value {
-  @apply font-mono text-xs sm:text-sm;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ray-measure__of {
+  color: var(--text-2);
+  font-size: 13px;
 }
 </style>

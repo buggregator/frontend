@@ -86,6 +86,8 @@ const itemClasses = (item: RayItem) => [
 }
 
 .ray-payloads__modifiers {
-  @apply text-xs italic text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  font-size: 12px;
+  font-style: italic;
 }
 </style>

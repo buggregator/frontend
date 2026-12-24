@@ -1,0 +1,17 @@
+// The line that shows the rest of a stack.
+.ray-more {
+  justify-self: start;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}

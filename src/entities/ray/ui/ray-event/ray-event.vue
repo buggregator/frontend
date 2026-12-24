@@ -1,45 +1,40 @@
 <script lang="ts" setup>
+import { computed } from 'vue'
 import { ValueDump } from '@/shared/ui'
 import type { RayContentEvent } from '../../types'
+import { RayBox } from '../ray-box'
 
-type Props = {
-  content: RayContentEvent
-}
+const props = defineProps<{ content: RayContentEvent }>()
 
-defineProps<Props>()
+const dumps = computed(() =>
+  [
+    props.content.class_based_event ? props.content.event : '',
+    props.content.payload ? String(props.content.payload) : ''
+  ].filter(Boolean)
+)
 </script>
 
 <template>
-  <div class="ray-event">
+  <RayBox :facts="dumps.length ? [{ name: 'event', value: content.name }] : []">
     <ValueDump
-      v-if="content.class_based_event"
-      :value="content.event"
+      v-for="(dump, i) in dumps"
+      :key="i"
+      :value="dump"
     />
-
-    <div class="ray-event__header">
-      <span class="ray-event__label">Event</span>
-      <code class="ray-event__name">{{ content.name }}</code>
-    </div>
-
-    <ValueDump
-      v-if="content.payload"
-      :value="String(content.payload)"
-    />
-  </div>
+    <p
+      v-if="!dumps.length"
+      class="ray-event__name"
+    >
+      {{ content.name }}
+    </p>
+  </RayBox>
 </template>
 
 <style lang="scss" scoped>
-.ray-event__header {
-  @apply flex items-center gap-2 px-3 py-2 my-1 rounded;
-  @apply bg-gray-100 dark:bg-gray-900;
-  @apply text-xs;
-}
-
-.ray-event__label {
-  @apply text-gray-500 dark:text-gray-400;
-}
-
 .ray-event__name {
-  @apply font-mono font-semibold text-gray-700 dark:text-gray-200;
+  @apply font-mono;
+
+  padding: 8px 14px;
+  overflow-wrap: anywhere;
 }
 </style>

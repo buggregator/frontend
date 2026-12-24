@@ -5,17 +5,8 @@ import type {RayContentColor, RayContentLabel, RayContentSize, RayDump, RayDumpM
 import { RayEventTypes } from "../../types";
 
 export const normalizeRayEvent = (event: ServerEvent<RayDump>): NormalizedEvent<RayDump, RayDumpMeta> => {
-  let origin = {
-    php_version: event.payload.meta?.php_version,
-    laravel_version: '',
-    symfony_version: '',
-  }
-
-  if (event.payload.meta?.laravel_version) {
-    origin.laravel_version = event.payload.meta?.laravel_version
-  } else if (event.payload.meta?.symfony_version) {
-    origin.symfony_version = event.payload.meta?.symfony_version
-  }
+  // The versions of PHP and the framework are on the event's page.
+  let origin = {};
 
   (event?.payload?.payloads || [])
     .forEach(payload => {

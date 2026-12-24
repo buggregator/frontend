@@ -1,14 +1,12 @@
 <script lang="ts" setup>
-import { CodeSnippet } from '@/shared/ui'
+import { EventNote } from '@/shared/ui'
 import type { RayContentApplicationLog } from '../../types'
 
-type Props = {
-  content: RayContentApplicationLog
-}
-
-defineProps<Props>()
+defineProps<{ content: RayContentApplicationLog }>()
 </script>
 
 <template>
-  <CodeSnippet :code="content.value" />
+  <EventNote icon="logs">
+    <span class="whitespace-pre-wrap">{{ content.value }}</span>
+  </EventNote>
 </template>

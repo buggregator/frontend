@@ -1,116 +1,35 @@
 <script lang="ts" setup>
-import { defineProps, ref } from 'vue'
-import { IconSvg, TableBase, TableBaseRow } from '@/shared/ui'
-import { EmailHtmlFrame } from '@/shared/ui/email-html-frame'
-import { EmailPreviewDevice, EmailPreview } from '@/shared/ui/email-preview'
+import { computed } from 'vue'
+import { KeyValues } from '@/shared/ui'
 import type { RayContentMail, RayUser } from '../../types'
+import { RayBox } from '../ray-box'
+import { RayHtml } from '../ray-html'
 
-type Props = {
-  content: RayContentMail
-}
+const props = defineProps<{ content: RayContentMail }>()
 
-defineProps<Props>()
+const people = (users?: RayUser[]) =>
+  (users ?? []).map(({ name, email }) => (name ? `${name} <${email}>` : email)).join(', ')
 
-const collapsed = ref(true)
-
-const getValuesField = (values: RayUser[]) => {
-  const formattedValues = values.map((v) => `${v.name}[${v.email}]`) || []
-  return formattedValues.join(', ')
-}
+const rows = computed(() => [
+  { label: 'Subject', value: props.content.subject },
+  { label: 'Class', value: props.content.mailable_class },
+  { label: 'From', value: people(props.content.from) },
+  { label: 'To', value: people(props.content.to) },
+  { label: 'Cc', value: people(props.content.cc) },
+  { label: 'Bcc', value: people(props.content.bcc) },
+  { label: 'Reply to', value: people(props.content.reply_to) }
+])
 </script>
 
 <template>
-  <div class="ray-mail">
-    <TableBase>
-      <TableBaseRow
-        v-if="content.subject"
-        title="Subject"
-      >
-        {{ content.subject }}
-      </TableBaseRow>
-      <TableBaseRow
-        v-if="content.mailable_class"
-        title="Mailable class"
-      >
-        {{ content.mailable_class }}
-      </TableBaseRow>
-      <TableBaseRow
-        v-if="content.from && content.from.length > 0"
-        title="From"
-      >
-        {{ getValuesField(content.from) }}
-      </TableBaseRow>
-      <TableBaseRow
-        v-if="content.to && content.to.length > 0"
-        title="To"
-      >
-        {{ getValuesField(content.to) }}
-      </TableBaseRow>
-      <TableBaseRow
-        v-if="content.cc && content.cc.length > 0"
-        title="Cc"
-      >
-        {{ getValuesField(content.cc) }}
-      </TableBaseRow>
-      <TableBaseRow
-        v-if="content.bcc && content.bcc.length > 0"
-        title="Bcc"
-      >
-        {{ getValuesField(content.bcc) }}
-      </TableBaseRow>
-      <TableBaseRow
-        v-if="content.reply_to && content.reply_to.length > 0"
-        title="Reply to"
-      >
-        {{ getValuesField(content.reply_to) }}
-      </TableBaseRow>
-    </TableBase>
-
-    <div class="ray-mail__collapsable">
-      <h3
-        class="ray-mail__collapsable-header"
-        @click="collapsed = !collapsed"
-      >
-        <span>HTML</span>
-        <IconSvg
-          class="ray-mail__icon"
-          name="chevron-down"
-          :class="{ 'ray-mail__icon--collapsed': collapsed }"
-        />
-      </h3>
-
-      <EmailPreview
-        v-if="!collapsed"
-        :device="EmailPreviewDevice.Tablet"
-      >
-        <EmailHtmlFrame :html="content.html" />
-      </EmailPreview>
-    </div>
+  <div class="grid gap-2">
+    <RayHtml
+      v-if="content.html"
+      :html="content.html"
+      title="Mail"
+    />
+    <RayBox v-if="rows.some((row) => row.value)">
+      <KeyValues :rows="rows" />
+    </RayBox>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.ray-mail {
-  display: block;
-}
-
-.ray-mail__icon {
-  @apply w-5 h-4 border border-purple-300 shadow bg-white dark:bg-gray-600 py-1 rounded mt-0.5 flex items-center justify-center;
-
-  .icon-svg {
-    width: 10px;
-  }
-}
-
-.ray-mail__icon--collapsed {
-  @apply transform rotate-180;
-}
-
-.ray-mail__collapsable {
-  @apply cursor-pointer;
-}
-
-.ray-mail__collapsable-header {
-  @apply flex w-full justify-between py-2 px-4;
-}
-</style>

@@ -1,33 +1,41 @@
 <script lang="ts" setup>
+import { computed, ref } from 'vue'
 import type { RayFrame } from '../../types'
+import { RayBox } from '../ray-box'
 import { RayFile } from '../ray-file'
 
-type Props = {
-  frames: RayFrame[]
-}
+const props = defineProps<{ frames: RayFrame[] }>()
 
-defineProps<Props>()
+// The steps of the app; those in vendor wait behind a line. A stack of vendor
+// alone is shown as it is.
+const showAll = ref(false)
+const own = computed(() => props.frames.filter((frame) => !frame.vendor_frame))
+const hidden = computed(() => (own.value.length ? props.frames.length - own.value.length : 0))
+const shown = computed(() => (showAll.value || !hidden.value ? props.frames : own.value))
 </script>
 
 <template>
-  <div class="ray-trace">
-    <div class="ray-trace__files">
+  <div class="grid gap-2">
+    <RayBox>
       <RayFile
-        v-for="frame in frames"
-        :key="`${frame.file_name}-${frame.line_number}`"
+        v-for="(frame, i) in shown"
+        :key="`${i}-${frame.file_name}-${frame.line_number}`"
         :file="frame"
+        :is-open="false"
       />
-    </div>
+    </RayBox>
+    <button
+      v-if="hidden"
+      type="button"
+      class="ray-more"
+      :aria-expanded="showAll"
+      @click.stop="showAll = !showAll"
+    >
+      {{ showAll ? 'Hide' : 'Show' }} {{ hidden }} {{ hidden === 1 ? 'step' : 'steps' }} in vendor
+    </button>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.ray-trace {
-  @apply flex flex-col;
-}
-
-.ray-trace__files {
-  @apply flex flex-col rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
-}
+@use '../ray-more' as *;
 </style>
