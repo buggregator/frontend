@@ -1,21 +1,15 @@
 <script lang="ts" setup>
+import moment from 'moment'
 import { computed, defineAsyncComponent, onMounted, toRef } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
-import {
-  CodeSnippet,
-  EventDetailLayout,
-  EventDetailSection,
-  EventTabs,
-  type TabItem
-} from '@/shared/ui'
-import { loadProxyRulesOn, proxyRulesOn, useHttpDumpEvent } from '../../lib'
+import { AppButton, CopyButton, EventTag, EventView } from '@/shared/ui'
+import { loadProxyRulesOn, proxyRulesOn, ruleFromDump, statusTone, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
-import { CutNote } from '../cut-note'
-import { HttpDumpHeader } from '../http-dump-header'
-import { HttpRequestPanel } from '../http-request-panel'
-import { HttpResponsePanel } from '../http-response-panel'
+import { useHttpSections } from './use-http-sections'
 
-const HttpExport = defineAsyncComponent(() => import('../http-export/http-export.vue'))
+// Their own chunks: the feed does not need the form and the menu.
+const HttpReplay = defineAsyncComponent(() => import('../http-replay/http-replay.vue'))
+const HttpSave = defineAsyncComponent(() => import('../http-save/http-save.vue'))
 
 type Props = {
   event: NormalizedEvent<HttpDump>
@@ -26,95 +20,143 @@ const props = withDefaults(defineProps<Props>(), {
   useUrlFragment: true
 })
 
-const { hasResponse, curlCommand, rawHttp, bodyCut, postCut } = useHttpDumpEvent(
-  toRef(props, 'event')
-)
+const { sections } = useHttpSections(() => props.event)
+const {
+  isProxy,
+  method,
+  uri,
+  fullUrl,
+  mock,
+  replayedFrom,
+  statusCode,
+  durationMs,
+  contentType,
+  responseContentType,
+  bodySize,
+  responseBodySize,
+  curlCommand,
+  copyCut
+} = useHttpDumpEvent(toRef(props, 'event'))
 
-// Says whether the server can replay and export.
+// Says whether the server can replay, export and hold rules.
 onMounted(() => {
   loadProxyRulesOn()
 })
 
-// A proxied request opens on its response.
-const tabs = computed<TabItem[]>(() => [
-  ...(hasResponse.value ? [{ id: 'response', label: 'Response' }] : []),
-  { id: 'request', label: 'Request' },
-  { id: 'raw', label: 'Raw' }
-])
+const facts = computed(() =>
+  [
+    durationMs.value == null ? '' : `${durationMs.value} ms`,
+    responseContentType.value ?? contentType.value,
+    responseBodySize.value ?? bodySize.value
+  ].filter(Boolean)
+)
+const time = computed(() => moment(props.event.date).format('DD.MM.YYYY HH:mm:ss'))
 </script>
 
 <template>
-  <EventDetailLayout :date="event.date">
-    <template #header>
-      <HttpDumpHeader :event="event" />
+  <EventView
+    :type="event.type"
+    :title="`${method} ${uri}`"
+    :sections="sections"
+    :url-fragment="useUrlFragment"
+    tabs-label="HTTP request"
+  >
+    <template #title>
+      <span class="http-title"><span class="http-title__method">{{ method }}</span> {{ uri }}</span>
     </template>
 
-    <EventTabs
-      v-slot="{ tab }"
-      :tabs="tabs"
-      :url-fragment="useUrlFragment"
-      class="http-dump-tabs"
-    >
-      <div class="http-dump-tabs__panel">
-        <!-- v-show: each panel keeps its state when the tab changes. -->
-        <HttpResponsePanel
-          v-if="hasResponse"
-          v-show="tab === 'response'"
-          :event="event"
-        />
+    <template #facts>
+      <EventTag
+        v-if="statusCode"
+        :tone="statusTone(statusCode)"
+        data-test="http-status"
+      >
+        {{ statusCode }}
+      </EventTag>
+      <EventTag
+        v-if="isProxy || mock"
+        tone="info"
+      >
+        {{ isProxy ? 'proxy' : 'mock' }}
+      </EventTag>
+      <EventTag
+        v-for="fact in facts"
+        :key="fact!"
+      >
+        {{ fact }}
+      </EventTag>
+      <time class="http-time">{{ time }}</time>
+      <RouterLink
+        v-if="replayedFrom"
+        :to="`/http-dump/${replayedFrom}`"
+        class="http-origin"
+        data-test="http-replayed-from"
+      >
+        Replay of an earlier request
+      </RouterLink>
+    </template>
 
-        <HttpRequestPanel
-          v-show="tab === 'request'"
-          :event="event"
-        />
-
-        <div
-          v-show="tab === 'raw'"
-          class="http-dump-tabs__raw"
+    <template #actions>
+      <!-- Came with the proxy rules: an older server has neither. -->
+      <HttpReplay
+        v-if="proxyRulesOn !== null"
+        :key="String(event.id)"
+        :event-id="String(event.id)"
+        :payload="event.payload"
+      />
+      <CopyButton
+        :text="curlCommand"
+        label="Copy cURL"
+        icon="terminal"
+        :hint="copyCut ?? ''"
+      />
+      <CopyButton
+        :text="fullUrl"
+        label="Copy URL"
+        icon="link"
+      />
+      <template v-if="proxyRulesOn !== null">
+        <HttpSave :event-id="String(event.id)" />
+        <AppButton
+          v-if="isProxy"
+          :to="ruleFromDump(event.payload)"
+          variant="quiet"
+          icon="filter"
+          data-test="http-make-rule"
         >
-          <EventDetailSection
-            v-if="proxyRulesOn !== null"
-            title="Export"
-          >
-            <HttpExport :event-id="String(event.id)" />
-          </EventDetailSection>
-
-          <EventDetailSection title="cURL">
-            <CutNote
-              v-if="bodyCut || postCut"
-              :text="`${bodyCut || postCut}: these copies are not the original request.`"
-            />
-            <CodeSnippet
-              language="bash"
-              :code="curlCommand"
-            />
-          </EventDetailSection>
-
-          <EventDetailSection title="Raw HTTP">
-            <CodeSnippet
-              language="http"
-              :code="rawHttp"
-            />
-          </EventDetailSection>
-        </div>
-      </div>
-    </EventTabs>
-  </EventDetailLayout>
+          Make a rule
+        </AppButton>
+      </template>
+    </template>
+  </EventView>
 </template>
 
 <style lang="scss" scoped>
-/* The panel reaches the edges — counteract the parent body padding */
-.http-dump-tabs {
-  @apply -mx-5 md:-mx-6 lg:-mx-8 -mb-5 -mt-1;
-  @apply flex-grow flex flex-col;
+.http-title {
+  @apply font-mono;
+
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
 }
 
-/* Restore padding inside each tab panel */
-.http-dump-tabs__panel {
-  @apply py-5 px-5 md:px-6 lg:px-8 flex flex-col gap-6;
+.http-title__method {
+  color: var(--info);
 }
 
-.http-dump-tabs__raw {
-  @apply flex flex-col gap-6;
+.http-time {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.http-origin {
+  color: var(--link);
+  font-size: 12.5px;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 </style>

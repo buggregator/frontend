@@ -6,6 +6,7 @@ import { PageFrame, SetupGuide, SetupHelpButton } from '@/widgets/ui'
 import {
   HttpSectionTabs,
   proxyRuleHits,
+  ruleSeed,
   type ProxyRule,
   type ProxyRuleInput
 } from '@/entities/http-dump'
@@ -70,16 +71,19 @@ const duplicate = () => {
   if (rule) openEditor(null, { ...toInput(rule), name: rule.name ? `${rule.name} (copy)` : '' })
 }
 
-// ---- the address: ?rule=<id> opens a rule, as the dump page links it
+// ---- the address: ?rule=<id> opens a rule, ?host=… a new one for a captured
+// request, as the dump page links them
 const isMissing = ref(false)
 const openFromRoute = () => {
   const id = typeof route.query.rule === 'string' ? route.query.rule : ''
   const rule = rules.value.find((r) => r.id === id)
   isMissing.value = !!id && !rule
   if (rule) editRule(rule)
+  const seed = ruleSeed(route.query)
+  if (seed && !id) newRule({ ...emptyProxyRule(), ...seed })
 }
 watch(
-  () => route.query.rule,
+  () => [route.query.rule, route.query.host],
   () => {
     if (state.value === 'ready') openFromRoute()
   }
@@ -89,7 +93,7 @@ const closeEditor = () => {
   editor.value = null
   mobilePane.value = 'rules'
   // the address no longer opens the editor on reload
-  if (route.query.rule) router.replace({ query: {} })
+  if (route.query.rule || route.query.host) router.replace({ query: {} })
 }
 
 const saveDraft = (input: ProxyRuleInput) => list.save(editor.value?.ruleId ?? null, input)
@@ -136,7 +140,11 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
 </script>
 
 <template>
-  <PageFrame title="Rules" heading="Proxy rules" :crumbs="crumbs">
+  <PageFrame
+    title="Rules"
+    heading="Proxy rules"
+    :crumbs="crumbs"
+  >
     <template #tabs>
       <HttpSectionTabs
         current="rules"

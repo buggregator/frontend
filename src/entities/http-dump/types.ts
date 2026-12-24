@@ -2,7 +2,7 @@ import type {Attachment, Uuid} from "@/shared/types";
 
 export interface HttpDumpResponse {
   status_code: number,
-  headers: Record<string, string[]>,
+  headers: Record<string, string[] | string>,
   body: string,
 }
 
@@ -28,7 +28,17 @@ export interface HttpDumpServer {
   proxy_rule?: HttpDumpProxyRule,
   // The dump this one repeats (a replay goes straight from the server).
   replayed_from?: Uuid,
-  mock?: { forwarded?: { url?: string } },
+  // Answered by the mock server: what it sent, and the rule (null: none fit).
+  mock?: {
+    matched?: boolean,
+    rule_id?: string | null,
+    rule_name?: string | null,
+    status?: number,
+    headers?: Record<string, string>,
+    body?: string,
+    delay_ms?: number,
+    forwarded?: { url?: string }
+  },
   duration_ms?: number,
   error?: string,
   response?: HttpDumpResponse,
