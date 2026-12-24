@@ -42,7 +42,6 @@ defineProps<Props>()
           <!-- Only on a click, and the page it opens learns nothing of us. -->
           <AppButton
             v-if="row.open"
-            size="sm"
             icon="external"
             :href="row.open"
             :title="row.open"

@@ -77,6 +77,7 @@ const sections = SHORTCUT_GROUPS
           @update:model-value="settingsStore.changeSingleKeyShortcuts()"
         />
         <SwitchField
+          class="shortcuts-modal__last"
           label="Show key hints"
           :model-value="isKeyHintsEnabled"
           @update:model-value="settingsStore.changeKeyHints()"
@@ -93,6 +94,11 @@ const sections = SHORTCUT_GROUPS
 
 .shortcuts-modal__body {
   @apply grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5;
+}
+
+// The switches stand at the left, buttons of a dialog at the right.
+.shortcuts-modal__last {
+  @apply mr-auto;
 }
 
 .shortcuts-section__title {
