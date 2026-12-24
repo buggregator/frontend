@@ -25,9 +25,15 @@ const set = async (value: boolean) => {
       :disabled="disabled"
       :aria-describedby="describedBy"
       @change="set(!model)"
-    />
-    <span class="check-field__box" :class="{ 'check-field__box--on': model }" aria-hidden="true"
-      ><IconSvg v-if="model" name="check" size="xs"
+    >
+    <span
+      class="check-field__box"
+      :class="{ 'check-field__box--on': model }"
+      aria-hidden="true"
+    ><IconSvg
+      v-if="model"
+      name="check"
+      size="xs"
     /></span>
     <span :class="{ 'sr-only': hideLabel }">{{ label }}</span>
   </label>
@@ -44,7 +50,7 @@ const set = async (value: boolean) => {
   @include t.box;
   @include t.mark-focus;
 
-  border-radius: 3px;
+  border-radius: var(--f-mark-r, 3px);
 }
 
 .check-field__box--on {

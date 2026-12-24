@@ -45,6 +45,7 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
       class="mock-rule-row__switch"
       :label="`Enabled: ${label}`"
       hide-label
+      small
       :model-value="rule.enabled"
       :disabled="rule.read_only"
       :title="

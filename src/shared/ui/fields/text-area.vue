@@ -43,8 +43,18 @@ defineExpose({ insert, focus: () => area.value?.focus() })
     :error="error"
     :hint="hint"
   >
-    <template v-if="$slots.action" #action><slot name="action" /></template>
-    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+    <template
+      v-if="$slots.action"
+      #action
+    >
+      <slot name="action" />
+    </template>
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
     <template #default="{ describedBy }">
       <textarea
         :id="controlId"

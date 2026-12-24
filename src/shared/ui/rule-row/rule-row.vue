@@ -64,6 +64,7 @@ const onKey = (e: KeyboardEvent) => {
     <SwitchField
       class="rule-row__switch"
       hide-label
+      small
       :label="`Enabled: ${label}`"
       :model-value="enabled"
       :disabled="readOnly"

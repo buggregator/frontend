@@ -39,6 +39,11 @@ watch(model, (value) => {
     inputmode="numeric"
     autocomplete="off"
   >
-    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
   </TextField>
 </template>

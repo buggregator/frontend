@@ -117,7 +117,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 </script>
 
 <template>
-  <Teleport :to="sheetHome" :disabled="!isPhone">
+  <Teleport
+    :to="sheetHome"
+    :disabled="!isPhone"
+  >
     <div
       v-if="isPhone"
       class="field-list__scrim"
@@ -137,7 +140,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
       @keydown.esc="onEscape"
       @focusout="onFocusOut"
     >
-      <div v-if="isPhone || anyLabel" class="field-list__head">
+      <div
+        v-if="isPhone || anyLabel"
+        class="field-list__head"
+      >
         <span class="field-list__title">{{ label }}</span>
         <button
           v-if="anyLabel"
@@ -156,7 +162,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
           aria-label="Close"
           @click="emit('close', true)"
         >
-          <IconSvg name="times" size="md" />
+          <IconSvg
+            name="times"
+            size="md"
+          />
         </button>
       </div>
 
@@ -177,7 +186,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
         autocomplete="off"
         spellcheck="false"
         @keydown="onKeydown"
-      />
+      >
 
       <div
         v-if="status === 'loading'"
@@ -188,12 +197,28 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
         <span class="field-list__skeleton" />
         <span class="field-list__skeleton field-list__skeleton--short" />
       </div>
-      <p v-else-if="status === 'error'" class="field-list__note" role="alert">
-        <IconSvg name="alert" size="sm" />
+      <p
+        v-else-if="status === 'error'"
+        class="field-list__note"
+        role="alert"
+      >
+        <IconSvg
+          name="alert"
+          size="sm"
+        />
         Could not load the values
-        <button type="button" class="field-list__link" @click="retry">Try again</button>
+        <button
+          type="button"
+          class="field-list__link"
+          @click="retry"
+        >
+          Try again
+        </button>
       </p>
-      <p v-else-if="isEmpty" class="field-list__note">
+      <p
+        v-else-if="isEmpty"
+        class="field-list__note"
+      >
         {{ query ? 'Nothing found' : 'No values yet' }}
       </p>
 
@@ -208,8 +233,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
         :aria-activedescendant="!searchable && shown.length ? optionId(active) : undefined"
         @keydown="!searchable && onKeydown($event)"
       >
-        <template v-for="(o, i) in shown" :key="o.value">
-          <li v-if="groupAt(i)" role="presentation" class="field-list__group">{{ groupAt(i) }}</li>
+        <template
+          v-for="(o, i) in shown"
+          :key="o.value"
+        >
+          <li
+            v-if="groupAt(i)"
+            role="presentation"
+            class="field-list__group"
+          >
+            {{ groupAt(i) }}
+          </li>
           <li
             :id="optionId(i)"
             role="option"
@@ -226,13 +260,22 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
               class="field-list__mark"
               :class="{ 'field-list__mark--box': multi, 'field-list__mark--on': multi && isOn(o) }"
               aria-hidden="true"
-              ><IconSvg v-if="isOn(o)" name="check" size="xs"
+            ><IconSvg
+              v-if="isOn(o)"
+              name="check"
+              size="xs"
             /></span>
             <span class="field-list__name">
               <template v-if="isOut(o)">not </template>{{ optionLabel(o) }}
             </span>
-            <span v-if="o.hint" class="field-list__hint">{{ o.hint }}</span>
-            <span v-if="o.count != null" class="field-list__count">{{ formatCount(o.count) }}</span>
+            <span
+              v-if="o.hint"
+              class="field-list__hint"
+            >{{ o.hint }}</span>
+            <span
+              v-if="o.count != null"
+              class="field-list__count"
+            >{{ formatCount(o.count) }}</span>
             <button
               v-if="canExclude"
               type="button"
@@ -255,7 +298,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
               title="Reset this filter"
               @click.stop="emit('remove', o.value)"
             >
-              <IconSvg name="times" size="xs" />
+              <IconSvg
+                name="times"
+                size="xs"
+              />
             </button>
           </li>
         </template>
@@ -279,11 +325,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   max-height: min(340px, var(--popover-room, 340px));
   padding: 4px;
   border: 1px solid var(--pop-line);
-  border-radius: 6px;
+  border-radius: var(--pop-r);
   background: var(--pop);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
   color: var(--f-text);
-  font-size: 12px;
+  font-size: var(--f-size);
 }
 
 .field-list__scrim {
@@ -301,7 +347,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   max-height: 80vh;
   padding: 8px 8px 16px;
   border-width: 1px 0 0;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--pop-sheet-r, 12px) var(--pop-sheet-r, 12px) 0 0;
 }
 
 .field-list__head {
@@ -383,14 +429,21 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
+  min-height: var(--pop-row);
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: var(--f-r);
   cursor: pointer;
 
   &[data-active='true'] {
     background: var(--pop-hover);
   }
+}
+
+.field-list__option--on {
+  --f-label: var(--f-label-hover);
+
+  background: var(--pop-on, none);
+  color: var(--pop-on-text, inherit);
 }
 
 .field-list__option--on .field-list__name {
@@ -408,7 +461,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 
 .field-list__mark--box {
   border: 1px solid var(--f-line);
-  border-radius: 3px;
+  border-radius: var(--f-mark-r, 3px);
   background: var(--f-bg);
 }
 
@@ -460,6 +513,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   font-size: 11px;
 
   &:hover {
+    --f-label: var(--f-label-hover);
+
     background: var(--f-hover);
   }
 }

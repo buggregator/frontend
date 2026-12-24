@@ -17,15 +17,18 @@
   --z-skip: 90;     /* «Skip to content» link */
 }
 
-/* ---- Fields (#11754) ----
-   The colours of the kit of fields and its lists. Here once: in every field
-   they would be in the first load many times. The palette comes from the skin
-   (skins/palette.mjs). */
+/* ---- The kit (#11754, #12477) ----
+   Colours, sizes and corners of fields, tabs, segments and lists: the roles a
+   skin gives values to. Here once: in every field they would be in the first
+   load many times. The palette comes from the skin (skins/palette.mjs).
+   Names that only the brand skin sets (--tabs-…, --tag-…) have today's value
+   as the fallback where they are used. kit-roles.spec.ts checks the contrast. */
 :root {
   --f-bg: rgb(var(--gray-100));
   --f-hover: rgb(var(--gray-200));
   --f-text: rgb(var(--gray-800));
   --f-label: rgb(var(--gray-600));
+  --f-label-hover: rgb(var(--gray-600));
   --f-line: rgb(var(--gray-500));
   --f-on-bg: rgb(var(--blue-100));
   --f-on-line: rgb(var(--blue-600));
@@ -34,12 +37,33 @@
   --f-focus: rgb(var(--blue-600));
   --f-err: rgb(var(--rose-700));
   --f-dis-text: rgb(var(--gray-500));
+  --f-r: 4px;
+  --f-size: 12px;
+  --f-h-md: 36px;
+  --f-size-md: 14px;
+  --f-h-phone: 44px;
   --pop: #fff;
   --pause-text: rgb(var(--amber-800));
   --pause-bg: rgb(var(--amber-100));
   --pause-line: rgb(var(--amber-700));
   --pop-line: rgb(var(--gray-300));
   --pop-hover: rgb(var(--gray-100));
+  --pop-r: 6px;
+  --pop-row: 28px;
+
+  --seg-bg: rgb(var(--gray-100));
+  --seg-line: rgb(var(--gray-300));
+  --seg-text: rgb(var(--gray-600));
+  --seg-strong: rgb(var(--gray-900));
+  --seg-hover: rgb(var(--gray-200));
+  --seg-edge: 1px;
+  --seg-h: 28px;
+  --seg-h-sm: 22px;
+  --seg-h-phone: 38px;
+  --seg-r-sm: 6px;
+  --seg-opt-r-sm: 4px;
+  --seg-size: 13px;
+  --seg-on-weight: 600;
 }
 
 .dark {
@@ -47,6 +71,7 @@
   --f-hover: rgb(var(--gray-600));
   --f-text: rgb(var(--gray-100));
   --f-label: rgb(var(--gray-300));
+  --f-label-hover: rgb(var(--gray-300));
   --f-on-bg: rgb(var(--blue-950));
   --f-on-line: rgb(var(--blue-500));
   --f-on-text: rgb(var(--blue-300));
@@ -60,15 +85,91 @@
   --pause-line: rgb(var(--amber-500));
   --pop-line: rgb(var(--gray-600));
   --pop-hover: rgb(var(--gray-700));
+
+  --seg-bg: rgb(var(--gray-900));
+  --seg-line: rgb(var(--gray-700));
+  --seg-text: rgb(var(--gray-400));
+  --seg-strong: rgb(var(--gray-100));
+  --seg-hover: rgb(var(--gray-800));
 }
 
-/* The brand skin in the dark: a field is one step above the card, and what is
-   chosen is a blue filling with white text. */
+/* The brand skin: values of the common kit of Calm and Desk (#12459). What is
+   chosen is a blue filling with blue text, without an edge. */
+:root[data-skin='brand'] {
+  --f-text: rgb(var(--gray-900));
+  --f-label: #596a88;
+  --f-line: #6c7c9b;
+  --f-on-line: transparent;
+  --f-r: 6px;
+  --f-size: 12.5px;
+  --f-h-md: 34px;
+  --f-size-md: 13px;
+  --f-h-phone: 40px;
+  --f-name: var(--f-text);
+  --f-name-weight: 600;
+  --f-mark-r: 4px;
+  --f-switch-h: 20px;
+  --f-switch-h-small: 16px;
+  --pop-line: rgb(var(--gray-200));
+  --pop-r: 10px;
+  --pop-sheet-r: 14px;
+  --pop-row: 30px;
+  --pop-on: var(--f-on-bg);
+  --pop-on-text: var(--f-on-text);
+  --seg-size-sm: 12.5px;
+  --chips-bg: var(--f-bg);
+  --chips-line: transparent;
+  --chips-r: 8px;
+  --chips-opt-r: 6px;
+
+  --seg-line: transparent;
+  --seg-edge: 0px;
+  --seg-h: 24px;
+  --seg-h-sm: 24px;
+  --seg-h-phone: 36px;
+  --seg-r-sm: 8px;
+  --seg-opt-r-sm: 6px;
+  --seg-size: 12.5px;
+  --seg-on-weight: 500;
+  --seg-outline-bg: var(--seg-bg);
+  --seg-outline-pad: 2px;
+  --seg-outline-r: 8px;
+  --seg-outline-opt-r: 6px;
+  --tabs-bg: transparent;
+  --tabs-pad: 0px;
+  --tabs-h: 28px;
+  --tabs-h-phone: 40px;
+  --tabs-hover: var(--f-bg);
+  --tabs-ring: -2px;
+
+  --tag-h: 18px;
+  --tag-r: 5px;
+  --tag-edge: 0px;
+  --tag-size: 11.5px;
+  --tag-weight: 500;
+  --tag-bg: var(--f-bg);
+  --tag-text: var(--f-label-hover);
+  --tag-line: transparent;
+  --chip-h: 28px;
+  --chip-r: 6px;
+  --chip-over: rgb(var(--gray-700));
+}
+
 :root.dark[data-skin='brand'] {
   --f-bg: #1d2638;
   --f-hover: rgb(var(--gray-700));
-  --f-on-bg: #1b3160;
-  --f-on-text: #fff;
+  --f-text: #fff;
+  --f-label: rgb(var(--gray-400));
+  --f-on-bg: #10213f;
+  --f-focus: rgb(var(--blue-300));
+  --f-err: rgb(var(--rose-400));
+  --pop-line: rgb(var(--gray-700));
+  --pop-hover: var(--f-bg);
+
+  --seg-bg: var(--f-bg);
+  --seg-text: rgb(var(--gray-300));
+  --seg-strong: #fff;
+  --seg-hover: rgb(var(--gray-700));
 }
 
 /* ---- Base ---- */

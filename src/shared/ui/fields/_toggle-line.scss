@@ -28,7 +28,7 @@
   }
 
   @media (max-width: 639px) {
-    min-height: 44px;
+    min-height: var(--f-h-phone);
     font-size: 15px;
   }
 }

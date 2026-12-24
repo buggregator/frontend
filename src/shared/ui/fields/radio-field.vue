@@ -20,7 +20,7 @@ const model = defineModel<string>({ default: '' })
       :value="value"
       :disabled="disabled"
       :aria-describedby="describedBy"
-    />
+    >
     <span
       class="radio-field__box"
       :class="{ 'radio-field__box--on': model === value }"
