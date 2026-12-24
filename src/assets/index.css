@@ -90,7 +90,7 @@
   --f-dis-text: rgb(var(--gray-400));
   --pop: rgb(var(--gray-800));
   --pause-text: rgb(var(--amber-300));
-  --pause-bg: #3a2f1a;
+  --pause-bg: var(--kit-warn-bg, #3a2f1a);
   --pause-line: rgb(var(--amber-500));
   --pop-line: rgb(var(--gray-600));
   --pop-hover: rgb(var(--gray-700));
@@ -150,6 +150,15 @@
   --kit-err: var(--err);
   --kit-err-fill: rgb(var(--rose-600));
   --kit-quiet: var(--text-3);
+  --kit-focus: var(--focus);
+  --kit-field: var(--field);
+  --kit-chosen: var(--chosen);
+  --kit-page: var(--page);
+  --kit-code-bg: #fff;
+  --kit-err-bg: var(--err-bg);
+  --kit-err-line: rgb(var(--rose-300));
+  --kit-warn-bg: rgb(var(--amber-50));
+  --kit-warn-line: rgb(var(--amber-300));
 
   --f-bg: var(--field);
   --f-hover: var(--field-hover);
@@ -285,6 +294,10 @@
   --l1: rgb(var(--blue-200));
   --l3: rgb(var(--blue-700));
   --lbad: #e4556e;
+  --kit-code-bg: #090b10;
+  --kit-err-line: rgb(var(--rose-900));
+  --kit-warn-bg: rgb(var(--amber-950));
+  --kit-warn-line: rgb(var(--amber-900));
 
   --f-err: rgb(var(--rose-400));
   --btn-bad: rgb(var(--rose-400));
@@ -356,7 +369,7 @@ body a[disabled='true'] {
 
 /* ---- Focus ---- */
 *:focus-visible {
-  outline: 2px solid rgb(59 130 246);
+  outline: 2px solid var(--kit-focus, rgb(59 130 246));
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -364,7 +377,7 @@ body a[disabled='true'] {
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid rgb(59 130 246);
+  outline: 2px solid var(--kit-focus, rgb(59 130 246));
   outline-offset: 0;
   border-radius: 4px;
 }

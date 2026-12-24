@@ -32,7 +32,7 @@ const hiddenNew = computed(() => (store.filters.length ? store.hiddenCount(props
 .ffb-hidden {
   --ffb-text: theme('colors.gray.800');
   --ffb-faint: theme('colors.gray.600');
-  --ffb-link: theme('colors.blue.600');
+  --ffb-link: rgb(var(--blue-text));
 
   display: flex;
   flex-wrap: wrap;

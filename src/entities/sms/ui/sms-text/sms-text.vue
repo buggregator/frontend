@@ -160,7 +160,7 @@ const hasLegend = computed(() => has('cut') || has('part') || foreign.value.leng
 }
 
 .sms-text__note--cut {
-  border: 1px dashed #6b7280;
+  border: 1px dashed rgb(var(--gray-500));
   background: none;
 }
 

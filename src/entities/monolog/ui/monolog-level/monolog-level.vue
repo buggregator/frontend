@@ -92,11 +92,11 @@ const MARKS: Record<MonologLevelKey, IconName> = {
 // Dark theme: the same pairs, lighter.
 .monolog-level--debug:is(.dark *) {
   --lvl: theme('colors.gray.400');
-  --lvl-bg: rgb(75 85 99 / 0.5);
+  --lvl-bg: rgb(var(--gray-600) / 0.5);
 }
 .monolog-level--info:is(.dark *) {
   --lvl: theme('colors.blue.400');
-  --lvl-bg: rgb(59 130 246 / 0.1);
+  --lvl-bg: rgb(var(--blue-500) / 0.1);
 }
 .monolog-level--notice:is(.dark *) {
   --lvl: theme('colors.cyan.400');
@@ -104,20 +104,20 @@ const MARKS: Record<MonologLevelKey, IconName> = {
 }
 .monolog-level--warning:is(.dark *) {
   --lvl: theme('colors.amber.400');
-  --lvl-bg: rgb(245 158 11 / 0.1);
+  --lvl-bg: rgb(var(--amber-500) / 0.1);
 }
 .monolog-level--error:is(.dark *) {
   --lvl: theme('colors.red.400');
-  --lvl-bg: rgb(239 68 68 / 0.1);
+  --lvl-bg: var(--kit-err-bg, rgb(239 68 68 / 0.1));
 }
 .monolog-level--alert:is(.dark *) {
   --lvl: theme('colors.orange.400');
-  --lvl-bg: rgb(249 115 22 / 0.1);
+  --lvl-bg: var(--kit-warn-bg, rgb(249 115 22 / 0.1));
 }
 .monolog-level--critical:is(.dark *),
 .monolog-level--emergency:is(.dark *) {
   --lvl: theme('colors.red.300');
-  --lvl-bg: rgb(239 68 68 / 0.2);
+  --lvl-bg: var(--kit-err-bg, rgb(239 68 68 / 0.2));
 }
 
 .monolog-level--badge.monolog-level--emergency {

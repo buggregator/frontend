@@ -21,6 +21,35 @@ const PARTS: Record<string, Part> = {
   'crons and queues': {
     file: 'src/entities/sentry/ui/sentry-crons/_cron-tokens.scss',
     text: Object.fromEntries(['ok', 'err', 'miss', 'run', 'wait'].map((state) => [`--cr-${state}`, ['--panel']]))
+  },
+  'LLM calls': {
+    file: 'src/entities/genai/ui/genai.scss',
+    text: {
+      '--g-strong': ['--g-bg', '--g-sub'],
+      '--g-text': ['--g-bg', '--g-hover'],
+      '--g-muted': ['--g-bg', '--g-sub', '--g-hover', '--g-new'],
+      '--g-faint': ['--g-bg'],
+      '--g-accent': ['--g-bg', '--g-sel'],
+      '--g-err': ['--g-bg', '--g-err-bg'],
+      '--g-warn': ['--g-warn-bg']
+    }
+  },
+  SMS: {
+    file: 'src/entities/sms/ui/sms-tokens.scss',
+    text: {
+      '--sms-text': ['--sms-card', '--sms-soft', '--sms-soft-hover'],
+      '--sms-strong': ['--sms-card'],
+      '--sms-muted': ['--sms-card', '--sms-soft'],
+      '--sms-accent-text': ['--sms-card', '--sms-accent-bg'],
+      '--sms-good': ['--sms-card'],
+      '--sms-err': ['--sms-err-bg'],
+      '--sms-warn': ['--sms-card', '--sms-warn-bg']
+    },
+    known: ['dark: --sms-muted on --sms-soft']
+  },
+  'the broadcast console': {
+    file: 'src/entities/broadcast/ui/broadcast-theme.css',
+    text: Object.fromEntries(['key', 'err', 'warn', 'info', 'live'].map((name) => [`--bc-${name}`, ['--panel']]))
   }
 }
 
