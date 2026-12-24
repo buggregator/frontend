@@ -20,7 +20,10 @@ const head = computed(() => {
   const inObservability =
     navVariant.value === 'c' && observabilityTabOf(route.name, route.query) !== null
   const own = todayHead(route.name)
-  return inObservability ? { ...own, title: 'Observability', to: undefined, group: undefined } : own
+  if (!inObservability) return own
+  return own.own
+    ? { ...own, group: 'Observability' }
+    : { ...own, title: 'Observability', to: undefined, group: undefined }
 })
 const title = computed(() => head.value.title ?? props.title)
 </script>
@@ -123,6 +126,25 @@ const title = computed(() => head.value.title ?? props.title)
 
 .today-header--bright .nav__sep.nav__sep.nav__sep {
   @apply text-gray-500 dark:text-gray-400;
+}
+
+// Beside the tabs of a section the long title gives way first.
+.today-header--long :deep(.app-header__row:has(.app-header__tabs)) {
+  .app-header__nav {
+    flex: 0 999 auto;
+    min-width: 220px;
+  }
+
+  // As wide as its tabs: seven of Sentry, three in menu variant C.
+  .app-header__tabs {
+    flex: 1 1 max-content;
+  }
+
+  @media (max-width: 767px) {
+    .app-header__nav {
+      min-width: 120px;
+    }
+  }
 }
 
 .today-header--long {

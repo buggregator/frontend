@@ -82,6 +82,15 @@ export const selfTimes = (spans: SentrySpan[]): Map<string, number> => {
   return result
 }
 
+// The span to look at: it worked the longest itself, without the calls inside.
+// A failed one is marked as failed already, one span alone needs no mark.
+export const longestSpanId = (spans: SentrySpan[]): string | null => {
+  if (spans.length < 2) return null
+  const self = selfTimes(spans)
+  const [longest] = [...spans].sort((a, b) => (self.get(b.span_id) ?? 0) - (self.get(a.span_id) ?? 0))
+  return longest.is_error || !self.get(longest.span_id) ? null : longest.span_id
+}
+
 const withPercents = <T extends { ms: number }>(rows: T[]): (T & { percent: number })[] => {
   const total = rows.reduce((a, r) => a + r.ms, 0)
   return rows.map((r) => ({ ...r, percent: total > 0 ? round((r.ms / total) * 100) : 0 }))

@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { IconSvg } from '@/shared/ui'
 import { formatMs, LANE_KIND, type TimelineItem } from '../../lib/request-timeline'
 
 // Every item by time: under the lanes on a computer, the whole view on a
@@ -20,7 +19,7 @@ const focusRow = (id: string) => {
 defineExpose({ focusRow })
 
 const duration = (item: TimelineItem) => {
-  if (item.kind === 'marker') return '—'
+  if (item.kind === 'marker') return ''
   return formatMs(item.kind === 'group' ? item.totalMs : item.durationMs)
 }
 </script>
@@ -46,14 +45,12 @@ const duration = (item: TimelineItem) => {
       >
         <span class="tl-list__at">{{ formatMs(item.startMs) }}</span>
         <span class="tl-list__kind">
-          {{ LANE_KIND[item.lane] }}<template v-if="item.kind === 'group'"> ×{{ item.count }}</template>
+          {{ LANE_KIND[item.lane] }}<b v-if="item.kind === 'group'"> ×{{ item.count }}</b>
         </span>
-        <span class="tl-list__label">
-          <template v-if="item.isError"><IconSvg
-            name="error"
-            size="xs"
-          /><span class="sr-only">failed: </span>{{ ' ' }}</template>{{ item.label }}
-        </span>
+        <span class="tl-list__label"><span
+          v-if="item.isError"
+          class="sr-only"
+        >failed: </span>{{ item.label }}</span>
         <span class="tl-list__dur">{{ duration(item) }}</span>
       </button>
     </li>
@@ -61,52 +58,78 @@ const duration = (item: TimelineItem) => {
 </template>
 
 <style lang="scss" scoped>
-.tl-list {
-  @apply flex flex-col text-xs border-t border-gray-200 dark:border-gray-700/50;
+.tl-list li + li {
+  border-top: 1px solid var(--edge);
 }
 
 .tl-list__row {
-  @apply w-full px-2 py-1.5 text-left gap-x-3 gap-y-0.5;
-  // Phone: time, kind and duration on one line, the text under them.
+  @apply font-mono;
+
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: baseline;
+  grid-template-columns: 64px 84px minmax(0, 1fr) auto;
+  gap: 0 12px;
+  width: 100%;
+  padding: 5px 14px;
+  font-size: 12.5px;
+  line-height: 20px;
+  text-align: left;
 
-  @media (min-width: 640px) {
-    display: flex;
+  &:hover {
+    background: var(--field);
   }
-  @apply border-b border-gray-100 dark:border-gray-700/50;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-900;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500;
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 
-.tl-list__row--selected {
-  @apply bg-blue-50 dark:bg-blue-500/10;
+.tl-list__row--selected,
+.tl-list__row--selected:hover {
+  background: var(--chosen);
 }
 
-.tl-list__row--error .tl-list__label {
-  @apply text-red-700 dark:text-red-400;
-}
-
-.tl-list__at {
-  @apply w-20 flex-none font-mono text-gray-500 dark:text-gray-400;
-}
-
+.tl-list__at,
 .tl-list__kind {
-  @apply w-20 flex-none font-mono text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.tl-list__at,
+.tl-list__dur {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .tl-list__label {
-  @apply flex-1 min-w-0 font-mono text-gray-900 dark:text-gray-100 break-all;
-  grid-column: 1 / -1;
-  grid-row: 2;
-
-  @media (min-width: 640px) {
-    @apply truncate;
-  }
+  // Holds its hidden «failed»: left to the page, it makes a second scroll there.
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.tl-list__dur {
-  @apply w-20 flex-none text-right font-mono text-gray-500 dark:text-gray-400;
+.tl-list__row--error .tl-list__label {
+  color: var(--err);
+}
+
+.tl-list__kind b {
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+// Phone: time, kind and duration in one line, the whole text under them.
+@container (max-width: 640px) {
+  .tl-list__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 6px 10px;
+  }
+
+  .tl-list__label {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 </style>

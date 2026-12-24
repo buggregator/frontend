@@ -315,7 +315,6 @@ const name = computed(
 .chat-row__count {
   @include g.mono(11px);
 
-  flex: none;
   color: var(--g-muted);
 }
 

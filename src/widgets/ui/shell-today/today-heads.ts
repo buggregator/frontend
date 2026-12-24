@@ -20,6 +20,9 @@ export type TodayHead = {
   brightSeparator?: boolean
   // Crumbs and buttons beside a long title leave a phone.
   long?: boolean
+  // The title names one thing: menu variant C writes its tab before it, not
+  // in its place.
+  own?: boolean
 }
 
 const SENTRY: TodayHead = { title: 'Sentry', to: '/sentry/exceptions' }
@@ -43,7 +46,7 @@ const HEADS: Partial<Record<RouteName, TodayHead>> = {
   [RouteName.ProxyRules]: { title: 'HTTP dumps', to: '/http-dump' },
   [RouteName.SentryExceptions]: SENTRY,
   [RouteName.SentryTraces]: SENTRY,
-  [RouteName.SentryTraceDetail]: SENTRY,
+  [RouteName.SentryTraceDetail]: { keep: true, long: true, own: true },
   [RouteName.SentryLogs]: SENTRY,
   [RouteName.SentryMetrics]: SENTRY,
   [RouteName.SentryFeedback]: SENTRY,
