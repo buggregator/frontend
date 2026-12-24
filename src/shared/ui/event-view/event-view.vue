@@ -12,9 +12,19 @@ type Props = {
   subtitle?: string
   sections: EventSection[]
   tabsLabel?: string
+  // The open tab is in the address (#raw), so a link opens it.
+  urlFragment?: boolean
+  // The main parts stand one under another, without tabs: for a type that is
+  // not in `tabbed-types.ts` (its page header has no second row).
+  stacked?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { subtitle: '', tabsLabel: 'Event sections' })
+const props = withDefaults(defineProps<Props>(), {
+  subtitle: '',
+  tabsLabel: 'Event sections',
+  urlFragment: false,
+  stacked: false
+})
 
 const at = (place: EventSection['place']) => props.sections.filter((s) => s.place === place)
 const top = computed(() => at('top'))
@@ -39,7 +49,9 @@ const tabs = computed<TabItem[]>(() =>
       />
       <div class="event-view__about">
         <h2 class="event-view__title">
-          {{ title }}
+          <slot name="title">
+            {{ title }}
+          </slot>
         </h2>
         <slot name="subtitle">
           <p
@@ -77,13 +89,26 @@ const tabs = computed<TabItem[]>(() =>
           v-bind="section.props"
         />
 
+        <div
+          v-if="stacked"
+          class="event-view__stack"
+        >
+          <component
+            :is="section.component"
+            v-for="section in main"
+            :key="section.id"
+            v-bind="section.props"
+          />
+        </div>
+
         <!-- A part that was opened stays, hidden: its scroll and what is unfolded
              in it survive a switch. A lazy one is there only while it is open. -->
         <EventTabs
-          v-if="main.length"
+          v-else-if="main.length"
           v-slot="{ tab }"
           :tabs="tabs"
           :label="tabsLabel"
+          :url-fragment="urlFragment"
         >
           <template
             v-for="section in main"
@@ -180,8 +205,10 @@ const tabs = computed<TabItem[]>(() =>
   margin-top: 16px;
 }
 
+.event-view__stack,
 .event-view__side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
