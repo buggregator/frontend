@@ -4,17 +4,13 @@ import { usePanZoom } from '@/shared/lib/use-pan-zoom'
 import { AppButton } from '@/shared/ui'
 import { useSentryRequests } from '../../lib'
 import { layoutSequence } from '../../lib/trace-graph/sequence-layout'
-import { paletteColors } from '../../lib/trace-graph/trace-graph'
 import type { SentrySequence } from '../../types'
-import '../trace-graphs/trace-graph-theme.css'
 
 // A trace's calls as a sequence diagram (trace page «Sequence» tab, #6533, #6531): lifelines in
 // call order, a call is a solid line with a filled arrowhead, a reply a dashed
 // line with an open chevron, failed ones red with their status.
 
-type Props = { traceId: string; colors: Map<string, string> }
-
-const props = defineProps<Props>()
+const props = defineProps<{ traceId: string }>()
 
 const { getTraceSequence } = useSentryRequests()
 const sequence = ref<SentrySequence | null>(null)
@@ -61,11 +57,9 @@ const box = ref<HTMLElement>()
 const contentSize = computed(() =>
   layout.value?.arrows.length ? { width: diagramWidth.value, height: layout.value.height + 8 } : null
 )
+// As tall as the calls, at most most of the window: then it pans.
+const canvasHeight = computed(() => `min(70vh, ${Math.max(220, contentSize.value?.height ?? 0)}px)`)
 const { transform, percent, dragging, zoomIn, zoomOut, fit: fitView, onKeydown } = usePanZoom(box, contentSize)
-// External hosts get colours after the services.
-const colorOf = computed(() =>
-  paletteColors([...props.colors.keys(), ...(layout.value?.lifelines.map((l) => l.service) ?? [])])
-)
 
 const uid = useId()
 const mk = { call: `seq-${uid}-call`, err: `seq-${uid}-err`, reply: `seq-${uid}-reply`, replyErr: `seq-${uid}-reply-err` }
@@ -82,26 +76,25 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
 
 <template>
   <section
-    class="trace-seq tg-scope"
+    class="trace-seq"
     aria-label="Sequence of calls"
     data-test="trace-sequence"
   >
-    <header class="trace-seq__head">
-      <span class="trace-seq__title">Sequence of calls</span>
-      <span class="trace-seq__muted">calls in time order · a solid line is a call, a dashed one its reply</span>
-      <span
-        v-if="hiddenCalls > 0"
-        class="trace-seq__muted"
-        data-test="seq-capped"
-      >· showing the first {{ MAX_CALLS }} of {{ sequence?.calls.length }} calls</span>
-    </header>
+    <p
+      v-if="hiddenCalls > 0"
+      class="trace-seq__capped"
+      data-test="seq-capped"
+    >
+      Showing the first {{ MAX_CALLS }} of {{ sequence?.calls.length }} calls
+    </p>
 
     <div
       ref="box"
-      class="trace-seq__canvas tg-canvas"
+      class="trace-seq__canvas"
+      :style="{ height: canvasHeight }"
       :class="{ 'is-dragging': dragging }"
       :tabindex="contentSize ? 0 : undefined"
-      :aria-label="contentSize ? 'Sequence diagram: drag or arrow keys to move, wheel or + and − to zoom, 0 to fit' : undefined"
+      :aria-label="contentSize ? 'Sequence diagram: drag or arrow keys to move, Ctrl and the wheel or + and − to zoom, 0 to fit' : undefined"
       data-test="seq-canvas"
       @keydown="onKeydown"
     >
@@ -183,7 +176,7 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
             refY="6"
           ><path
             d="M0 0 12 6 0 12z"
-            class="tg-marker--edge"
+            class="trace-seq__tip"
           /></marker>
           <marker
             :id="mk.err"
@@ -196,7 +189,7 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
             refY="6"
           ><path
             d="M0 0 12 6 0 12z"
-            class="tg-marker--err"
+            class="trace-seq__tip trace-seq__tip--err"
           /></marker>
           <marker
             :id="mk.reply"
@@ -252,10 +245,7 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
               height="26"
             >
               <div class="trace-seq__actor">
-                <span
-                  class="trace-seq__swatch"
-                  :style="{ background: colorOf.get(l.service) }"
-                />{{ l.service }}
+                {{ l.service }}
               </div>
             </foreignObject>
           </g>
@@ -269,7 +259,6 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
             :height="Math.max(6, a.y2 - a.y1)"
             rx="2"
             class="trace-seq__activation"
-            :style="{ '--svc': colorOf.get(a.service) }"
           />
 
           <g
@@ -311,8 +300,8 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
       </svg>
     </div>
 
-    <footer class="trace-seq__foot tg-key">
-      <span class="tg-key__item"><svg
+    <footer class="trace-seq__foot">
+      <span><svg
         width="34"
         height="12"
         aria-hidden="true"
@@ -321,12 +310,13 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
         y1="6"
         x2="22"
         y2="6"
-        class="tg-edge"
+        stroke-width="2"
+        class="trace-seq__arrow"
       /><path
         d="M22 0 34 6 22 12z"
-        class="tg-marker--edge"
+        class="trace-seq__tip"
       /></svg>call</span>
-      <span class="tg-key__item"><svg
+      <span><svg
         width="34"
         height="12"
         aria-hidden="true"
@@ -342,7 +332,7 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
         stroke-width="1.8"
         class="trace-seq__chevron"
       /></svg>reply</span>
-      <span class="tg-key__item"><svg
+      <span><svg
         width="34"
         height="12"
         aria-hidden="true"
@@ -351,10 +341,11 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
         y1="6"
         x2="22"
         y2="6"
-        class="tg-edge tg-edge--err"
+        stroke-width="2"
+        class="trace-seq__arrow trace-seq__arrow--err"
       /><path
         d="M22 0 34 6 22 12z"
-        class="tg-marker--err"
+        class="trace-seq__tip trace-seq__tip--err"
       /></svg>failed call or reply</span>
     </footer>
   </section>
@@ -362,88 +353,134 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
 
 <style lang="scss" scoped>
 .trace-seq {
-  @apply flex-1 min-h-0 flex flex-col bg-white dark:bg-gray-800;
+  --seq-line: rgb(var(--gray-500));
+
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
 }
 
-.trace-seq__head {
-  @apply flex flex-none flex-wrap items-baseline gap-2 px-4 py-2 border-b border-gray-200 dark:border-gray-700 text-xs;
-}
-
-.trace-seq__title {
-  @apply font-semibold text-gray-900 dark:text-gray-100;
-}
-
-.trace-seq__muted {
-  @apply text-2xs text-gray-600 dark:text-gray-400;
+.trace-seq__capped {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--text-2);
 }
 
 .trace-seq__link {
-  @apply ml-auto text-2xs text-blue-600 dark:text-blue-400 hover:underline;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60 rounded;
-}
+  color: var(--link);
 
-.trace-seq__canvas {
-  @apply relative flex-1 min-h-[320px] overflow-hidden cursor-grab select-none;
-  touch-action: none;
-
-  &.is-dragging {
-    @apply cursor-grabbing;
+  &:hover {
+    text-decoration: underline;
   }
 
   &:focus-visible {
-    @apply outline-none ring-2 ring-inset ring-rose-500/60;
+    border-radius: 2px;
+    outline: 2px solid var(--focus);
+  }
+}
+
+.trace-seq__canvas {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 }
 
 .trace-seq__svg {
-  @apply absolute inset-0 block w-full h-full;
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .trace-seq__zoom {
-  @apply absolute top-2 right-2 z-10 flex items-center gap-0.5 p-0.5 rounded-md shadow-sm cursor-default;
-  border: 1px solid var(--tg-node-line);
-  background: var(--tg-node);
-  color: var(--tg-strong);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
+  cursor: default;
 }
 
 .trace-seq__zoom-value {
-  @apply w-10 text-center font-mono text-2xs tabular-nums;
-  color: var(--tg-muted);
+  @apply font-mono;
+
+  width: 40px;
+  color: var(--text-2);
+  font-size: 11px;
+  text-align: center;
 }
 
 .trace-seq__state {
-  @apply px-3 py-6 text-xs text-gray-600 dark:text-gray-400;
+  padding: 24px 14px;
+  color: var(--text-2);
 }
 
 .trace-seq__foot {
-  @apply px-3 py-2 border-t border-gray-200 dark:border-gray-700;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--edge);
+  color: var(--text-3);
+  font-size: 12px;
+
+  span {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
 }
 
 .trace-seq__actor {
-  @apply flex items-center justify-center gap-1.5 h-[26px] px-2 rounded font-mono text-xs font-semibold;
-  border: 1px solid var(--tg-node-line);
-  background: var(--tg-node);
-  color: var(--tg-strong);
-}
-
-.trace-seq__swatch {
-  @apply inline-block w-2 h-2 rounded-sm shrink-0;
+  height: 26px;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 26px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .trace-seq__lifeline {
-  stroke: var(--tg-node-line);
+  stroke: var(--line);
   stroke-width: 1;
-  stroke-dasharray: 2 4;
+  stroke-dasharray: 4 4;
 }
 
 .trace-seq__activation {
-  fill: color-mix(in srgb, var(--svc) 35%, transparent);
-  stroke: var(--svc);
+  fill: var(--field);
+  stroke: var(--seq-line);
   stroke-width: 1;
 }
 
-.trace-seq__arrow {
-  stroke: var(--tg-edge);
+.trace-seq__arrow,
+.trace-seq__chevron {
+  stroke: var(--seq-line);
+}
+
+.trace-seq__tip {
+  fill: var(--seq-line);
 }
 
 .trace-seq__arrow--call {
@@ -455,36 +492,39 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
   stroke-dasharray: 6 4;
 }
 
-.trace-seq__arrow--err {
-  stroke: var(--tg-edge-err);
-}
-
-.trace-seq__chevron {
-  stroke: var(--tg-edge);
-}
-
+.trace-seq__arrow--err,
 .trace-seq__chevron--err {
-  stroke: var(--tg-edge-err);
+  stroke: var(--err);
+}
+
+.trace-seq__tip--err {
+  fill: var(--err);
+}
+
+.trace-seq__label,
+.trace-seq__note {
+  @apply font-mono;
+
+  font-size: 11px;
 }
 
 .trace-seq__label {
-  font: 11px 'JetBrains Mono', ui-monospace, monospace;
-  fill: var(--tg-strong);
+  fill: var(--text);
   paint-order: stroke;
-  stroke: var(--tg-canvas);
+  stroke: var(--card);
   stroke-width: 4px;
 }
 
 .trace-seq__label--err {
-  fill: var(--tg-err);
+  fill: var(--err);
 }
 
 .trace-seq__label--late {
+  fill: var(--accent-text);
   font-weight: 600;
 }
 
 .trace-seq__note {
-  font: 11px 'JetBrains Mono', ui-monospace, monospace;
-  fill: var(--tg-muted);
+  fill: var(--text-2);
 }
 </style>

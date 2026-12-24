@@ -73,6 +73,17 @@ describe('useGlobalShortcuts', () => {
     wrapper.unmount()
   })
 
+  it('leaves a key that what has the focus took: 0 fits a diagram', async () => {
+    const { router, wrapper } = await setup()
+    const diagram = document.body.appendChild(document.createElement('div'))
+    diagram.addEventListener('keydown', (e) => e.preventDefault())
+    diagram.dispatchEvent(new KeyboardEvent('keydown', { key: '0', bubbles: true, cancelable: true }))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp')
+    diagram.remove()
+    wrapper.unmount()
+  })
+
   it('goes home with 0', async () => {
     const { router, wrapper } = await setup()
 

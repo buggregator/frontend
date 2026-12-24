@@ -6,7 +6,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { TraceRelatedLogs } from '@/widgets/ui'
 import {
   SOURCE_LABEL,
-  serviceColors,
   spanLane,
   spansWithRoot,
   useSentryTraces,
@@ -19,6 +18,7 @@ import {
   TraceFlameGraph,
   TraceInsight,
   TraceSequence,
+  TraceSpanRelated,
   TraceWaterfall
 } from '@/entities/sentry'
 import type { SentryTraceDetail } from '@/entities/sentry/types'
@@ -60,12 +60,9 @@ const loading = ref(false)
 // URL (?view=…).
 const { view, select: selectView } = useTraceView()
 
-// Flame graph and call graph share the selected span; «Show in waterfall»
-// opens that span in the waterfall.
-const selectedSpanId = ref<string | null>(null)
+// «Show in waterfall» of a graph, a log or a note opens that span there.
 const openSpanId = ref<string | null>(null)
 const showInWaterfall = (spanId: string) => {
-  selectedSpanId.value = spanId
   openSpanId.value = spanId
   selectView('waterfall')
 }
@@ -90,10 +87,7 @@ const activeTab = computed(() =>
 )
 // Logs, mails and HTTP dumps with this trace id, Sentry errors and logs (#6715).
 const { markers, error: markersError } = useTraceMarkers(detail)
-const colors = computed(() => serviceColors(waterfallSpans.value))
 const spanIds = computed(() => new Set(waterfallSpans.value.map((s) => s.span_id)))
-// The graphs fill the page under the tabs (#6533 «fullheight»).
-const isGraphTab = computed(() => ['flame', 'graph', 'sequence'].includes(activeTab.value))
 
 // Spans, services and sources of the trace (#6523): a trace may run through
 // a Sentry SDK service and OpenTelemetry ones.
@@ -218,7 +212,6 @@ onMounted(load)
         role="tabpanel"
         :aria-labelledby="tabIdOf(PANEL, activeTab)"
         class="trace-detail__content"
-        :class="{ 'trace-detail__content--graph': isGraphTab }"
       >
         <RequestTimeline
           v-if="activeTab === 'request'"
@@ -233,46 +226,49 @@ onMounted(load)
           :total-ms="detail.transaction.duration_ms"
           :trace-id="detail.trace_id"
           :open-span-id="openSpanId"
-        />
+        >
+          <template #related="{ span }">
+            <TraceSpanRelated
+              :trace-id="detail.trace_id"
+              :span-id="span.span_id"
+              :span-ids="spanIds"
+              :errors="detail.related_errors"
+              :log-count="detail.related_log_count"
+              :profile-uuid="detail.transaction.profile_uuid"
+              :is-root="span.span_id === detail.transaction.span_id"
+              @open-view="selectView"
+              @show-in-waterfall="showInWaterfall"
+            >
+              <template #logs="logs">
+                <TraceRelatedLogs
+                  :trace-id="logs.traceId"
+                  :span-id="logs.spanId"
+                  :span-ids="logs.spanIds"
+                  @span="logs.showSpan"
+                />
+              </template>
+            </TraceSpanRelated>
+          </template>
+        </TraceWaterfall>
 
         <TraceInsight
-          v-if="activeTab === 'flame' || activeTab === 'graph'"
+          v-if="['flame', 'graph', 'sequence'].includes(activeTab)"
           :spans="waterfallSpans"
-          @select="selectedSpanId = $event"
+          @show-in-waterfall="showInWaterfall"
         />
         <TraceFlameGraph
           v-if="activeTab === 'flame'"
           :spans="waterfallSpans"
-          :selected-span-id="selectedSpanId"
-          @select="selectedSpanId = $event"
           @show-in-waterfall="showInWaterfall"
         />
         <TraceCallGraph
           v-if="activeTab === 'graph'"
           :spans="waterfallSpans"
-          :selected-span-id="selectedSpanId"
-          :trace-id="detail.trace_id"
-          :related-errors="detail.related_errors"
-          :related-log-count="detail.related_log_count"
-          :profile-uuid="detail.transaction.profile_uuid"
-          :root-span-id="detail.transaction.span_id"
-          @select="selectedSpanId = $event"
           @show-in-waterfall="showInWaterfall"
-          @open-view="selectView"
-        >
-          <template #span-logs="{ traceId: logsTrace, spanId, spanIds: logsSpans, showSpan }">
-            <TraceRelatedLogs
-              :trace-id="logsTrace"
-              :span-id="spanId"
-              :span-ids="logsSpans"
-              @span="showSpan"
-            />
-          </template>
-        </TraceCallGraph>
+        />
         <TraceSequence
           v-if="activeTab === 'sequence'"
           :trace-id="detail.trace_id"
-          :colors="colors"
         />
 
         <SectionCard
@@ -366,15 +362,10 @@ onMounted(load)
   flex: 1;
   overflow: auto;
   padding: 0 16px 16px;
-}
 
-// Edge to edge, down to the bottom of the screen; the graph scrolls itself.
-.trace-detail__content--graph {
-  display: flex;
-  flex-direction: column;
-  min-height: 420px;
-  padding: 0;
-  overflow: hidden;
+  > * + * {
+    margin-top: 12px;
+  }
 }
 
 .trace-detail__error {
@@ -422,7 +413,7 @@ onMounted(load)
     padding: 10px;
   }
 
-  .trace-detail__content:not(.trace-detail__content--graph) {
+  .trace-detail__content {
     padding: 0 10px 10px;
   }
 }
