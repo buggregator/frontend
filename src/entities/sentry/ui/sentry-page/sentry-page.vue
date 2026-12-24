@@ -3,7 +3,7 @@ import moment from 'moment'
 import { computed, watch } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventTag, EventView } from '@/shared/ui'
-import { resolveExceptionValues, sentryMessageText } from '../../lib/resolve-exceptions'
+import { isSentryMessage, resolveExceptionValues, sentryMessageText } from '../../lib/resolve-exceptions'
 import { useOpenedErrors } from '../../lib/use-opened-errors'
 import type { Sentry } from '../../types'
 import { useSentrySections } from './use-sentry-sections'
@@ -25,14 +25,12 @@ const message = computed(() => sentryMessageText(payload.value))
 const level = computed(() => payload.value.level || 'error')
 
 // A message is its own title; its attached stack has no type worth naming.
-const isMessage = computed(() => !!message.value && exception.value?.type === 'Message')
+const isMessage = computed(() => isSentryMessage(payload.value))
 const title = computed(() =>
-  isMessage.value ? message.value : exception.value?.type || message.value || 'Unknown error'
+  isMessage.value ? message.value : exception.value?.type || 'Unknown error'
 )
 const subtitle = computed(() =>
-  exception.value && !isMessage.value
-    ? exception.value.value || ''
-    : `a message at level ${level.value}`
+  isMessage.value ? `a message at level ${level.value}` : exception.value?.value || ''
 )
 
 const TONES = { fatal: 'err', error: 'err', warning: 'warn', info: 'info' } as const

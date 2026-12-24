@@ -16,7 +16,7 @@ const { items, error } = useEventFeedback(() => props.eventId)
   <SectionCard
     v-if="items.length > 0 || error"
     title="What the user wrote"
-    :count="items.length"
+    :count="items.length || null"
     class="event-feedback"
     data-test="sentry-event-feedback"
   >

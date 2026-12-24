@@ -28,13 +28,8 @@ const tabs = computed<TabItem[]>(() =>
 
 <template>
   <article class="event-view">
-    <component
-      :is="section.component"
-      v-for="section in top"
-      :key="section.id"
-      class="event-view__top"
-      v-bind="section.props"
-    />
+    <!-- What has to be read before anything else. -->
+    <slot name="note" />
 
     <header class="event-view__head">
       <EventTile
@@ -73,31 +68,40 @@ const tabs = computed<TabItem[]>(() =>
       class="event-view__cols"
       :class="{ 'event-view__cols--side': side.length }"
     >
-      <!-- A part that was opened stays, hidden: its scroll and what is unfolded
-           in it survive a switch. A lazy one is there only while it is open. -->
-      <EventTabs
-        v-if="main.length"
-        v-slot="{ tab }"
-        class="event-view__main"
-        :tabs="tabs"
-        :label="tabsLabel"
-      >
-        <template
-          v-for="section in main"
+      <div class="event-view__main">
+        <component
+          :is="section.component"
+          v-for="section in top"
           :key="section.id"
+          class="event-view__top"
+          v-bind="section.props"
+        />
+
+        <!-- A part that was opened stays, hidden: its scroll and what is unfolded
+             in it survive a switch. A lazy one is there only while it is open. -->
+        <EventTabs
+          v-if="main.length"
+          v-slot="{ tab }"
+          :tabs="tabs"
+          :label="tabsLabel"
         >
-          <div
-            v-if="!section.lazy || tab === section.id"
-            v-show="tab === section.id"
-            :data-section="section.id"
+          <template
+            v-for="section in main"
+            :key="section.id"
           >
-            <component
-              :is="section.component"
-              v-bind="section.props"
-            />
-          </div>
-        </template>
-      </EventTabs>
+            <div
+              v-if="!section.lazy || tab === section.id"
+              v-show="tab === section.id"
+              :data-section="section.id"
+            >
+              <component
+                :is="section.component"
+                v-bind="section.props"
+              />
+            </div>
+          </template>
+        </EventTabs>
+      </div>
 
       <aside
         v-if="side.length"
@@ -122,8 +126,12 @@ const tabs = computed<TabItem[]>(() =>
   color: var(--text);
 }
 
+.event-view__main {
+  min-width: 0;
+}
+
 .event-view__top {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .event-view__head {

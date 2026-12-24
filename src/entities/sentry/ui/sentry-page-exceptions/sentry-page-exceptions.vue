@@ -55,6 +55,7 @@ defineProps<{ exceptions: Exception[] }>()
   padding: 9px 12px;
   border-radius: 6px;
   background: var(--info-bg);
+  font-size: 13px;
 
   svg {
     flex: none;
@@ -69,5 +70,6 @@ defineProps<{ exceptions: Exception[] }>()
   gap: 8px;
   padding: 10px 14px;
   color: var(--text-2);
+  font-size: 13px;
 }
 </style>

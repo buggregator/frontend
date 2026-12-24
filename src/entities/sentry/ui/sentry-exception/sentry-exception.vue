@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { AppButton, EventTag, IconSvg, SectionCard } from '@/shared/ui'
 import { frameGroups, traceText } from '../../lib/frame-groups'
+import { topFrame } from '../../lib/frames'
 import type { SentryException } from '../../types'
 import SentryExceptionFrame from './sentry-exception-frame.vue'
 
@@ -19,15 +20,10 @@ const frames = computed(() =>
   (props.exception?.stacktrace?.frames ?? []).slice(-props.maxFrames).reverse()
 )
 
-// Open the most relevant frame by default: the first one carrying source code,
-// then the first application frame, then the top frame. JS stacktraces often put
-// a library/anonymous frame on top, so opening index 0 would show no code.
+// The place of the error is open, the same one the feed shows.
 const openFrame = computed(() => {
-  const withCode = frames.value.findIndex(
-    (f) => f.context_line || f.pre_context?.length || f.post_context?.length
-  )
-  if (withCode !== -1) return withCode
-  return Math.max(0, frames.value.findIndex((f) => f.in_app))
+  const place = topFrame(props.exception)
+  return Math.max(0, frames.value.findIndex((f) => f === place))
 })
 
 const groups = computed(() => frameGroups(frames.value, openFrame.value))
@@ -110,6 +106,7 @@ const copyTrace = async () => {
   @apply font-mono;
 
   padding: 10px 14px 12px;
+  border-bottom: 1px solid var(--edge);
   color: var(--text-2);
   font-size: 12.5px;
   line-height: 1.6;
