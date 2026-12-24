@@ -192,6 +192,37 @@ describe('TracesPage (#9245)', () => {
     w.unmount()
   })
 
+  it('the map does not read the list behind it; back to the list does', async () => {
+    list = [trace('t1')]
+    const { router } = await render('/traces?view=map')
+    sentryHandlers.forEach((fn) => fn())
+    await flushPromises()
+    expect(traceCalls()).toHaveLength(0)
+    await router.push('/traces')
+    await flushPromises()
+    expect(traceCalls()).toHaveLength(1)
+  })
+
+  it('a new trace does not take the preview away from the one being read', async () => {
+    window.localStorage.setItem('traces_preview', 'true')
+    list = [trace('t1'), trace('t2')]
+    screen(1440)
+    const { w } = await render()
+    const shown = () => w.get('[data-test="trace-row"][aria-current="true"]').attributes('data-trace-id')
+    expect(shown()).toBe('t1')
+    list = [trace('t0'), ...list]
+    sentryHandlers.forEach((fn) => fn())
+    await flushPromises()
+    expect(shown()).toBe('t1')
+    // A busy list pushed it out: still there to read.
+    list = [trace('t5'), trace('t4')]
+    sentryHandlers.forEach((fn) => fn())
+    await flushPromises()
+    expect(w.findComponent({ name: 'TracePreviewPane' }).props('trace')).toMatchObject({ trace_id: 't1' })
+    window.localStorage.clear()
+    w.unmount()
+  })
+
   it('Clear takes «with errors» off and keeps the order', async () => {
     const { w, router } = await render('/traces?errors=1&sort=duration')
     await w.get('[data-test="traces-no-match"] button').trigger('click')

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useLocalStorage, useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   PageFrame,
@@ -11,6 +11,7 @@ import {
   SetupHelpButton
 } from '@/widgets/ui'
 import { onSentryEvent, ServiceMap, TraceTable, useSentryTraces } from '@/entities/sentry'
+import type { SentryTrace } from '@/entities/sentry/types'
 import { useNavVariant } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { LocalStorageKeys } from '@/shared/types'
@@ -66,12 +67,20 @@ const applyFilters = () => {
 }
 applyFilters()
 
-// A filter change is a user action: show the loading state.
+// The map has its own request: the list behind it is not read.
+const route = useRoute()
+const isMap = computed(() => route.query.view === 'map')
+const refresh = () => {
+  if (!isMap.value) fetchList()
+}
+// A filter change is a user action: show the loading state, another list has
+// another trace beside it.
 const reload = () => {
   hasLoaded.value = false
-  fetchList()
+  shown.value = null
+  refresh()
 }
-watch(filters, () => {
+watch([filters, isMap], () => {
   eventsStore.restartPause()
   applyFilters()
   reload()
@@ -81,18 +90,16 @@ const eventsStore = useEventsStore()
 const { activeProjectKey, period } = storeToRefs(eventsStore)
 watch([activeProjectKey, period], reload)
 
-onSentryEvent(fetchList, ['trace'])
+onSentryEvent(refresh, ['trace'])
 
-onMounted(fetchList)
+onMounted(refresh)
 
 // ---- list or map ---------------------------------------------------------------
-const route = useRoute()
 const router = useRouter()
 const VIEWS: SegmentedOption<string>[] = [
   { value: 'list', label: 'List', icon: 'view-list' },
   { value: 'map', label: 'Service map', icon: 'view-map' }
 ]
-const isMap = computed(() => route.query.view === 'map')
 const pageView = computed({
   get: () => (isMap.value ? 'map' : 'list'),
   set: (value) => {
@@ -187,16 +194,24 @@ const clearFilters = () => {
 const isWide = useMediaQuery('(min-width: 1280px)')
 const previewOn = useLocalStorage(LocalStorageKeys.TracesPreview, false)
 const hasPane = computed(() => isWide.value && (isObservability.value || previewOn.value))
-const selectedId = ref<string | null>(null)
+// The trace in it stays while it is read: new traces come above it, a busy
+// list may push it out.
+const shown = shallowRef<SentryTrace | null>(null)
 const body = ref<HTMLElement | undefined>()
-const selected = computed(() => {
-  if (!hasPane.value) return null
-  const picked = traces.value.find((t) => t.trace_id === selectedId.value)
-  return picked ?? (isObservability.value ? null : traces.value[0]) ?? null
-})
+const selected = computed(() => (hasPane.value ? shown.value : null))
+watch(
+  [traces, hasPane],
+  () => {
+    const id = shown.value?.trace_id
+    const fresh = traces.value.find((t) => t.trace_id === id)
+    if (fresh || !traces.value.length) shown.value = fresh ?? null
+    else if (!id && hasPane.value && !isObservability.value) shown.value = traces.value[0]
+  },
+  { immediate: true }
+)
 const closePane = async () => {
   const id = selected.value?.trace_id
-  selectedId.value = null
+  shown.value = null
   if (!isObservability.value) previewOn.value = false
   await nextTick()
   // Back to the row the panel was opened from.
@@ -326,7 +341,7 @@ const count = computed(() =>
             :traces="traces"
             :selectable="hasPane"
             :selected-id="selected?.trace_id ?? null"
-            @select="selectedId = $event.trace_id"
+            @select="shown = $event"
           />
         </div>
         <TracePreviewPane
