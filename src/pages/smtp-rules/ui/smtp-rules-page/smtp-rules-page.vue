@@ -21,6 +21,7 @@ import {
   type SmtpRuleInput
 } from '@/entities/smtp'
 import { useEvents } from '@/shared/lib/use-events'
+import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
 import { type ServerEvent } from '@/shared/types'
 import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -85,6 +86,7 @@ const duplicate = () => {
   if (rule) openEditor(null, { ...toInput(rule), name: rule.name ? `${rule.name} (copy)` : '' })
 }
 
+useReturnFocus(() => (view.value.kind === 'edit' ? view.value.key : null))
 const closeEditor = () => {
   view.value = { kind: 'replies' }
   // the address no longer opens the editor on reload

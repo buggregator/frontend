@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { useSettingsStore } from '@/shared/stores'
+import { useLookStore, useSettingsStore } from '@/shared/stores'
 import { LocalStorageKeys, RouteName } from '@/shared/types'
 import { useSidebarDrawer } from '../layout-sidebar'
 import ShellCalm from './shell-calm.vue'
@@ -57,6 +57,28 @@ const open = async (path = '/', attrs = {}) => {
 }
 
 describe('ShellCalm', () => {
+  it('says once that the look is new, and leads back to the old one', async () => {
+    const look = useLookStore()
+    const { wrapper } = await open()
+    expect(wrapper.find('[data-test=look-note]').exists()).toBe(false)
+
+    // Calm without a choice: as it is once the default changes.
+    look.look = 'a'
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    const [back, keep] = wrapper.get('[data-test=look-note]').findAll('button')
+    await keep.trigger('click')
+    expect(look.look).toBe('a')
+    expect(wrapper.find('[data-test=look-note]').exists()).toBe(false)
+
+    look.isChosen = false
+    await flushPromises()
+    await wrapper.get('[data-test=look-note]').get('button').trigger('click')
+    expect(back.text()).toBe('Back to the classic look')
+    expect(look.look).toBe('today')
+    expect(items.get('look')).toBe('today')
+  })
+
   beforeEach(() => {
     items.clear()
     vi.stubGlobal('localStorage', memoryStorage)
