@@ -27,7 +27,7 @@ const orphanModifiers = computed(() => {
 })
 
 const itemClasses = (item: RayItem) => [
-  ...(item.color ? ['ray-payloads__item--colored', ...rayColorBorderClass(item.color)] : []),
+  ...(item.color ? ['ray-payloads__item--colored', ...rayColorBorderClass(item.color), ...rayColorClass(item.color)] : []),
   ...(item.size ? [`ray-payloads__item--${item.size}`] : [])
 ]
 </script>
@@ -45,7 +45,6 @@ const itemClasses = (item: RayItem) => [
       <Component
         :is="getComponent(item.payload.type).view"
         v-bind="{ ...getComponent(item.payload.type).getProps(item.payload) }"
-        :class="rayColorClass(item.color)"
       />
     </div>
 
@@ -67,7 +66,10 @@ const itemClasses = (item: RayItem) => [
   @apply min-w-0;
 }
 
+// The frames and notes inside write in --text: here that is the colour of the item.
 .ray-payloads__item--colored {
+  --text: currentColor;
+
   @apply border-l-4 pl-2;
 }
 
@@ -86,6 +88,8 @@ const itemClasses = (item: RayItem) => [
 }
 
 .ray-payloads__modifiers {
-  @apply text-xs italic text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  font-size: 12px;
+  font-style: italic;
 }
 </style>

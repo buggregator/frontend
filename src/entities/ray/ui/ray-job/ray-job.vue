@@ -1,22 +1,17 @@
 <script lang="ts" setup>
-import { ValueDump } from '@/shared/ui'
 import type { RayContentJob } from '../../types'
+import { RayBox } from '../ray-box'
+import { RayDump } from '../ray-dump'
 
-type Props = {
-  content: RayContentJob
-}
-
-defineProps<Props>()
+defineProps<{ content: RayContentJob }>()
 </script>
 
 <template>
-  <div class="ray-job">
-    <ValueDump :value="content.job" />
-  </div>
+  <RayBox :facts="[{ name: 'state', value: content.event_name }]">
+    <RayDump :value="content.job" />
+    <RayDump
+      v-if="content.exception"
+      :value="content.exception"
+    />
+  </RayBox>
 </template>
-
-<style lang="scss" scoped>
-.ray-job {
-  display: block;
-}
-</style>

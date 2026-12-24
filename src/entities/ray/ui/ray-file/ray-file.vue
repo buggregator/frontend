@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref, computed } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
 import { languageOfFile } from '@/shared/lib/highlight'
 import { CodeLines, EditorLink, IconSvg } from '@/shared/ui'
@@ -11,60 +11,75 @@ type Props = {
   isOpen?: boolean
 }
 
-// isOpen used to mean the opposite (true collapsed the snippet); a trace and an
-// origin pass nothing and stay open as before.
 const props = withDefaults(defineProps<Props>(), {
   isOpen: true
 })
 
-const collapsed = ref(!props.isOpen)
+const opened = ref(props.isOpen)
 const { buildLink } = useIdeLink()
 
 const ideLink = computed(() => buildLink(props.file.file_name, props.file.line_number))
-
+const place = computed(() =>
+  props.file.line_number ? `${props.file.file_name}:${props.file.line_number}` : props.file.file_name
+)
 const title = computed(() => rayFrameTitle(props.file))
 
 const lines = computed(() =>
   (props.file.snippet ?? []).map((line) => ({ number: line.line_number, text: line.text }))
 )
-const hasSnippets = computed(() => lines.value.length > 0)
+const hasSnippet = computed(() => lines.value.length > 0)
+const bodyId = useId()
+
+const toggle = () => {
+  if (hasSnippet.value) opened.value = !opened.value
+}
 </script>
 
 <template>
-  <div
-    class="ray-file"
-    @click="collapsed = !collapsed"
-  >
-    <div class="ray-file__header">
-      <div
-        class="ray-file__title"
-        :title="file.file_name"
-      >
-        <span class="ray-file__fn">{{ title }}</span>
-        <span class="ray-file__meta">at line {{ file.line_number }}</span>
+  <div class="ray-file">
+    <!-- The whole line opens the code for the pointer; the button for the keys. -->
+    <div
+      class="ray-file__head"
+      :class="{ 'ray-file__head--closed': !hasSnippet }"
+      @click="toggle"
+    >
+      <div class="ray-file__title">
         <EditorLink
           v-if="ideLink"
           :href="ideLink"
           class="ray-file__path ray-file__path--link"
-        >{{
-          file.file_name
-        }}</EditorLink>
+        >{{ place }}</EditorLink>
         <span
           v-else
           class="ray-file__path"
-        >{{ file.file_name }}</span>
+        >{{ place }}</span>
+        <span
+          v-if="title !== place"
+          class="ray-file__fn"
+        >{{ title }}</span>
       </div>
 
-      <IconSvg
-        v-if="hasSnippets"
-        class="ray-file__chevron"
-        name="chevron-down"
-        :class="{ 'ray-file__chevron--open': !collapsed }"
-      />
+      <button
+        v-if="hasSnippet"
+        type="button"
+        class="ray-file__toggle"
+        :aria-expanded="opened"
+        :aria-controls="bodyId"
+        :aria-label="`${opened ? 'Hide' : 'Show'} code of ${place}`"
+        @click.stop="toggle"
+      >
+        <IconSvg
+          class="ray-file__chevron"
+          :class="{ 'ray-file__chevron--open': opened }"
+          name="chevron-down"
+        />
+      </button>
     </div>
 
     <CodeLines
-      v-if="hasSnippets && !collapsed"
+      v-if="hasSnippet && opened"
+      :id="bodyId"
+      class="ray-file__code"
       :lines="lines"
       :language="languageOfFile(file.file_name)"
       :active="file.line_number"
@@ -73,47 +88,86 @@ const hasSnippets = computed(() => lines.value.length > 0)
 </template>
 
 <style lang="scss" scoped>
-.ray-file {
-  @apply text-xs cursor-pointer;
-  @apply border-b border-gray-200 dark:border-gray-700;
+.ray-file + .ray-file {
+  border-top: 1px solid var(--edge);
+}
 
-  &:last-child {
-    @apply border-b-0;
+.ray-file__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--field);
   }
 }
 
-.ray-file__header {
-  @apply py-2 px-3 flex justify-between items-start gap-2;
-  @apply bg-gray-50 dark:bg-gray-800/50;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors;
+.ray-file__head--closed {
+  cursor: default;
 }
 
 .ray-file__title {
-  @apply flex flex-col gap-0.5;
-}
+  @apply font-mono;
 
-.ray-file__fn {
-  @apply font-semibold text-gray-800 dark:text-gray-200 break-all;
-}
-
-.ray-file__meta {
-  @apply text-gray-500 dark:text-gray-400 text-2xs;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .ray-file__path {
-  @apply text-gray-500 dark:text-gray-400 text-2xs break-all;
+  min-width: 0;
+  color: var(--text-2);
+  font-weight: 500;
 }
 
 .ray-file__path--link {
-  @apply text-blue-500 dark:text-blue-400 hover:underline cursor-pointer;
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.ray-file__fn {
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.ray-file__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -2px -6px -2px 0;
+  border-radius: 6px;
+  color: var(--text-3);
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+  }
 }
 
 .ray-file__chevron {
-  @apply w-4 h-4 flex-shrink-0 text-gray-500 dark:text-gray-400;
-  transition: transform 0.15s ease;
+  width: 14px;
+  height: 14px;
+  transition: transform 0.12s;
 }
 
 .ray-file__chevron--open {
   transform: rotate(180deg);
+}
+
+.ray-file__code {
+  border-top: 1px solid var(--edge);
 }
 </style>

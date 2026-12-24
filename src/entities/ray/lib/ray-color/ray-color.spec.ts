@@ -4,11 +4,11 @@ import { rayColorClass } from './ray-color'
 describe('rayColorClass', () => {
   it('maps every Ray color to a literal class', () => {
     expect(['green', 'orange', 'red', 'purple', 'blue'].map((c) => rayColorClass(c))).toEqual([
-      ['text-green-500'],
-      ['text-orange-500'],
-      ['text-red-500'],
-      ['text-purple-500'],
-      ['text-blue-500'],
+      ['text-green-700', 'dark:text-green-400'],
+      ['text-orange-700', 'dark:text-orange-400'],
+      ['text-red-700', 'dark:text-red-400'],
+      ['text-purple-700', 'dark:text-purple-400'],
+      ['text-blue-700', 'dark:text-blue-400'],
     ])
   })
 
