@@ -116,11 +116,17 @@ export const typePageLink = (type: string): RouteLocationRaw => {
   return { name: RouteName.EventList, params: { type } }
 }
 
-// Types that wear another type's colours on their card (stripe, badge, shape):
-// CSP reports look like Sentry errors. A class name, not new CSS rules: the
-// first-load CSS is at its budget (#6604).
-const CARD_LOOK_OF: Partial<Record<string, string>> = {
-  [EventTypes.Csp]: EventTypes.Sentry,
+// What an event is called on its card and its page, one thing of it.
+const KIND_OF: Partial<Record<string, string>> = {
+  [EventTypes.Sentry]: 'Error',
+  [EventTypes.Smtp]: 'Mail',
+  [EventTypes.HttpDump]: 'HTTP',
+  [EventTypes.RayDump]: 'Ray',
+  [EventTypes.VarDump]: 'Var dump',
+  [EventTypes.Html]: 'HTML page',
+  [EventTypes.Csp]: 'CSP report',
+  [EventTypes.XdebugTrace]: 'Function trace'
 }
 
-export const cardLookOf = (type: string): string => CARD_LOOK_OF[type] ?? type
+export const eventKind = (type: string): string =>
+  KIND_OF[type] ?? PAGES_SETTINGS[type as keyof typeof PAGES_SETTINGS]?.title ?? type

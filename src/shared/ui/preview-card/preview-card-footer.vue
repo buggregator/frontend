@@ -5,7 +5,6 @@ import { EditorLink } from '../editor-link'
 import { HighlightText } from '../highlight-text'
 import { IconSvg } from '../icon-svg'
 
-// TODO: Move this to a shared file
 const KEY_MAP: { [key: string]: string } = {
   php_version: 'php',
   laravel_version: 'laravel',
@@ -51,104 +50,74 @@ const mappedOrigins: ComputedRef<Record<string, string>> = computed(() =>
   )
 )
 
-const editorLink: ComputedRef<string | undefined> = computed(() => {
-  if (!props.originConfig) {
-    return undefined
+// The file and its line are one fact, a link to the editor.
+const file = computed(() => {
+  const { file: path, line } = mappedOrigins.value
+  if (!path || path === 'unknown') return null
+  return {
+    text: line ? `${path}:${line}` : path,
+    href: buildLink(path, line ? parseInt(line, 10) : undefined)
   }
-
-  const fileName = mappedOrigins.value.file || ''
-  const lineStr = mappedOrigins.value.line || ''
-
-  if (!fileName || fileName === 'unknown') {
-    return undefined
-  }
-
-  const line = lineStr ? parseInt(lineStr, 10) : undefined
-
-  return buildLink(fileName, line) || undefined
 })
 
-const isEditorLink = (key: string) => !!editorLink.value && (key === 'file' || key === 'line')
+const facts = computed(() =>
+  Object.entries({ ...mappedOrigins.value, ...(props.serverName ? { host: props.serverName } : {}) })
+    .filter(([key]) => !(file.value && (key === 'file' || key === 'line')))
+    .map(([name, value]) => ({ name, value }))
+)
 </script>
 
 <template>
   <div class="pc-footer">
-    <div class="pc-footer__meta">
-      <template v-if="mappedOrigins">
-        <template
-          v-for="(value, key) in mappedOrigins"
-          :key="key"
-        >
-          <EditorLink
-            v-if="editorLink && isEditorLink(String(key))"
-            :href="editorLink"
-            class="pc-footer__tag pc-footer__tag--link"
-          >
-            <span class="pc-footer__tag-key">{{ key }}</span>
-            <span class="pc-footer__tag-value"><HighlightText :text="String(value)" /></span>
-          </EditorLink>
+    <span
+      v-for="fact in facts"
+      :key="fact.name"
+    >{{ fact.name }} <b><HighlightText :text="fact.value" /></b></span>
 
-          <span
-            v-else
-            class="pc-footer__tag"
-          >
-            <span class="pc-footer__tag-key">{{ key }}</span>
-            <span class="pc-footer__tag-value"><HighlightText :text="String(value)" /></span>
-          </span>
-        </template>
-      </template>
-    </div>
-
-    <div
-      v-if="serverName"
-      class="pc-footer__host"
+    <EditorLink
+      v-if="file?.href"
+      :href="file.href"
+      class="pc-footer__file"
+      title="Open in the editor"
     >
       <IconSvg
-        name="host"
-        class="pc-footer__host-icon"
+        name="external"
+        size="xs"
       />
-      <span class="pc-footer__host-name"><HighlightText :text="serverName" /></span>
-    </div>
+      <HighlightText :text="file.text" />
+    </EditorLink>
+    <span v-else-if="file"><HighlightText :text="file.text" /></span>
+
+    <slot />
   </div>
 </template>
 
 <style lang="scss" scoped>
 .pc-footer {
-  @apply flex items-center justify-between flex-wrap gap-2;
+  @apply font-mono;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 7px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+
+  b {
+    color: var(--text-2);
+    font-weight: 500;
+  }
 }
 
-.pc-footer__meta {
-  @apply flex flex-wrap items-center gap-1;
-}
+.pc-footer__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 
-.pc-footer__tag {
-  @apply inline-flex items-center gap-1 px-1.5 py-0.5 rounded;
-  @apply text-2xs;
-  @apply bg-gray-100 dark:bg-gray-600/30;
-  @apply transition-colors;
-}
-
-.pc-footer__tag--link {
-  @apply hover:bg-blue-50 dark:hover:bg-blue-500/10 cursor-pointer;
-}
-
-.pc-footer__tag-key {
-  @apply text-gray-600 dark:text-gray-400;
-}
-
-.pc-footer__tag-value {
-  @apply font-mono text-gray-600 dark:text-gray-300;
-}
-
-.pc-footer__host {
-  @apply inline-flex items-center gap-1 text-gray-500 dark:text-gray-400;
-}
-
-.pc-footer__host-icon {
-  @apply w-3 h-3;
-}
-
-.pc-footer__host-name {
-  @apply font-mono text-2xs;
+  &:hover {
+    color: var(--link);
+  }
 }
 </style>

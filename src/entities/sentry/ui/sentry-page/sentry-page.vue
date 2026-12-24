@@ -5,6 +5,7 @@ import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { EventDetailLayout, EventTabs, type TabItem, IconSvg } from '@/shared/ui'
 import { resolveExceptionValues, sentryList, sentryMessageText } from '../../lib/resolve-exceptions'
 import { traceLinkLabel } from '../../lib/trace-label'
+import { useOpenedErrors } from '../../lib/use-opened-errors'
 import { useSentryRequests } from '../../lib/use-sentry-requests'
 import type { Sentry, SentryBreadcrumb, SentryTraceSummary } from '../../types'
 import { SentryException } from '../sentry-exception'
@@ -24,6 +25,9 @@ type Props = {
 }
 
 const props = defineProps<Props>()
+
+const { markOpened } = useOpenedErrors()
+watch(() => props.event.id, markOpened, { immediate: true })
 
 const formattedTimestamp = computed(() => {
   const ts = props.event.payload.timestamp

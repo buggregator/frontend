@@ -9,6 +9,8 @@ type Options = {
   estimate?: number
   // items rendered before the scroller has a height
   firstPage?: number
+  // px the list puts between items
+  gap?: number
 }
 
 // Renders only the items near the viewport of a scrolling list whose items
@@ -21,7 +23,7 @@ type Options = {
 // keep it where it was; at the very top nothing is corrected, so new items
 // show.
 export function useVirtualFeed(keys: Ref<string[]>, options: Options = {}) {
-  const { overscan = 800, estimate = 140, firstPage = 30 } = options
+  const { overscan = 800, estimate = 140, firstPage = 30, gap = 0 } = options
 
   const scroller = ref<HTMLElement | null>(null)
   const scrollTop = ref(0)
@@ -128,8 +130,9 @@ export function useVirtualFeed(keys: Ref<string[]>, options: Options = {}) {
         viewport.value = el.clientHeight
         continue
       }
-      const h = entry.borderBoxSize?.[0]?.blockSize ?? el.getBoundingClientRect().height
-      if (!el.id || !h || heights.value.get(el.id) === h) continue
+      const own = entry.borderBoxSize?.[0]?.blockSize ?? el.getBoundingClientRect().height
+      const h = own + gap
+      if (!el.id || !own || heights.value.get(el.id) === h) continue
       next ??= new Map(heights.value)
       next.set(el.id, h)
     }

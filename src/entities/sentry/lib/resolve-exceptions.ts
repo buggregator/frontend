@@ -20,6 +20,10 @@ export const sentryMessageText = (payload?: Sentry): string => {
   return payload?.logentry?.message || ''
 }
 
+// captureMessage (even with an attached stacktrace) is a message, not an exception.
+export const isSentryMessage = (payload?: Sentry): boolean =>
+  !sentryList(payload?.exception).length && !!sentryMessageText(payload)
+
 const topLevelStacktrace = (payload?: Sentry): Stacktrace | undefined => {
   const top = (payload as { stacktrace?: Stacktrace } | undefined)?.stacktrace
   if (hasFrames(top)) return top
