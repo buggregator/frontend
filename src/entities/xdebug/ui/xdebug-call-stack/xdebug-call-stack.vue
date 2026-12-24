@@ -58,7 +58,7 @@ const open = (first: number) => { expanded.value = new Set([...expanded.value, f
 }
 
 .xdebug-stack__f {
-  @apply flex flex-col w-full gap-px px-3 py-1.5 text-left border-l-[3px] border-transparent;
+  @apply flex flex-col w-full gap-px px-3 py-1.5 text-left;
 
   &:hover {
     @apply bg-gray-50 dark:bg-gray-700/50;
@@ -69,7 +69,11 @@ const open = (first: number) => { expanded.value = new Set([...expanded.value, f
   }
 
   &.is-selected {
-    @apply border-blue-500 bg-blue-50 dark:bg-blue-500/10;
+    background: var(--chosen);
+
+    .xdebug-stack__file {
+      color: var(--on-chosen);
+    }
   }
 
   &:disabled {

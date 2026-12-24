@@ -17,7 +17,6 @@ import {
   useXdebugDebugger,
   useXdebugRequests,
   useXdebugSessions,
-  xdebugModeText,
   onXdebugMessage,
   onXdebugReconnect,
   XdebugAgentTimeline,
@@ -26,12 +25,14 @@ import {
   XdebugCallStack,
   XdebugCodeView,
   XdebugControlBar,
+  XdebugPanel,
   XdebugSessionRow,
   XdebugVarTree,
   XdebugWatches
 } from '@/entities/xdebug'
-import { SelectField, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
+import { AppButton, SelectField, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
 import { XdebugSettingsButton } from '../xdebug-settings-button'
+import { XdebugWaiting } from '../xdebug-waiting'
 
 useTitle('Xdebug | Buggregator')
 
@@ -134,14 +135,11 @@ watch(showBreakpoints, (on) => { if (on && bps.state.value === 'idle') bps.load(
 
 const [DefineBreakpoints, ReuseBreakpoints] = createReusableTemplate()
 
-// No sessions yet in Auto / Standalone: say Buggregator will pause here.
-const drivesHere = computed(() => hasModes.value && config.value?.mode !== 'proxy')
 const savedText = computed(() => {
   const n = bpOn.value
   if (!n) return 'your breakpoints'
   return `your ${n} saved ${n === 1 ? 'breakpoint' : 'breakpoints'}`
 })
-const modeText = computed(() => xdebugModeText(config.value?.mode, port(config.value?.ide_addr), savedText.value))
 // Standalone never calls the IDE: its guide leaves the IDE out.
 const setupSection = computed(() => (config.value?.mode === 'standalone' ? 'xdebug-standalone' : 'xdebug'))
 const settingsButton = useTemplateRef<InstanceType<typeof XdebugSettingsButton>>('settingsButton')
@@ -172,20 +170,11 @@ watch(selectedId, (id) => {
 
 <template>
   <DefineBreakpoints>
-    <details
-      class="xdebug-sec"
-      open
+    <XdebugPanel
+      title="Breakpoints"
+      :count="bps.list.value.length"
+      :note="bps.list.value.length && !bpReadOnly ? `${bpOn} on` : ''"
     >
-      <summary>
-        <IconSvg
-          name="chevron-down"
-          size="xs"
-        />Breakpoints <span class="xdebug-sec__count">{{ bps.list.value.length }}</span>
-        <span
-          v-if="bps.list.value.length && !bpReadOnly"
-          class="xdebug-sec__right"
-        >{{ bpOn }} on</span>
-      </summary>
       <XdebugBreakpoints
         :rows="bpRows"
         :read-only="bpReadOnly"
@@ -208,7 +197,7 @@ watch(selectedId, (id) => {
           @edit="bps.clearAddError()"
         />
       </XdebugBreakpoints>
-    </details>
+    </XdebugPanel>
   </DefineBreakpoints>
 
   <PageFrame title="Xdebug">
@@ -249,7 +238,7 @@ watch(selectedId, (id) => {
         @saved="list.setSettings"
       />
       <SetupHelpButton
-        v-if="sessions.length"
+        v-if="config?.enabled"
         :section-id="setupSection"
         section-title="Xdebug"
       />
@@ -279,38 +268,20 @@ watch(selectedId, (id) => {
         section-title="Xdebug"
       />
 
-      <SetupGuide
+      <XdebugWaiting
         v-else-if="!sessions.length"
+        :config="config"
         :section-id="setupSection"
-        section-title="Xdebug"
+        :saved-text="savedText"
+        @settings="settingsButton?.show($event)"
       >
-        <template #after>
-          <div class="xdebug-page__after">
-            <h3>Who drives the session</h3>
-            <p>
-              Mode <b>{{ modeText.mode }}</b>: {{ modeText.text }}
-            </p>
-            <p v-if="drivesHere && config.pause_on_first_line">
-              <b>Pause on the first line</b> is on: every new session stops at its first line.
-            </p>
-            <p v-else-if="drivesHere">
-              No breakpoint yet? Turn on
-              <button
-                type="button"
-                class="xdebug-page__link"
-                @click="settingsButton?.show($event)"
-                v-text="'Pause on the first line'"
-              />, run the request, then click line numbers.
-            </p>
-            <div
-              v-if="showBreakpoints"
-              class="xdebug-page__bpcard"
-            >
-              <ReuseBreakpoints />
-            </div>
-          </div>
+        <template
+          v-if="showBreakpoints"
+          #default
+        >
+          <ReuseBreakpoints />
         </template>
-      </SetupGuide>
+      </XdebugWaiting>
 
       <!-- the debugger -->
       <div
@@ -321,16 +292,11 @@ watch(selectedId, (id) => {
           class="xdebug-page__side"
           aria-label="Debug panels"
         >
-          <details
-            class="xdebug-sec xdebug-sec--sessions"
-            open
+          <XdebugPanel
+            class="xdebug-page__sessions"
+            title="Sessions"
+            :count="sessions.length"
           >
-            <summary>
-              <IconSvg
-                name="chevron-down"
-                size="xs"
-              />Sessions <span class="xdebug-sec__count">{{ sessions.length }}</span>
-            </summary>
             <XdebugSessionRow
               v-for="s in sessions"
               :key="s.id"
@@ -341,23 +307,13 @@ watch(selectedId, (id) => {
               @select="select(s.id)"
               @dismiss="dismiss(s.id)"
             />
-          </details>
+          </XdebugPanel>
 
           <template v-if="showDebugger">
-            <details
-              class="xdebug-sec"
-              open
+            <XdebugPanel
+              title="Variables"
+              :note="dbg.frame.value > 0 ? `frame #${dbg.frame.value}` : ''"
             >
-              <summary>
-                <IconSvg
-                  name="chevron-down"
-                  size="xs"
-                />Variables
-                <span
-                  v-if="dbg.frame.value > 0"
-                  class="xdebug-sec__count"
-                >frame #{{ dbg.frame.value }}</span>
-              </summary>
               <Tabs
                 class="xdebug-tabs"
                 :tabs="scopeTabs"
@@ -383,19 +339,13 @@ watch(selectedId, (id) => {
                 @expand="(name, page) => dbg.expand(name, page)"
                 @show-full="(name) => dbg.showFull(name)"
               />
-            </details>
+            </XdebugPanel>
 
-            <details class="xdebug-sec">
-              <summary>
-                <IconSvg
-                  name="chevron-down"
-                  size="xs"
-                />Watch
-                <span
-                  v-if="dbg.watches.value.length"
-                  class="xdebug-sec__count"
-                >{{ dbg.watches.value.length }}</span>
-              </summary>
+            <XdebugPanel
+              title="Watch"
+              :count="dbg.watches.value.length || null"
+              folded
+            >
               <XdebugWatches
                 :rows="dbg.watches.value"
                 :allow-eval="allowEval"
@@ -403,43 +353,22 @@ watch(selectedId, (id) => {
                 @add="dbg.addWatch"
                 @remove="dbg.removeWatch"
               />
-            </details>
-          </template>
+            </XdebugPanel>
 
-          <ReuseBreakpoints v-if="showBreakpoints" />
-
-          <template v-if="showDebugger">
-            <details
-              class="xdebug-sec"
-              open
+            <XdebugPanel
+              title="Call stack"
+              :count="dbg.stack.value.length"
             >
-              <summary>
-                <IconSvg
-                  name="chevron-down"
-                  size="xs"
-                />Call stack <span class="xdebug-sec__count">{{ dbg.stack.value.length }}</span>
-              </summary>
               <XdebugCallStack
                 :frames="dbg.stack.value"
                 :selected="dbg.frame.value"
                 :disabled="!dbg.paused.value"
                 @select="dbg.selectFrame"
               />
-            </details>
+            </XdebugPanel>
           </template>
 
-          <details class="xdebug-sec xdebug-sec--agent">
-            <summary>
-              <IconSvg
-                name="chevron-down"
-                size="xs"
-              />Agent <span class="xdebug-sec__count">{{ dbg.agentLog.value.length }}</span>
-            </summary>
-            <XdebugAgentTimeline
-              :calls="dbg.agentLog.value"
-              :inflight="dbg.inflight.value"
-            />
-          </details>
+          <ReuseBreakpoints v-if="showBreakpoints" />
         </aside>
 
         <section
@@ -469,13 +398,14 @@ watch(selectedId, (id) => {
               size="xs"
             />
             <span>{{ ctl.error.value }}</span>
-            <button
-              type="button"
-              class="xdebug-page__btn xdebug-page__btn--sm"
+            <AppButton
+              class="xdebug-page__banner-act"
+              variant="quiet"
+              size="sm"
               @click="ctl.dismissError()"
             >
               Dismiss
-            </button>
+            </AppButton>
           </div>
 
           <div
@@ -590,51 +520,32 @@ watch(selectedId, (id) => {
                 <p v-if="selected.closed_reason === 'ide_unreachable'">
                   Start listening in your IDE on port {{ port(ideAddr) }}, or change <code>xdebug.ide_addr</code>.
                 </p>
-                <button
-                  type="button"
-                  class="xdebug-page__btn"
+                <AppButton
+                  class="xdebug-page__dismiss"
                   @click="dismiss(selected.id)"
                 >
                   Dismiss
-                </button>
+                </AppButton>
               </div>
             </div>
           </div>
         </section>
 
-        <aside
-          class="xdebug-page__tl"
-          aria-label="Agent activity"
-        >
-          <div class="xdebug-page__tlh">
-            <IconSvg
-              name="agent"
-              size="xs"
-            />Agent activity
-            <span class="xdebug-sec__count">{{ dbg.agentLog.value.length }}</span>
-          </div>
-          <XdebugAgentTimeline
-            :calls="dbg.agentLog.value"
-            :inflight="dbg.inflight.value"
-            :paused-at="selected?.state === 'break' ? selected.paused_at : ''"
-            :paused-file="selected?.last_file"
-            :paused-line="selected?.last_line"
-            v-bind="timelineText"
-          />
-        </aside>
+        <XdebugAgentTimeline
+          class="xdebug-page__agent"
+          :calls="dbg.agentLog.value"
+          :inflight="dbg.inflight.value"
+          :paused-at="selected?.state === 'break' ? selected.paused_at : ''"
+          :paused-file="selected?.last_file"
+          :paused-line="selected?.last_line"
+          v-bind="timelineText"
+        />
       </div>
     </div>
   </PageFrame>
 </template>
 
 <style lang="scss" scoped>
-.xdebug-page__after {
-  @apply mt-6 flex flex-col gap-2 text-sm text-gray-800 dark:text-gray-200;
-
-  h3 {
-    @apply text-sm font-semibold text-gray-900 dark:text-gray-100;
-  }
-}
 .xdebug-page {
   @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
 }
@@ -649,7 +560,8 @@ watch(selectedId, (id) => {
 }
 
 .xdebug-page__hide-s {
-  @media (max-width: 767px) {
+  // Beside the menu there is no room for them and the title.
+  @media (max-width: 1023px) {
     @apply hidden;
   }
 }
@@ -657,11 +569,8 @@ watch(selectedId, (id) => {
 .xdebug-page__grid {
   @apply flex-1 min-h-0 grid;
 
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(250px, 300px);
-
-  @media (max-width: 1179px) {
-    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-  }
+  // The code takes the whole width beside the panels; the agent lies under both.
+  grid-template: minmax(0, 1fr) auto / minmax(240px, 320px) minmax(0, 1fr);
 
   @media (max-width: 767px) {
     @apply flex flex-col overflow-auto;
@@ -669,69 +578,16 @@ watch(selectedId, (id) => {
 }
 
 .xdebug-page__side {
-  @apply min-h-0 overflow-auto border-r border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800;
+  @apply min-h-0 overflow-auto border-r border-[color:var(--edge)] bg-[var(--card)];
 
   @media (max-width: 767px) {
     @apply order-2 overflow-visible border-r-0 flex-none;
   }
 }
 
-.xdebug-sec {
-  @apply border-b border-gray-200 dark:border-gray-700;
-
-  > summary {
-    @apply sticky top-0 z-[2] flex items-center gap-1.5 h-[30px] px-2 cursor-pointer list-none select-none;
-    @apply text-2xs font-bold uppercase tracking-wider text-gray-600 bg-white dark:text-gray-300 dark:bg-gray-800;
-
-    &::-webkit-details-marker {
-      @apply hidden;
-    }
-
-    &:focus-visible {
-      @apply outline-none ring-2 ring-inset ring-blue-500;
-    }
-
-    > .icon-svg {
-      @apply transition-transform motion-reduce:transition-none;
-    }
-
-    @media (max-width: 767px) {
-      @apply h-11 px-3 text-xs;
-    }
-  }
-
-  &:not([open]) > summary > .icon-svg {
-    @apply -rotate-90;
-  }
-}
-
-.xdebug-sec__right {
-  @apply ml-auto normal-case tracking-normal font-medium text-gray-500 dark:text-gray-400;
-}
-
-.xdebug-page__bpcard {
-  @apply mt-4 rounded-md border text-left border-gray-200 dark:border-gray-700 overflow-visible;
-
-  .xdebug-sec {
-    @apply border-b-0;
-  }
-}
-
-.xdebug-sec__count {
-  @apply normal-case tracking-normal font-normal text-gray-500 dark:text-gray-400;
-}
-
-.xdebug-sec--sessions {
+.xdebug-page__sessions {
   @media (max-width: 767px) {
     @apply hidden;
-  }
-}
-
-.xdebug-sec--agent {
-  @apply hidden;
-
-  @media (max-width: 1179px) {
-    @apply block;
   }
 }
 
@@ -751,12 +607,12 @@ watch(selectedId, (id) => {
   @apply hidden;
 
   @media (max-width: 767px) {
-    @apply flex px-3 py-2 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800;
+    @apply flex px-3 py-2 border-b border-[color:var(--edge)] bg-[var(--card)];
   }
 }
 
 .xdebug-page__edhd {
-  @apply flex items-center gap-2.5 h-10 px-3 flex-none min-w-0 border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-[var(--kit-page,#0d1320)];
+  @apply flex items-center gap-2.5 h-10 px-3 flex-none min-w-0 border-b border-[color:var(--edge)] bg-[var(--page)];
 }
 
 .xdebug-page__crumb {
@@ -807,13 +663,9 @@ watch(selectedId, (id) => {
     @apply w-3.5 h-3.5;
   }
 
-  .xdebug-page__btn {
+  .xdebug-page__banner-act {
     @apply ml-auto;
   }
-}
-
-.xdebug-page__btn--sm {
-  @apply h-6 text-2xs;
 }
 
 .xdebug-page__spin {
@@ -824,20 +676,14 @@ watch(selectedId, (id) => {
   }
 }
 
-.xdebug-page__tl {
-  @apply flex flex-col min-h-0 overflow-auto border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800;
+.xdebug-page__agent {
+  @apply col-span-full overflow-auto;
 
-  @media (max-width: 1179px) {
-    @apply hidden;
-  }
-}
+  max-height: 40vh;
+  border-top: 1px solid var(--edge);
 
-.xdebug-page__tlh {
-  @apply flex items-center gap-1.5 h-8 px-3 flex-none border-b border-gray-200 dark:border-gray-700;
-  @apply text-2xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400;
-
-  .icon-svg {
-    @apply w-3.5 h-3.5 text-violet-700 dark:text-violet-400;
+  @media (max-width: 767px) {
+    @apply order-3 flex-none max-h-none;
   }
 }
 
@@ -863,19 +709,6 @@ watch(selectedId, (id) => {
   }
 }
 
-.xdebug-page__hint {
-  @apply text-xs text-gray-500 dark:text-gray-400;
-}
-
-.xdebug-page__link {
-  @apply underline text-blue-700 dark:text-blue-300 rounded;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-}
-
-.xdebug-page__empty--wide {
-  @apply max-w-3xl;
-}
-
 .xdebug-page__empty-ico {
   @apply w-8 h-8 text-gray-500 dark:text-gray-400;
 }
@@ -889,7 +722,7 @@ watch(selectedId, (id) => {
   }
 
   p + p,
-  p + button {
+  .xdebug-page__dismiss {
     @apply mt-2;
   }
 
@@ -904,12 +737,6 @@ watch(selectedId, (id) => {
   > .icon-svg {
     @apply text-green-700 dark:text-green-400;
   }
-}
-
-.xdebug-page__btn {
-  @apply inline-flex items-center h-8 px-3 rounded border text-xs font-medium;
-  @apply border-gray-300 bg-white text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
 }
 
 .xdebug-page__muted {

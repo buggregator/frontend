@@ -3,28 +3,23 @@ import { defineAsyncComponent } from 'vue'
 import { CodeSnippet } from '@/shared/ui'
 
 // One framed box for a log record: the message, then context and extra
-// under thin dividers. The feed card and the event page show the same box
-// (frontend#283).
+// under thin dividers (frontend#283). A card has the message in its title.
 type Props = {
-  message: string
+  message?: string
   context?: unknown
   extra?: unknown
   // How far each tree starts open (-1: folded to its top keys).
   contextDepth?: number
   extraDepth?: number
-  // The message is cut: a click on it shows all of it.
-  messageClickable?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
+  message: '',
   context: undefined,
   extra: undefined,
   contextDepth: 1,
   extraDepth: 1,
-  messageClickable: false,
 })
-
-const emit = defineEmits<{ 'message-click': [] }>()
 
 // Loaded only when there is context to show: the feed's first load stays as it was.
 const JsonTreeView = defineAsyncComponent(() => import('@/shared/ui/json-tree-view').then((m) => m.JsonTreeView))
@@ -33,11 +28,9 @@ const JsonTreeView = defineAsyncComponent(() => import('@/shared/ui/json-tree-vi
 <template>
   <div class="monolog-box">
     <CodeSnippet
+      v-if="message"
       class="monolog-box__message"
-      :class="{ 'monolog-box__message--clickable': messageClickable }"
       :code="message"
-      :title="messageClickable ? 'Click to show full message' : undefined"
-      @click="emit('message-click')"
     />
 
     <section
@@ -89,13 +82,13 @@ const JsonTreeView = defineAsyncComponent(() => import('@/shared/ui/json-tree-vi
   background: transparent;
 }
 
-.monolog-box__message--clickable {
-  @apply cursor-pointer;
-}
-
 .monolog-box__part {
   @apply px-4 pt-2 pb-3;
   @apply border-t border-gray-200 dark:border-gray-700;
+
+  &:first-child {
+    border-top: 0;
+  }
 }
 
 .monolog-box__label {
