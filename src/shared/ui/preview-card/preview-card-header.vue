@@ -294,6 +294,11 @@ const run = (id: string) => ACTIONS[id]?.()
   flex-wrap: wrap;
   gap: 4px 6px;
   min-width: 0;
+
+  // One very long label leaves room for the title of a folded card.
+  > * {
+    max-width: 260px;
+  }
 }
 
 .pc-header__summary {
