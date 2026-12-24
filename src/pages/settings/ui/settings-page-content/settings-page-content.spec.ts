@@ -174,7 +174,7 @@ describe('SettingsPageContent: Updates and About', () => {
   })
 
   // An older server answers 404: the About block stays as it was.
-  it('keeps the old About block without /api/update', () => {
+  it('keeps the old About block without /api/update', async () => {
     useServerUpdateStore().supported = false
     useSettingsStore().update = { current: '2.7.0', latest: '2.8.0', url: 'https://github.com/x', available: true }
     const wrapper = mount(SettingsPageContent)
@@ -183,6 +183,10 @@ describe('SettingsPageContent: Updates and About', () => {
     expect(wrapper.find('[data-test="update-available"]').exists()).toBe(true)
     expect(wrapper.find('#updates').exists()).toBe(false)
     expect(wrapper.get('#about h2').text()).toBe('About')
+
+    // The news of a release are there, and so is the word for them.
+    await wrapper.get('input[aria-label="Search settings"]').setValue('update')
+    expect(wrapper.get('[role="status"]').text()).toBe('1 setting matches.')
   })
 })
 

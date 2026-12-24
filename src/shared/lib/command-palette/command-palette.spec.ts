@@ -59,7 +59,7 @@ describe('commandScore', () => {
 
 describe('hiddenMatch', () => {
   const smtp = cmd('pages', 'SMTP', { keywords: ['SMTP', 'smtp', 'mail', 'email'] })
-  const about = cmd('settings', 'About & updates', { note: 'About & updates', keywords: ['Versions, updates and links', 'server'] })
+  const about = cmd('settings', 'Updates', { note: 'About & updates', keywords: ['Versions, updates and links', 'server'] })
 
   it('names the hidden word a row was found by', () => {
     expect(hiddenMatch(smtp, 'ma')).toBe('mail')

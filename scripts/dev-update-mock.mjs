@@ -1,5 +1,5 @@
-// Dev-only fake Buggregator server for the self-update UI (Settings › About &
-// updates, the header pill). Runs inside `vite serve` when MOCK_UPDATE=1 and
+// Dev-only fake Buggregator server for the self-update UI (Settings › Updates,
+// the header pill). Runs inside `vite serve` when MOCK_UPDATE=1 and
 // never in a build:
 //
 //   MOCK_UPDATE=1 yarn dev            (leave VITE_EVENTS_REST_API unset)

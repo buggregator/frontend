@@ -69,6 +69,7 @@ const {
 const updateStore = useServerUpdateStore()
 const {
   status: updateStatus,
+  supported: isUpdateSupported,
   loadedVersion,
   checking,
   checkMessage,
@@ -95,10 +96,19 @@ const NAV_OPTIONS: SegmentedOption<NavVariant>[] = [
 // Settings the shell in use has no use for are neither shown nor found.
 const shell = useShell()
 const isHidden = (id: string) => !!shell.value?.hiddenSettings?.includes(id)
+const aboutWithNews = {
+  ...SETTINGS_ITEMS.about,
+  keywords: [...SETTINGS_ITEMS.about.keywords, 'update', 'release']
+}
 const sections = computed(() =>
   // «Updates» needs GET /api/update, older servers have none.
   SETTINGS_SECTIONS.filter((section) => section.id !== 'updates' || updateStatus.value).map(
-    (section) => ({ ...section, items: section.items.filter((item) => !isHidden(item.id)) })
+    (section) => ({
+      ...section,
+      items: section.items
+        .filter((item) => !isHidden(item.id))
+        .map((item) => (item.id === 'about' && !updateStatus.value ? aboutWithNews : item))
+    })
   )
 )
 
@@ -127,12 +137,17 @@ const clearSearch = () => {
 // focus there, so Tab goes on inside it.
 const router = useRouter()
 const route = useRoute()
+// The news of an older server are in About: links to #updates lead there.
+const hash = computed(() => {
+  const value = route?.hash ?? ''
+  return value === '#updates' && isUpdateSupported.value === false ? '#about' : value
+})
 const { active: activeSection, setActive } = useSectionSpy(
   () => sections.value.map((s) => s.id),
-  () => route?.hash ?? ''
+  () => hash.value
 )
 const main = ref<HTMLElement | null>(null)
-useHashTarget(() => route?.hash ?? '', main)
+useHashTarget(() => hash.value, main)
 const goToSection = (id: string) => {
   const el = document.getElementById(id)
   if (!el) return
@@ -321,6 +336,7 @@ useTitle('Settings | Buggregator')
             <SegmentedControl
               :model-value="navVariant"
               :options="NAV_OPTIONS"
+              class="s-wide"
               :aria-labelledby="labelId"
               :aria-describedby="hintId"
               data-test="nav-variant"
@@ -678,6 +694,12 @@ useTitle('Settings | Buggregator')
   .settings__search {
     max-width: none;
   }
+}
+
+/* Three long names: they scroll inside the control on a phone. */
+.s-wide {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .s-select {

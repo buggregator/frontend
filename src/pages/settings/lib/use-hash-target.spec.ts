@@ -75,6 +75,30 @@ describe('useHashTarget', () => {
     expect(shown).toEqual(['editor'])
   })
 
+  // Another look brings another shell.
+  it('stays let go when the page is made anew in the same update', async () => {
+    const page = mountPage(ref('#updates'))
+    await nextTick()
+    document.body.dispatchEvent(new Event('wheel', { bubbles: true }))
+
+    page.unmount()
+    mountPage(ref('#updates'))
+    shown.length = 0
+    grow()
+    expect(shown).toEqual([])
+  })
+
+  it('a later visit by the link shows the section again', async () => {
+    const page = mountPage(ref('#updates'))
+    document.body.dispatchEvent(new Event('wheel', { bubbles: true }))
+    page.unmount()
+    await nextTick()
+    shown.length = 0
+
+    mountPage(ref('#updates'))
+    expect(shown).toEqual(['updates'])
+  })
+
   it('moves nothing without a section in the address', async () => {
     mountPage(ref(''))
     await nextTick()

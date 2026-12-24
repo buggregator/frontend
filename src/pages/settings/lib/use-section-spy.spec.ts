@@ -81,6 +81,21 @@ describe('useSectionSpy', () => {
     expect(spy.active.value).toBe('updates')
   })
 
+  it('does not mark a late section once the person went elsewhere', async () => {
+    const list = document.body.appendChild(document.createElement('div'))
+    list.style.overflowY = 'auto'
+    list.appendChild(document.createElement('section')).id = 'appearance'
+    const ids = ref(['appearance'])
+    const spy = mountSpy(ref('#updates'), () => ids.value)
+
+    list.dispatchEvent(new Event('wheel'))
+    ids.value = ['appearance', 'updates']
+    await nextTick()
+
+    expect(spy.active.value).toBe('appearance')
+    list.remove()
+  })
+
   it('ignores an address that names no section', () => {
     expect(mountSpy(ref('#nope')).active.value).toBe('appearance')
   })
