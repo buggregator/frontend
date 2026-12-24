@@ -6,7 +6,8 @@ describe('matchingSettingIds', () => {
   it('finds a setting by part of its label, any case', () => {
     expect([...matchingSettingIds('SHORTCUT', SETTINGS_SECTIONS)]).toEqual([
       'single-key-shortcuts',
-      'key-hints'
+      'key-hints',
+      'all-keys'
     ])
   })
 

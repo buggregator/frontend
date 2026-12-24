@@ -65,11 +65,11 @@ export const useSectionSpy = (ids: () => string[], hash: () => string = () => ''
     if (SCROLL_KEYS.has(e.key)) unpin()
   }
 
+  // The named section may join the list later: Updates waits for the server.
   watch(
-    hash,
-    (value) => {
-      const id = value.slice(1)
-      if (ids().includes(id)) setActive(id)
+    () => ids().find((id) => id === hash().slice(1)),
+    (id) => {
+      if (id) setActive(id)
     },
     { immediate: true }
   )

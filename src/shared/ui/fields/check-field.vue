@@ -3,26 +3,38 @@ import { nextTick, ref } from 'vue'
 import { IconSvg } from '../icon-svg'
 
 // hideLabel: the row names it already.
-type Props = { label: string; hideLabel?: boolean; disabled?: boolean; describedBy?: string }
-defineProps<Props>()
+// locked: cannot be changed now, and describedBy says why; unlike a disabled
+// one it keeps its place in the Tab order.
+type Props = {
+  label: string
+  hideLabel?: boolean
+  disabled?: boolean
+  locked?: boolean
+  describedBy?: string
+}
+const props = defineProps<Props>()
 const model = defineModel<boolean>({ default: false })
 
 const input = ref<HTMLInputElement | null>(null)
 // A page that could not save keeps the old value: the box follows it back.
 const set = async (value: boolean) => {
-  model.value = value
+  if (!props.locked) model.value = value
   await nextTick()
   if (input.value) input.value.checked = model.value
 }
 </script>
 
 <template>
-  <label class="check-field">
+  <label
+    class="check-field"
+    :class="{ 'check-field--locked': locked }"
+  >
     <input
       ref="input"
       type="checkbox"
       :checked="model"
       :disabled="disabled"
+      :aria-disabled="locked || undefined"
       :aria-describedby="describedBy"
       @change="set(!model)"
     >
@@ -44,6 +56,11 @@ const set = async (value: boolean) => {
 
 .check-field {
   @include t.line;
+}
+
+.check-field--locked {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .check-field__box {
