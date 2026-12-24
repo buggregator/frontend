@@ -3,16 +3,17 @@ import type { Ref } from 'vue';
 import { useEventsStore } from "../../stores";
 import type { EventId, EventType, ServerEvent } from '../../types';
 import { describeLoadError, isRequestOk } from '../io/request-result';
+import { showToast } from '../toast';
 import { useApiTransport } from '../use-api-transport'
-import { showToast } from '../use-keyboard-nav';
+import { useClear } from './use-clear';
 
 
 export type TUseEventsApi = {
   items: Ref<ServerEvent<unknown>[]>
   getItem: (id: EventId) => Promise<ServerEvent<unknown> | null>
   getAll: () => Promise<void>
-  removeAll: () => Promise<boolean>
-  removeByType: (type: EventType) => Promise<boolean>
+  // Every event but the pinned ones, or those of one type; «Undo» is offered.
+  clear: (message: string, type?: EventType) => void
   removeById: (id: EventId) => Promise<boolean>
   removeList: (uuids: EventId[]) => Promise<boolean>
 }
@@ -45,9 +46,7 @@ export const useEventsApi = (): TUseEventsApi => {
   } = storeToRefs(eventsStore)
 
   const {
-    deleteEventsAll,
     deleteEventsList,
-    deleteEventsByType,
     getEventsAll,
     getEvent,
   } = useApiTransport();
@@ -69,34 +68,7 @@ export const useEventsApi = (): TUseEventsApi => {
     return ok
   }
 
-  // The server keeps every pinned event itself (keep_pinned), so Clear also
-  // reaches events the browser has not loaded. Always sent: pins made in
-  // another tab or on events not loaded here are unknown to this store.
-  // The store keeps the pinned ones it knows locally.
-  const removeAll = async () => {
-    const ok = await settle(() => deleteEventsAll({ keepPinned: true }), 'Could not clear the events')
-
-    if (ok) {
-      eventsStore.removeAll()
-    }
-
-    return ok
-  }
-
   const removeById = (eventId: EventId) => removeList([eventId])
-
-  const removeByType = async (eventType: EventType) => {
-    const ok = await settle(
-      () => deleteEventsByType(eventType, { keepPinned: true }),
-      'Could not clear the events',
-    )
-
-    if (ok) {
-      eventsStore.removeByType(eventType);
-    }
-
-    return ok
-  }
 
   // Only the newest reply lands, for the project and period it was asked
   // for, merged with what changed here meanwhile (see eventsStore). The
@@ -121,8 +93,7 @@ export const useEventsApi = (): TUseEventsApi => {
     items: events,
     getItem: getEvent,
     getAll,
-    removeAll,
-    removeByType,
+    clear: useClear(),
     removeById,
     removeList,
   }

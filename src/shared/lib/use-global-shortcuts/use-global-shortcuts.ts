@@ -5,6 +5,7 @@ import { useConnectionStore, useEventsStore, useSettingsStore } from '../../stor
 import { RouteName } from '../../types'
 import { isCommandPaletteOpen } from '../command-palette'
 import { NAV_TYPES, shortcutFor } from '../shortcuts'
+import { runToastAction, toastAction } from '../toast'
 import { hasCommandModifier, isModalOpen, isTextFieldFocused, showToast } from '../use-keyboard-nav'
 
 
@@ -27,6 +28,14 @@ export function useGlobalShortcuts() {
       if (document.querySelector('dialog[open]') && !isOwn) return
       isShortcutsOverlayOpen.value = false
       isCommandPaletteOpen.value = !isCommandPaletteOpen.value
+      return
+    }
+
+    // Ctrl/⌘+Z: the «Undo» of the notice on screen; in a text field it is the field's.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      if (!toastAction.value || isTextFieldFocused()) return
+      e.preventDefault()
+      runToastAction()
       return
     }
 

@@ -1,8 +1,14 @@
 <script lang="ts" setup>
 import { defineAsyncComponent } from 'vue'
 import { isCommandPaletteOpen } from '@/shared/lib/command-palette'
+import {
+  holdToast,
+  releaseToast,
+  runToastAction,
+  toastAction,
+  toastMessage
+} from '@/shared/lib/toast'
 import { useGlobalShortcuts } from '@/shared/lib/use-global-shortcuts'
-import { toastMessage } from '@/shared/lib/use-keyboard-nav'
 
 // What opens over the page in every look: the list of shortcuts, «Go to…»,
 // short notices. The keys that work everywhere come with it.
@@ -30,8 +36,25 @@ const KeyboardShortcutsOverlay = defineAsyncComponent(() =>
   <Teleport to="body">
     <div role="status" aria-live="polite" class="action-toast-region">
       <transition name="toast">
-        <div v-if="toastMessage" class="action-toast">
+        <div
+          v-if="toastMessage"
+          class="action-toast"
+          :class="{ 'action-toast--acts': toastAction }"
+          @pointerenter="holdToast"
+          @pointerleave="releaseToast"
+          @focusin="holdToast"
+          @focusout="releaseToast"
+        >
           {{ toastMessage }}
+          <button
+            v-if="toastAction"
+            type="button"
+            class="action-toast__act"
+            data-test="toast-action"
+            @click="runToastAction"
+          >
+            {{ toastAction.label }}
+          </button>
         </div>
       </transition>
     </div>
@@ -57,6 +80,41 @@ const KeyboardShortcutsOverlay = defineAsyncComponent(() =>
   .dark & {
     background: theme('colors.gray.200');
     color: theme('colors.gray.800');
+  }
+}
+
+.action-toast--acts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: auto;
+}
+
+.action-toast__act {
+  flex: none;
+  min-height: 28px;
+  margin-block: -4px;
+  padding-inline: 6px;
+  border-radius: 4px;
+  color: theme('colors.blue.300');
+  font-weight: 600;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentcolor;
+  }
+
+  .dark & {
+    color: theme('colors.blue.700');
+  }
+
+  @media (max-width: 700px) {
+    min-height: 44px;
   }
 }
 

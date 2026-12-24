@@ -46,6 +46,28 @@ describe('useApiTransport: delete over WebSocket', () => {
     )
   })
 
+  it('carries the bound and the project of a clear that waited, to both addresses', async () => {
+    await useApiTransport().deleteEventsAll({ keepPinned: true, project: 'shop', until: 100.5 })
+
+    expect(rpc).toHaveBeenCalledWith('delete:api/events', { token: '', project: 'shop', keep_pinned: true, until: 100.5 })
+    expect(sentryClearCalls()).toEqual(['DELETE /api/sentry/all?project=shop&keep_pinned=1&until=100.5'])
+  })
+
+  it('undefined as the project means every project, not the one on screen', async () => {
+    await useApiTransport().deleteEventsAll({ keepPinned: true, project: undefined })
+
+    expect(sentryClearCalls()).toEqual(['DELETE /api/sentry/all?keep_pinned=1'])
+  })
+
+  it('a page that is left sends by fetch with keepalive, not by the socket', async () => {
+    await useApiTransport().deleteEventsAll({ keepPinned: true, until: 100, leaving: true })
+
+    expect(rpc).not.toHaveBeenCalled()
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    expect(calls).toHaveLength(2)
+    expect(calls.every(([, init]) => init.keepalive === true && init.method === 'DELETE')).toBe(true)
+  })
+
   // `DELETE /api/sentry/all` without a project wipes every project's traces,
   // logs and metrics.
   it('clears the Sentry tables of the current project only, keeping pinned errors', async () => {

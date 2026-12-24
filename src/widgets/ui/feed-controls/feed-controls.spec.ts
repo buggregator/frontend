@@ -8,11 +8,11 @@ import { ALL_PROJECTS, useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import FeedControls from './feed-controls.vue'
 
-const removeAll = vi.fn()
-const removeByType = vi.fn()
+const clear = vi.fn()
 const pinnedIds = ref<string[]>([])
 
-vi.mock('@/shared/lib/use-events', () => ({
+vi.mock('@/shared/lib/use-events', async () => ({
+  clearedText: (await import('@/shared/lib/use-events/cleared-text')).clearedText,
   useEvents: () => ({
     events: {
       items: computed(() => [
@@ -20,8 +20,7 @@ vi.mock('@/shared/lib/use-events', () => ({
         { uuid: 'b', type: 'smtp' },
         { uuid: 'c', type: 'sentry' },
       ]),
-      removeAll,
-      removeByType,
+      clear,
     },
     lockedIds: { items: pinnedIds },
   }),
@@ -45,8 +44,7 @@ describe('FeedControls: Clear', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     setActivePinia(createPinia())
     useEventsStore().setActiveProjectKey('shop')
-    removeAll.mockClear()
-    removeByType.mockClear()
+    clear.mockClear()
     pinnedIds.value = []
   })
 
@@ -54,58 +52,31 @@ describe('FeedControls: Clear', () => {
     vi.unstubAllGlobals()
   })
 
-  it('does not delete anything when the person cancels', async () => {
-    const confirm = vi.fn(() => false)
+  it('asks nothing and says what went', async () => {
+    const confirm = vi.fn()
     vi.stubGlobal('confirm', confirm)
 
     await clickClear(ALL_EVENT_TYPES)
-
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(removeAll).not.toHaveBeenCalled()
-  })
-
-  // No count: the browser holds at most 500 events, the server may hold more.
-  it('clears all events of the project after confirmation', async () => {
-    const confirm = vi.fn(() => true)
-    vi.stubGlobal('confirm', confirm)
-
-    await clickClear(ALL_EVENT_TYPES)
-
-    expect(confirm).toHaveBeenCalledWith('Delete all events in this project? This cannot be undone.')
-    expect(removeAll).toHaveBeenCalledOnce()
-  })
-
-  it('clears one type after confirmation, naming the type', async () => {
-    const confirm = vi.fn(() => true)
-    vi.stubGlobal('confirm', confirm)
-
     await clickClear(EventTypes.Smtp)
 
-    expect(confirm).toHaveBeenCalledWith('Delete all SMTP events in this project? This cannot be undone.')
-    expect(removeByType).toHaveBeenCalledWith('smtp')
+    expect(clear.mock.calls).toEqual([
+      ['Events cleared', undefined],
+      ['SMTP events cleared', 'smtp']
+    ])
+    expect(confirm).not.toHaveBeenCalled()
   })
 
-  it('says so when Clear reaches every project', async () => {
+  it('says so when Clear reaches every project, and that favorites stay', async () => {
+    useEventsStore().setAvailableProjects([
+      { key: 'shop', name: 'Shop', is_default: true },
+      { key: 'mobile', name: 'Mobile', is_default: false }
+    ])
     useEventsStore().setActiveProjectKey(ALL_PROJECTS)
-    const confirm = vi.fn(() => false)
-    vi.stubGlobal('confirm', confirm)
-
-    await clickClear(ALL_EVENT_TYPES)
-
-    expect(confirm).toHaveBeenCalledWith('Delete all events in every project? This cannot be undone.')
-    sessionStorage.clear()
-  })
-
-  it('says that events in favorites stay', async () => {
     pinnedIds.value = ['a']
-    const confirm = vi.fn(() => true)
-    vi.stubGlobal('confirm', confirm)
 
     await clickClear(ALL_EVENT_TYPES)
 
-    expect(confirm).toHaveBeenCalledWith(
-      'Delete all events in this project? This cannot be undone. Events in favorites stay.',
-    )
-    expect(removeAll).toHaveBeenCalledOnce()
+    expect(clear).toHaveBeenCalledWith('Events of every project cleared, favorites stay', undefined)
+    sessionStorage.clear()
   })
 })

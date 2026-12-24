@@ -6,7 +6,7 @@ import { useXdebugEnabled } from '@/entities/xdebug'
 import { PAGES_SETTINGS, SETTINGS_SECTIONS } from '@/shared/constants'
 import type { Command } from '@/shared/lib/command-palette'
 import { useShell } from '@/shared/lib/shell'
-import { useEvents } from '@/shared/lib/use-events'
+import { clearedText, useEvents } from '@/shared/lib/use-events'
 import { isShortcutsOverlayOpen } from '@/shared/lib/use-global-shortcuts'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
 import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
@@ -140,14 +140,14 @@ export const usePaletteCommands = () => {
     () => updateStore.supported === true && updateStore.status?.check_enabled !== false
   )
 
-  // Clear cannot be undone: it asks first, like the Clear button.
-  const clearAll = () => {
-    const favorites = lockedIds.items.value.length > 0 ? ' Events in favorites stay.' : ''
-    const where = activeProjectKey.value ? 'this project' : 'every project'
-    if (window.confirm(`Delete all events in ${where}? This cannot be undone.${favorites}`)) {
-      events.removeAll()
-    }
-  }
+  // No question, as on the button: the notice offers «Undo».
+  const clearAll = () =>
+    events.clear(
+      clearedText({
+        everyProject: isMultipleProjects.value && !activeProjectKey.value,
+        favoritesStay: lockedIds.items.value.length > 0
+      })
+    )
 
   const themeCommand = (mode: 'light' | 'dark' | 'system', label: string): Command => ({
     id: `theme-${mode}`,
