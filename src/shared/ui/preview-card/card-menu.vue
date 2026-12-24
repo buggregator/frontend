@@ -20,6 +20,11 @@ const close = async (returnFocus = true) => {
   await nextTick()
   props.anchor.focus()
 }
+// Tab goes on from the button, not from the end of the page where the list is.
+const leave = () => {
+  props.anchor.focus()
+  close(false)
+}
 const pick = (item: CardMenuItem) => {
   if (item.disabled) return
   emit('pick', item.id)
@@ -40,7 +45,7 @@ onClickOutside(root, () => close(false), { ignore: [toRef(props, 'anchor')] })
       :aria-label="label"
       :style="style"
       @keydown="onKeydown"
-      @keydown.tab="close(false)"
+      @keydown.tab="leave"
     >
       <button
         v-for="item in items"

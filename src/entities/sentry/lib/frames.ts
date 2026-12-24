@@ -7,11 +7,17 @@ import type { SentryException, SentryFrame } from '../types'
 export const frameFile = (frame: SentryFrame): string =>
   (frame.filename || frame.abs_path || '').replace(/^app:\/\/+/, '')
 
-// The place of an error: the newest frame with source code, then the newest one
-// of the app, then the newest. JS puts frames of libraries on top.
+// The place of an error: the newest frame of the app with source code, then the
+// newest with source (PHP sends the source of libraries too), then the newest of
+// the app, then the newest.
 export const topFrame = (exception?: SentryException): SentryFrame | undefined => {
   const frames = [...(exception?.stacktrace?.frames ?? [])].reverse()
-  return frames.find((f) => f.context_line) ?? frames.find((f) => f.in_app) ?? frames[0]
+  return (
+    frames.find((f) => f.in_app && f.context_line) ??
+    frames.find((f) => f.context_line) ??
+    frames.find((f) => f.in_app) ??
+    frames[0]
+  )
 }
 
 const list = (lines: unknown): string[] => (Array.isArray(lines) ? lines.map((l) => l ?? '') : [])

@@ -133,39 +133,41 @@ const run = (id: string) => ACTIONS[id]?.()
       @pointerenter="readTime"
     >{{ time }}</time>
 
-    <!-- Which project, while every project is on screen -->
-    <EventTag
-      v-if="projectName"
-      class="pc-header__tag"
-      data-test="project-name"
-      :title="`Project: ${projectName}`"
+    <div
+      v-if="projectName || replaceKey || tags.length"
+      class="pc-header__tags"
     >
-      {{ projectName }}
-    </EventTag>
+      <!-- Which project, while every project is on screen -->
+      <EventTag
+        v-if="projectName"
+        data-test="project-name"
+        :title="`Project: ${projectName}`"
+      >
+        {{ projectName }}
+      </EventTag>
 
-    <!-- Updated in place by events with the same replace key -->
-    <EventTag
-      v-if="replaceKey"
-      class="pc-header__tag"
-      tone="ok"
-      data-test="live-marker"
-      :title="`Updated in place: new events with replace key «${replaceKey}» replace this one`"
-    >
-      live
-    </EventTag>
+      <!-- Updated in place by events with the same replace key -->
+      <EventTag
+        v-if="replaceKey"
+        tone="ok"
+        data-test="live-marker"
+        :title="`Updated in place: new events with replace key «${replaceKey}» replace this one`"
+      >
+        live
+      </EventTag>
 
-    <EventTag
-      v-for="(tag, i) in tags"
-      :key="i"
-      class="pc-header__tag"
-      :tone="tag.tone"
-      :title="tag.hint"
-    >
-      <template v-if="tag.name">
-        {{ tag.name }}
-      </template>
-      <HighlightText :text="tag.text" />
-    </EventTag>
+      <EventTag
+        v-for="(tag, i) in tags"
+        :key="i"
+        :tone="tag.tone"
+        :title="tag.hint"
+      >
+        <template v-if="tag.name">
+          {{ tag.name }}
+        </template>
+        <HighlightText :text="tag.text" />
+      </EventTag>
+    </div>
 
     <span
       v-if="!isOpen && summary"
@@ -189,7 +191,11 @@ const run = (id: string) => ACTIONS[id]?.()
         :aria-expanded="isOpen"
         @click="run('fold')"
       />
-      <template v-if="isVisibleControls">
+      <!-- Not in a picture of the card; there all the same, so the focus stays. -->
+      <div
+        class="pc-header__controls"
+        :class="{ 'pc-header__controls--off': !isVisibleControls }"
+      >
         <AppButton
           v-if="isOpen"
           class="pc-header__wide"
@@ -246,7 +252,7 @@ const run = (id: string) => ACTIONS[id]?.()
           :aria-expanded="menu?.kind === 'more'"
           @click="openMenu('more', $event)"
         />
-      </template>
+      </div>
     </div>
 
     <CardMenu
@@ -283,12 +289,15 @@ const run = (id: string) => ACTIONS[id]?.()
   font-size: 12px;
 }
 
-.pc-header__tag {
-  flex: 0 1 auto;
-  min-width: 24px;
+.pc-header__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
 }
 
 .pc-header__summary {
+  flex: 1 1 120px;
   min-width: 0;
   overflow: hidden;
   color: var(--text-2);
@@ -296,10 +305,18 @@ const run = (id: string) => ACTIONS[id]?.()
   white-space: nowrap;
 }
 
-.pc-header__actions {
+.pc-header__actions,
+.pc-header__controls {
   display: flex;
   flex: none;
+}
+
+.pc-header__actions {
   margin-left: auto;
+}
+
+.pc-header__controls--off {
+  opacity: 0;
 }
 
 .pc-header__narrow {
@@ -308,7 +325,7 @@ const run = (id: string) => ACTIONS[id]?.()
 
 // The width of the card, not of the window: a list may stand beside something.
 @container card (max-width: 640px) {
-  .pc-header__tag,
+  .pc-header__tags,
   .pc-header__summary,
   .pc-header__wide {
     display: none;

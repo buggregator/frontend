@@ -3,7 +3,7 @@ import type { LabelColor, NormalizedEvent, ServerEvent } from '@/shared/types'
 import { EventTypes } from '@/shared/types'
 import type { Sentry } from '../types'
 import { frameFile, topFrame } from './frames'
-import { resolveExceptionValues, sentryList, sentryMessageText } from './resolve-exceptions'
+import { isSentryMessage, resolveExceptionValues } from './resolve-exceptions'
 
 // Only the origin values the SDK sent: an unset one is left out, not shown as «null» or «-».
 const pickSet = (values: Record<string, unknown>): Record<string, string> =>
@@ -20,10 +20,6 @@ const LEVEL_COLORS: Record<string, LabelColor> = {
   info: 'blue'
 }
 
-// captureMessage (even with an attached stacktrace) is a message, not an exception.
-const isMessage = (payload?: Sentry) =>
-  !sentryList(payload?.exception).length && !!sentryMessageText(payload)
-
 export const normalizeSentryEvent = (event: ServerEvent<Sentry>): NormalizedEvent<Sentry> => {
   const { payload } = event
   const level = payload?.level || 'error'
@@ -35,7 +31,7 @@ export const normalizeSentryEvent = (event: ServerEvent<Sentry>): NormalizedEven
     type: EventTypes.Sentry,
     labels: [
       { text: level, color: LEVEL_COLORS[level] ?? 'gray' },
-      ...(isMessage(payload) ? ['message'] : []),
+      ...(isSentryMessage(payload) ? ['message'] : []),
       ...(payload?.platform ? [payload.platform] : []),
       ...(release ? [release] : [])
     ],

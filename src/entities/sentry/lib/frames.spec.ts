@@ -15,6 +15,14 @@ describe('topFrame', () => {
     expect(topFrame(exception(frames))?.filename).toBe('Client.php')
   })
 
+  it('takes the app before a library that threw, when both have source', () => {
+    const frames = [
+      { filename: 'Repo.php', in_app: true, context_line: 'a' },
+      { filename: 'Connection.php', in_app: false, context_line: 'b' }
+    ]
+    expect(topFrame(exception(frames))?.filename).toBe('Repo.php')
+  })
+
   it('without code: the newest frame of the app, then the newest', () => {
     const frames = [{ filename: 'app.js', in_app: true }, { filename: 'lib.js', in_app: false }]
     expect(topFrame(exception(frames))?.filename).toBe('app.js')

@@ -91,6 +91,24 @@ describe('PreviewCardHeader: the list of more actions', () => {
     w.unmount()
   })
 
+  it('Tab leaves the list from its button', async () => {
+    const w = await open()
+    items()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions')
+    await flushPromises()
+    expect(items()).toHaveLength(0)
+    w.unmount()
+  })
+
+  it('the focus stays while the buttons are hidden for a picture', async () => {
+    const w = await open()
+    items().find((el) => el.textContent?.includes('Copy event as image'))!.click()
+    await w.setProps({ isVisibleControls: false })
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More actions')
+    w.unmount()
+  })
+
   it('does not delete an event in favorites', async () => {
     const w = await open({ isLocked: true })
     items().find((el) => el.textContent?.includes('Delete'))!.click()

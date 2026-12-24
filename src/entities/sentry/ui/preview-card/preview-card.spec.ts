@@ -159,6 +159,21 @@ describe('PreviewCard: a chained exception (#9406)', () => {
   })
 })
 
+describe('Sentry PreviewCard: a message with a stack attached', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('is titled by its text', () => {
+    const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
+    const stacktrace = { frames: [{ filename: 'a.php', lineno: 1 }] }
+    Object.assign(event.payload, { exception: undefined, message: 'Payment gateway slow', stacktrace })
+    const w = mount(PreviewCard, { props: { event: normalizeSentryEvent(event) }, global: { stubs } })
+    expect(w.get('h2').text()).toBe('Payment gateway slow')
+    expect(w.get('p').text()).toBe('')
+  })
+})
+
 describe('Sentry PreviewCard: an error nobody opened yet', () => {
   beforeEach(() => {
     localStorage.clear()
