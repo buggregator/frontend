@@ -12,7 +12,7 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
-import { useEventsStore } from '@/shared/stores'
+import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
@@ -71,7 +71,8 @@ watch(grouped, () => {
 
 // Refetch on a project or period change: both are mixed into the request in
 // use-sentry-requests, but neither triggers reactivity on its own.
-const { activeProjectKey, period } = storeToRefs(useEventsStore())
+const eventsStore = useEventsStore()
+const { activeProjectKey, period } = storeToRefs(eventsStore)
 
 watch([activeProjectKey, period], () => {
   page.value = 1
@@ -142,6 +143,15 @@ onSentryEvent(() => {
         :rows="6"
         aria-label="Loading exceptions"
         data-test="sentry-counts-wait"
+      />
+
+      <StatusPanel
+        v-else-if="!sentryFilters.exceptionsLevel && period !== DEFAULT_PERIOD"
+        title="No errors in this period"
+        text="There are older ones, or none came yet."
+        action-label="Show all time"
+        data-test="grouped-period-empty"
+        @action="eventsStore.setPeriod(DEFAULT_PERIOD)"
       />
 
       <SentryNoExceptions

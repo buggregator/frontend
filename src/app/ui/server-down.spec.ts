@@ -31,6 +31,21 @@ describe('ServerDown', () => {
     page.unmount()
   })
 
+  it.each([
+    ['a page of a proxy', () => new Response('<html></html>')],
+    ['an error', () => new Response('{}', { status: 502 })]
+  ])('does not start over on %s', async (_, answer) => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(answer())))
+    const page = mount(ServerDown, { props: { reason: '' } })
+
+    await page.get('button').trigger('click')
+    await vi.advanceTimersByTimeAsync(12_000)
+
+    expect(reload).not.toHaveBeenCalled()
+    expect(page.text()).toContain('It tries again in')
+    page.unmount()
+  })
+
   it('starts the app over once the server answers, and stops asking when it is gone', async () => {
     const ask = vi.fn(() => Promise.resolve(new Response('{}')))
     vi.stubGlobal('fetch', ask)

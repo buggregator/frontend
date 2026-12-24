@@ -424,6 +424,16 @@ const clearSearch = () => {
         data-test="sticky-only"
       />
 
+      <!-- Before «nothing yet»: that is not known while a period is chosen. -->
+      <StatusPanel
+        v-else-if="period !== DEFAULT_PERIOD"
+        title="No events in this period"
+        text="There are older ones, or none came yet."
+        action-label="Show all time"
+        data-test="empty-period"
+        @action="eventsStore.setPeriod(DEFAULT_PERIOD)"
+      />
+
       <!-- A page's own empty state (Sentry exceptions with traces or logs
            arrived, #9237) in place of the setup welcome. -->
       <slot
@@ -446,14 +456,6 @@ const clearSearch = () => {
         </template>
       </NoEventsYet>
 
-      <StatusPanel
-        v-else-if="period !== DEFAULT_PERIOD"
-        title="No events in this period"
-        text="There are older ones, or none came yet."
-        action-label="Show all time"
-        data-test="empty-period"
-        @action="eventsStore.setPeriod(DEFAULT_PERIOD)"
-      />
       <StatusPanel
         v-else
         title="No events yet"

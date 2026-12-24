@@ -85,11 +85,11 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
     wrapper.unmount()
   })
 
-  it('nothing in a short period: a way to all time, not the welcome', async () => {
+  it.each([undefined, 'smtp', 'sentry'])('nothing in a short period (%s): a way to all time, not «nothing yet»', async (type) => {
     const store = useEventsStore()
     store.setListState('ready')
     store.period = '24h'
-    const wrapper = await render()
+    const wrapper = await render(type ? { type } : {})
     await wrapper.get('[data-test="empty-period"] button').trigger('click')
     expect(store.period).toBe(DEFAULT_PERIOD)
   })

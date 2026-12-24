@@ -125,6 +125,17 @@ describe('ChannelPanel', () => {
     wrapper.unmount()
   })
 
+  it('the focus goes from the test button to the one that takes its place', async () => {
+    const wrapper = await render()
+    ;(wrapper.get('[data-test="channel-panel-test-event"]').element as HTMLElement).focus()
+
+    useEventsStore().addList([event('a')])
+    await flushPromises()
+
+    expect(document.activeElement).toBe(wrapper.get('[data-test="channel-panel-open-list"]').element)
+    wrapper.unmount()
+  })
+
   it('one ready block for an app: errors first, the others a tab away', async () => {
     const wrapper = await render()
     expect(wrapper.get('[role="tabpanel"]').text()).toContain('SENTRY_LARAVEL_DSN=http://sentry@')
