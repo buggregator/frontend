@@ -78,7 +78,9 @@ describe('ProfileCompare', () => {
   it('says when the server did not send every function', async () => {
     compareProfiles.mockResolvedValue({ ...reply, total: 1400 })
     const w = await open()
-    expect(w.text()).toContain('2 of 1,400 functions are here')
+    expect(w.text()).toContain('2 of 1,400 functions are here.')
+    // A profile without time is cut by memory or calls.
+    expect(w.text()).not.toContain('time changed most')
     expect(w.text()).not.toContain('that did not change')
   })
 
