@@ -21,9 +21,12 @@ const kind = computed(() => channelKind(props.channel))
 
 <style lang="scss" scoped>
 .bc-tag {
-  @apply inline-flex items-center gap-1 px-1.5 rounded-sm border min-w-0 max-w-full;
+  @apply inline-flex items-center gap-1 px-1.5 min-w-0 max-w-full;
   @apply font-mono text-gray-800 dark:text-gray-200 border-gray-300 dark:border-gray-600;
-  font-size: 11px;
+  border-width: var(--tag-edge, 1px);
+  border-radius: var(--tag-r, 0.125rem);
+  background: var(--tag-bg, none);
+  font-size: var(--tag-size, 11px);
   line-height: 18px;
   white-space: nowrap;
 }

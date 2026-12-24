@@ -27,7 +27,7 @@ withDefaults(defineProps<Props>(), { tone: 'plain' })
 
 .genai-label {
   @include g.tokens;
-  @include g.mono(11px);
+  @include g.mono(var(--tag-size, 11px));
 
   display: inline-flex;
   flex: none;
@@ -35,9 +35,10 @@ withDefaults(defineProps<Props>(), { tone: 'plain' })
   gap: 4px;
   height: 18px;
   padding: 0 5px;
-  border: 1px solid var(--g-line-2);
-  border-radius: 3px;
-  color: var(--g-muted);
+  border: var(--tag-edge, 1px) solid var(--g-line-2);
+  border-radius: var(--tag-r, 3px);
+  background: var(--tag-bg, none);
+  color: var(--tag-text, var(--g-muted));
   font-weight: 500;
   white-space: nowrap;
 }

@@ -104,7 +104,12 @@ const clear = () => {
     :error="error"
     :hint="hint"
   >
-    <template v-if="$slots.hint" #hint><slot name="hint" /></template>
+    <template
+      v-if="$slots.hint"
+      #hint
+    >
+      <slot name="hint" />
+    </template>
     <template #default="{ describedBy: note }">
       <span
         ref="root"
@@ -132,9 +137,20 @@ const clear = () => {
         >
           <!-- Another face for a button that is no value: «+ Filter». -->
           <slot>
-            <span v-if="size === 'sm'" class="picker-field__label">{{ label }}</span>
-            <span class="picker-field__value" :title="summary">{{ summary }}</span>
-            <IconSvg v-if="!on" class="picker-field__chevron" name="chevron-down" size="sm" />
+            <span
+              v-if="size === 'sm'"
+              class="picker-field__label"
+            >{{ label }}</span>
+            <span
+              class="picker-field__value"
+              :title="summary"
+            >{{ summary }}</span>
+            <IconSvg
+              v-if="!on"
+              class="picker-field__chevron"
+              name="chevron-down"
+              size="sm"
+            />
           </slot>
         </button>
         <button
@@ -145,7 +161,10 @@ const clear = () => {
           data-test="picker-field-clear"
           @click="clear"
         >
-          <IconSvg name="times" size="xs" />
+          <IconSvg
+            name="times"
+            size="xs"
+          />
         </button>
         <FieldList
           v-if="open"
@@ -186,6 +205,8 @@ const clear = () => {
   @include f.box;
 
   &[aria-expanded='true'] {
+    --f-label: var(--f-label-hover);
+
     background: var(--f-hover);
   }
 
@@ -242,7 +263,7 @@ const clear = () => {
   @include f.box-on;
 
   border: 1px solid var(--f-on-line);
-  border-radius: 4px;
+  border-radius: var(--f-r);
 
   .picker-field__button {
     height: 26px;
@@ -269,7 +290,7 @@ const clear = () => {
 
 @media (max-width: 639px) {
   .picker-field--on .picker-field__button {
-    height: 42px;
+    height: calc(var(--f-h-phone) - 2px);
   }
 }
 </style>

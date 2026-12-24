@@ -33,9 +33,16 @@ const nameOf = (o: FieldOption) =>
       :data-test="testPrefix ? `${testPrefix}${o.value}` : undefined"
       @click="toggle(o.value)"
     >
-      <IconSvg v-if="isOn(o.value)" name="check" size="xs" />
+      <IconSvg
+        v-if="isOn(o.value)"
+        name="check"
+        size="xs"
+      />
       {{ optionLabel(o) }}
-      <span v-if="o.count != null" class="choice-chips__count">{{ formatCount(o.count) }}</span>
+      <span
+        v-if="o.count != null"
+        class="choice-chips__count"
+      >{{ formatCount(o.count) }}</span>
     </button>
   </div>
 </template>
@@ -44,20 +51,17 @@ const nameOf = (o: FieldOption) =>
 @use 'src/assets/field-tokens' as f;
 
 .choice-chips {
-  --chips-line: #d1d5db;
+  --chips-edge: var(--chips-line, var(--seg-line));
 
   display: inline-flex;
   flex: none;
   max-width: 100%;
   height: 28px;
-  border: 1px solid var(--chips-line);
-  border-radius: 6px;
+  border: 1px solid var(--chips-edge);
+  border-radius: var(--chips-r, 6px);
+  background: var(--chips-bg, none);
   overflow: auto hidden;
   scrollbar-width: none;
-
-  .dark & {
-    --chips-line: #374151;
-  }
 }
 
 .choice-chips__chip {
@@ -67,15 +71,18 @@ const nameOf = (o: FieldOption) =>
   gap: 5px;
   height: 26px;
   padding: 0 9px;
+  border-radius: var(--chips-opt-r, 0);
   color: var(--f-text);
-  font-size: 12px;
+  font-size: var(--f-size);
   white-space: nowrap;
 
   & + & {
-    border-left: 1px solid var(--chips-line);
+    border-left: 1px solid var(--chips-edge);
   }
 
   &:hover {
+    --f-label: var(--f-label-hover);
+
     background: var(--f-hover);
   }
 
@@ -87,7 +94,7 @@ const nameOf = (o: FieldOption) =>
     background: var(--f-on-bg);
     box-shadow: inset 0 0 0 1px var(--f-on-line);
     color: var(--f-on-text);
-    font-weight: 600;
+    font-weight: var(--seg-on-weight);
   }
 
   &:disabled {
@@ -113,11 +120,11 @@ const nameOf = (o: FieldOption) =>
 
 @media (max-width: 639px) {
   .choice-chips {
-    height: 44px;
+    height: var(--f-h-phone);
   }
 
   .choice-chips__chip {
-    height: 42px;
+    height: calc(var(--f-h-phone) - 2px);
     padding: 0 12px;
     font-size: 14px;
   }
