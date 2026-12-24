@@ -27,8 +27,10 @@ const toPreview = (payload: XdebugTrace | XdebugTraceStored): XdebugTrace => {
 
 export const normalizeXdebugTraceEvent = (
   event: ServerEvent<XdebugTrace | XdebugTraceStored>,
-): NormalizedEvent<XdebugTrace> =>
-  normalizeEvent({ ...event, payload: toPreview(event.payload) }, {
+): NormalizedEvent<XdebugTrace> => {
+  const preview = toPreview(event.payload)
+  return normalizeEvent({ ...event, payload: preview }, {
     type: EventTypes.XdebugTrace,
-    labels: [EventTypes.XdebugTrace],
+    labels: ['xdebug', ...(preview.truncated ? [{ text: 'cut', color: 'amber' as const }] : [])],
   })
+}

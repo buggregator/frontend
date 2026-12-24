@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { computed, nextTick } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import { useSentryShown } from '@/entities/sentry'
 import { StatusPanel } from '@/shared/ui'
@@ -12,7 +12,7 @@ import { MetricsToolbar } from '../metrics-toolbar'
 import { MetricsValues } from '../metrics-values'
 
 // Metrics of Sentry SDKs and OpenTelemetry as a wall of charts by service
-// (#11756 variant A). A click opens one metric in the side panel.
+// (#11756 variant A). A click opens one metric in a window.
 
 useTitle('Sentry Metrics | Buggregator')
 
@@ -35,8 +35,7 @@ const {
   openIndex,
   open,
   close,
-  openNext,
-  isWide
+  openNext
 } = useMetricsPage()
 const { items, state, error } = catalog
 
@@ -50,22 +49,16 @@ useSentryShown('metrics', () =>
   state.value === 'ready' && narrowed.value ? shown.value.length : undefined
 )
 
-// Closed: the focus goes back to the metric's card.
-const closePanel = async () => {
-  const { metric } = query.value
-  close()
+// Closed, by the browser's Back too: the focus goes to the metric's card.
+watch(openItem, async (now, before) => {
+  if (now || !before) return
   await nextTick()
   const cards = [...document.querySelectorAll<HTMLElement>('[data-metric]')]
   cards
-    .find((card) => card.dataset.metric === metric)
+    .find((card) => card.dataset.metric === before.id)
     ?.querySelector('button')
     ?.focus({ preventScroll: true })
-}
-// Escape on the wall: the picked step first, then the panel.
-const back = () => {
-  if (picked.value) picked.value = null
-  else closePanel()
-}
+})
 </script>
 
 <template>
@@ -78,7 +71,7 @@ const back = () => {
       :filters="query"
       @change="setState"
     />
-    <div class="metrics-page" :class="{ 'metrics-page--beside': openItem && isWide }">
+    <div>
       <div class="metrics-page__main">
         <div
           v-if="state === 'loading'"
@@ -86,7 +79,11 @@ const back = () => {
           role="status"
           aria-label="Loading metrics"
         >
-          <div v-for="n in 8" :key="n" class="metrics-page__skeleton" />
+          <div
+            v-for="n in 8"
+            :key="n"
+            class="metrics-page__skeleton"
+          />
         </div>
         <StatusPanel
           v-else-if="state === 'error'"
@@ -111,7 +108,11 @@ const back = () => {
         />
 
         <template v-else>
-          <MetricsValues v-if="view === 'values'" :filters="query" :version="version + question" />
+          <MetricsValues
+            v-if="view === 'values'"
+            :filters="query"
+            :version="version + question"
+          />
           <StatusPanel
             v-else-if="!shown.length"
             title="No metrics match"
@@ -128,32 +129,26 @@ const back = () => {
             :selected-id="openItem?.id ?? ''"
             :picked="picked?.time ?? null"
             @open="open"
-            @keydown.esc="openItem && back()"
             @pick="(id, time, step) => open(id, { time, step })"
           />
         </template>
       </div>
 
-      <template v-if="openItem">
-        <div v-if="!isWide" class="metrics-page__scrim" @click="closePanel" />
-        <MetricPanel
-          :key="String(isWide)"
-          class="metrics-page__panel"
-          :item="openItem"
-          :choice="choices.choiceOf(openItem)"
-          :range="range"
-          :version="version"
-          :question="question"
-          :picked="picked"
-          :modal="!isWide"
-          :has-previous="openIndex > 0"
-          :has-next="openIndex >= 0 && openIndex < shown.length - 1"
-          @close="closePanel"
-          @step="openNext"
-          @choose="choices.setChoice(openItem, $event)"
-          @pick="picked = $event"
-        />
-      </template>
+      <MetricPanel
+        v-if="openItem"
+        :item="openItem"
+        :choice="choices.choiceOf(openItem)"
+        :range="range"
+        :version="version"
+        :question="question"
+        :picked="picked"
+        :has-previous="openIndex > 0"
+        :has-next="openIndex >= 0 && openIndex < shown.length - 1"
+        @close="close"
+        @step="openNext"
+        @choose="choices.setChoice(openItem, $event)"
+        @pick="picked = $event"
+      />
     </div>
   </div>
 </template>
@@ -161,17 +156,6 @@ const back = () => {
 <style lang="scss" scoped>
 .metrics-page__main {
   @apply flex flex-col gap-2 min-w-0 px-3 pt-3 pb-6 md:px-4;
-}
-
-.metrics-page--beside {
-  @apply grid items-start;
-  grid-template-columns: minmax(0, 1fr) clamp(480px, 42vw, 580px);
-
-  .metrics-page__panel {
-    @apply sticky;
-    top: 45px;
-    height: calc(100vh - var(--hdr-row, 3rem) - 45px);
-  }
 }
 
 .metrics-page__skeletons {
@@ -186,12 +170,6 @@ const back = () => {
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
-}
-
-.metrics-page__scrim {
-  @apply fixed inset-0;
-  z-index: var(--z-overlay);
-  background: rgb(var(--gray-950) / 50%);
 }
 
 /* On a phone the guide has its own side padding: the page's comes off. */

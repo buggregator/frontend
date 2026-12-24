@@ -3,12 +3,11 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { SearchField, IconSvg } from '@/shared/ui'
 import type { BroadcastChannel } from '../../lib/channels'
 import { formatClock } from '../../lib/format'
-import { broadcastProblems, channelKindLabel, PROBLEM_ICON } from '../../lib/payload'
+import { broadcastProblems, PROBLEM_ICON } from '../../lib/payload'
 import { ALL_CHANNELS, listKeyTarget } from '../../lib/use-broadcast-console'
-import '../broadcast-theme.css'
 
 // The console's channel list (#6614): «All channels», then one row per channel,
-// newest activity first. Arrow keys, Home and End move between rows; Enter or
+// newest activity first; a strip above the stream in a narrow pane. Arrow keys, Home and End move between rows; Enter or
 // Space picks one. One tab stop: the picked row (or the first).
 type Props = {
   channels: BroadcastChannel[]
@@ -73,55 +72,41 @@ const lastLine = (c: BroadcastChannel) => {
       ref="list"
       class="bc-channels__list"
     >
-      <template
+      <button
         v-for="(row, i) in rows"
         :key="row.id"
+        type="button"
+        class="bc-channels__row"
+        :class="{ 'bc-channels__row--on': row.id === selectedId }"
+        :aria-current="row.id === selectedId ? 'true' : undefined"
+        :tabindex="i === tabStop ? 0 : -1"
+        data-channel-row
+        @click="emit('select', row.id)"
+        @keydown="onKey($event, i)"
+        @focus="focusIndex = i"
       >
-        <p
-          v-if="i === 1"
-          class="bc-channels__head"
-          aria-hidden="true"
-        >
-          <span>Channels</span><span>events</span>
-        </p>
-        <button
-          type="button"
-          class="bc-channels__row"
-          :class="{ 'bc-channels__row--on': row.id === selectedId }"
-          :aria-current="row.id === selectedId ? 'true' : undefined"
-          :tabindex="i === tabStop ? 0 : -1"
-          data-channel-row
-          @click="emit('select', row.id)"
-          @keydown="onKey($event, i)"
-          @focus="focusIndex = i"
-        >
-          <template v-if="row.channel">
-            <span class="bc-channels__kind">{{ channelKindLabel(row.channel.kind) }}</span>
-            <span
-              class="bc-channels__name"
-              :title="row.channel.id"
-            >{{ row.channel.id }}</span>
-            <span class="bc-channels__count">{{ row.channel.count }}</span>
-            <span
-              class="bc-channels__last"
-              :class="{
-                'bc-channels__last--error': lastLine(row.channel).tone === 'error',
-                'bc-channels__last--warning': lastLine(row.channel).tone === 'warning'
-              }"
-            ><IconSvg
+        <template v-if="row.channel">
+          <span
+            class="bc-channels__name"
+            :title="row.channel.id"
+          >{{ row.channel.id }}</span>
+          <span class="bc-channels__count">{{ row.channel.count }}<span class="sr-only"> events</span></span>
+          <span class="bc-channels__more">
+            <span class="bc-channels__kind">{{ row.channel.kind }}</span>,
+            <span :class="lastLine(row.channel).tone && `bc-channels__last--${lastLine(row.channel).tone}`"><IconSvg
               v-if="lastLine(row.channel).icon"
+              class="bc-channels__icon"
               :name="lastLine(row.channel).icon!"
               size="xs"
             /> {{ lastLine(row.channel).text }}</span>
-          </template>
-          <template v-else>
-            <span class="bc-channels__kind">all</span>
-            <span class="bc-channels__name">All channels</span>
-            <span class="bc-channels__count">{{ totalEvents }}</span>
-            <span class="bc-channels__last">{{ totalChannels }} channel{{ totalChannels === 1 ? '' : 's' }}</span>
-          </template>
-        </button>
-      </template>
+          </span>
+        </template>
+        <template v-else>
+          <span class="bc-channels__name">All channels</span>
+          <span class="bc-channels__count">{{ totalEvents }}<span class="sr-only"> events</span></span>
+          <span class="bc-channels__more">{{ totalChannels }} channel{{ totalChannels === 1 ? '' : 's' }}</span>
+        </template>
+      </button>
       <p
         v-if="!channels.length && filter"
         class="bc-channels__none"
@@ -134,79 +119,112 @@ const lastLine = (c: BroadcastChannel) => {
 
 <style lang="scss" scoped>
 .bc-channels {
-  @apply flex flex-col min-h-0 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
 }
 
 .bc-channels__filter {
-  @apply p-3 border-b border-gray-200 dark:border-gray-700;
-}
-
-.bc-channels__input {
-  @apply h-8;
+  flex: none;
 }
 
 .bc-channels__list {
-  @apply flex-1 overflow-y-auto pb-2;
-}
-
-.bc-channels__head {
-  @apply flex justify-between px-3 pt-2.5 pb-1 text-gray-600 dark:text-gray-400 font-semibold uppercase;
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  display: grid;
+  gap: 1px;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
 }
 
 .bc-channels__row {
-  @apply grid w-full px-3 py-1.5 text-left items-baseline;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-700;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 2px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  text-align: left;
+
+  &:hover {
+    background: var(--field);
+  }
 
   &:focus-visible {
-    outline: 2px solid var(--bc-focus);
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
-
-  @media (max-width: 639px) {
-    min-height: 52px;
-  }
 }
 
-.bc-channels__row--on {
-  background: var(--bc-sel) !important;
+.bc-channels__row--on,
+.bc-channels__row--on:hover {
+  background: var(--chosen);
+  color: var(--on-chosen);
 }
 
-.bc-channels__kind {
-  @apply font-mono text-center rounded-sm border text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600;
-  font-size: 10px;
-  line-height: 16px;
-  padding: 0 4px;
-  min-width: 66px;
+.bc-channels__name,
+.bc-channels__more {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.bc-channels__name {
-  @apply font-mono text-xs text-gray-900 dark:text-gray-100 truncate;
+.bc-channels__name,
+.bc-channels__count {
+  @apply font-mono;
+
+  font-size: 12px;
+  line-height: 20px;
 }
 
 .bc-channels__count {
-  @apply font-mono text-gray-600 dark:text-gray-400;
-  font-size: 11px;
+  color: var(--text-3);
 }
 
-.bc-channels__last {
-  @apply truncate text-gray-600 dark:text-gray-400;
-  grid-column: 2 / 4;
-  font-size: 11px;
+.bc-channels__more {
+  grid-column: 1 / -1;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.bc-channels__row--on .bc-channels__count,
+.bc-channels__row--on .bc-channels__more {
+  color: inherit;
+}
+
+.bc-channels__icon {
+  display: inline-block;
+  vertical-align: -1px;
 }
 
 .bc-channels__last--error {
-  color: var(--bc-err);
+  color: var(--err);
 }
 
 .bc-channels__last--warning {
-  color: var(--bc-warn);
+  color: var(--warn);
 }
 
 .bc-channels__none {
-  @apply px-3 py-2 text-xs text-gray-600 dark:text-gray-400;
+  padding: 5px 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+@container broadcast (max-width: 760px) {
+  .bc-channels__list {
+    display: flex;
+    overflow: auto hidden;
+  }
+
+  .bc-channels__row {
+    flex: none;
+    width: auto;
+    max-width: 240px;
+    padding: 9px 8px;
+  }
 }
 </style>
