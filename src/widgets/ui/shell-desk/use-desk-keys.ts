@@ -66,14 +66,30 @@ export const useDeskKeys = (o: Options) => {
 
   const focusDetail = () =>
     o.detailEl.value?.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true })
-  const focusList = () => {
-    const id = o.openId.value
+  // The row of the list that opens it: a card, a link or a chat's button.
+  const rowOf = (id: string) => {
+    const el = o.listEl.value
+    const card = document.getElementById(id)
+    if (card && el?.contains(card)) return card
     // A row may stand for several events: it is the one that is marked.
-    const row =
-      (id && document.getElementById(id)) ||
-      o.listEl.value?.querySelector('[aria-current="true"]')?.closest<HTMLElement>('[tabindex]')
-    const target = row && o.listEl.value?.contains(row) ? row : o.listEl.value
-    target?.focus({ preventScroll: true })
+    const marked = id === o.openId.value && el?.querySelector<HTMLElement>('.event-row--selected')
+    if (marked) return marked
+    return (
+      Array.from(el?.querySelectorAll<HTMLElement>('[data-chat-id]') ?? [])
+        .find((row) => row.dataset.chatId === id)
+        ?.querySelector('button') ??
+      Array.from(el?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []).find((link) => {
+        const to = router.resolve(link.getAttribute('href')!)
+        return placeOf(to) === 'detail' && idOf(to) === id
+      })
+    )
+  }
+  const focusList = (id = o.openId.value) =>
+    ((id && rowOf(id)) || o.listEl.value)?.focus({ preventScroll: true })
+  // The focused row is open already: Enter has nothing to open.
+  const isOnOpenRow = () => {
+    const row = o.openId.value && !o.passive.value && rowOf(o.openId.value)
+    return !!row && row === document.activeElement
   }
 
   // On the window: after what listens on the document, so a key it used is known.
@@ -91,7 +107,7 @@ export const useDeskKeys = (o: Options) => {
       step(id === 'list-next' ? 1 : -1)
     } else if (id === 'list-open' && !inDetail && !o.isPhone.value && o.openId.value) {
       // The link of a row that is not open yet opens it itself.
-      if (isControlFocused()) return
+      if (isControlFocused() && !isOnOpenRow()) return
       e.preventDefault()
       if (o.passive.value) await router.push(o.passive.value)
       await nextTick()

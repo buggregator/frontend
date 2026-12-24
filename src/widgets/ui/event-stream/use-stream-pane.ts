@@ -1,7 +1,7 @@
-import { computed, nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
+import { computed, nextTick, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { eventLink } from '@/shared/lib/event-link'
-import { usePane } from '@/shared/lib/shell'
+import { usePane, usePaneList } from '@/shared/lib/shell'
 import type { ServerEvent } from '@/shared/types'
 import type { StreamLine } from './types'
 
@@ -57,46 +57,33 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
       },
       { immediate: true }
     )
-    // The newest one is offered first, the ones kept on top last.
-    const offers = computed(() => {
-      const [own, sticky] = [true, false].map((inFeed) => all.value.filter(({ key }) => !!key === inFeed))
-      return [...own, ...sticky].flatMap(({ line }) => {
-        const first = opens(line)
-        return [first, ...line.events.filter((e) => e !== first)].map((event) => ({
-          id: event.uuid,
-          to: eventLink(event)
-        }))
-      })
+  }
+
+  // The newest one is offered first, the ones kept on top last.
+  const offers = computed(() => {
+    const [own, sticky] = [true, false].map((inFeed) => all.value.filter(({ key }) => !!key === inFeed))
+    return [...own, ...sticky].flatMap(({ line }) => {
+      const first = opens(line)
+      return [first, ...line.events.filter((e) => e !== first)].map((event) => ({
+        id: event.uuid,
+        to: eventLink(event)
+      }))
     })
-    watch(
-      [offers, isLoading],
-      () => {
-        pane.list.value = {
-          offers: offers.value,
-          isLoading: isLoading.value,
-          canBeWide: true,
-          marked: () => {
-            const line = focused()
-            return line && eventLink(opens(line))
-          },
-          step: (by) => {
-            step(by)
-            const line = focused()
-            if (line && line.id !== openLine.value?.id && canShow()) router.push(eventLink(opens(line)))
-          }
-        }
-      },
-      { immediate: true }
-    )
-    onBeforeUnmount(() => (pane.list.value = undefined))
-  }
+  })
+  usePaneList(() => ({
+    offers: offers.value,
+    isLoading: isLoading.value,
+    canBeWide: true,
+    marked: () => {
+      const line = focused()
+      return line && eventLink(opens(line))
+    },
+    step: (by) => {
+      step(by)
+      const line = focused()
+      if (line && line.id !== openLine.value?.id && canShow()) router.push(eventLink(opens(line)))
+    }
+  }))
 
-  // The open event was deleted from its row: its neighbour takes the place.
-  const replaceOpen = (at: number) => {
-    if (!pane || pane.isAddressed.value) return
-    const next = all.value[Math.min(at, all.value.length - 1)]
-    if (next) router.replace(eventLink(opens(next.line)))
-  }
-
-  return { openId, openLine, canShow, replaceOpen }
+  return { openId, openLine, canShow }
 }

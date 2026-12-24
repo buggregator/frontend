@@ -116,13 +116,7 @@ const targetOf = (id: string) => lines.value.get(id)?.line.target
 // What a click on the row opens.
 const opens = (line: StreamLine) => unopenedError(line, isOpened) ?? line.target
 const open = (line?: StreamLine) => line && router.push(eventLink(opens(line)))
-const removeLine = async (line?: StreamLine) => {
-  if (!line) return
-  const at = lineIds.value.indexOf(line.id)
-  const wasOpen = line.events.some(({ uuid }) => uuid === openId.value)
-  await remove(line.events.map(({ uuid }) => uuid))
-  if (wasOpen && !lines.value.has(line.id)) replaceOpen(at)
-}
+const removeLine = (line?: StreamLine) => line && remove(line.events.map(({ uuid }) => uuid))
 
 const onTarget = (id: string, act: (uuid: string) => unknown) => {
   const target = targetOf(id)
@@ -164,7 +158,7 @@ useStreamKeys({ nextError, showNew })
 // ---- beside the open event ----
 const isLoading = computed(() => listState.value === 'loading')
 const isReady = computed(() => listState.value === 'ready')
-const { openId, openLine, canShow, replaceOpen } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
+const { openId, openLine, canShow } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
 
 useFollowNewest({
   groups,

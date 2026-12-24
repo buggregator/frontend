@@ -32,14 +32,17 @@ export const useDeskPlaces = () => {
 
   watch(
     route,
-    async (to) => {
+    async (to, from) => {
       if (place.value === 'list') {
         list.value = to
         keepList(to.fullPath)
       }
       if (place.value !== 'detail') return
       const own = listOf(to)
-      const wanted = keptList() ?? list.value?.fullPath ?? (own && router.resolve(own).fullPath)
+      // A list seen before a page of the whole width is not where this came from.
+      const isFromPair = !!from?.matched.length && ['list', 'detail'].includes(placeOf(from))
+      const current = isFromPair ? list.value?.fullPath : undefined
+      const wanted = keptList() ?? current ?? (own && router.resolve(own).fullPath)
       if (!wanted) return
       keepList(wanted)
       if (list.value?.fullPath === wanted) return

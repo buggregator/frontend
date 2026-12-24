@@ -10,6 +10,8 @@ export type Desk = {
   // The list has the whole width because the person wants it so (W).
   isWide: ComputedRef<boolean>
   toggleWide: () => void
+  // Something is shown beside the list; it has the h1.
+  hasDetail: ComputedRef<boolean>
   step: (by: 1 | -1) => void
   back: () => void
 }

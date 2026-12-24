@@ -222,19 +222,6 @@ describe('EventStream', () => {
     expect(router.replace).not.toHaveBeenCalled()
   })
 
-  it('X on the open event opens its neighbour', async () => {
-    const [a, b, c] = [1, 2, 3].map((at) => mailEvent(at, undefined, `Mail ${at}`))
-    const { store } = await openInPane([c, b, a], b.uuid)
-    removeList.mockImplementationOnce(async () => {
-      store.removeByIds([b.uuid])
-      return true
-    })
-    press('x')
-    await flushPromises()
-    expect(removeList).toHaveBeenCalledWith([b.uuid])
-    expect(router.replace).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ params: { type: 'smtp', id: a.uuid } }))
-  })
-
   const focusedRow = () => wrapper.findAll('.stream-group__row--focused').map((r) => r.get('.event-row__link').text()).join()
   const five = () => [mailEvent(5, undefined, 'M5'), mailEvent(4, undefined, 'M4'), errorEvent(3, undefined, 'Boom', 'x'), mailEvent(2, undefined, 'M2'), mailEvent(1, undefined, 'M1')]
 

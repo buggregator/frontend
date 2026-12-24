@@ -28,10 +28,13 @@ watch(
 <template>
   <div class="desk-list">
     <!-- Its word in the menu says it to the eye. -->
-    <h2 class="sr-only">{{ heading || title }}</h2>
+    <component :is="desk?.hasDetail.value ? 'h2' : 'h1'" class="sr-only">{{ heading || title }}</component>
     <div v-if="!headless" class="desk-list__tabs"><DeskTabs /></div>
     <div v-if="toolbar" :id="LIST_TOOLBAR_ID" class="desk-list__tabs" />
-    <div class="desk-list__body"><slot /></div>
+    <div
+      class="desk-list__body"
+      data-scroller
+    ><slot /></div>
     <div v-if="!headless" class="desk-list__foot">
       <DeskLive />
       <SwitchField

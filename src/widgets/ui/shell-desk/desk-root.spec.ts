@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { createMemoryHistory, createRouter, useRoute, useRouter, type Router } from 'vue-router'
 import { setShell, usePane, usePaneTitle } from '@/shared/lib/shell'
-import { useSettingsStore } from '@/shared/stores'
+import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
 import { useStreamPrefs } from '../event-stream'
 import { PageFrame } from '../page-frame'
@@ -60,9 +60,16 @@ const EventPage = defineComponent({
   },
   template: '<PageFrame :title="`Mail ${route.params.id}`"><p class="event">{{ route.params.id }}</p></PageFrame>'
 })
+// A list that says nothing of itself: its rows are links.
+const LinksPage = {
+  components: { PageFrame },
+  template: `<PageFrame title="Queues">
+    <RouterLink v-for="id in ['1', '2']" :id="'link' + id" :key="id" :to="'/sentry/queues/' + id">{{ id }}</RouterLink>
+  </PageFrame>`
+}
 const Plain = { components: { PageFrame }, template: '<PageFrame title="Settings"><p class="plain" /></PageFrame>' }
 
-const OWN: string[] = [RouteName.Home, RouteName.Login, RouteName.Settings, RouteName.EventList, RouteName.EventPage]
+const OWN: string[] = [RouteName.Home, RouteName.Login, RouteName.Settings, RouteName.EventList, RouteName.EventPage, RouteName.SentryQueues, RouteName.SentryQueueJob]
 const routes = [
   // The menu links to all of them.
   ...Object.values(RouteName)
@@ -70,6 +77,8 @@ const routes = [
     .map((name) => ({ path: `/page/of/${name}`, name, component: Plain })),
   { path: '/', name: RouteName.Home, component: ListPage },
   { path: '/login', name: RouteName.Login, component: { template: '<p class="login" />' } },
+  { path: '/sentry/queues', name: RouteName.SentryQueues, component: LinksPage },
+  { path: '/sentry/queues/:id', name: RouteName.SentryQueueJob, component: EventPage },
   { path: '/settings', name: RouteName.Settings, component: Plain },
   { path: '/:type', name: RouteName.EventList, component: ListPage },
   { path: '/:type/:id', name: RouteName.EventPage, component: () => Promise.resolve(EventPage) }
@@ -102,6 +111,7 @@ describe('Desk', () => {
       removeEventListener: vi.fn()
     }))
     window.history.replaceState(null, '')
+    HTMLElement.prototype.scrollIntoView = vi.fn()
     isPhone.value = false
     offers.value = ['a', 'b', 'c']
     canBeWide.value = wide.value = false
@@ -163,6 +173,46 @@ describe('Desk', () => {
     expect(document.activeElement?.id).toBe('a')
   })
 
+  it('goes through a list of links the same way', async () => {
+    await open('/sentry/queues')
+    expect(page.find('.desk-empty').exists()).toBe(true)
+    await press('j')
+    await press('j')
+    expect(router.currentRoute.value.path).toBe('/sentry/queues/2')
+    await press('Enter')
+    expect(document.activeElement?.id).toBe('main-content')
+    await press('Escape')
+    expect(document.activeElement?.id).toBe('link2')
+  })
+
+  it('after a page of the whole width a link brings the list of its section', async () => {
+    await open('/')
+    await router.push('/settings')
+    // A new entry of the browser's history, which the memory router does not make.
+    window.history.replaceState(null, '')
+    await router.push('/smtp/b')
+    await flushPromises()
+    expect(page.find('.desk-word[aria-current]').text()).toBe('Mail')
+  })
+
+  it('a deleted event gives its place to the next one of the list', async () => {
+    const store = useEventsStore()
+    store.events = ['a', 'b', 'c'].map((uuid) => ({ uuid, type: 'smtp' })) as never
+    await open('/')
+    await page.find('#b').trigger('click')
+    await flushPromises()
+    store.removeByIds(['a'] as never)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp/b')
+    store.removeByIds(['b'] as never)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp/c')
+    expect(page.find('.desk-word[aria-current]').text()).toBe('Stream')
+    store.removeByIds(['c'] as never)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
   it('gives a list with nothing to open the whole width', async () => {
     offers.value = []
     await open('/smtp')
@@ -178,7 +228,7 @@ describe('Desk', () => {
     expect(router.currentRoute.value.path).toBe('/smtp')
     expect(page.find('.desk__list--alone').exists()).toBe(true)
     expect(page.find('.event').exists()).toBe(false)
-    expect(document.activeElement?.id).toBe('desk-list')
+    expect(document.activeElement?.id).toBe('b')
     await page.find('#a').trigger('click')
     await flushPromises()
     expect(page.find('.desk__list--alone').exists()).toBe(false)
@@ -222,7 +272,7 @@ describe('Desk', () => {
     await page.find('[data-test="desk-back"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/smtp')
-    expect(document.activeElement?.id).toBe('desk-list')
+    expect(document.activeElement?.id).toBe('b')
     expect(mounted).toHaveBeenCalledTimes(1)
   })
 })

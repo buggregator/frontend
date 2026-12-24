@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { REST_API_URL } from '@/shared/lib/io'
+import { usePane } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import type { Uuid } from '@/shared/types'
 import { AppButton } from '@/shared/ui'
@@ -15,6 +16,7 @@ const { events } = useEvents()
 const router = useRouter()
 // Of the pane the event is in: beside a list the address may be the list's.
 const route = useRoute()
+const pane = usePane()
 
 const onDelete = async () => {
   if (!window.confirm('Delete this event? This cannot be undone.')) {
@@ -22,7 +24,8 @@ const onDelete = async () => {
   }
 
   // Stay on the event when the server refused: it still exists.
-  if (await events.removeById(props.eventId)) {
+  // Beside a list the shell shows the next event.
+  if ((await events.removeById(props.eventId)) && !pane) {
     router.push(props.list)
   }
 }

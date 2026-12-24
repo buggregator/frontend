@@ -5,6 +5,7 @@ import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shall
 import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { type Pane, type PaneList, type PaneName } from '@/shared/lib/shell'
+import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { LocalStorageKeys } from '@/shared/types'
 import { useStreamPrefs } from '../event-stream'
@@ -93,9 +94,18 @@ watch(hasList, (has) => {
 const listEl = ref<HTMLElement>()
 const detailEl = ref<HTMLElement>()
 const back = async () => {
-  await router.push(list.value?.fullPath ?? '/')
+  const id = openId.value
+  const to = list.value?.fullPath ?? '/'
+  // The entry before is the list: no second one, so Back does not return here.
+  if (window.history.state?.back === to) {
+    const isThere = new Promise<void>((done) => {
+      const stop = router.afterEach(() => (stop(), done()))
+    })
+    router.back()
+    await isThere
+  } else await router.push(to)
   await nextTick()
-  keys.focusList()
+  keys.focusList(id)
 }
 const keys = useDeskKeys({
   listEl,
@@ -129,13 +139,14 @@ const toggleWide = async () => {
     if (marked) await router.push(marked)
     return
   }
+  const id = openId.value
   const inDetail = !!detailEl.value?.contains(document.activeElement)
   wide.value = true
   if (place.value === 'detail') await router.push(list.value?.fullPath ?? '/')
   await nextTick()
-  if (inDetail) keys.focusList()
+  if (inDetail) keys.focusList(id)
 }
-provide(DESK, { isPhone, isHeadless, isAlone, isWide, toggleWide, step: keys.step, back })
+provide(DESK, { isPhone, isHeadless, isAlone, isWide, toggleWide, hasDetail: computed(() => !!detail.value), step: keys.step, back })
 
 // A filter or a search of the list keeps the event that is open.
 const onListMove = (to: RouteLocationResolved) => {
@@ -143,6 +154,24 @@ const onListMove = (to: RouteLocationResolved) => {
   setList(to as unknown as RouteLocationNormalizedLoaded)
   return true
 }
+
+// The open event was deleted, here or elsewhere: the next one takes its place.
+useEventsStore().$onAction(({ name, args, store, after }) => {
+  if (name !== 'removeByIds' && name !== 'removeAll') return
+  const id = openId.value
+  if (place.value !== 'detail' || !id) return
+  const wasThere = store.events.some(({ uuid }) => uuid === id)
+  const offers = paneList.value?.offers ?? []
+  after(() => {
+    const there = new Set(store.events.map(({ uuid }) => uuid))
+    const isAsked = name === 'removeByIds' && (args[0] as string[]).includes(id)
+    if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id)) return
+    const at = offers.findIndex((offer) => offer.id === id)
+    const rest = [...offers.slice(at + 1), ...offers.slice(0, Math.max(0, at)).reverse()]
+    const next = at < 0 ? undefined : rest.find((offer) => there.has(offer.id))
+    router.replace(next && !isPhone.value ? next.to : (list.value?.fullPath ?? '/'))
+  })
+})
 
 // On a phone one of them is seen: the focus goes along.
 watch(place, async (to, from) => {
