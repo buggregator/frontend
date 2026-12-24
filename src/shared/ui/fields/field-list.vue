@@ -446,6 +446,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   color: var(--pop-on-text, inherit);
 }
 
+// Under the pointer or the keys it keeps its filling; the ring tells it is active.
+.field-list__option--on[data-active='true'] {
+  background: var(--pop-on, var(--pop-hover));
+  box-shadow: var(--pop-on-active, none);
+}
+
 .field-list__option--on .field-list__name {
   font-weight: 600;
 }

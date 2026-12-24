@@ -41,16 +41,6 @@
   @apply hover:bg-rose-50 dark:hover:bg-rose-500/10;
 }
 
-.rule-icon {
-  @apply inline-flex items-center justify-center w-8 h-8 rounded text-xs text-gray-600 dark:text-gray-300 shrink-0;
-  @apply hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
-
-  @media (max-width: 639px) {
-    @apply w-11 h-11;
-  }
-}
-
 .rule-link {
   @apply self-start text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline rounded;
   @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400;
