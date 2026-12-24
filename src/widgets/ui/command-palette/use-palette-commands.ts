@@ -5,6 +5,7 @@ import { useServerUpdateStore } from '@/entities/server-update'
 import { useXdebugEnabled } from '@/entities/xdebug'
 import { GENAI_MODULE, MENU_EVENT_GROUPS, PAGES_SETTINGS, SETTINGS_SECTIONS, typePageLink } from '@/shared/constants'
 import type { Command } from '@/shared/lib/command-palette'
+import { useShell } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { isShortcutsOverlayOpen } from '@/shared/lib/use-global-shortcuts'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
@@ -170,9 +171,11 @@ export const usePaletteCommands = () => {
       : []
   )
 
+  // As on the page: not those the shell in use has no use for.
+  const shell = useShell()
   const settings = computed<Command[]>(() =>
     SETTINGS_SECTIONS.flatMap((section) =>
-      section.items.map<Command>((item) => ({
+      section.items.filter((item) => !shell.value?.hiddenSettings?.includes(item.id)).map<Command>((item) => ({
         id: `setting-${item.id}`,
         group: 'settings',
         label: item.label,

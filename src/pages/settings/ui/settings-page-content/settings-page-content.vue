@@ -12,6 +12,7 @@ import {
   SETTINGS_SECTIONS
 } from '@/shared/constants'
 import { pathToIDEFilePath } from '@/shared/lib/helpers/pathToIDEFilePath'
+import { useShell } from '@/shared/lib/shell'
 import { STICKY_LIMIT_MAX } from '@/shared/lib/sticky-events'
 import { type NavVariant, useSettingsStore } from '@/shared/stores'
 import type { FilePathMapping } from '@/shared/types'
@@ -90,10 +91,15 @@ const NAV_OPTIONS: SegmentedOption<NavVariant>[] = [
 ]
 
 // «About & updates» needs GET /api/update; older servers show «About».
+// Settings the shell in use has no use for are neither shown nor found.
+const shell = useShell()
+const isHidden = (id: string) => !!shell.value?.hiddenSettings?.includes(id)
 const sections = computed(() =>
-  SETTINGS_SECTIONS.map((section) =>
-    section.id === 'updates' && !updateStatus.value ? { ...section, title: 'About' } : section
-  )
+  SETTINGS_SECTIONS.map((section) => ({
+    ...section,
+    title: section.id === 'updates' && !updateStatus.value ? 'About' : section.title,
+    items: section.items.filter((item) => !isHidden(item.id))
+  }))
 )
 
 const search = useSettingsSearch(() => sections.value)
@@ -247,6 +253,7 @@ useTitle('Settings | Buggregator')
             </SettingsRow>
 
             <SettingsRow
+              v-if="!isHidden(SETTINGS_ITEMS.pinHeader.id)"
               v-slot="{ hintId }"
               :item="SETTINGS_ITEMS.pinHeader"
             >
@@ -311,6 +318,7 @@ useTitle('Settings | Buggregator')
         >
           <div class="s-card">
             <SettingsRow
+              v-if="!isHidden(SETTINGS_ITEMS.navVariant.id)"
               v-slot="{ labelId, hintId }"
               :item="SETTINGS_ITEMS.navVariant"
             >

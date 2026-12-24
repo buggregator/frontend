@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { setShell } from '@/shared/lib/shell'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
 import CommandPalette from './command-palette.vue'
@@ -226,6 +227,19 @@ describe('CommandPalette', () => {
     expect(options()).toHaveLength(0)
     expect(document.body.textContent).toContain('Nothing matches «zzz».')
     expect(document.querySelector('[role="status"]')?.textContent?.trim()).toBe('Nothing matches.')
+    wrapper.unmount()
+  })
+
+  it('does not offer a setting the shell in use hides', async () => {
+    const { wrapper, type, options } = await setup()
+    const labels = () => options().map((o) => o.textContent ?? '').filter((text) => text.includes('Pin header'))
+    await type('pin header')
+    expect(labels()).toHaveLength(1)
+
+    setShell({ component: { template: '<div/>' }, hiddenSettings: ['pin-header'] })
+    await flushPromises()
+    expect(labels()).toHaveLength(0)
+    setShell(null)
     wrapper.unmount()
   })
 

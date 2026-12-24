@@ -17,8 +17,10 @@ declare global {
 const app = createApp(App)
 
 app.use(createPinia())
-app.use(createAppRouter())
 
 // The menu, the header and the icons of the look come first, so no other ones
-// flash.
-Promise.all([startShell(), useLookIcons()]).then(() => app.mount('#app'))
+// flash. The router too: its redirects ask the shell which menu is in use.
+Promise.all([startShell(), useLookIcons()]).then(() => {
+  app.use(createAppRouter())
+  app.mount('#app')
+})

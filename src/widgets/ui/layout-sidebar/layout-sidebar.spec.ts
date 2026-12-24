@@ -316,11 +316,13 @@ describe('LayoutSidebar: project list rows', () => {
     store.setAvailableProjects(projects)
     store.setActiveProjectKey('shop')
     const wrapper = render()
-    const switcherBug = wrapper.get('[data-test="project-switcher"] [data-test="project-avatar"]').html()
+    // Drawn in two components: only their style marks may differ.
+    const drawn = (el: Pick<DOMWrapper<Element>, 'html'>) => el.html().replace(/ data-v-\w+=""/g, '')
+    const switcherBug = drawn(wrapper.get('[data-test="project-switcher"] [data-test="project-avatar"]'))
     await wrapper.get('[data-test="project-switcher"]').trigger('click')
 
     const rows = inPage().findAll('[role="menuitemradio"]')
-    const bugs = rows.map((row) => row.get('[data-test="project-avatar"]').html())
+    const bugs = rows.map((row) => drawn(row.get('[data-test="project-avatar"]')))
     expect(bugs[2]).toBe(switcherBug)
     expect(new Set(bugs).size).toBe(4)
     expect(wrapper.html()).not.toContain('linear-gradient')
