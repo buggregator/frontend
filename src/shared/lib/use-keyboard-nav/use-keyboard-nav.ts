@@ -113,7 +113,9 @@ export function useKeyboardNav(
       switch (id) {
         case 'list-delete':
           if (options.onDelete) {
-            const deletedIndex = Math.max(0, ids.indexOf(focusedId.value))
+            // Gone already while its deletion is shown: the place it had.
+            const at = ids.indexOf(focusedId.value)
+            const deletedIndex = at < 0 ? focusedIndex.value : at
             options.onDelete(focusedId.value)
             if (ids.length > 1) {
               const nextIndex = deletedIndex < ids.length - 1 ? deletedIndex : deletedIndex - 1

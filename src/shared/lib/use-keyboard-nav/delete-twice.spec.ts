@@ -1,0 +1,40 @@
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { defineComponent, h, ref, type Ref } from 'vue'
+import { useKeyboardNav } from './use-keyboard-nav'
+
+const press = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+let focused: Ref<string | null>
+const ids = ref<string[]>([])
+const deleted: string[] = []
+let wrapper: ReturnType<typeof mount>
+beforeEach(() => {
+  const m = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), clear: () => m.clear() })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  setActivePinia(createPinia())
+  vi.useFakeTimers()
+  ids.value = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ']
+  deleted.length = 0
+  wrapper = mount(defineComponent({ setup() {
+    focused = useKeyboardNav(ids, { scrollToId: () => {}, onDelete: (id) => { if (ids.value.includes(id)) deleted.push(id); ids.value = ids.value.filter((x) => x !== id) } }).focusedId
+    return () => h('div')
+  } }), { attachTo: document.body })
+})
+afterEach(() => { wrapper.unmount(); vi.useRealTimers(); vi.unstubAllGlobals() })
+
+it('X pressed twice quickly keeps the place in the list', () => {
+  press('j'); press('j'); press('j'); press('j')
+  expect(focused.value).toBe('d')
+  press('x'); vi.advanceTimersByTime(150); press('x'); vi.advanceTimersByTime(1000)
+  expect(deleted).toEqual(['d'])
+  expect(focused.value).toBe('e')
+})
+it('X held down never deletes an event above the chosen one', () => {
+  press('j'); press('j'); press('j'); press('j')
+  press('x'); vi.advanceTimersByTime(500)
+  for (let i = 0; i < 30; i++) { press('x'); vi.advanceTimersByTime(33) }
+  vi.advanceTimersByTime(1000)
+  expect(deleted.filter((id) => 'abc'.includes(id))).toEqual([])
+})
