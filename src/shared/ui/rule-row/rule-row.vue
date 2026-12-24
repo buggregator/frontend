@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { ref } from 'vue'
+import { useMovedFocus } from '../../lib/use-moved-focus'
 import { AppButton } from '../app-button'
 import { SwitchField } from '../fields'
 import { IconSvg } from '../icon-svg'
@@ -44,15 +46,22 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{ edit: []; toggle: []; move: [delta: -1 | 1] }>()
 
+const main = ref<HTMLButtonElement | null>(null)
+const { hold } = useMovedFocus(() => props.order, main)
+const move = (delta: -1 | 1) => {
+  hold()
+  emit('move', delta)
+}
+
 // Alt+↑/↓ moves the rule; the buttons do the same.
 const onKey = (e: KeyboardEvent) => {
   if (!e.altKey || props.readOnly) return
   if (e.key === 'ArrowUp' && props.canMoveUp) {
     e.preventDefault()
-    emit('move', -1)
+    move(-1)
   } else if (e.key === 'ArrowDown' && props.canMoveDown) {
     e.preventDefault()
-    emit('move', 1)
+    move(1)
   }
 }
 </script>
@@ -74,6 +83,7 @@ const onKey = (e: KeyboardEvent) => {
     />
 
     <button
+      ref="main"
       type="button"
       class="rule-row__main"
       :aria-pressed="selected"
@@ -148,7 +158,7 @@ const onKey = (e: KeyboardEvent) => {
         :label="`Move ${label} up`"
         title="Move up (Alt+↑)"
         :disabled="!canMoveUp"
-        @click="emit('move', -1)"
+        @click="move(-1)"
       />
       <AppButton
         icon="arrow-down"
@@ -156,7 +166,7 @@ const onKey = (e: KeyboardEvent) => {
         :label="`Move ${label} down`"
         title="Move down (Alt+↓)"
         :disabled="!canMoveDown"
-        @click="emit('move', 1)"
+        @click="move(1)"
       />
     </span>
   </div>

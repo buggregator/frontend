@@ -221,7 +221,8 @@
 }
 
 .rules-page__recent-what {
-  flex: 1;
+  // Wide enough to tell a line from the next one, else the rest goes under it.
+  flex: 1 1 8rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

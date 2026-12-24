@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useMovedFocus } from '@/shared/lib/use-moved-focus'
 import { AppButton, IconSvg, SwitchField } from '@/shared/ui'
 import { conditionsCountText, conditionText } from '../../lib/mock-conditions'
 import { delayText } from '../../lib/mock-format'
@@ -29,6 +30,13 @@ const emit = defineEmits<{
 
 const label = computed(() => props.rule.name || `${props.rule.method} ${props.rule.path}`)
 
+const main = ref<HTMLButtonElement | null>(null)
+const { hold } = useMovedFocus(() => props.order, main)
+const move = (delta: -1 | 1) => {
+  hold()
+  emit('move', props.rule, delta)
+}
+
 const conditions = computed(() => props.rule.conditions ?? [])
 const conditionsTitle = computed(() => conditions.value.map(conditionText).join('\n'))
 </script>
@@ -55,6 +63,7 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
     />
 
     <button
+      ref="main"
       type="button"
       class="mock-rule-row__main"
       :aria-pressed="selected"
@@ -136,14 +145,14 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
           icon-only
           :label="`Move ${label} up`"
           :disabled="!canMoveUp"
-          @click="emit('move', rule, -1)"
+          @click="move(-1)"
         />
         <AppButton
           icon="arrow-down"
           icon-only
           :label="`Move ${label} down`"
           :disabled="!canMoveDown"
-          @click="emit('move', rule, 1)"
+          @click="move(1)"
         />
       </span>
     </span>
