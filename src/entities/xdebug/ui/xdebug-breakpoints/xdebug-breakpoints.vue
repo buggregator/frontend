@@ -170,6 +170,7 @@ const submitCondition = async (id: number, value = draft.value) => {
             v-if="row.bp.type === 'line'"
             :ref="condRef(row.bp.id)"
             icon="filter"
+            class="xdebug-bp__cond"
             icon-only
             :label="`${row.bp.condition ? 'Edit' : 'Add'} condition: ${where(row.bp)}`"
             :aria-expanded="editing === row.bp.id"
@@ -459,5 +460,9 @@ const submitCondition = async (id: number, value = draft.value) => {
 
 .xdebug-bp__note {
   @apply px-3 pt-0.5 pb-2 text-2xs text-gray-500 dark:text-gray-400;
+}
+
+.xdebug-bp__cond[aria-expanded='true'] {
+  @apply text-blue-700 dark:text-blue-300;
 }
 </style>

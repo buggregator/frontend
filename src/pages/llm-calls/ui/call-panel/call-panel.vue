@@ -134,6 +134,7 @@ const onEscape = (e: KeyboardEvent) => {
             icon="times"
             icon-only
             label="Close the call"
+            title="Close (Esc)"
             @click="emit('close')"
           />
         </div>

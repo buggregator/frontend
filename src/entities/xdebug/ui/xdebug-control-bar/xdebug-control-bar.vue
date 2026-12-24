@@ -172,17 +172,20 @@ const send = (command: XdebugCommand) => {
         <AppButton
           ref="cancelButton"
           variant="quiet"
+          size="form"
           @click="closeConfirm()"
         >
           Cancel
         </AppButton>
         <AppButton
+          size="form"
           @click="closeConfirm('detach')"
         >
           Release instead
         </AppButton>
         <AppButton
           variant="danger-fill"
+          size="form"
           @click="closeConfirm('stop')"
         >
           Stop request
