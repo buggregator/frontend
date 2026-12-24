@@ -169,6 +169,17 @@ describe('service map model', () => {
     expect(m.nodes.find((n) => n.id === 'redis')).toMatchObject({ external: true, kind: 'external' })
   })
 
+  it.each([
+    ['two services that call each other', [edge('a', 'b', 50), edge('b', 'a', 50)], ['', '']],
+    ['two kinds of calls the same way', [edge('a', 'b', 50), edge('a', 'b', 50, 0, 100, 'queue')], ['http', 'queue']]
+  ])('%s: two paths, and both labels can be read and pressed', (_, edges, kinds) => {
+    const [one, two] = buildServiceMap({ window_minutes: 60, nodes: [node('a', 100), node('b', 100)], edges }).edges
+    expect(one.d).not.toBe(two.d)
+    // A label is 18 px high and up to 64 px wide.
+    expect(Math.abs(one.label.y - two.label.y) >= 18 || Math.abs(one.label.x - two.label.x) >= 64).toBe(true)
+    expect([one.kind, two.kind]).toEqual(kinds)
+  })
+
   it('formats numbers the way the labels show them', () => {
     expect(formatMs(1900)).toBe('1.9 s')
     expect(formatMs(380)).toBe('380 ms')

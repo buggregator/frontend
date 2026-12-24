@@ -42,6 +42,8 @@ export type MapEdge = {
   source: string
   target: string
   opType: string
+  // The kind of the calls, when several lines go the same way: «http», «queue».
+  kind: string
   count: number
   errors: number
   errorRate: number
@@ -182,21 +184,26 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
     ...edgesIn.map((e) => e.request_count),
     ...entryIds.map((id) => byId.get(id)!.inCount)
   )
-  // From the right side of one box to the left side of the other. A longer way
-  // goes through the points of the layout, around the boxes between them.
-  const lineOf = (s: Pt, t: Pt, points: Pt[] = []) => {
-    const start = { x: s.x + NODE_W, y: s.y + NODE_H / 2 }
-    const end = { x: t.x - 3, y: t.y + NODE_H / 2 }
+  // Between the sides of the boxes that face each other. A longer way goes
+  // through the points of the layout, around the boxes between them; so does
+  // one of several lines of a pair, or they would lie on top of each other.
+  const lineOf = (s: Pt, t: Pt, points: Pt[] = [], isOneOfMany = false) => {
+    const isBack = t.x < s.x
+    const start = { x: isBack ? s.x : s.x + NODE_W, y: s.y + NODE_H / 2 }
+    const end = { x: isBack ? t.x + NODE_W + 3 : t.x - 3, y: t.y + NODE_H / 2 }
     const inner = points.slice(1, -1).map(at)
-    return [start, ...(inner.length > 1 ? inner : []), end]
+    return [start, ...(inner.length > 1 || isOneOfMany ? inner : []), end]
   }
+  const linesFrom = (source: string, target: string) =>
+    edgesIn.filter((e) => e.source === source && e.target === target).length
 
   const edges: MapEdge[] = edgesIn.map((e) => {
     const id = edgeId(e)
     const s = byId.get(e.source)!
     const t = byId.get(e.target)!
     const de = g.edge({ v: e.source, w: e.target, name: id }) as { points?: Pt[]; x?: number; y?: number }
-    const line = lineOf(s, t, de.points)
+    const sameWay = linesFrom(e.source, e.target)
+    const line = lineOf(s, t, de.points, sameWay + linesFrom(e.target, e.source) > 1)
     const errorRate = e.error_rate ?? rate(e.error_count, e.request_count)
     const label =
       line.length > 2 && de.x !== undefined && de.y !== undefined
@@ -207,6 +214,7 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
       source: e.source,
       target: e.target,
       opType: e.op_type,
+      kind: sameWay > 1 ? e.op_type : '',
       count: e.request_count,
       errors: e.error_count,
       errorRate,
@@ -309,13 +317,14 @@ export const litPart = (model: ServiceMapModel, sel: MapSelection): { nodes: Set
   return { nodes, edges }
 }
 
-export type CallRow = { edgeId: string; service: string; count: number; errors: number; errorRate: number; p95: number | null }
+export type CallRow = { edgeId: string; service: string; kind: string; count: number; errors: number; errorRate: number; p95: number | null }
 
 // The drawer's «Uses» (calls it makes) and «Used» (who calls it), as Zipkin.
 export const serviceCalls = (model: ServiceMapModel, id: string) => {
   const row = (e: MapEdge, other: string): CallRow => ({
     edgeId: e.id,
     service: other,
+    kind: e.kind,
     count: e.count,
     errors: e.errors,
     errorRate: e.errorRate,
@@ -341,6 +350,8 @@ export const boundsOf = (model: ServiceMapModel, ids: Iterable<string>) => {
     h: Math.max(...list.map((n) => n.y + n.h)) - y
   }
 }
+
+export const callsText = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'call' : 'calls'}`
 
 // «1.9 s», «380 ms».
 export const formatMs = (ms: number | null | undefined) =>

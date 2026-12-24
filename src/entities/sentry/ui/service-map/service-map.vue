@@ -3,10 +3,11 @@ import { useElementSize, useMediaQuery, useThrottleFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { useEventsStore } from '@/shared/stores'
-import { IconSvg, SectionCard, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, IconSvg, SectionCard, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import {
   boundsOf,
   buildServiceMap,
+  callsText,
   formatMs,
   formatPercent,
   hotList,
@@ -72,9 +73,15 @@ const closePanel = () => {
   opener = null
   if (back?.isConnected) nextTick(() => back.focus())
 }
-watch(model, (m) => {
+const root = ref<HTMLElement>()
+watch(model, async (m) => {
   // A refresh keeps the selection while it is still on the map.
-  if (m && selection.value && !litPart(m, selection.value)) selection.value = null
+  if (!m || !selection.value || litPart(m, selection.value)) return
+  const hadFocus = root.value?.contains(document.activeElement)
+  selection.value = null
+  await nextTick()
+  // What had the focus left with the service.
+  if (hadFocus && !root.value?.contains(document.activeElement)) scroller.value?.focus()
 })
 const dimNode = (id: string) => !!lit.value && !lit.value.nodes.has(id)
 const dimEdge = (id: string) => !!lit.value && !lit.value.edges.has(id)
@@ -82,17 +89,18 @@ const dimEdge = (id: string) => !!lit.value && !lit.value.edges.has(id)
 // Where to look first: the lines that fail, are slow or carry the most.
 const hot = computed(() => (model.value ? hotList(model.value) : []))
 const hotText = (kind: HotSpotKind, e: MapEdge) => {
-  if (kind === 'errors') return `${formatPercent(e.errorRate)} of ${e.count} calls fail`
+  if (kind === 'errors') return `${formatPercent(e.errorRate)} of ${callsText(e.count)} fail`
   if (kind === 'slowest') return `the slowest, p95 ${formatMs(e.p95)}`
   return `the busiest, ${formatPercent(e.share)} of what ${e.source} calls`
 }
 
 const callsOf = (n: MapNode) => {
-  const calls = `${n.inCount.toLocaleString('en')} ${n.inCount === 1 ? 'call' : 'calls'}`
-  return n.hot ? `${n.inCount.toLocaleString('en')}, ${formatPercent(n.errorRate)} fail` : calls
+  return n.hot
+    ? `${n.inCount.toLocaleString('en')}, ${formatPercent(n.errorRate)} fail`
+    : callsText(n.inCount)
 }
 const edgeLabel = (e: MapEdge) =>
-  `${e.source} to ${e.target}: ${e.count} calls, ${formatPercent(e.share)} of ${e.source}` +
+  `${e.source} to ${e.target}${e.kind && `, ${e.kind}`}: ${callsText(e.count)}, ${formatPercent(e.share)} of ${e.source}` +
   `${e.errors ? `, ${formatPercent(e.errorRate)} failed` : ', no errors'}, p95 ${formatMs(e.p95)}`
 
 // The whole map in view while it can be read (down to 70 %); a wider one pans.
@@ -135,6 +143,7 @@ const box = (at: { x: number; y: number }) => ({
 
 <template>
   <div
+    ref="root"
     class="svc-map"
     data-test="service-map"
     @keydown="onKeydown"
@@ -163,6 +172,19 @@ const box = (at: { x: number; y: number }) => ({
     />
 
     <template v-else-if="model">
+      <p
+        v-if="error"
+        class="svc-map__stale"
+        role="alert"
+      >
+        Could not refresh the map, it shows what came before: {{ error }}
+        <AppButton
+          :disabled="loading"
+          @click="load"
+        >
+          Try again
+        </AppButton>
+      </p>
       <p class="svc-map__about">
         Every service that sent a trace in this period. The dashed ones are only known from calls
         to them. A heavy line carries many calls, a red one fails.
@@ -175,6 +197,7 @@ const box = (at: { x: number; y: number }) => ({
         <div
           ref="scroller"
           class="svc-map__scroller"
+          tabindex="-1"
         >
           <div :style="{ width: `${model.width * scale}px`, height: `${model.height * scale}px` }">
             <div
@@ -307,13 +330,13 @@ const box = (at: { x: number; y: number }) => ({
         >
           <span
             class="svc-map__dot"
-            :class="{ 'svc-map__dot--err': kinds.includes('errors'), 'svc-map__dot--warn': kinds[0] === 'slowest' }"
+            :class="{ 'svc-map__dot--err': edge.isErr, 'svc-map__dot--warn': kinds[0] === 'slowest' }"
           />
           <span class="svc-map__hot-text">
             <b class="svc-map__hot-line">{{ edge.source }} <IconSvg
               name="arrow-right"
               size="xs"
-            /><span class="sr-only">to</span> {{ edge.target }}</b>
+            /><span class="sr-only">to</span> {{ edge.target }}{{ edge.kind && `, ${edge.kind}` }}</b>
             {{ kinds.map((k) => hotText(k, edge)).join(', ') }}
           </span>
           <IconSvg
@@ -337,6 +360,14 @@ const box = (at: { x: number; y: number }) => ({
   color: var(--text);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.svc-map__stale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  color: var(--err);
 }
 
 .svc-map__about {
@@ -390,6 +421,11 @@ const box = (at: { x: number; y: number }) => ({
 
 .svc-map__scroller {
   --svc-line: rgb(var(--gray-500));
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 .is-dim {

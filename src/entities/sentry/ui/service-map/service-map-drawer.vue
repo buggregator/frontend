@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouteName } from '@/shared/types'
 import { AppButton, EventTag, IconSvg } from '@/shared/ui'
 import {
+  callsText,
   formatMs,
   formatPercent,
   formatRpm,
@@ -39,6 +40,14 @@ const sides = computed(() => {
 const fromClients = computed(() =>
   node.value ? serviceCalls(props.model, node.value.id).entryCount : 0
 )
+
+// The pressed row leaves with the service: the focus goes to the new title.
+const title = ref<HTMLElement>()
+const openLine = async (id: string) => {
+  emit('select', { kind: 'edge', id })
+  await nextTick()
+  title.value?.focus()
+}
 
 // A line's traces: the first 20 come with the map, the rest on demand.
 const { getServiceMapEdge } = useSentryRequests()
@@ -109,7 +118,11 @@ const rateText = (count: number) => {
     data-test="svc-drawer"
   >
     <header class="svc-drawer__head">
-      <h3 class="svc-drawer__title">
+      <h3
+        ref="title"
+        class="svc-drawer__title"
+        tabindex="-1"
+      >
         <template v-if="node">
           {{ node.label }}
         </template>
@@ -117,7 +130,7 @@ const rateText = (count: number) => {
           {{ edge.source }} <IconSvg
             name="arrow-right"
             size="xs"
-          /><span class="sr-only">to</span> {{ edge.target }}
+          /><span class="sr-only">to</span> {{ edge.target }}{{ edge.kind && `, ${edge.kind}` }}
         </template>
       </h3>
       <EventTag v-if="node?.external">
@@ -156,7 +169,7 @@ const rateText = (count: number) => {
         v-if="fromClients"
         class="svc-drawer__note"
       >
-        {{ fromClients.toLocaleString('en') }} calls come from outside.
+        {{ callsText(fromClients) }} {{ fromClients === 1 ? 'comes' : 'come' }} from outside.
       </p>
 
       <template
@@ -171,9 +184,9 @@ const rateText = (count: number) => {
           :key="r.edgeId"
           type="button"
           class="svc-drawer__row"
-          @click="emit('select', { kind: 'edge', id: r.edgeId })"
+          @click="openLine(r.edgeId)"
         >
-          <span class="svc-drawer__name">{{ r.service }}</span>
+          <span class="svc-drawer__name">{{ r.service }}{{ r.kind && `, ${r.kind}` }}</span>
           <span class="svc-drawer__quiet">{{ r.count.toLocaleString('en') }}×</span>
           <span :class="isErr(r.errorRate) ? 'svc-drawer__err' : 'svc-drawer__quiet'">{{
             isErr(r.errorRate) ? `${formatPercent(r.errorRate)} fail, ` : ''
@@ -265,6 +278,12 @@ const rateText = (count: number) => {
   svg {
     display: inline;
   }
+}
+
+.svc-drawer__title:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .svc-drawer__link {
