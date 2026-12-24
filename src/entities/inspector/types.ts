@@ -35,6 +35,8 @@ export interface InspectorTransaction {
   timestamp: number,
   memory_peak?: number,
   duration: number,
+  // What the app told about it: Response, Command, Payload…
+  context?: Record<string, unknown>,
 }
 
 export interface InspectorSegment {
@@ -56,6 +58,15 @@ export interface InspectorSegment {
   context: object
   duration: number,
   name?: string,
+}
+
+// An exception caught while the transaction ran.
+export interface InspectorError {
+  model: 'error',
+  message?: string,
+  class?: string,
+  file?: string,
+  line?: number,
 }
 
 export type Inspector = InspectorTransaction[] | InspectorSegment[];

@@ -1,9 +1,13 @@
 <script lang="ts" setup>
+import moment from 'moment'
 import { computed } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
-import { TableBase, TableBaseRow, EventDetailLayout, EventDetailSection } from '@/shared/ui'
-import type { Inspector, InspectorTransaction } from '../../types'
-import { InspectorPageTimeline } from '../inspector-page-timeline'
+import { EventNote, EventTag, EventView, FactLine } from '@/shared/ui'
+import { errorsOf, hostText, resultOf } from '../../lib/inspector-details'
+import { msText, transactionOf } from '../../lib/inspector-segments'
+import { inspectorTimestampToDate } from '../../lib/inspector-timestamp'
+import type { Inspector } from '../../types'
+import { useInspectorSections } from './use-inspector-sections'
 
 type Props = {
   event: NormalizedEvent<Inspector>
@@ -11,195 +15,82 @@ type Props = {
 
 const props = defineProps<Props>()
 
-const transaction = computed(() => props.event?.payload[0] as InspectorTransaction)
+const transaction = computed(() => transactionOf(props.event.payload))
+const sections = useInspectorSections(() => props.event)
+const errors = computed(() => errorsOf(props.event.payload))
+const result = computed(() => resultOf(props.event.payload))
 
-const http = computed(() => transaction.value?.http)
-const host = computed(() => transaction.value?.host)
-
-const method = computed(() => http.value?.request?.method || 'GET')
-const fullUrl = computed(() => http.value?.url?.full || http.value?.url?.path || '')
-
-const methodColor = computed(() => {
-  const m = method.value?.toUpperCase()
-  if (m === 'GET') return 'text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-500/10'
-  if (m === 'POST') return 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10'
-  if (m === 'PUT' || m === 'PATCH')
-    return 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10'
-  if (m === 'DELETE') return 'text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10'
-  return 'text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-500/10'
+const facts = computed(() => {
+  const { duration, memory_peak: memory } = transaction.value
+  return [
+    { label: 'Took', value: msText(duration || 0) },
+    // The SDK sends it in MB (audit 5.18).
+    { label: 'Peak memory', value: memory ? `${Number(Number(memory).toFixed(2))} MB` : '' },
+    { label: 'Ran on', value: hostText(props.event.payload) }
+  ]
 })
-
-const resultColor = computed(() => {
-  const r = (transaction.value?.result || 'success').toLowerCase()
-  if (r === 'success' || r === '200') return 'text-green-700 dark:text-green-400'
-  if (r.startsWith('4') || r === 'error') return 'text-red-700 dark:text-red-400'
-  if (r.startsWith('5')) return 'text-red-700 dark:text-red-400'
-  return 'text-gray-600 dark:text-gray-300'
+// When it began, by the clock of the app.
+const time = computed(() => {
+  const date = inspectorTimestampToDate(transaction.value.timestamp) ?? props.event.date
+  return date ? moment(date).format('DD.MM.YYYY HH:mm:ss') : ''
 })
 </script>
 
 <template>
-  <EventDetailLayout
-    :title="transaction.name"
-    :date="event.date"
+  <EventView
+    :type="event.type"
+    :title="transaction.name || 'Transaction'"
+    :sections="sections"
   >
-    <!-- Summary boxes -->
-    <EventDetailSection>
-      <div class="insp-boxes">
-        <div class="insp-box">
-          <span class="insp-box__label">Duration</span>
-          <span class="insp-box__value">{{ transaction.duration }} ms</span>
-        </div>
-        <div class="insp-box">
-          <span class="insp-box__label">Result</span>
-          <span
-            class="insp-box__value"
-            :class="resultColor"
-          >{{
-            (transaction.result || 'success').toUpperCase()
-          }}</span>
-        </div>
-        <div
-          v-if="transaction.memory_peak"
-          class="insp-box"
-        >
-          <span class="insp-box__label">Memory Peak</span>
-          <span class="insp-box__value">{{ Number(transaction.memory_peak).toFixed(2) }} MB</span>
-        </div>
-        <div class="insp-box">
-          <span class="insp-box__label">Type</span>
-          <span class="insp-box__value">{{ transaction.type }}</span>
-        </div>
-      </div>
-    </EventDetailSection>
-
-    <!-- Request URL -->
-    <EventDetailSection v-if="http">
-      <div class="insp-request">
-        <span
-          class="insp-request__method"
-          :class="methodColor"
-        >{{ method }}</span>
-        <span class="insp-request__url">{{ fullUrl }}</span>
-      </div>
-    </EventDetailSection>
-
-    <!-- Timeline -->
-    <EventDetailSection>
-      <InspectorPageTimeline :payload="event.payload" />
-    </EventDetailSection>
-
-    <!-- Host -->
-    <EventDetailSection
-      v-if="host"
-      title="Host"
+    <template
+      v-if="errors.length"
+      #note
     >
-      <div class="insp-boxes">
-        <div
-          v-if="host.hostname"
-          class="insp-box"
-        >
-          <span class="insp-box__label">Hostname</span>
-          <span class="insp-box__value">{{ host.hostname }}</span>
+      <EventNote
+        v-for="(error, i) in errors"
+        :key="i"
+        tone="err"
+        class="inspector-page__error"
+        data-test="inspector-error"
+      >
+        <b>{{ error.message }}</b>
+        <div v-if="error.name || error.place">
+          {{ error.name }} <code>{{ error.place }}</code>
         </div>
-        <div
-          v-if="host.ip"
-          class="insp-box"
-        >
-          <span class="insp-box__label">IP</span>
-          <span class="insp-box__value">{{ host.ip }}</span>
-        </div>
-        <div
-          v-if="host.os"
-          class="insp-box"
-        >
-          <span class="insp-box__label">OS</span>
-          <span class="insp-box__value">{{ host.os }}</span>
-        </div>
-      </div>
-    </EventDetailSection>
+      </EventNote>
+    </template>
 
-    <!-- Headers -->
-    <EventDetailSection
-      v-if="http?.request?.headers"
-      title="Headers"
-    >
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, name) in http.request.headers"
-          :key="name"
-          :title="String(name)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-
-    <!-- URL Details -->
-    <EventDetailSection
-      v-if="http?.url"
-      title="URL Details"
-    >
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, name) in http.url"
-          :key="name"
-          :title="String(name)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-
-    <!-- Cookies -->
-    <EventDetailSection
-      v-if="http?.request?.cookies && Object.keys(http.request.cookies).length"
-      title="Cookies"
-    >
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, name) in http.request.cookies"
-          :key="name"
-          :title="String(name)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-  </EventDetailLayout>
+    <template #facts>
+      <EventTag v-if="transaction.type">
+        {{ transaction.type }}
+      </EventTag>
+      <EventTag :tone="result.tone">
+        {{ result.text }}
+      </EventTag>
+      <FactLine
+        class="inspector-page__facts"
+        :facts="facts"
+      />
+      <time
+        v-if="time"
+        class="inspector-page__time"
+      >{{ time }}</time>
+    </template>
+  </EventView>
 </template>
 
 <style lang="scss" scoped>
-.insp-boxes {
-  @apply flex flex-col sm:flex-row flex-wrap gap-2;
+.inspector-page__error {
+  margin-bottom: 12px;
 }
 
-.insp-box {
-  @apply flex flex-col flex-1 p-3 rounded min-w-0;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply bg-gray-50 dark:bg-gray-900;
+.inspector-page__facts {
+  margin: 0 8px;
 }
 
-.insp-box__label {
-  @apply text-2xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400;
-}
-
-.insp-box__value {
-  @apply text-sm font-mono mt-1;
-}
-
-.insp-request {
-  @apply flex items-baseline gap-3 font-mono text-sm;
-  @apply p-3 rounded;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply bg-gray-50 dark:bg-gray-900;
-}
-
-.insp-request__method {
-  @apply font-bold text-xs px-2 py-0.5 rounded uppercase tracking-wide flex-shrink-0;
-}
-
-.insp-request__url {
-  @apply text-gray-700 dark:text-gray-200 break-all;
+.inspector-page__time {
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 </style>
