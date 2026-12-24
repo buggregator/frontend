@@ -18,8 +18,8 @@ import {
 } from '../../lib'
 import MetricLinesTable from './metric-lines-table.vue'
 
-// The top of the side panel: the numbers of the period, what the chart shows,
-// the large chart and its lines.
+// The top of the window: the numbers of the period, what the chart shows, the
+// large chart and its lines. `below` gets the drawn lines, for their numbers.
 type Props = { item: MetricItem; choice: ChartChoice; picked: number | null }
 
 const props = defineProps<Props>()
@@ -177,6 +177,13 @@ const openTrace = (traceId: string) =>
     <div
       v-else
       class="chart-details__skeleton"
+    />
+
+    <slot
+      :data="all && !isEmptyChart(all) ? all : null"
+      :suffix="suffix"
+      :failed="failed"
+      :loading="!chart && !failed"
     />
   </div>
 </template>

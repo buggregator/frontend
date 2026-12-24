@@ -1,4 +1,3 @@
-import { useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { onSentryEvent } from '@/entities/sentry'
@@ -12,9 +11,6 @@ import { useMetricsQuery } from './use-metrics-query'
 
 export type PickedStep = { time: number; step: number }
 
-// Beside the panel the wall keeps at least one full column.
-const WIDE = '(min-width: 1200px)'
-
 // What the Metrics page shows and when it asks the server: on opening, on a
 // new period or project, and when new values come.
 export const useMetricsPage = () => {
@@ -23,7 +19,6 @@ export const useMetricsPage = () => {
   const catalog = useMetricsCatalog()
   const charts = provideMetricCharts()
   const choices = useChartChoices()
-  const isWide = useMediaQuery(WIDE)
 
   const range = shallowRef<MetricRange>(null)
   // Up with new values, and with a new question: another period or project.
@@ -80,6 +75,6 @@ export const useMetricsPage = () => {
   return {
     catalog, choices, query, search, setState, clearFilters,
     range, version, question, picked, read,
-    shown, narrowed, openItem, openIndex, open, close, openNext, isWide
+    shown, narrowed, openItem, openIndex, open, close, openNext
   }
 }

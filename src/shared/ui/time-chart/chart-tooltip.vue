@@ -6,10 +6,18 @@ import type { TimeChartData } from './types'
 import { useChartHover } from './use-chart-hover'
 
 // The values of the step under the pointer (or the arrow keys), beside it.
-type Props = { data: TimeChartData; source: string; suffix: string; hint: string }
+type Props = {
+  data: TimeChartData
+  source: string
+  suffix: string
+  hint: string
+  // The chart: in an open dialog the tooltip must be inside it to be seen.
+  anchor?: HTMLElement | null
+}
 
 const props = defineProps<Props>()
 const hover = useChartHover()
+const home = computed(() => props.anchor?.closest('dialog') ?? 'body')
 
 const WIDTH = 230
 const EDGE = 8
@@ -66,7 +74,7 @@ const position = computed(() => {
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport :to="home">
     <div
       v-if="step >= 0"
       class="chart-tooltip"
