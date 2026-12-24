@@ -114,7 +114,6 @@ const errorLine = (err: SentryTraceRelatedError) =>
       class="trace-preview__spans"
       :spans="spans"
       :total-ms="trace.duration_ms ?? 0"
-      :max-spans="10"
     />
 
     <div class="trace-preview__related">
