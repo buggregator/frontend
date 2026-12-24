@@ -120,7 +120,7 @@ defineExpose({ open, close, el: dialog })
   flex: none;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 8px var(--dlg-side, 16px);
 }
 
 .app-dialog__head {
@@ -138,9 +138,9 @@ defineExpose({ open, close, el: dialog })
 .app-dialog__body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--dlg-gap, 12px);
   min-height: 0;
-  padding: 16px;
+  padding: 16px var(--dlg-side, 16px);
   overflow: auto;
 }
 
