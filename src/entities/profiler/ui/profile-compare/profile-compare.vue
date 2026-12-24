@@ -59,7 +59,11 @@ const title = computed(() => {
 })
 
 const sections = computed<EventSection[]>(() => {
-  if (!comparison.value) return []
+  if (isFailed.value) {
+    const said = { tone: 'error', title: 'Could not compare the profiles', text: 'One of them may be deleted.', actionLabel: 'Try again', onAction: load }
+    return [{ id: 'failed', label: 'Failed', component: StatusPanel, props: said, place: 'top' }]
+  }
+  if (!comparison.value) return [{ id: 'loading', label: 'Loading', component: SkeletonLoader, props: { variant: 'text' }, place: 'top' }]
   const { base_totals: before, compare_totals: after } = comparison.value
   return [
     {
@@ -109,23 +113,6 @@ const sections = computed<EventSection[]>(() => {
       >
         Other profile
       </AppButton>
-    </template>
-    <template
-      v-if="!comparison"
-      #note
-    >
-      <StatusPanel
-        v-if="isFailed"
-        tone="error"
-        title="Could not compare the profiles"
-        text="One of them may be deleted."
-        action-label="Try again"
-        @action="load"
-      />
-      <SkeletonLoader
-        v-else
-        variant="text"
-      />
     </template>
   </EventView>
 </template>

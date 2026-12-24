@@ -8,6 +8,7 @@ import { AppButton, SectionCard, SegmentedControl, type SegmentedOption, StatusP
 import {
   flameChartUnits,
   formatCost,
+  METRIC_LABELS,
   openingMetric,
   type ProfileMetric,
   useProfiler,
@@ -42,15 +43,17 @@ let flameChartInstance: FlameChart | null = null
 let flameData: ProfileFlameChart[] = []
 const isFailed = ref(false)
 
-const allMetrics: SegmentedOption<GraphTypes>[] = [
-  { label: 'Wall time', value: GraphTypes.WALL_TIME, title: 'Wall time in ms.' },
-  { label: 'CPU', value: GraphTypes.CPU, title: 'CPU time in ms.' },
-  { label: 'Memory', value: GraphTypes.MEMORY, title: 'Memory usage, axis in KB.' },
-  { label: 'Memory peak', value: GraphTypes.MEMORY_CHANGE, title: 'Memory peak usage, axis in KB.' }
-]
+const HINTS: Record<ProfileMetric, string> = {
+  wt: 'Wall time in ms',
+  cpu: 'CPU time in ms',
+  mu: 'Memory usage, the axis in KB',
+  pmu: 'Peak memory usage, the axis in KB'
+}
 // #421: only the measured metrics; one needs no switch.
-const toolbar = computed(() =>
-  allMetrics.filter((m) => traits.value.metrics.includes(m.value as ProfileMetric))
+const toolbar = computed<SegmentedOption<GraphTypes>[]>(() =>
+  (Object.keys(METRIC_LABELS) as ProfileMetric[])
+    .filter((key) => traits.value.metrics.includes(key))
+    .map((key) => ({ label: METRIC_LABELS[key], value: key as GraphTypes, title: HINTS[key] }))
 )
 
 // --- Tooltip ---
@@ -219,7 +222,7 @@ const drawChart = () => {
 
   destroyChart()
 
-  const { width, height } = graph.value.getBoundingClientRect()
+  const { clientWidth: width, clientHeight: height } = graph.value
 
   canvas.value.width = width || 1
   canvas.value.height = height || 1
@@ -286,7 +289,7 @@ useResizeObserver(
   graph,
   useDebounceFn(() => {
     if (!graph.value || !flameChartInstance) return
-    const { width, height } = graph.value.getBoundingClientRect()
+    const { clientWidth: width, clientHeight: height } = graph.value
     flameChartInstance.resize(width, height)
   }, 30)
 )
@@ -316,6 +319,7 @@ onBeforeUnmount(() => {
   <div class="flame">
     <div class="flame__bar">
       <SegmentedControl
+        class="flame__metrics"
         v-if="toolbar.length > 1"
         v-model="metric"
         :options="toolbar"
@@ -407,6 +411,7 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 .flame {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   container: flame / inline-size;
 }
@@ -508,5 +513,11 @@ onBeforeUnmount(() => {
   .flame__content--open {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
+}
+
+// More metrics than a phone has room for: they scroll.
+.flame__metrics {
+  max-width: 100%;
+  overflow-x: auto;
 }
 </style>

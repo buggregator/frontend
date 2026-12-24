@@ -79,7 +79,10 @@ const compare = () => {
       >
         {{ tag }}
       </EventTag>
-      <FactLine :facts="profileFacts(payload)" />
+      <FactLine
+        class="profiler-page__facts"
+        :facts="profileFacts(payload)"
+      />
       <time
         v-if="time"
         class="profiler-page__time"
@@ -111,6 +114,10 @@ const compare = () => {
   &:hover {
     text-decoration: underline;
   }
+}
+
+.profiler-page__facts {
+  margin: 0 8px;
 }
 
 .profiler-page__time {

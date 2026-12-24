@@ -38,7 +38,7 @@ const count = (n: number) => formatCost('ct', n)
 
 <template>
   <div class="compare-table">
-    <div class="compare-table__bar">
+    <div class="compare-table__tools">
       <SegmentedControl
         v-model="scope"
         :options="scopes"
@@ -136,7 +136,7 @@ const count = (n: number) => formatCost('ct', n)
 </template>
 
 <style lang="scss" scoped>
-.compare-table__bar {
+.compare-table__tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

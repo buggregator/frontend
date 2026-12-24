@@ -66,14 +66,6 @@ export const profileTraits = (payload: unknown): ProfileTraits => {
 // else the count (a counts-only profile, frontend#429).
 export const openingMetric = (traits: ProfileTraits): ProfileMetric | 'ct' => traits.metrics[0] ?? 'ct'
 
-// The metric a key of a cost belongs to: wt, excl_wt, p_wt, d_wt → wt; ct → ct.
-const metricOfKey = (key: string): string => key.match(/(?:^|_)(wt|cpu|mu|pmu|ct)$/)?.[1] ?? ''
-
-export const isMeasuredKey = (key: string, traits: ProfileTraits): boolean => {
-  const metric = metricOfKey(key)
-  return !isMetric(metric) || traits.metrics.includes(metric)
-}
-
 // «120 samples, one every 10.1 ms»
 export const samplingNote = (payload: { samples?: unknown; period_ns?: unknown }): string => {
   const { samples, period_ns: period } = payload

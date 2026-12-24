@@ -29,7 +29,7 @@ const { nodes, edges } = mapToVueFlow(props.graph)
 
 const flowId = `call-graph-${useId()}`
 const arrow = `${flowId}-arrow`
-const { zoomIn, zoomOut, fitView, setCenter } = useVueFlow({ id: flowId })
+const { zoomIn, zoomOut, fitView, setCenter } = useVueFlow(flowId)
 
 const onPath = computed(() => new Set(props.path))
 const pathEdges = computed(() => new Set(props.path.slice(1).map((id, i) => `e-${props.path[i]}-${id}`)))

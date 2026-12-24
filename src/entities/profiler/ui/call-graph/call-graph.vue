@@ -3,7 +3,7 @@ import { refDebounced, useElementSize, useFullscreen, useLocalStorage } from '@v
 import { computed, ref, watch } from 'vue'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { AppButton, NumberField, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { isMeasuredKey, openingMetric, useProfiler, useProfileTraits } from '../../lib'
+import { METRIC_LABELS, openingMetric, type ProfileMetric, useProfiler, useProfileTraits } from '../../lib'
 import { callersOf, longestPath, readCallGraph } from '../../lib/call-graph'
 import { formatCost } from '../../lib/metric-format'
 import type { ProfilerCallGraph, StatBoardCost } from '../../types'
@@ -69,10 +69,11 @@ const path = computed(() => longestPath(graph.value))
 
 // #421: only the measured metrics, the count named by what it counts.
 const metrics = computed(() => {
-  const { countLabel } = traits.value
-  const tools = (data.value?.toolbar ?? [])
-    .filter((tool) => isMeasuredKey(tool.metric, traits.value) && tool.metric !== GraphTypes.CALLS)
-    .map((tool) => ({ value: tool.metric as string, label: tool.label, title: tool.description }))
+  const { countLabel, metrics: measured } = traits.value
+  const offered = new Set(data.value?.toolbar?.map((tool) => String(tool.metric)))
+  const tools = (Object.keys(METRIC_LABELS) as ProfileMetric[])
+    .filter((key) => offered.has(key) && measured.includes(key))
+    .map((key) => ({ value: key as string, label: METRIC_LABELS[key], title: '' }))
   return onlyCounts ? [] : [...tools, { value: GraphTypes.CALLS as string, label: countLabel, title: `${countLabel} in the same graph` }]
 })
 
@@ -115,6 +116,7 @@ const graphHeight = computed(() => Math.floor(paneHeight.value))
   >
     <div class="call-graph__bar">
       <SegmentedControl
+        class="call-graph__metrics"
         v-if="metrics.length > 1"
         v-model="metric"
         :options="metrics"
@@ -243,6 +245,7 @@ const graphHeight = computed(() => Math.floor(paneHeight.value))
 <style lang="scss" scoped>
 .call-graph {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -295,5 +298,11 @@ const graphHeight = computed(() => Math.floor(paneHeight.value))
   &:hover {
     text-decoration: underline;
   }
+}
+
+// More metrics than a phone has room for: they scroll.
+.call-graph__metrics {
+  max-width: 100%;
+  overflow-x: auto;
 }
 </style>

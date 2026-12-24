@@ -96,6 +96,7 @@ const rows = computed(() => {
 <template>
   <div class="top-fn">
     <SegmentedControl
+      class="top-fn__metrics"
       v-if="metrics.length > 1"
       :model-value="metric"
       :options="metrics"
@@ -193,6 +194,7 @@ const rows = computed(() => {
 <style scoped lang="scss">
 .top-fn {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   justify-items: start;
   container: top-fn / inline-size;
@@ -317,5 +319,11 @@ const rows = computed(() => {
   .top-fn__td--number small {
     display: none;
   }
+}
+
+// More metrics than a phone has room for: they scroll.
+.top-fn__metrics {
+  max-width: 100%;
+  overflow-x: auto;
 }
 </style>
