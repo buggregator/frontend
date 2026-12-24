@@ -5,6 +5,7 @@ export * from './table-base';
 export * from './sorting-wrapper';
 export * from './event-tile';
 export * from './event-tag';
+export * from './event-note';
 export * from './preview-card';
 export * from './value-dump';
 export * from './code-lines';

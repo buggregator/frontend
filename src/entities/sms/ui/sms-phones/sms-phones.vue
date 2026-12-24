@@ -4,7 +4,7 @@ import moment from 'moment'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useSettingsStore } from '@/shared/stores'
-import { AppButton, SegmentedControl } from '@/shared/ui'
+import { AppButton, SectionCard, SegmentedControl } from '@/shared/ui'
 import {
   NOTIFICATION_OPTIONS,
   PHONES,
@@ -32,8 +32,6 @@ type Props = {
   facts: SmsFacts
   cuts: TextCuts
   history: PhoneHistory
-  // A narrow page: the phones are a strip to swipe.
-  isStrip: boolean
 }
 
 const props = defineProps<Props>()
@@ -59,29 +57,23 @@ watch(themeType, (value) => (theme.value = value === 'dark' ? 'dark' : 'light'),
 })
 const otherTheme = computed<PhoneTheme>(() => (theme.value === 'dark' ? 'light' : 'dark'))
 
-const GAP = 20
-const WIDE_GAP = 32
+const GAP = 18
 const root = ref<HTMLElement | null>(null)
-const { width: pageWidth } = useElementSize(root, { width: 1040, height: 0 })
+const { width: paneWidth } = useElementSize(root, { width: 1040, height: 0 })
+// A narrow pane: the phones are a strip to swipe.
+const isStrip = computed(() => paneWidth.value < 720)
 const phoneWidth = computed(() => {
-  const width = props.isStrip
-    ? Math.min(300, pageWidth.value - 40)
-    : Math.min(336, (pageWidth.value - 2 * GAP) / 3)
+  const width = isStrip.value
+    ? Math.min(270, paneWidth.value - 40)
+    : Math.min(336, (paneWidth.value - 2 * GAP) / 3)
   return Math.max(160, Math.floor(width))
 })
 
-// The phones and their switches are one group at the left of a wide page.
-const gap = computed(() => Math.min(WIDE_GAP, Math.max(GAP, (pageWidth.value - 3 * phoneWidth.value) / 2)))
-const group = computed(() =>
-  props.isStrip ? undefined : { '--phones-gap': `${gap.value}px`, maxWidth: `${3 * phoneWidth.value + 2 * gap.value}px` }
-)
-// The switch does not fit beside its title over a small phone.
-const isTight = computed(() => !props.isStrip && phoneWidth.value < 265)
-
 const title = computed(() => {
   const [phone, ...others] = recipients(props.to)
-  if (!phone) return 'On the phone'
-  return `On the phone of ${phone}${others.length ? `, the first of ${others.length + 1} recipients` : ''}`
+  return others.length
+    ? `On the phone of ${phone}, the first of ${others.length + 1} recipients`
+    : 'On the phone'
 })
 
 const clock = computed(() => (props.message.date ? moment(props.message.date).format('HH:mm') : ''))
@@ -106,22 +98,8 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
 </script>
 
 <template>
-  <section
-    ref="root"
-    class="sms-phones"
-    :class="{ 'sms-phones--strip': isStrip, 'sms-phones--tight': isTight }"
-    aria-labelledby="sms-phones-title"
-  >
-    <div
-      class="sms-phones__controls"
-      :style="group"
-    >
-      <h2
-        id="sms-phones-title"
-        class="sms-phones__title"
-      >
-        {{ title }}
-      </h2>
+  <SectionCard :title="title">
+    <template #actions>
       <SegmentedControl
         v-model="os"
         :options="PHONE_OPTIONS"
@@ -136,18 +114,19 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
         data-test="sms-phone-theme"
         @click="theme = otherTheme"
       />
-    </div>
+    </template>
 
     <div
-      class="sms-phones__row"
-      :style="group"
+      ref="root"
+      class="sms-phones"
+      :class="{ 'sms-phones--strip': isStrip }"
     >
       <section
         class="sms-phones__place"
         :style="{ width: `${phoneWidth}px` }"
       >
         <div class="sms-phones__head">
-          <h3>Notification</h3>
+          <h4>Notification</h4>
           <SegmentedControl
             v-model="state"
             :options="NOTIFICATION_OPTIONS"
@@ -182,7 +161,7 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
         :style="{ width: `${phoneWidth}px` }"
       >
         <div class="sms-phones__head">
-          <h3>List of messages</h3>
+          <h4>In the list</h4>
         </div>
         <PhoneFrame
           v-bind="frame"
@@ -204,7 +183,7 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
         :style="{ width: `${phoneWidth}px` }"
       >
         <div class="sms-phones__head">
-          <h3>Open message</h3>
+          <h4>Opened</h4>
         </div>
         <PhoneFrame
           v-bind="frame"
@@ -225,38 +204,13 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
         />
       </section>
     </div>
-  </section>
+  </SectionCard>
 </template>
 
 <style lang="scss" scoped>
-@use '../sms-tokens' as sms;
-
 .sms-phones {
-  @include sms.tokens;
-
-  min-width: 0;
-}
-
-.sms-phones__controls {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.sms-phones__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: var(--sms-strong);
-  font-size: 15px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.sms-phones__row {
-  display: flex;
-  gap: var(--phones-gap);
+  gap: 18px;
 }
 
 .sms-phones__place {
@@ -271,45 +225,24 @@ const nameOf = (place: string) => `${place} on ${PHONES[os.value].name}`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 30px;
+  min-height: 32px;
 
-  h3 {
-    color: var(--sms-strong);
-    font-size: 14px;
+  h4 {
+    font-size: 13px;
     font-weight: 600;
   }
 }
 
-.sms-phones--tight .sms-phones__head {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  min-height: 60px;
-}
-
 .sms-phones--strip {
-  .sms-phones__title {
-    flex-basis: 100%;
-  }
-
-
-  // To the edges of the screen: 20 px is the padding of the page.
-  .sms-phones__row {
-    justify-content: flex-start;
-    gap: 16px;
-    margin: 0 -20px;
-    padding: 2px 20px 8px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
+  // To the edges of the card: 14 px is its padding.
+  margin: 0 -14px;
+  padding: 0 14px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 14px;
 
   .sms-phones__place {
-    scroll-snap-align: center;
-  }
-
-  .sms-phones__head {
-    min-height: 44px;
+    scroll-snap-align: start;
   }
 }
 </style>

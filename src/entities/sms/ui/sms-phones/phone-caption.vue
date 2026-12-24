@@ -25,16 +25,16 @@ defineProps<Props>()
   gap: 2px;
   // Two lines are kept, so the page does not jump when they come.
   min-height: 38px;
-  color: var(--sms-muted);
-  font-size: 13px;
+  color: var(--text-2);
+  font-size: 12.5px;
   line-height: 1.4;
 }
 
 .phone-caption--good {
-  color: var(--sms-good);
+  color: var(--ok);
 }
 
 .phone-caption--warn {
-  color: var(--sms-warn);
+  color: var(--warn);
 }
 </style>
