@@ -3,6 +3,7 @@ import { FlameChart } from 'flame-chart-js'
 import debounce from 'lodash.debounce'
 import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
+import { isDarkTheme, onSkinChange, paletteColor } from '@/shared/lib/skin-colors'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { AppButton, SearchField, SegmentedControl, type SegmentedOption } from '@/shared/ui'
 import {
@@ -28,7 +29,6 @@ type SandwichEntry = {
 const { getFlameChart } = useProfiler()
 const { formatDuration, formatFileSize } = useFormats()
 
-const isDark = () => document.documentElement.classList.contains('dark')
 const defaultPosition = { x: 0, y: 0 }
 
 const props = defineProps<Props>()
@@ -273,7 +273,26 @@ const destroyChart = () => {
   }
 }
 
+// The metric changed while the data loads: only the last call draws.
+let renders = 0
+
 const renderChart = async () => {
+  destroyChart()
+  const run = ++renders
+
+  // Empty until the answer comes.
+  const ctx = canvas.value?.getContext('2d')
+  if (ctx) {
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  }
+
+  const data = await getFlameChart(props.id, { metric: metric.value })
+  if (run !== renders) return
+  flameData = data
+  drawChart()
+}
+
+const drawChart = () => {
   if (!graph.value || !canvas.value) {
     return
   }
@@ -285,13 +304,7 @@ const renderChart = async () => {
   canvas.value.width = width || 1
   canvas.value.height = height || 1
 
-  const ctx = canvas.value.getContext('2d')
-  if (ctx) {
-    ctx.clearRect(0, 0, canvas.value.width, canvas.value.height)
-  }
-
-  flameData = await getFlameChart(props.id, { metric: metric.value })
-
+  const dark = isDarkTheme()
   flameChartInstance = new FlameChart({
     canvas: canvas.value,
     data: flameData,
@@ -300,21 +313,21 @@ const renderChart = async () => {
         main: {
           blockHeight: 20,
           blockPaddingLeftRight: 4,
-          backgroundColor: isDark() ? '#1f2937' : '#f9fafb',
+          backgroundColor: paletteColor(dark ? 'gray-800' : 'gray-50'),
           headerHeight: 0
         },
         timeGridPlugin: {
-          fontColor: isDark() ? '#9ca3af' : '#6b7280'
+          fontColor: paletteColor(dark ? 'gray-400' : 'gray-500')
         },
         timeframeSelectorPlugin: {
-          backgroundColor: isDark() ? '#111827' : '#f3f4f6',
-          fontColor: isDark() ? '#e5e7eb' : '#374151',
-          graphStrokeColor: isDark() ? '#60a5fa' : '#93c5fd',
-          graphFillColor: isDark() ? 'rgba(96,165,250,0.15)' : 'rgba(147,197,253,0.25)',
-          bottomLineColor: isDark() ? '#374151' : '#d1d5db',
-          knobColor: isDark() ? '#60a5fa' : '#3b82f6',
-          knobStrokeColor: isDark() ? '#93c5fd' : '#2563eb',
-          overlayColor: isDark() ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.2)'
+          backgroundColor: paletteColor(dark ? 'gray-900' : 'gray-100'),
+          fontColor: paletteColor(dark ? 'gray-200' : 'gray-700'),
+          graphStrokeColor: paletteColor(dark ? 'blue-400' : 'blue-300'),
+          graphFillColor: dark ? paletteColor('blue-400', 0.15) : paletteColor('blue-300', 0.25),
+          bottomLineColor: paletteColor(dark ? 'gray-700' : 'gray-300'),
+          knobColor: paletteColor(dark ? 'blue-400' : 'blue-500'),
+          knobStrokeColor: paletteColor(dark ? 'blue-300' : 'blue-600'),
+          overlayColor: dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.2)'
         }
       },
       options: {
@@ -361,6 +374,10 @@ const renderChart = async () => {
 watch(metric, () => {
   renderChart()
 })
+// While the data loads there is no chart yet: it will be drawn in the new colours.
+onSkinChange(() => {
+  if (flameChartInstance) drawChart()
+})
 
 onMounted(() => {
   nextTick(() => {
@@ -369,6 +386,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  renders++
   destroyChart()
   activeStatBoard.value = undefined
 })

@@ -144,7 +144,7 @@ export function mapToVueFlow(serverData: ProfilerCallGraph): {
       markerEnd: { type: MarkerType.ArrowClosed, color: String(d.color || '#666'), width: 5, height: 5 },
       label: String(d.label || ''),
       // The label of a loop is placed inside it, see selfLoopPath()
-      labelStyle: { fontSize: '8px', fill: '#999', ...(source === target ? {} : { transform: 'translateX(20px)' }) },
+      labelStyle: { fontSize: '8px', fill: 'var(--kit-quiet, #999)', ...(source === target ? {} : { transform: 'translateX(20px)' }) },
       labelBgStyle: { fill: 'transparent' },
       labelBgPadding: [4, 2] as [number, number],
     }
@@ -164,7 +164,7 @@ export function mapToVueFlow(serverData: ProfilerCallGraph): {
   for (const edge of edges) {
     if (edge.source !== edge.target && (top.get(edge.target) ?? 0) < (top.get(edge.source) ?? 0)) {
       edge.type = BACK_EDGE
-      edge.labelStyle = { fontSize: '8px', fill: '#999' }
+      edge.labelStyle = { fontSize: '8px', fill: 'var(--kit-quiet, #999)' }
     }
   }
 

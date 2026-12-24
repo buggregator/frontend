@@ -2,6 +2,7 @@
 import { FlameChart } from 'flame-chart-js'
 import debounce from 'lodash.debounce'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { isDarkTheme, onSkinChange, paletteColor } from '@/shared/lib/skin-colors'
 import { serviceColors, toFlameNodes } from '../../lib/trace-graph/trace-graph'
 import type { SentrySpan } from '../../types'
 import TraceGraphLegend from './trace-graph-legend.vue'
@@ -37,8 +38,6 @@ const BLOCK_HEIGHT = 22
 // Time grid on top, timeframe selector below the blocks.
 const chartHeight = computed(() => Math.max(160, rows.value * (BLOCK_HEIGHT + 1) + 110))
 
-const isDark = () => document.documentElement.classList.contains('dark')
-
 const box = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
 let chart: FlameChart | null = null
@@ -66,7 +65,7 @@ const render = () => {
   const { width, height } = size()
   canvas.value.width = width
   canvas.value.height = height
-  const dark = isDark()
+  const dark = isDarkTheme()
   chart = new FlameChart({
     canvas: canvas.value,
     data: flameNodes.value,
@@ -75,21 +74,21 @@ const render = () => {
         main: {
           blockHeight: BLOCK_HEIGHT,
           blockPaddingLeftRight: 6,
-          backgroundColor: dark ? '#1f2937' : '#ffffff',
+          backgroundColor: dark ? paletteColor('gray-800') : '#ffffff',
           font: '11px ui-monospace, SFMono-Regular, Menlo, monospace',
           // Bars use light service colours: dark text reads on all of them.
           fontColor: '#111827',
           headerHeight: 0
         },
-        timeGridPlugin: { fontColor: dark ? '#9ca3af' : '#4b5563' },
+        timeGridPlugin: { fontColor: paletteColor(dark ? 'gray-400' : 'gray-600') },
         timeframeSelectorPlugin: {
-          backgroundColor: dark ? '#111827' : '#f3f4f6',
-          fontColor: dark ? '#e5e7eb' : '#374151',
-          graphStrokeColor: dark ? '#60a5fa' : '#3b82f6',
-          graphFillColor: dark ? 'rgba(96,165,250,0.15)' : 'rgba(59,130,246,0.15)',
-          bottomLineColor: dark ? '#374151' : '#d1d5db',
-          knobColor: dark ? '#60a5fa' : '#3b82f6',
-          knobStrokeColor: dark ? '#93c5fd' : '#2563eb',
+          backgroundColor: paletteColor(dark ? 'gray-900' : 'gray-100'),
+          fontColor: paletteColor(dark ? 'gray-200' : 'gray-700'),
+          graphStrokeColor: paletteColor(dark ? 'blue-400' : 'blue-500'),
+          graphFillColor: paletteColor(dark ? 'blue-400' : 'blue-500', 0.15),
+          bottomLineColor: paletteColor(dark ? 'gray-700' : 'gray-300'),
+          knobColor: paletteColor(dark ? 'blue-400' : 'blue-500'),
+          knobStrokeColor: paletteColor(dark ? 'blue-300' : 'blue-600'),
           overlayColor: dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.2)'
         }
       },
@@ -113,6 +112,7 @@ const render = () => {
 // Browser only: the canvas is drawn after mount.
 onMounted(() => nextTick(render))
 watch(flameNodes, () => nextTick(render))
+onSkinChange(render)
 onBeforeUnmount(destroy)
 </script>
 

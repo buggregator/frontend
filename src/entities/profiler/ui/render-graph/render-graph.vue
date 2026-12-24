@@ -270,7 +270,7 @@ function updateStyles() {
       label: isHighlighted ? e.data?.label || '' : e.label,
       labelStyle: isHighlighted
         ? { fill: '#93bbfc', fontWeight: 600, fontSize: '9px', transform: 'translateX(20px)' }
-        : { fontSize: '8px', fill: '#999', transform: 'translateX(20px)' },
+        : { fontSize: '8px', fill: 'var(--kit-quiet, #999)', transform: 'translateX(20px)' },
       labelBgStyle: { fill: 'transparent' },
       labelBgPadding: [4, 2] as [number, number]
     }

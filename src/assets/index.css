@@ -235,6 +235,8 @@
   --kit-ok: var(--ok);
   --kit-warn: var(--warn);
   --kit-err: var(--err);
+  --kit-err-fill: rgb(var(--rose-600));
+  --kit-quiet: var(--text-3);
 
   --f-bg: var(--field);
   --f-hover: var(--field-hover);

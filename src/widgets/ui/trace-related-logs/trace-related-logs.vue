@@ -121,24 +121,24 @@ const hasMore = computed(() => logs.value.length < total.value)
 
 <style scoped>
 .trace-logs {
-  border: 1px solid var(--trace-logs-line, #e5e7eb);
+  border: 1px solid var(--trace-logs-line, rgb(var(--gray-200)));
   border-radius: 4px;
   overflow: hidden;
 }
 
 .dark .trace-logs {
-  --trace-logs-line: #374151;
+  --trace-logs-line: rgb(var(--gray-700));
 }
 
 .trace-logs__state {
   margin: 0;
   padding: 16px;
   font-size: 0.75rem;
-  color: #4b5563;
+  color: rgb(var(--gray-600));
 }
 
 .dark .trace-logs__state {
-  color: #9ca3af;
+  color: rgb(var(--gray-400));
 }
 
 .trace-logs__more {
@@ -150,12 +150,12 @@ const hasMore = computed(() => logs.value.length < total.value)
 
 .trace-logs__link {
   font-size: 0.75rem;
-  color: #2563eb;
+  color: rgb(var(--blue-600));
   border-radius: 4px;
 }
 
 .dark .trace-logs__link {
-  color: #60a5fa;
+  color: rgb(var(--blue-400));
 }
 
 .trace-logs__link:hover {
@@ -163,12 +163,12 @@ const hasMore = computed(() => logs.value.length < total.value)
 }
 
 .trace-logs__link:focus-visible {
-  outline: 2px solid #f43f5e;
+  outline: 2px solid rgb(var(--rose-500));
   outline-offset: 2px;
 }
 
 .trace-logs__err {
   font-size: 0.75rem;
-  color: #dc2626;
+  color: var(--kit-err, #dc2626);
 }
 </style>

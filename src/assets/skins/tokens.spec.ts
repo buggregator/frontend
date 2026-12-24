@@ -9,15 +9,30 @@ const PARTS: Record<string, Part> = {
   charts: {
     file: 'src/shared/ui/time-chart/_chart-tokens.scss',
     text: { '--chart-text': ['--chart-surface'], '--chart-muted': ['--chart-surface'] }
+  },
+  'trace graphs and the service map': {
+    file: 'src/entities/sentry/ui/trace-graphs/trace-graph-theme.css',
+    text: {
+      '--tg-strong': ['--tg-node', '--tg-pill', '--tg-canvas'],
+      '--tg-muted': ['--tg-node', '--tg-canvas'],
+      '--tg-err': ['--tg-node', '--tg-pill', '--tg-canvas']
+    }
+  },
+  'crons and queues': {
+    file: 'src/entities/sentry/ui/sentry-crons/_cron-tokens.scss',
+    text: Object.fromEntries(['ok', 'err', 'miss', 'run', 'wait'].map((state) => [`--cr-${state}`, ['--panel']]))
   }
 }
+
+// What a card of the app is filled with (bg-white dark:bg-gray-800).
+const PANEL = { light: '#ffffff', dark: 'rgb(var(--gray-800))' }
 
 const SKINS = ['today', 'brand'] as const
 const THEMES = ['light', 'dark'] as const
 
 describe.each(Object.entries(PARTS))('tokens of %s', (_, { file, text, known = [] }) => {
   it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('are readable: %s, %s', (skin, theme) => {
-    const weak = weakPairs(tokensOf(file, skin, theme), text).map((pair) => `${theme}: ${pair}`)
+    const weak = weakPairs({ ...tokensOf(file, skin, theme), '--panel': PANEL[theme] }, text).map((pair) => `${theme}: ${pair}`)
     expect(weak).toEqual(skin === 'today' ? known.filter((pair) => pair.startsWith(theme)) : [])
   })
 })
