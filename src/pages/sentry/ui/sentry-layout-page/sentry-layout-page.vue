@@ -126,7 +126,7 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
     </template>
 
     <!-- The errors and a trace scroll in a pane of their own, under the bar. -->
-    <div :class="{ 'sentry-layout__pane': tab === 'exceptions' || isTrace }">
+    <div :class="tab === 'exceptions' || isTrace ? 'sentry-layout__pane' : 'sentry-layout__flow'">
       <ObservabilityTabs
         v-if="isObservability && isPhone"
         class="sentry-layout__obs-tabs"
@@ -151,6 +151,11 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
   > :last-child {
     @apply flex-1 min-h-0;
   }
+}
+
+// The window scrolls it: a page as tall as the window would stick out by the bar.
+.sentry-layout__flow > :last-child {
+  height: auto;
 }
 
 .sentry-layout__obs-tabs {
