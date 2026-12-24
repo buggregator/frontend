@@ -5,8 +5,10 @@ import type { VarDump } from "../types";
 export const normalizeVarDumpEvent = (event: ServerEvent<VarDump>): NormalizedEvent<VarDump> => {
   const normalizedEvent = normalizeEvent(event, { type: EventTypes.VarDump, labels: [EventTypes.VarDump] })
 
-  if (event.payload?.payload?.label) {
-    normalizedEvent.labels.push(`label: ${event.payload.payload.label}`);
+  // A label is the title of the card; a string says what it is by its quotes.
+  const type = event.payload?.payload?.type;
+  if (type && type !== 'string') {
+    normalizedEvent.labels.push(type);
   }
 
   if (event.payload?.context?.cli) {

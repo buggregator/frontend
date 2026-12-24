@@ -17,7 +17,7 @@ const render = (payload: Partial<Monolog> & Record<string, unknown>) =>
       stubs: {
         RouterLink: RouterLinkStub,
         // The shared frame (header, pin, delete) has tests of its own.
-        PreviewCard: { template: '<article><slot /></article>' },
+        PreviewCard: { props: ['title'], template: '<article><h2>{{ title }}</h2><slot /><slot name="facts" /></article>' },
       },
     },
   })
@@ -80,5 +80,19 @@ describe('monolog PreviewCard: context in the list (frontend#283)', () => {
     expect(wrapper.text()).not.toContain('import 10 %')
     expect(wrapper.text()).toContain('50')
     expect(wrapper.text()).not.toContain('10 %')
+  })
+
+  it('says the level in its own content: a narrow card hides the labels', () => {
+    const level = render(monologWithExtraMock.payload as never).get('[data-test="monolog-card-level"]')
+    expect(level.text()).toBe(monologWithExtraMock.payload.level_name)
+  })
+
+  it('names itself by the first line; a long rest is cut until asked for', async () => {
+    const wrapper = render({ message: ['Failed', ...Array.from({ length: 20 }, (_, i) => `#${i}`)].join('\n'), level: 400, level_name: 'ERROR', context: { order: 'A-1' } } as never)
+    expect(wrapper.get('h2').text()).toBe('Failed')
+    expect(wrapper.text()).toContain('order A-1')
+    expect(wrapper.find('.monolog-card__rest--cut').exists()).toBe(true)
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.find('.monolog-card__rest--cut').exists()).toBe(false)
   })
 })

@@ -4,8 +4,14 @@ import { computed, ref } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
 import { useSettingsStore } from '@/shared/stores'
 import type { NormalizedEvent } from '@/shared/types'
-import { PreviewCard } from '@/shared/ui'
-import { useMonologInlineDetails } from '../../lib'
+import { HighlightText, PreviewCard } from '@/shared/ui'
+import {
+  levelTone,
+  messageTitle,
+  monologContextFacts,
+  monologLevelKey,
+  useMonologInlineDetails
+} from '../../lib'
 import type { Monolog } from '../../types'
 import { MonologBody } from '../monolog-body'
 
@@ -14,30 +20,19 @@ type Props = {
 }
 
 const props = defineProps<Props>()
-// A computed, not a copy: the server may update the record in place (#7692).
-const message = computed(() => props.event.payload.message)
+// Computed, not copies: the server may update the record in place (#7692).
+const payload = computed(() => props.event.payload)
+const message = computed(() => messageTitle(payload.value.message))
+const level = computed(() => monologLevelKey(payload.value.level, payload.value.level_name))
 
-const shortMessage = computed(() => {
-  const lines = message.value.split('\n')
-
-  if (lines.length > 10) {
-    return `${lines.slice(0, 8).join('\n')}\n...`
-  }
-
-  return message.value
-})
-
-// The person opened a long message; a short one is always whole.
-const isExpanded = ref(false)
-const isFullMessage = computed(
-  () => isExpanded.value || message.value.length === shortMessage.value.length
+const REST_LINES = 8
+const isLong = computed(
+  () => message.value.rest.length > 800 || message.value.rest.split('\n').length > REST_LINES
 )
+const isOpen = ref(false)
 
-const toggleView = () => {
-  isExpanded.value = !isFullMessage.value
-}
-
-// Context and extra under the message, only with the setting on (frontend#283).
+// Context and extra under the message, only with the setting on (frontend#283);
+// without it the first plain values of the context.
 const { isMonologInlineContext } = storeToRefs(useSettingsStore())
 const { events } = useEvents()
 const { context, extra, isShown, isContextBig, isExtraBig } = useMonologInlineDetails(
@@ -46,18 +41,104 @@ const { context, extra, isShown, isContextBig, isExtraBig } = useMonologInlineDe
   isMonologInlineContext,
   (id) => events.getItem(id)
 )
+const facts = computed(() => (isShown.value ? [] : monologContextFacts(payload.value.context, 6, 60)))
 </script>
 
 <template>
-  <PreviewCard :event="event">
+  <PreviewCard
+    :event="event"
+    :title="message.title"
+  >
+    <p
+      v-if="message.rest"
+      class="monolog-card__rest"
+      :class="{ 'monolog-card__rest--cut': isLong && !isOpen }"
+    >
+      <HighlightText :text="message.rest" />
+    </p>
+    <button
+      v-if="isLong"
+      type="button"
+      class="monolog-card__more"
+      :aria-expanded="isOpen"
+      @click="isOpen = !isOpen"
+    >
+      {{ isOpen ? 'Show less' : 'Show the whole message' }}
+    </button>
+
     <MonologBody
-      :message="isFullMessage ? message : shortMessage"
-      :message-clickable="!isFullMessage"
-      :context="isShown ? context : null"
-      :extra="isShown ? extra : null"
+      v-if="isShown"
+      class="monolog-card__details"
+      :context="context"
+      :extra="extra"
       :context-depth="isContextBig ? -1 : 1"
       :extra-depth="isExtraBig ? -1 : 1"
-      @message-click="toggleView"
     />
+
+    <template #facts>
+      <!-- A narrow card hides the labels at its top. -->
+      <b
+        class="monolog-card__level"
+        :class="`monolog-card__level--${levelTone(level) ?? 'plain'}`"
+        data-test="monolog-card-level"
+      >{{ payload.level_name || level.toUpperCase() }}</b>
+      <span
+        v-for="fact in facts"
+        :key="fact.name"
+      >{{ fact.name }} <b><HighlightText :text="fact.value" /></b></span>
+    </template>
   </PreviewCard>
 </template>
+
+<style lang="scss" scoped>
+.monolog-card__rest {
+  @apply font-mono;
+
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.monolog-card__rest--cut {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+}
+
+.monolog-card__more {
+  color: var(--link);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    border-radius: 3px;
+  }
+}
+
+.monolog-card__details {
+  margin-top: 8px;
+}
+
+.monolog-card__level {
+  display: none;
+
+  @each $tone in err, warn, info {
+    &.monolog-card__level--#{$tone} {
+      color: var(--#{$tone});
+    }
+  }
+}
+
+@container card (max-width: 640px) {
+  .monolog-card__level {
+    display: inline;
+  }
+}
+</style>
