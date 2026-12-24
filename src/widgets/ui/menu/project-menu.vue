@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { flip, shift, useFloating, type Placement } from '@floating-ui/vue'
+import { flip, shift, size, useFloating, type Placement } from '@floating-ui/vue'
 import { onClickOutside } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { nextTick, onMounted, ref, toRef } from 'vue'
@@ -34,11 +34,20 @@ onMounted(focusCurrent)
 onClickOutside(projectMenu, () => close(false), { ignore: [toRef(props, 'anchor')] })
 
 // On a phone there is no room on the right: the list opens below, kept inside
-// the screen.
+// the screen. A long list ends above the edge of the window and scrolls.
 const { floatingStyles } = useFloating(toRef(props, 'anchor'), projectMenu, {
   placement: props.placement,
   strategy: 'fixed',
-  middleware: [flip({ fallbackPlacements: ['bottom-start'] }), shift({ padding: 8 })]
+  middleware: [
+    flip({ fallbackPlacements: ['bottom-start'] }),
+    shift({ padding: 8 }),
+    size({
+      padding: 8,
+      apply: ({ availableHeight, elements }) => {
+        elements.floating.style.maxHeight = `${Math.max(120, availableHeight)}px`
+      }
+    })
+  ]
 })
 
 const setProject = (projectKey: string) => {

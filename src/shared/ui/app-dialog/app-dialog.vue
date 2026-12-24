@@ -201,6 +201,10 @@ defineExpose({ open, close, el: dialog })
   overflow: auto;
 }
 
+.app-dialog--bare .app-dialog__box {
+  max-height: calc(100dvh - var(--dlg-top, 12vh) - 1rem);
+}
+
 .app-dialog--bare .app-dialog__body {
   gap: 0;
   padding: 0;

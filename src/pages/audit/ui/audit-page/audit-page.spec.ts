@@ -70,6 +70,9 @@ describe('AuditPage', () => {
     const page = await render()
 
     await page.get('[data-test="audit-save"]').trigger('click')
+    // A disabled button would drop the focus.
+    expect(page.get('[data-test="audit-save"]').attributes('disabled')).toBeUndefined()
+    await page.get('[data-test="audit-save"]').trigger('click')
     await flushPromises()
     expect(asked).toEqual(['limit=100', 'limit=500', 'limit=500&before=401'])
     expect(click).toHaveBeenCalledTimes(1)
