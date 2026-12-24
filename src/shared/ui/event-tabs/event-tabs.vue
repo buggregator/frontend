@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, useId, watch } from 'vue'
+import { usePane } from '../../lib/shell'
 import { HeaderToolbarPortal } from '../app-header'
 import { Tabs, tabIdOf, type TabItem } from '../tabs'
 
@@ -19,8 +20,12 @@ const emit = defineEmits<{ change: [id: string] }>()
 
 const panelId = `event-tabs-${useId()}`
 
+// Shown beside a list by itself, the event has no address to keep a tab in.
+const pane = usePane()
+const hasAddress = () => props.urlFragment && pane?.isAddressed.value !== false
+
 const fromHash = () => {
-  if (!props.urlFragment) return ''
+  if (!hasAddress()) return ''
   const id = decodeURIComponent(window.location.hash.slice(1))
   return props.tabs.some((t) => t.id === id) ? id : ''
 }
@@ -35,7 +40,7 @@ const active = computed(() =>
 
 const select = (id: string) => {
   picked.value = id
-  if (props.urlFragment) {
+  if (hasAddress()) {
     const url = new URL(window.location.href)
     url.hash = id
     window.history.replaceState(window.history.state, '', url)

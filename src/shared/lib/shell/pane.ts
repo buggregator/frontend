@@ -2,6 +2,7 @@ import { useMediaQuery, useTitle } from '@vueuse/core'
 import {
   computed,
   inject,
+  onBeforeUnmount,
   provide,
   toRef,
   toValue,
@@ -51,6 +52,17 @@ export const useRoomFor = (width: { pane: number; window: number }) => {
   return pane
     ? computed(() => pane.width.value >= width.pane)
     : useMediaQuery(`(min-width: ${width.window}px)`)
+}
+
+// The page is a list: says to the shell what can be opened from it.
+export const usePaneList = (list: () => PaneList) => {
+  const pane = usePane()
+  if (pane?.name !== 'list') return
+  let own: PaneList | undefined
+  watch(list, (value) => (pane.list.value = own = value), { immediate: true })
+  onBeforeUnmount(() => {
+    if (pane.list.value === own) pane.list.value = undefined
+  })
 }
 
 // The title of the browser tab. Of two pages on screen the addressed one says it.

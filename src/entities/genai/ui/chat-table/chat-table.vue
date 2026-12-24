@@ -11,9 +11,11 @@ type Props = {
   layout?: ChatTableLayout
   // By chat id, what the last update brought: «new», «+2 calls».
   marks?: Record<string, string>
+  // The chat shown beside the table.
+  openId?: string
 }
 
-const props = withDefaults(defineProps<Props>(), { layout: 'full', marks: () => ({}) })
+const props = withDefaults(defineProps<Props>(), { layout: 'full', marks: () => ({}), openId: undefined })
 const emit = defineEmits<{ select: [chat: GenAIChat] }>()
 
 type Column = { label: string; width?: string; right?: boolean }
@@ -79,7 +81,10 @@ const columns = computed(() => COLUMNS[props.layout])
         :layout="layout"
         :mark="marks[chat.id]"
         class="chat-table__row"
-        :class="{ 'chat-table__row--new': marks[chat.id] }"
+        :class="{
+          'chat-table__row--new': marks[chat.id],
+          'chat-table__row--open': chat.id === openId
+        }"
         @select="emit('select', chat)"
       />
     </tbody>
@@ -100,6 +105,11 @@ const columns = computed(() => COLUMNS[props.layout])
   th {
     white-space: normal;
   }
+}
+
+.chat-table__row--open {
+  background: var(--g-hover);
+  box-shadow: inset 2px 0 0 var(--g-accent);
 }
 
 .chat-table__right {

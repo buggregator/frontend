@@ -41,7 +41,7 @@ export const useDataKinds = () => {
   const live = computed(() => new Set(events.items.value.map(({ type }) => type as string)))
   onSentryEvent(() => {
     if (stored.value) loadSoon()
-  }, ['error', 'trace', 'log'], { whilePaused: true })
+  }, undefined, { whilePaused: true })
 
   const kinds = computed<ReadonlySet<string> | null>(() =>
     stored.value ? new Set([...stored.value, ...live.value]) : null

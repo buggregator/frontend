@@ -141,7 +141,11 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
         :key="barTab"
         :tab="barTab"
       />
-      <RouterView v-slot="{ Component }">
+      <!-- Beside a list one trace follows another: each is a page anew. -->
+      <RouterView
+        :key="String(route.params?.traceId ?? '')"
+        v-slot="{ Component }"
+      >
         <component
           :is="Component"
           @name="ownName = $event"

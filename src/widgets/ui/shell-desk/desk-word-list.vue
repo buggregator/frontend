@@ -67,6 +67,7 @@ const { floatingStyles } = useFloating(toRef(props, 'anchor'), root, {
   </Teleport>
 </template>
 
+<style lang="scss" scoped src="../menu/menu-popup.scss"></style>
 <style lang="scss">
 .desk-word-list.desk-word-list {
   min-width: 200px;
