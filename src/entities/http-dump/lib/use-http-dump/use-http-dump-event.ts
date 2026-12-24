@@ -2,10 +2,10 @@ import { computed, type Ref } from 'vue'
 import { languageOfType } from '@/shared/lib/highlight'
 import type { NormalizedEvent } from '@/shared/types'
 import type { TagTone } from '@/shared/ui/event-tag'
-import type { HttpDump } from '../../types'
+import type { HttpDump, HttpDumpResponse } from '../../types'
 import { buildCurlCommand, sentUrl } from './build-curl-command'
 import { buildRawHttp } from './build-raw-http'
-import { bodyBytes, cutNotes, formatBytes } from './cut-request'
+import { bodyBytes, bodyCutNote, cutNotes, formatBytes } from './cut-request'
 import { headerOf, sameFields } from './fields'
 
 export const statusTone = (code: number): TagTone => {
@@ -44,16 +44,19 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
 
   const contentType = computed(() => headerOf(event.value.payload.request.headers, 'content-type'))
 
-  // What the app got: the real API's answer, or what the mock server sent.
+  // What the app got: the real API's answer, or what the mock server sent
+  // (also when it passed the request on and got no answer: a 502 of its own).
   const mock = computed(() => event.value.payload.mock)
-  const response = computed(() => {
+  const response = computed<HttpDumpResponse | undefined>(() => {
     const { response: real } = event.value.payload
     if (real) return real
-    if (mock.value?.status === undefined || mock.value.forwarded) return undefined
+    if (mock.value?.status === undefined) return undefined
     return {
       status_code: mock.value.status,
       headers: mock.value.headers ?? {},
-      body: mock.value.body ?? ''
+      body: mock.value.body ?? '',
+      body_truncated: mock.value.body_truncated,
+      body_size: mock.value.body_size
     }
   })
 
@@ -110,8 +113,9 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const responseBodyLanguage = computed(() => languageOfType(responseContentType.value))
   const isBinaryResponse = computed(() => BINARY.test(responseContentType.value ?? ''))
   const responseBodySize = computed(() =>
-    response.value?.body ? formatBytes(new TextEncoder().encode(response.value.body).length) : null
+    response.value?.body ? formatBytes(bodyBytes(response.value)) : null
   )
+  const responseCut = computed(() => response.value ? bodyCutNote(response.value) : null)
 
   const hasResponseHeaders = computed(() => Object.keys(response.value?.headers || {}).length > 0)
 
@@ -149,6 +153,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
     responseBodyLanguage,
     isBinaryResponse,
     responseBodySize,
+    responseCut,
     hasResponseHeaders,
   }
 }

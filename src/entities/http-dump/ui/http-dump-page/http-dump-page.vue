@@ -29,6 +29,7 @@ const {
   mock,
   replayedFrom,
   statusCode,
+  hasResponse,
   durationMs,
   contentType,
   responseContentType,
@@ -46,8 +47,10 @@ onMounted(() => {
 const facts = computed(() =>
   [
     durationMs.value == null ? '' : `${durationMs.value} ms`,
-    responseContentType.value ?? contentType.value,
-    responseBodySize.value ?? bodySize.value
+    // An answer without a type or a body borrows neither from the request.
+    ...(hasResponse.value
+      ? [responseContentType.value, responseBodySize.value]
+      : [contentType.value, bodySize.value])
   ].filter(Boolean)
 )
 const time = computed(() => moment(props.event.date).format('DD.MM.YYYY HH:mm:ss'))
