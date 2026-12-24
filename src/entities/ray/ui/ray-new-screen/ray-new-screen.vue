@@ -1,9 +1,5 @@
 <script lang="ts" setup>
-type Props = {
-  name?: string
-}
-
-defineProps<Props>()
+defineProps<{ name?: string }>()
 </script>
 
 <template>
@@ -13,20 +9,31 @@ defineProps<Props>()
     role="separator"
     :aria-label="name ? `New screen: ${name}` : 'New screen'"
   >
-    <span
-      v-if="name"
-      class="ray-new-screen__name"
-    >{{ name }}</span>
+    <span v-if="name">{{ name }}</span>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .ray-new-screen {
-  @apply flex items-center gap-2 py-1;
-  @apply border-t-4 border-double border-gray-400 dark:border-gray-500;
-}
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 
-.ray-new-screen__name {
-  @apply pt-1 text-sm font-semibold text-gray-800 dark:text-gray-100;
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    min-width: 24px;
+    border-top: 2px dotted var(--text-3);
+  }
+
+  &:empty {
+    gap: 0;
+  }
 }
 </style>

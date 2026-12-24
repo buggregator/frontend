@@ -7,6 +7,8 @@
 
 <style lang="scss" scoped>
 .ray-separator {
-  @apply my-1 border-0 border-t-2 border-gray-300 dark:border-gray-600;
+  margin: 8px 0;
+  border: 0;
+  border-top: 2px solid var(--text-3);
 }
 </style>

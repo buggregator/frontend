@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SentrySpan, SentryTraceDetail } from '../../types'
 import RequestTimeline from './request-timeline.vue'
 
@@ -66,6 +66,27 @@ describe('RequestTimeline (#6715)', () => {
     await flushPromises()
     expect(w.find('[data-test="timeline-details"]').text()).toContain('Run 6 times, 24 ms in total.')
     expect(document.activeElement?.getAttribute('data-test')).toBe('timeline-row-db')
+    w.unmount()
+  })
+
+  it('a second press on the open row closes it', async () => {
+    const w = mountIt()
+    const row = w.find('[data-test="timeline-row-mail"]')
+    await row.trigger('click')
+    await row.trigger('click')
+    expect(w.find('[data-test="timeline-details"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('over the list the N+1 block takes the focus itself', async () => {
+    const w = mountIt()
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('request-timeline__main') ? 500 : 0
+    })
+    await w.find('[data-test="trace-n-plus-one"] button').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('.request-timeline__aside').element)
+    vi.restoreAllMocks()
     w.unmount()
   })
 
