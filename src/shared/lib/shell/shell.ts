@@ -10,6 +10,9 @@ export type Shell = {
   // The menu of this shell is fixed: pages behave as with this variant,
   // whatever Settings › Navigation holds for today's look.
   navVariant?: NavVariant
+  // Settings that do nothing in this shell, by their id in SETTINGS_ITEMS. The
+  // page does not show them; their values stay for the look that has them.
+  hiddenSettings?: string[]
 }
 
 const current = shallowRef<Shell | null>(null)

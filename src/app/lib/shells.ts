@@ -1,4 +1,5 @@
 import { watch } from 'vue'
+import { SETTINGS_ITEMS } from '@/shared/constants'
 import { logger } from '@/shared/lib/logger'
 import { setShell, type Shell } from '@/shared/lib/shell'
 import { useLookStore } from '@/shared/stores'
@@ -8,10 +9,17 @@ import type { Look } from '@/shared/stores/look'
 const today = (): Promise<Shell> =>
   import('@/widgets/ui/shell-today').then((m) => ({ component: m.ShellToday }))
 
+const calm = (): Promise<Shell> =>
+  import('@/widgets/ui/shell-calm').then((m) => ({
+    component: m.ShellCalm,
+    navVariant: 'a',
+    hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id]
+  }))
+
 const SHELLS: Record<Look, () => Promise<Shell>> = {
   today,
-  // Until their own shells are built, both wear today's.
-  a: today,
+  a: calm,
+  // Until its own shell is built (step 11).
   b: today
 }
 

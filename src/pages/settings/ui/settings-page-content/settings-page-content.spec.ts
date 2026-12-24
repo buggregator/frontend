@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useServerUpdateStore } from '@/entities/server-update'
 import { availableStatus, checkOffStatus } from '@/entities/server-update/mocks'
+import { setShell } from '@/shared/lib/shell'
 import { useSettingsStore } from '@/shared/stores'
 import { SelectField } from '@/shared/ui'
 import SettingsPageContent from './settings-page-content.vue'
@@ -309,5 +310,34 @@ describe('SettingsPageContent: navigation layout', () => {
     expect(navButton(wrapper, 'B').attributes('aria-disabled')).toBeUndefined()
     await navButton(wrapper, 'B').trigger('click')
     expect(useSettingsStore().navVariant).toBe('b')
+  })
+})
+
+// Plan #12454, section 5: a look hides what it has no use for.
+describe('SettingsPageContent: settings of another look', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+  })
+  afterEach(() => {
+    setShell(null)
+    vi.unstubAllGlobals()
+  })
+
+  it('are not shown, and keep their value for the look that has them', async () => {
+    useSettingsStore().setNavVariant('c')
+    const wrapper = mount(SettingsPageContent)
+    const rows = () => ['nav-variant', 'pin-header'].map((id) => wrapper.find(`[data-setting="${id}"]`).exists())
+    expect(rows()).toEqual([true, true])
+
+    setShell({ component: { template: '<div/>' }, navVariant: 'a', hiddenSettings: ['nav-variant', 'pin-header'] })
+    await wrapper.vm.$nextTick()
+    expect(rows()).toEqual([false, false])
+    expect(useSettingsStore().navVariant).toBe('c')
+
+    setShell(null)
+    await wrapper.vm.$nextTick()
+    expect(rows()).toEqual([true, true])
   })
 })

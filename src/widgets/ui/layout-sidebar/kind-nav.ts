@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { GENAI_MODULE, MENU_TOOL_IDS, typePageLink } from '@/shared/constants'
 import { EventTypes, RouteName, type EventType } from '@/shared/types'
+import { menuEntry, type MenuEntryId } from '../menu'
 
 // Menu variant B (#9246, design #9236 B): the menu by data kind — Errors,
 // Traces, Logs, Dumps, Mail… — whatever SDK sent it; the SDK is a «source»
@@ -36,6 +37,12 @@ export type KindNavInput = {
   xdebug: boolean
 }
 
+// The menu entry of a page, as every look's menu has it.
+const fromMenu = (id: MenuEntryId) => {
+  const { label, icon, to, types, routes } = menuEntry(id)
+  return { id, label, icon, to, types, routes }
+}
+
 const shown = (n: number | null | undefined) => (!n ? null : n > 999 ? '999+' : String(n))
 // Server counts not loaded yet: not known to be empty.
 const serverKind = (n: number | undefined) => ({ count: shown(n), empty: n === 0 })
@@ -60,16 +67,7 @@ const MESSAGE_KINDS: FeedKind[] = [
 ]
 
 // No number: the server counts calls by period only.
-const LLM_CALLS: KindNavItem = {
-  id: 'llm-calls',
-  label: 'LLM calls',
-  icon: 'llm',
-  to: { name: RouteName.LlmCalls },
-  types: [],
-  routes: [RouteName.LlmCalls, RouteName.LlmChat],
-  count: null,
-  empty: false
-}
+const LLM_CALLS: KindNavItem = { ...fromMenu('llm-calls'), count: null, empty: false }
 
 export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   const { available, isShown, counts, feedCount } = input
@@ -96,37 +94,14 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   const app: KindNavItem[] = []
   if (sentry) {
     app.push(
-      {
-        id: 'errors',
-        label: 'Errors',
-        icon: 'alert',
-        to: { name: RouteName.SentryExceptions },
-        types: [EventTypes.Sentry],
-        routes: [RouteName.SentryExceptions, RouteName.SentryExceptionDetail],
-        ...serverKind(counts?.errors)
-      },
-      {
-        id: 'traces',
-        label: 'Traces',
-        icon: 'trace',
-        to: { name: RouteName.Traces },
-        types: [],
-        routes: [RouteName.Traces, RouteName.SentryTraces, RouteName.SentryTraceDetail],
-        ...serverKind(counts?.traces)
-      }
+      // The feedback has its own entry here, «Sentry extras».
+      { ...fromMenu('errors'), routes: [RouteName.SentryExceptions, RouteName.SentryExceptionDetail], ...serverKind(counts?.errors) },
+      { ...fromMenu('traces'), ...serverKind(counts?.traces) }
     )
   }
   // One stream of Monolog, Sentry and OTel logs (#9258).
   if ((has(EventTypes.Monolog) || has(EventTypes.Sentry)) && isShown(MENU_TOOL_IDS.logs)) {
-    app.push({
-      id: 'logs',
-      label: 'Logs',
-      icon: 'logs',
-      to: { name: RouteName.Logs },
-      types: [],
-      routes: [RouteName.Logs, RouteName.SentryLogs],
-      ...serverKind(counts?.logs)
-    })
+    app.push({ ...fromMenu('logs'), ...serverKind(counts?.logs) })
   }
   if (available.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)) {
     app.push(LLM_CALLS)
@@ -156,12 +131,11 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
     : []
 
   const tools: KindNavItem[] = []
-  const tool = (id: string, label: string, icon: string, name: RouteName) =>
-    tools.push({ id, label, icon, to: { name }, types: [], routes: [name], count: null, empty: false })
+  const tool = (id: 'mock-server' | 'xdebug') => tools.push({ ...fromMenu(id), count: null, empty: false })
   if (input.mockServer && isShown(MENU_TOOL_IDS.mockServer)) {
-    tool('mock-server', 'Mock server', 'mock-server', RouteName.MockServer)
+    tool('mock-server')
   }
-  if (input.xdebug && isShown(MENU_TOOL_IDS.xdebug)) tool('xdebug', 'Xdebug', 'bug', RouteName.Xdebug)
+  if (input.xdebug && isShown(MENU_TOOL_IDS.xdebug)) tool('xdebug')
 
   return [
     { id: 'app', title: 'Your app', items: app },
