@@ -14,7 +14,6 @@ import {
   BroadcastChannelList,
   BroadcastEventDetail,
   BroadcastEventRow,
-  channelKindLabel,
   useBroadcastConsole,
   type BroadcastEvent
 } from '@/entities/broadcast'
@@ -24,7 +23,6 @@ import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import {
   SegmentedControl,
-  SelectField,
   SkeletonLoader,
   StatusPanel,
   type SegmentedOption
@@ -91,7 +89,7 @@ const view = computed(() => {
 
 // ---- the URL: ?channel= keeps the pick, ?event= opens one event --------------
 const pendingEvent = ref(typeof route.query.event === 'string' ? route.query.event : '')
-if (typeof route.query.channel === 'string') selectedId.value = route.query.channel
+selectedId.value = typeof route.query.channel === 'string' ? route.query.channel : ALL_CHANNELS
 
 const missingEvent = ref('')
 let fetching = ''
@@ -135,26 +133,19 @@ const pick = (id: string | null) => {
   select(id)
 }
 
-// «Choose a channel» is there only until a channel is picked.
-const phoneOptions = computed(() => [
-  ...(selectedRowId.value ? [] : [{ value: '', label: 'Choose a channel' }]),
-  { value: ALL_CHANNELS, label: `All channels (${shown.value.length})` },
-  ...channels.value.map((c) => ({ value: c.id, label: `${c.id} (${c.count})` }))
-])
-
 // ---- the stream ---------------------------------------------------------------
 const streamTitle = computed(() => (isAll.value ? 'All channels' : (selected.value?.id ?? '')))
 const streamNote = computed(() => {
   const n = stream.value.length
   const count = `${n} event${n === 1 ? '' : 's'}`
-  if (isAll.value) return `${count} · ${channels.value.length} channel${channels.value.length === 1 ? '' : 's'}`
+  if (isAll.value) return `${count}, ${channels.value.length} channel${channels.value.length === 1 ? '' : 's'}`
   const ch = selected.value
   if (!ch) return count
   const excluded = stream.value.filter((e) => e.payload.socket_id).length
-  const parts = [channelKindLabel(ch.kind) === '#' ? 'public' : ch.kind, count]
+  const parts: string[] = [ch.kind, count]
   if (ch.channels.length > 1) parts.push(`${ch.channels.length} channels`)
   if (excluded) parts.push(`${excluded} sent with toOthers`)
-  return parts.join(' · ')
+  return parts.join(', ')
 })
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -201,7 +192,7 @@ const count = computed(() =>
     <FeedBar />
 
     <div
-      class="bc-page bc-scope"
+      class="bc-page"
       :data-view="view"
     >
       <SkeletonLoader
@@ -247,31 +238,15 @@ const count = computed(() =>
           Event {{ missingEvent }} not found among the broadcasts: deleted, or not a broadcast.
         </p>
 
-        <!-- Phones: the channels are a select above the stream. -->
-        <div class="bc-page__phone-pick">
-          <SelectField
-            id="bc-channel-select"
-            label="Channel"
-            hide-label
-            size="md"
-            mono
-            :options="phoneOptions"
-            :model-value="selectedRowId ?? ''"
-            @update:model-value="pick($event || null)"
-          />
-        </div>
-
         <div class="bc-page__console">
-          <div class="bc-page__channels">
-            <BroadcastChannelList
-              v-model:filter="channelFilter"
-              :channels="visibleChannels"
-              :selected-id="selectedRowId"
-              :total-events="shown.length"
-              :total-channels="channels.length"
-              @select="pick"
-            />
-          </div>
+          <BroadcastChannelList
+            v-model:filter="channelFilter"
+            :channels="visibleChannels"
+            :selected-id="selectedRowId"
+            :total-events="shown.length"
+            :total-channels="channels.length"
+            @select="pick"
+          />
 
           <section
             class="bc-page__stream"
@@ -307,7 +282,7 @@ const count = computed(() =>
                   class="bc-page__row-head"
                   aria-hidden="true"
                 >
-                  <span>Time</span><span>Event</span><span>Channels</span><span>Payload</span><span>Size</span>
+                  <span>Time</span><span>Event</span><span>Channel</span><span>Data</span><span>Size</span>
                 </div>
                 <template
                   v-for="e in stream"
@@ -344,57 +319,59 @@ const count = computed(() =>
 
 <style lang="scss" scoped>
 .bc-page {
-  @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--text);
+  container: broadcast / inline-size;
 }
 
 .bc-page__console {
-  @apply flex-1 min-h-0 grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-
-  @media (max-width: 639px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.bc-page__channels {
   display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
   min-height: 0;
-
-  @media (max-width: 639px) {
-    display: none;
-  }
-}
-
-.bc-page__phone-pick {
-  display: none;
-  @apply px-3 py-2 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800;
-
-  @media (max-width: 639px) {
-    display: block;
-  }
+  padding: 14px;
 }
 
 .bc-page__missing {
-  @apply px-4 py-2 text-xs border-b border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--text-2);
+  font-size: 12.5px;
 }
 
+// As tall as its events, and no taller than the window: then they scroll.
 .bc-page__stream {
-  @apply flex flex-col min-w-0 min-h-0;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
 }
 
 .bc-page__toolbar {
-  @apply flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-2 border-b text-xs;
-  @apply bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700;
-
-  @media (max-width: 639px) {
-    @apply px-3;
-  }
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  min-height: 40px;
+  padding: 5px 6px 5px 14px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 12.5px;
 }
 
 .bc-page__stream-title {
-  @apply font-mono font-semibold text-sm text-gray-900 dark:text-gray-100;
-  word-break: break-all;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .bc-page__spacer {
@@ -402,27 +379,44 @@ const count = computed(() =>
 }
 
 .bc-page__muted {
-  @apply text-xs text-gray-600 dark:text-gray-400;
+  color: var(--text-3);
 }
 
 .bc-page__rows {
-  @apply flex-1 overflow-y-auto;
+  // Text for screen readers stays inside what scrolls.
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .bc-page__row-head {
-  @apply grid gap-3 px-4 items-center font-medium text-xs text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900;
-  @apply border-b border-gray-200 dark:border-gray-700;
-  grid-template-columns: 96px minmax(120px, 210px) minmax(120px, 220px) minmax(0, 1fr) 72px;
-  min-height: 30px;
   position: sticky;
-  top: 0;
   z-index: 1;
+  top: 0;
+  display: grid;
+  grid-template-columns: 92px minmax(110px, 0.8fr) minmax(130px, 1.1fr) minmax(0, 1.5fr) 66px;
+  gap: 0 12px;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  background: var(--card);
+  color: var(--text-3);
+  font-size: 12px;
 
   span:last-child {
     text-align: right;
   }
+}
 
-  @media (max-width: 767px) {
+@container broadcast (max-width: 760px) {
+  .bc-page__console {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .bc-page__row-head {
     display: none;
   }
 }

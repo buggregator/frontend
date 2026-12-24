@@ -6,7 +6,6 @@ import { formatClock } from '../../lib/format'
 import { broadcastProblems, PROBLEM_ICON } from '../../lib/payload'
 import type { BroadcastEvent } from '../../types'
 import { BroadcastChannelTag } from '../broadcast-channel-tag'
-import '../broadcast-theme.css'
 
 // One event in the console's stream: time, name, channels, the start of the
 // data, size. A button: it unfolds the event in place (#6614).
@@ -78,88 +77,121 @@ const shortName = computed(() => p.value.name.split('\\').pop() || p.value.name)
 
 <style lang="scss" scoped>
 .bc-row {
-  @apply grid items-center gap-3 w-full px-4 text-left text-xs border-b border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700;
-  grid-template-columns: 96px minmax(120px, 210px) minmax(120px, 220px) minmax(0, 1fr) 72px;
-  min-height: 38px;
+  display: grid;
+  grid-template-columns: 92px minmax(110px, 0.8fr) minmax(130px, 1.1fr) minmax(0, 1.5fr) 66px;
+  gap: 0 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 14px;
+  border-top: 1px solid var(--edge);
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+
+  &:hover {
+    background: var(--field);
+  }
 
   &:focus-visible {
-    outline: 2px solid var(--bc-focus);
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
-
-  @media (max-width: 767px) {
-    @apply px-3 py-2;
-    grid-template-columns: 92px minmax(0, 1fr) 64px;
-    grid-template-areas: 't e s' 'c c c' 'p p p';
-    row-gap: 4px;
-    min-height: 44px;
-
-    .bc-row__time {
-      grid-area: t;
-    }
-
-    .bc-row__name {
-      grid-area: e;
-    }
-
-    .bc-row__channels {
-      grid-area: c;
-    }
-
-    .bc-row__data {
-      grid-area: p;
-    }
-
-    .bc-row__size {
-      grid-area: s;
-    }
-  }
 }
 
-.bc-row--open {
-  background: var(--bc-sel) !important;
+.bc-row--open,
+.bc-row--open:hover {
+  background: var(--chosen);
 }
 
-.bc-row__time {
-  @apply font-mono text-gray-600 dark:text-gray-400;
+.bc-row__time,
+.bc-row__data,
+.bc-row__size,
+.bc-row__more {
+  @apply font-mono;
+
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.bc-row--open .bc-row__time,
+.bc-row--open .bc-row__data,
+.bc-row--open .bc-row__size {
+  color: var(--text-2);
+}
+
+.bc-row__name,
+.bc-row__data {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bc-row__name {
-  @apply font-mono font-semibold text-gray-900 dark:text-gray-100 truncate;
+  font-weight: 600;
 }
 
 .bc-row__channels {
-  @apply flex gap-1 min-w-0 overflow-hidden;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .bc-row__more {
-  @apply font-mono text-gray-600 dark:text-gray-400 flex-none;
-  font-size: 11px;
-}
-
-.bc-row__data {
-  @apply font-mono text-gray-600 dark:text-gray-400 truncate;
+  flex: none;
 }
 
 .bc-row__problem {
-  @apply font-bold mr-1.5;
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -1px;
 }
 
 .bc-row__problem--error {
-  color: var(--bc-err);
+  color: var(--err);
 }
 
 .bc-row__problem--warning {
-  color: var(--bc-warn);
+  color: var(--warn);
 }
 
 .bc-row__size {
-  @apply font-mono text-right text-gray-600 dark:text-gray-400 whitespace-nowrap;
+  text-align: right;
+  white-space: nowrap;
 }
 
-.bc-row__size--over {
-  @apply font-semibold;
-  color: var(--bc-warn);
+.bc-row .bc-row__size--over {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+@container broadcast (max-width: 760px) {
+  .bc-row {
+    grid-template: 'time name size' 'time channels channels' '. data data' / 88px minmax(0, 1fr) auto;
+    padding: 6px 12px;
+  }
+
+  .bc-row__time {
+    grid-area: time;
+    align-self: start;
+    line-height: 19px;
+  }
+
+  .bc-row__name {
+    grid-area: name;
+  }
+
+  .bc-row__channels {
+    grid-area: channels;
+  }
+
+  .bc-row__data {
+    grid-area: data;
+  }
+
+  .bc-row__size {
+    grid-area: size;
+  }
 }
 </style>
