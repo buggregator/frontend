@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { ComponentProps } from "vue-component-type-helpers";
 import IconSvg from "./icon-svg.vue";
-import { ICONS } from "./icons";
+import { ICON_STAND_INS, ICONS } from "./icons";
 
 // The interface set, then the logos and vendor marks drawn in icon-svg.vue.
 const iconNames = [
   ...Object.keys(ICONS),
+  // Drawn by the brand set only (switch «Look»)
+  ...Object.keys(ICON_STAND_INS),
   'discord', 'docs', 'github', 'host', 'logo', 'logo-short', 'ray', 'sentry'
 ];
 

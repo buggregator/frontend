@@ -250,4 +250,48 @@ export const ICONS = {
   observe: ['M3 12h4l3 8l4 -16l3 8h4']
 } as const satisfies Record<string, readonly string[]>
 
-export type IconName = keyof typeof ICONS
+type DrawnName = keyof typeof ICONS
+
+// Names only the brand set draws (icons-brand.ts), and what stands in for them
+// here. A stand-in is what this look has always shown in that place.
+export const ICON_STAND_INS = {
+  home: 'events',
+  errors: 'alert',
+  metrics: 'view-graph',
+  cron: 'clock',
+  queue: 'layers',
+  webhooks: 'broadcast',
+  feedback: 'user',
+
+  // Log levels
+  'level-info': 'dot',
+  flag: 'info',
+  critical: 'error',
+  'level-alert': 'error',
+  siren: 'error',
+
+  // Attachments by kind
+  'file-text': 'file-download',
+  'file-code': 'file-download',
+  'file-image': 'file-download',
+  'file-table': 'file-download',
+  'file-archive': 'file-download',
+  'file-media': 'file-download',
+  'file-other': 'file-download',
+  folder: 'file',
+
+  'chevron-left': 'arrow-left',
+  'expand-all': 'chevron-down',
+  'collapse-all': 'chevron-up',
+  download: 'arrow-down',
+  link: 'external',
+  replay: 'refresh',
+  find: 'search',
+  sort: 'arrow-down',
+  drag: 'menu',
+  more: 'menu',
+  pin: 'sticky',
+  calendar: 'clock'
+} as const satisfies Record<string, DrawnName>
+
+export type IconName = DrawnName | keyof typeof ICON_STAND_INS

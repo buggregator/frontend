@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useFormats } from '../../lib/formats'
 import type { Attachment } from '../../types'
 import { IconSvg } from '../icon-svg'
+import { attachmentIcon } from './attachment-icon'
 
 const { formatFileSize } = useFormats()
 
@@ -13,6 +14,7 @@ type Props = {
 }
 
 const props = defineProps<Props>()
+const icon = computed(() => attachmentIcon(props.attachment.name, props.attachment.mime))
 const size = computed(() => formatFileSize(props.attachment.size || 0))
 </script>
 
@@ -25,7 +27,7 @@ const size = computed(() => formatFileSize(props.attachment.size || 0))
   >
     <div class="file-attachment__icon">
       <IconSvg
-        name="file-download"
+        :name="icon"
         class="file-attachment__icon-svg"
       />
     </div>

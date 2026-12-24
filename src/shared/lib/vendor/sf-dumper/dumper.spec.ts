@@ -71,3 +71,26 @@ describe('SfdumpWrap: a removed dump leaves nothing behind (frontend#242)', () =
     expect(() => render('sf-dump-missing')()).not.toThrow()
   })
 })
+
+describe('SfdumpWrap: the icons of the look', () => {
+  afterEach(() => (document.body.innerHTML = ''))
+
+  it('draws its own icons, or those of the look when it has them', () => {
+    let isBrand = false
+    const drawIcon = (name: string) => (isBrand ? `<svg data-look="${name}"></svg>` : undefined)
+    const render = SfdumpWrap(document, drawIcon)
+
+    mountDump()
+    let dispose = render('sf-dump-1')
+    expect(document.querySelector('.sf-dump-toggle-icon svg')).not.toBeNull()
+    expect(document.querySelector('[data-look]')).toBeNull()
+    dispose()
+
+    document.body.innerHTML = ''
+    isBrand = true
+    mountDump()
+    dispose = render('sf-dump-1')
+    expect(document.querySelector('.sf-dump-toggle-icon [data-look="chevron-down"]')).not.toBeNull()
+    dispose()
+  })
+})
