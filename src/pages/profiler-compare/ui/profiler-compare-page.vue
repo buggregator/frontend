@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
 import { ProfileCompare, useProfilerCompare } from '@/entities/profiler'
 import { RouteName } from '@/shared/types'
-import { IconSvg } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 
 const router = useRouter()
 const { compareBase, compareTarget, isReady, reset } = useProfilerCompare()
@@ -27,17 +27,14 @@ const crumbs = [{ label: 'Profiler', to: { name: RouteName.EventList, params: { 
 <template>
   <PageFrame title="Comparison" heading="Profile comparison" :crumbs="crumbs">
     <template #controls>
-      <button
-        class="action-btn action-btn--danger"
+      <AppButton
+        icon="times"
+        variant="danger"
         title="Clear comparison"
         @click="onClear"
       >
-        <IconSvg
-          name="times"
-          class="action-btn__icon"
-        />
-        <span class="action-btn__text">Clear</span>
-      </button>
+        <span class="header-word">Clear</span>
+      </AppButton>
     </template>
 
     <ProfileCompare

@@ -117,18 +117,17 @@ defineProps<{ keepTitle?: boolean }>()
   padding-inline: calc(var(--hdr-pad, 0px) + 0.25rem);
 }
 
-// Phones: the bar's buttons are 28 px, each gets a 44 px tap area (as the
-// mock-server header buttons do).
 @media (max-width: 639px) {
   .app-header__toolbar {
     @apply gap-1.5;
   }
 
-  .app-header__actions :slotted(button) {
+  // Buttons of a page that are not AppButton: a 44 px tap area.
+  .app-header__actions :slotted(button:not(.app-button)) {
     @apply relative;
   }
 
-  .app-header__actions :slotted(button)::after {
+  .app-header__actions :slotted(button:not(.app-button))::after {
     content: '';
     @apply absolute inset-x-0 -top-2 -bottom-2;
   }
@@ -136,8 +135,8 @@ defineProps<{ keepTitle?: boolean }>()
 </style>
 
 <style lang="scss">
-// One home for what every header draws (#6742): the crumbs and the action
-// buttons. Global, but only inside the header.
+// One home for what every header draws (#6742): the crumbs and the words
+// of its buttons. Global, but only inside the header.
 .app-header {
   .nav__crumb {
     @apply text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap;
@@ -153,39 +152,54 @@ defineProps<{ keepTitle?: boolean }>()
     @apply text-sm font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap;
   }
 
-  .action-btn {
-    @apply h-7 flex flex-none items-center gap-1.5 px-2.5 rounded;
-    @apply text-xs font-medium;
-    @apply text-gray-600 dark:text-gray-300;
-    @apply bg-gray-100 dark:bg-gray-700;
-    @apply hover:text-gray-700 dark:hover:text-gray-200;
-    @apply hover:bg-gray-200 dark:hover:bg-gray-600;
-    @apply transition-colors cursor-pointer;
-  }
-
-  .action-btn--danger {
-    @apply hover:text-red-600 dark:hover:text-red-400;
-    @apply hover:bg-red-50 dark:hover:bg-red-500/10;
-  }
-
-  .action-btn__icon {
-    @apply w-3.5 h-3.5;
-  }
-
-  .action-btn__text {
+  // The word of a button (AppButton): on a phone the icon stands alone.
+  .header-word {
     @apply hidden sm:inline;
   }
+}
 
-  // Phones: a 44 px tap area around the 28 px button (links too).
-  @media (max-width: 639px) {
-    .action-btn {
-      @apply relative;
-    }
+// AppButton in this header: filled, without an edge, 28 px on a phone too,
+// for the rows are no higher.
+.app-header__actions {
+  --f-size: 12px;
+  --btn-edge: 0px;
+  --btn-gap: 6px;
+  --btn-pad: 10px;
+  --btn-bg: rgb(var(--gray-100));
+  --btn-text: rgb(var(--gray-600));
+  --btn-icon-text: rgb(var(--gray-600));
+  --btn-hover: rgb(var(--gray-200));
+  --btn-bad-bg: var(--btn-bg);
+  --btn-bad-text: var(--btn-text);
 
-    .action-btn::after {
-      content: '';
-      @apply absolute inset-x-0 -top-2 -bottom-2;
+  .app-button.app-button--icon {
+    background: var(--btn-bg);
+
+    &:hover {
+      background: var(--btn-hover);
     }
   }
+
+  @media (max-width: 639px) {
+    .app-button.app-button {
+      min-width: 0;
+      height: 28px;
+
+      &::before {
+        inset: -8px 0;
+      }
+    }
+
+    .app-button.app-button--icon {
+      width: 28px;
+    }
+  }
+}
+
+.dark .app-header__actions {
+  --btn-bg: rgb(var(--gray-700));
+  --btn-text: rgb(var(--gray-300));
+  --btn-icon-text: rgb(var(--gray-300));
+  --btn-hover: rgb(var(--gray-600));
 }
 </style>
