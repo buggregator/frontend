@@ -1,0 +1,53 @@
+import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AppDialog } from '.'
+
+describe('AppDialog', () => {
+  let opener: HTMLButtonElement
+
+  beforeEach(() => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '')
+    }
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+      this.dispatchEvent(new Event('close'))
+    }
+    opener = document.body.appendChild(document.createElement('button'))
+    opener.focus()
+  })
+  afterEach(() => (document.body.innerHTML = ''))
+
+  const mountIt = (props = {}, slots = {}) =>
+    mount(AppDialog, { props: { title: 'Send it', ...props }, slots, attachTo: document.body })
+
+  it('is named by its title', () => {
+    const dialog = mountIt()
+    const title = document.getElementById(dialog.get('dialog').attributes('aria-labelledby')!)
+    expect(title?.textContent?.trim()).toBe('Send it')
+  })
+
+  it('puts the focus on the first field, and back on what opened it', async () => {
+    const dialog = mountIt({}, { default: '<input data-test="to">' })
+    await dialog.vm.open()
+    expect(document.activeElement).toBe(dialog.get('input').element)
+
+    await dialog.get('[aria-label="Close"]').trigger('click')
+    expect(dialog.get('dialog').attributes('open')).toBeUndefined()
+    expect(document.activeElement).toBe(opener)
+    expect(dialog.emitted('closed')).toHaveLength(1)
+  })
+
+  it('puts the focus on a button when there is no field', async () => {
+    const dialog = mountIt({}, { default: 'Only text' })
+    await dialog.vm.open()
+    expect(document.activeElement).toBe(dialog.get('[aria-label="Close"]').element)
+  })
+
+  it('sends its form', async () => {
+    const dialog = mountIt({ form: true }, { footer: '<button type="submit">Send</button>' })
+    await dialog.get('form').trigger('submit')
+    expect(dialog.emitted('submit')).toHaveLength(1)
+  })
+})

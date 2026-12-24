@@ -21,7 +21,7 @@
    Colours, sizes and corners of fields, tabs, segments and lists: the roles a
    skin gives values to. Here once: in every field they would be in the first
    load many times. The palette comes from the skin (skins/palette.mjs).
-   Names that only the brand skin sets (--tabs-…, --tag-…) have today's value
+   Names that only the brand skin sets (--tabs-…, --tag-…, --dlg-…) have today's value
    as the fallback where they are used. kit-roles.spec.ts checks the contrast. */
 :root {
   --f-bg: rgb(var(--gray-100));
@@ -64,6 +64,14 @@
   --seg-opt-r-sm: 4px;
   --seg-size: 13px;
   --seg-on-weight: 600;
+
+  --btn-bg: rgb(var(--gray-100));
+  --btn-line: rgb(var(--gray-300));
+  --btn-text: rgb(var(--gray-700));
+  --btn-hover: rgb(var(--gray-200));
+  --btn-icon-text: rgb(var(--gray-600));
+  --btn-bad: rgb(var(--rose-700));
+  --btn-bad-hover: rgb(var(--rose-50));
 }
 
 .dark {
@@ -91,6 +99,14 @@
   --seg-text: rgb(var(--gray-400));
   --seg-strong: rgb(var(--gray-100));
   --seg-hover: rgb(var(--gray-800));
+
+  --btn-bg: rgb(var(--gray-800));
+  --btn-line: rgb(var(--gray-600));
+  --btn-text: rgb(var(--gray-200));
+  --btn-hover: rgb(var(--gray-700));
+  --btn-icon-text: rgb(var(--gray-300));
+  --btn-bad: rgb(var(--rose-300));
+  --btn-bad-hover: rgb(var(--rose-950));
 }
 
 /* The brand skin: values of the common kit of Calm and Desk (#12459). What is
@@ -139,6 +155,36 @@
   --tabs-hover: var(--f-bg);
   --tabs-ring: -2px;
 
+  --btn-bg: var(--f-bg);
+  --btn-line: transparent;
+  --btn-text: var(--f-text);
+  --btn-hover: var(--f-hover);
+  --btn-icon-text: var(--f-label);
+  --btn-accent: var(--f-link);
+  --btn-edge: 0px;
+  --btn-gap: 6px;
+  --btn-pad: 10px;
+  --btn-weight: 600;
+  --btn-h-form: 28px;
+  --btn-r-lg: 8px;
+  --btn-icon: 26px;
+  --btn-quiet-text: var(--f-label-hover);
+  --btn-quiet-hover: var(--f-bg);
+  --btn-bad-line: transparent;
+  --btn-bad-bg: var(--f-bg);
+  --btn-bad-text: var(--f-text);
+
+  --dlg-w: 680px;
+  --dlg-top: 48px;
+  --dlg-r: 14px;
+  --dlg-line: var(--pop-line);
+  --dlg-title: 15px;
+  --dlg-shadow: 0 30px 80px -20px #000;
+  --dlg-w-phone: 100%;
+  --dlg-h-phone: 100dvh;
+  --dlg-m-phone: 0;
+  --dlg-r-phone: 0;
+
   --tag-h: 18px;
   --tag-r: 5px;
   --tag-edge: 0px;
@@ -167,6 +213,8 @@
   --seg-text: rgb(var(--gray-300));
   --seg-strong: #fff;
   --seg-hover: rgb(var(--gray-700));
+
+  --btn-bad: rgb(var(--rose-400));
 }
 
 /* ---- Base ---- */

@@ -52,7 +52,10 @@ const TEXT: Record<string, string[]> = {
   '--f-link': ['--pop', '--f-hover'],
   '--f-err': ['--pop'],
   '--seg-text': ['--seg-bg'],
-  '--seg-strong': ['--seg-hover']
+  '--seg-strong': ['--seg-hover'],
+  '--btn-text': ['--btn-bg', '--btn-hover'],
+  '--btn-icon-text': ['--pop'],
+  '--btn-bad': ['--pop', '--btn-bad-hover']
 }
 // Weaker in today's look, dark: 4.19, and it stays as it is.
 const KNOWN_WEAK = { today: ['--f-link on --f-hover'], brand: [] as string[] }

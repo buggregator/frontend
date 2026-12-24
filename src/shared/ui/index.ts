@@ -27,3 +27,5 @@ export * from './tabs';
 export * from './segmented-control';
 export * from './filter-chip';
 export * from './fields';
+export * from './app-button';
+export * from './app-dialog';
