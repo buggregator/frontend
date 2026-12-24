@@ -1,11 +1,11 @@
 <script lang="ts">
 // Every page makes the menu anew. The strip the pointer has open stays open on
-// the next page, until the pointer leaves it.
+// the next page, until the pointer leaves it. A mouse only: a finger rests nowhere.
 let isUnderPointer = false
 </script>
 
 <script lang="ts" setup>
-import { useMediaQuery } from '@vueuse/core'
+import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -42,8 +42,8 @@ const toggleFold = () => {
 }
 
 const isPointerKept = ref(isUnderPointer)
-const onPointer = (isIn: boolean) => {
-  isUnderPointer = isIn
+const onPointer = (isIn: boolean, e?: PointerEvent) => {
+  isUnderPointer = isIn && e?.pointerType === 'mouse'
   if (!isIn) isPointerKept.value = false
 }
 
@@ -62,6 +62,10 @@ const isPhone = useMediaQuery('(max-width: 700px)')
 const drawer = useSidebarDrawer()
 const isDrawer = computed(() => isPhone.value && drawer.isOpen.value)
 const root = ref<HTMLElement | undefined>()
+// The pointer may be gone before the new menu was there: no `leave` comes then.
+useEventListener(document, ['pointermove', 'pointerdown'], (e: PointerEvent) => {
+  if (isPointerKept.value && !root.value?.contains(e.target as Node)) onPointer(false)
+})
 const close = async (returnFocus = true) => {
   const opener = drawer.close()
   if (!returnFocus) return
@@ -105,8 +109,8 @@ const paletteKey = paletteKeyCaption()
       'calm-menu--drawer': isDrawer
     }"
     @keydown.esc="onEsc"
-    @mouseenter="onPointer(true)"
-    @mouseleave="onPointer(false)"
+    @pointerenter="onPointer(true, $event)"
+    @pointerleave="onPointer(false)"
   >
     <nav class="calm-menu__box" aria-label="Main">
       <div class="calm-menu__logo">
