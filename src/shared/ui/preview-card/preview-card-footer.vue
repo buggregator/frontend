@@ -105,7 +105,7 @@ const facts = computed(() =>
   line-height: 18px;
   overflow-wrap: anywhere;
 
-  b {
+  :deep(b) {
     color: var(--text-2);
     font-weight: 500;
   }

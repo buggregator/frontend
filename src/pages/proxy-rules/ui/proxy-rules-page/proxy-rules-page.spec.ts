@@ -79,6 +79,14 @@ describe('ProxyRulesPage', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  it('«Make a rule» of a captured request opens a new rule for it', async () => {
+    serve([yaml])
+    const w = await mountAt('/http-dump/rules?host=api.stripe.com&method=POST&path=/v1/charges')
+    const values = w.findAll('input').map((x) => x.element.value)
+    expect(values).toContain('api.stripe.com')
+    expect(values).toContain('/v1/charges')
+  })
+
   it('no rules: how to send calls through the proxy, the certificate, and templates', async () => {
     serve([])
     dumps = []
