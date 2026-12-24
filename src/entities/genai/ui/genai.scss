@@ -1,56 +1,31 @@
-// Shared look of the LLM calls parts (design #11706 A): plain CSS with tokens,
-// Tailwind dark variants would double every rule.
+// Shared look of the LLM calls parts (design #11706 A, #12459): short names for
+// the roles of the kit, so that every skin paints them.
 @mixin tokens {
-  --g-bg: #fff;
-  --g-sub: rgb(var(--gray-50));
-  --g-line: rgb(var(--gray-200));
-  --g-line-2: rgb(var(--gray-300));
-  --g-strong: rgb(var(--gray-900));
-  --g-text: rgb(var(--gray-800));
-  --g-muted: rgb(var(--gray-600));
-  --g-faint: rgb(var(--gray-500));
-  --g-hover: var(--kit-field, rgb(var(--gray-100)));
-  --g-sel: rgb(var(--blue-50));
-  --g-sel-line: rgb(var(--blue-600));
-  --g-new: var(--kit-chosen, rgb(var(--blue-50)));
-  --g-accent: rgb(var(--blue-700));
-  --g-err: var(--kit-err, rgb(var(--rose-700)));
-  --g-err-bg: var(--kit-err-bg, rgb(var(--rose-50)));
-  --g-err-line: var(--kit-err-line, rgb(var(--rose-200)));
-  --g-warn: var(--kit-warn, rgb(var(--amber-800)));
-  --g-warn-bg: var(--kit-warn-bg, rgb(var(--amber-50)));
-  --g-warn-line: var(--kit-warn-line, rgb(var(--amber-300)));
+  --g-bg: var(--card);
+  --g-sub: var(--code-bg);
+  --g-line: var(--edge);
+  --g-line-2: var(--line);
+  --g-strong: var(--text);
+  --g-text: var(--text);
+  --g-muted: var(--text-2);
+  --g-faint: var(--text-2);
+  --g-hover: var(--field);
+  --g-sel: var(--chosen);
+  --g-sel-line: var(--focus);
+  --g-new: var(--chosen);
+  --g-accent: var(--link);
+  --g-err: var(--err);
+  --g-err-bg: var(--err-bg);
+  --g-err-line: var(--err-bg);
+  --g-warn: var(--warn);
+  --g-warn-bg: var(--warn-bg);
+  --g-warn-line: var(--warn-bg);
   --g-llm: rgb(var(--blue-500));
-  --g-llm-wait: rgb(var(--blue-200));
-  --g-out: #8b5cf6;
-  --g-tool: rgb(var(--amber-700));
-  --g-track: rgb(var(--gray-100));
+  --g-llm-wait: rgb(var(--blue-300));
+  --g-out: var(--accent);
+  --g-tool: var(--text-3);
+  --g-track: var(--field);
   color: var(--g-text);
-
-  .dark & {
-    --g-bg: rgb(var(--gray-800));
-    --g-sub: rgb(var(--gray-900));
-    --g-line: rgb(var(--gray-700));
-    --g-line-2: rgb(var(--gray-600));
-    --g-strong: rgb(var(--gray-50));
-    --g-text: rgb(var(--gray-100));
-    --g-muted: rgb(var(--gray-400));
-    --g-faint: rgb(var(--gray-400));
-    --g-hover: var(--kit-field, #273244);
-    --g-sel: rgb(var(--blue-950));
-    --g-sel-line: rgb(var(--blue-500));
-    --g-new: var(--kit-chosen, #1b2b4b);
-    --g-accent: rgb(var(--blue-300));
-    --g-err: var(--kit-err, rgb(var(--rose-300)));
-    --g-err-bg: var(--kit-err-bg, #3b1d2a);
-    --g-err-line: var(--kit-err-line, rgb(var(--rose-800)));
-    --g-warn: var(--kit-warn, rgb(var(--amber-300)));
-    --g-warn-bg: var(--kit-warn-bg, #3a2f1a);
-    --g-warn-line: var(--kit-warn-line, #854d0e);
-    --g-llm-wait: rgb(var(--blue-900));
-    --g-tool: rgb(var(--amber-500));
-    --g-track: rgb(var(--gray-900));
-  }
 }
 
 @mixin mono($size: 12px) {
@@ -66,12 +41,11 @@
   white-space: nowrap;
 }
 
+// The name of a column or of a group.
 @mixin caps {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--g-muted);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
 }
 
 @mixin focus($offset: 1px) {
@@ -109,7 +83,6 @@
 
     padding: 7px 10px;
     border-bottom: 1px solid var(--g-line);
-    background: var(--g-sub);
     text-align: left;
   }
 

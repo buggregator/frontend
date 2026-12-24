@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { countOf } from '../../lib'
 import { genaiCallsMock, genaiChatOf, genaiForkedChat, genaiSupportChat } from '../../mocks'
 import type { GenAIChat } from '../../types'
 import ChatTable from './chat-table.vue'
@@ -25,25 +26,26 @@ const cells = (chat: GenAIChat, props: object = {}) =>
 
 describe('ChatTable', () => {
   it('a chat: how it began, the last answer, its calls and what failed; no finish reason', () => {
-    const [, text, calls, model, , , duration, result] = cells(genaiSupportChat.chat)
+    const [, text, calls, model, , , duration] = cells(genaiSupportChat.chat)
     expect(text).toBe('Where is my order A-1063? Done: they will leave it at number 14.')
-    expect([calls, model, duration]).toEqual(['5', 'claude-sonnet-4-5 anthropic', '1 min 4 s'])
-    expect(result).toContain('2 failed')
-    expect(result).not.toContain('end_turn')
+    expect([calls, model, duration]).toEqual([
+      '2 failed 5',
+      `claude-sonnet-4-5 anthropic, ${countOf(genaiSupportChat.chat.tool_calls, 'tool call')}`,
+      '1 min 4 s'
+    ])
   })
 
   it('a chat of one call reads as that call', () => {
-    const [, , calls, model, tokens, cost, duration, result] = cells(single('a5e9c8f0'))
-    expect([calls, model, duration]).toEqual(['1', 'claude-sonnet-4-5 anthropic · stream', '6.42 s'])
+    const [, , calls, model, tokens, cost, duration] = cells(single('a5e9c8f0'))
+    expect([calls, model, duration]).toEqual(['1', 'claude-sonnet-4-5 anthropic, stream, 1 tool call', '6.42 s'])
     expect(tokens).toBe('3,810 / 412 3,290 cached')
     expect(cost).toBe('≈$0.0087')
-    expect(result).toContain('tool_use')
   })
 
   it('the last call failed: its error, once; unknown numbers are dashes, not zeros', () => {
-    const [, text, , , , , , result] = cells(failedLast)
+    const [, text, calls] = cells(failedLast)
     expect(text).toBe('Hello Overloaded')
-    expect(result).toBe('error 529')
+    expect(calls).toBe('error 529 2')
     const one = render([single('f4d8b7e9')]).text()
     expect(one).toContain('price unknown')
     expect(one).not.toMatch(/\$0(\D|$)/)
@@ -77,9 +79,9 @@ describe('ChatTable', () => {
 
   it('a tablet drops tokens and duration; on a phone the model and the calls go under the text', () => {
     const heads = (layout: string) => render([failedLast], { layout }).findAll('th').map((h) => h.text())
-    expect(heads('narrow')).toEqual(['Last call', 'First prompt / last answer', 'Calls', 'Model', 'Cost (est.)', 'Result'])
+    expect(heads('narrow')).toEqual(['Last call', 'First prompt', 'Calls', 'Model', 'Cost'])
     expect(heads('phone')).toEqual(['Time', 'Chat', 'Cost'])
-    expect(cells(failedLast, { layout: 'phone' })[1]).toMatch(/claude-sonnet-4-5 ?· 2 calls ?error 529/)
+    expect(cells(failedLast, { layout: 'phone' })[1]).toMatch(/claude-sonnet-4-5 ?2 calls ?error 529/)
   })
 
   it('without a prompt it says so', () => {

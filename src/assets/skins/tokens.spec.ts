@@ -32,8 +32,7 @@ const PARTS: Record<string, Part> = {
       '--g-accent': ['--g-bg', '--g-sel'],
       '--g-err': ['--g-bg', '--g-err-bg'],
       '--g-warn': ['--g-warn-bg']
-    },
-    known: ['light: --g-faint on --g-hover', 'light: --g-faint on --g-new']
+    }
   },
   'highlighted code': {
     file: 'src/shared/ui/code-snippet/code-theme.css',

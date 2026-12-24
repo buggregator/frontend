@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import { callOutcome, modelName } from '../../lib'
 import type { GenAITurn } from '../../types'
 import { GenaiLabel } from '../genai-label'
-import { ProviderGlyph } from '../provider-glyph'
 
 // The same request failed several times in a row: one line for all.
 const props = defineProps<{ turns: GenAITurn[]; numbers: Map<string, number> }>()
@@ -24,7 +23,6 @@ const last = computed(() => props.turns.at(-1)!)
     >
       <span class="call-line__number">#{{ numbers.get(first.id) }}–#{{ numbers.get(last.id) }}</span>
       <span class="call-line__model">
-        <ProviderGlyph :provider="first.provider" />
         <span>{{ modelName(first) }}</span>
       </span>
       <GenaiLabel tone="error">

@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIModelTotals } from '../../types'
-import { ProviderGlyph } from '../provider-glyph'
 
 // The totals by model, the most expensive first. A model's name filters by it.
 const props = defineProps<{ models: GenAIModelTotals[] }>()
@@ -54,7 +53,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
             scope="col"
             class="model-table__number"
           >
-            Errors
+            Failed
           </th>
           <th
             scope="col"
@@ -63,13 +62,13 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
             Tokens in / out
           </th>
           <th scope="col">
-            Cost (est.)
+            Cost
           </th>
           <th
             scope="col"
             class="model-table__number"
           >
-            Duration p50 / p95
+            Time p50 / p95
           </th>
         </tr>
       </thead>
@@ -85,7 +84,6 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
               :title="`Only calls of ${m.model}`"
               @click="emit('pick', m.model)"
             >
-              <ProviderGlyph :provider="m.provider" />
               <span>{{ m.model }}</span>
             </button>
             <small class="model-table__under">{{ m.provider }}</small>
@@ -144,7 +142,8 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
   @include g.tokens;
 
   border: 1px solid var(--g-line);
-  border-radius: 6px;
+  border-radius: var(--card-r);
+  background: var(--g-bg);
   overflow: hidden;
 
   table {
@@ -236,7 +235,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
   height: 6px;
   margin-right: 6px;
   border-radius: 1px;
-  background: var(--g-faint);
+  background: var(--g-llm);
   vertical-align: middle;
 }
 

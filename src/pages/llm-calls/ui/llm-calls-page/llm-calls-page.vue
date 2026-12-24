@@ -16,7 +16,7 @@ import {
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { AppButton, IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { listVisit, NO_FILTERS, takeVisit, toLlmQuery, useLlmChats, useLlmQuery } from '../../lib'
 import LlmCallsBar from './llm-calls-bar.vue'
 import LlmCallsControls from './llm-calls-controls.vue'
@@ -102,7 +102,7 @@ const toNewChats = async () => {
 }
 
 // ---- totals and clear ---------------------------------------------------------
-const isByModel = ref(true)
+const isByModel = ref(false)
 
 const { clear } = useGenAIApi()
 const clearCalls = async () => {
@@ -124,7 +124,10 @@ const count = computed(() =>
 </script>
 
 <template>
-  <PageFrame title="LLM calls" :count="count">
+  <PageFrame
+    title="LLM calls"
+    :count="count"
+  >
     <template #controls>
       <LlmCallsControls
         :with-help="state !== 'empty'"
@@ -177,17 +180,16 @@ const count = computed(() =>
             v-if="totals"
             :total="totals.total"
           >
-            <AppButton
+            <button
               v-if="!isPhone"
+              type="button"
+              class="llm-calls__by-model"
               :aria-expanded="isByModel"
+              data-test="genai-by-model"
               @click="isByModel = !isByModel"
             >
-              By model
-              <IconSvg
-                :name="isByModel ? 'chevron-up' : 'chevron-down'"
-                size="xs"
-              />
-            </AppButton>
+              {{ isByModel ? 'Hide models' : 'By model' }}
+            </button>
           </TotalsStrip>
           <ModelTable
             v-if="totals && isByModel && !isPhone"
@@ -246,9 +248,10 @@ const count = computed(() =>
 .llm-calls__main {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  max-width: 1432px;
   min-width: 0;
-  padding: 14px 20px 20px;
+  padding: 12px 16px 20px;
 
   @media (max-width: 767px) {
     padding: 10px 0 20px;
@@ -259,6 +262,17 @@ const count = computed(() =>
   }
 }
 
+.llm-calls__by-model {
+  @include g.focus;
+
+  color: var(--g-accent);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .llm-calls__pending {
   position: sticky;
   top: 53px;
@@ -266,6 +280,7 @@ const count = computed(() =>
   display: flex;
   justify-content: center;
   height: 0;
+  margin-block: -6px;
 }
 
 .llm-calls__new {
