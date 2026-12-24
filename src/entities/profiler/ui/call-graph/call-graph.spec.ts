@@ -144,9 +144,16 @@ describe('CallGraph: only what the profile measured (#527, #421)', () => {
 
   it('a profile of counts only asks for the count, and has no switch', async () => {
     const w = await mountGraph({ metrics: [], count_type: 'alloc_objects' })
-    // From 2 calls up, as the server draws what is over the limit.
+    // The server compares a part of the whole for a count, too.
     expect(getCallGraph).toHaveBeenLastCalledWith('p1', expect.objectContaining({ metric: 'ct', threshold: '1' }))
+    expect(w.get('.call-graph__least').text()).toContain('%')
     expect(metricsOf(w)).toEqual([])
+  })
+
+  it('«0» hides nothing, not even what cost nothing', async () => {
+    const w = await mountGraph({})
+    await w.get('.call-graph__least input').setValue('0')
+    await vi.waitFor(() => expect(getCallGraph).toHaveBeenLastCalledWith('p1', expect.objectContaining({ threshold: '-1' })))
   })
 
   it('calls are other numbers in the same graph: nothing is asked again', async () => {

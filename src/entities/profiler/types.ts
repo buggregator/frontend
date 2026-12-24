@@ -107,4 +107,6 @@ export interface ProfilerComparison {
   base_totals?: StatBoardCost;
   compare_totals?: StatBoardCost;
   functions: ProfilerComparisonFunction[];
+  // How many there are; the server sends no more than 1000 of them.
+  total?: number;
 }

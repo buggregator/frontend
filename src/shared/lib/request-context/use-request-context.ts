@@ -1,0 +1,78 @@
+import { computed, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { ApiError, useApiRequest } from '../api-request'
+import { REST_API_URL } from '../io/constants'
+import type { RelatedAnswer, RequestStart } from './types'
+
+// How far around the request, from its first to its last part, the server looks
+// for what is only close in time.
+const NEARBY_SECONDS = 5
+// The most the server gives in one answer.
+const LIMIT = 300
+
+const urlOf = (start: RequestStart) => {
+  const params = new URLSearchParams(
+    'uuid' in start ? { uuid: start.uuid } : { trace_id: start.traceId }
+  )
+  params.set('window_sec', String(NEARBY_SECONDS))
+  params.set('limit', String(LIMIT))
+  return `${REST_API_URL}/api/related?${params}`
+}
+
+const isAnswer = (body: RelatedAnswer | null): body is RelatedAnswer =>
+  Array.isArray(body?.items) && Array.isArray(body?.nearby)
+
+/**
+ * Everything about one request, for any page that shows it: `tied` by an id,
+ * `nearby` only by time, which is a guess. Both are empty while it loads, when
+ * nothing is stored, and with a server older than the route: that one answers
+ * 404 or, 2.23 and before, with the page of the app.
+ * `error` stays while it is asked again.
+ */
+export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) => {
+  const request = useApiRequest()
+  const answer = shallowRef<RelatedAnswer | null>(null)
+  const error = shallowRef('')
+  const isLoading = shallowRef(false)
+  let asked = 0
+
+  const load = async () => {
+    const from = toValue(start)
+    const mine = ++asked
+    isLoading.value = !!from
+    if (!from) return
+    try {
+      const body = await request<RelatedAnswer | null>(urlOf(from))
+      if (mine !== asked) return
+      answer.value = isAnswer(body) ? body : null
+      error.value = ''
+    } catch (e) {
+      if (mine !== asked) return
+      answer.value = null
+      error.value = e instanceof ApiError && e.unsupported ? '' : (e as Error).message
+    } finally {
+      if (mine === asked) isLoading.value = false
+    }
+  }
+
+  // By its address: a getter makes a new object each time.
+  watch(
+    () => {
+      const from = toValue(start)
+      return from && urlOf(from)
+    },
+    () => {
+      answer.value = null
+      error.value = ''
+      load()
+    },
+    { immediate: true }
+  )
+
+  const tied = computed(() => answer.value?.items.filter((i) => i.matched_by !== 'anchor') ?? [])
+  const anchor = computed(() => answer.value?.items.find((i) => i.matched_by === 'anchor') ?? null)
+  const nearby = computed(() => answer.value?.nearby ?? [])
+  const counts = computed(() => answer.value?.counts ?? {})
+  const truncated = computed(() => answer.value?.truncated ?? false)
+
+  return { anchor, tied, nearby, counts, truncated, isLoading, error, reload: load }
+}

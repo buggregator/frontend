@@ -30,7 +30,7 @@ const { nodes, edges } = mapToVueFlow(props.graph)
 
 const flowId = `call-graph-${useId()}`
 const arrow = `${flowId}-arrow`
-const { zoomIn, zoomOut, fitView, setCenter } = useVueFlow(flowId)
+const { zoomIn, zoomOut, fitView, setCenter, viewport } = useVueFlow(flowId)
 
 const onPath = computed(() => new Set(props.path))
 const pathEdges = computed(() => new Set(props.path.slice(1).map((id, i) => `e-${props.path[i]}-${id}`)))
@@ -55,16 +55,16 @@ const valueOf = (cost: Record<string, number>) =>
   props.metric === 'ct' ? countText(traits.value, cost.ct || 0) : formatCost(props.metric, cost[props.metric] || 0)
 
 const MAX_FIT = { maxZoom: 1, padding: 0.08 }
-const center = (id: string) => {
+const center = (id: string, zoom = 1) => {
   const node = nodes.find((n) => n.id === id)
-  if (node) setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, { zoom: 1, duration: 300 })
+  if (node) setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, { zoom, duration: 300 })
 }
 
 defineExpose({
   zoomIn: () => zoomIn({ duration: 150 }),
   zoomOut: () => zoomOut({ duration: 150 }),
   fit: () => fitView({ ...MAX_FIT, duration: 200 }),
-  center
+  center: (id: string) => center(id)
 })
 </script>
 
@@ -104,6 +104,7 @@ defineExpose({
       :nodes-focusable="false"
       :edges-focusable="false"
       :nodes-connectable="false"
+      :delete-key-code="null"
       :zoom-on-scroll="wheelZooms"
       :prevent-scrolling="wheelZooms"
       :zoom-activation-key-code="['Control', 'Meta']"
@@ -118,6 +119,7 @@ defineExpose({
           :selected="id === selected"
           :hot="onPath.has(id)"
           @select="emit('select', id)"
+          @reach="center(id, viewport.zoom)"
         />
       </template>
       <template #edge-backEdge="edgeProps">

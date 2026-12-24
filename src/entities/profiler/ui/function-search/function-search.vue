@@ -46,9 +46,11 @@ const onFocusOut = (e: FocusEvent) => {
       @keydown.enter="onEnter"
       @keydown.esc="isOpen = false"
     />
+    <!-- Safari on a Mac gives a pressed button no focus: the list would close before the click. -->
     <div
       v-if="isOpen && query.trim()"
       class="function-search__list"
+      @mousedown.prevent
     >
       <button
         v-for="item in found"

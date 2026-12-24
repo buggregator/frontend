@@ -15,11 +15,15 @@ type Props = {
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ select: [] }>()
+const emit = defineEmits<{ select: []; reach: [] }>()
 
 const size = { width: `${NODE_WIDTH}px`, height: `${NODE_HEIGHT}px` }
 const percent = computed(() => Math.round(Math.min(1, Math.max(0, props.share)) * 100))
 const calls = computed(() => (props.data.recursive ? `calls itself ${props.data.recursive.toLocaleString('en')} times` : ''))
+// Tab came to it: it may stand outside of the picture.
+const onFocus = (e: FocusEvent) => {
+  if ((e.target as HTMLElement).matches(':focus-visible')) emit('reach')
+}
 </script>
 
 <template>
@@ -32,6 +36,7 @@ const calls = computed(() => (props.data.recursive ? `calls itself ${props.data.
     :aria-label="[data.name, value, `${percent}%`, calls].filter(Boolean).join(', ')"
     :aria-pressed="!!selected"
     @click="emit('select')"
+    @focus="onFocus"
   >
     <span class="graph-node__name">{{ data.shortName }}</span>
     <span class="graph-node__line">

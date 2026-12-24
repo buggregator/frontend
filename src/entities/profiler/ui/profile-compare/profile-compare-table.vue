@@ -7,16 +7,14 @@ import type { ProfilerComparison } from '../../types'
 
 type Props = {
   comparison: ProfilerComparison
+  // What the two profiles measured; the last one is the count.
+  metrics: { value: DiffMetric; label: string }[]
 }
 
 const props = defineProps<Props>()
 const metric = defineModel<DiffMetric>('metric', { required: true })
 
-const METRICS: { value: DiffMetric; label: string }[] = [
-  { value: 'wt', label: 'Time' },
-  { value: 'mu', label: 'Memory' },
-  { value: 'ct', label: 'Calls' }
-]
+const countLabel = computed(() => props.metrics.find(({ value }) => value === 'ct')?.label ?? 'Calls')
 const scope = ref<'changed' | 'all'>('changed')
 
 const all = computed(() => {
@@ -28,6 +26,8 @@ const scopes = computed(() => [
   { value: 'changed' as const, label: 'Changed', count: changed.value.length },
   { value: 'all' as const, label: 'All', count: all.value.length }
 ])
+// The server sends a part of a very big profile.
+const missing = computed(() => Math.max(0, (props.comparison.total ?? 0) - all.value.length))
 const rows = computed(() => (scope.value === 'all' ? all.value : changed.value))
 // Half of the column is the biggest change.
 const biggest = computed(() => Math.max(1, ...all.value.map((fn) => Math.abs(fn.delta))))
@@ -47,8 +47,9 @@ const count = (n: number) => formatCost('ct', n)
         test-prefix="compare-scope-"
       />
       <SegmentedControl
+        v-if="metrics.length > 1"
         v-model="metric"
-        :options="METRICS"
+        :options="metrics"
         label="Metric"
         size="sm"
         test-prefix="compare-metric-"
@@ -72,7 +73,7 @@ const count = (n: number) => formatCost('ct', n)
               Function
             </th>
             <th scope="col">
-              {{ metric === 'ct' ? 'Calls before' : metric === 'mu' ? 'Own memory before' : 'Own time before' }}
+              {{ metric === 'ct' ? `${countLabel} before` : metric === 'mu' ? 'Own memory before' : 'Own time before' }}
             </th>
             <th scope="col">
               After
@@ -85,7 +86,7 @@ const count = (n: number) => formatCost('ct', n)
               v-if="metric !== 'ct'"
               scope="col"
             >
-              Calls
+              {{ countLabel }}
             </th>
           </tr>
         </thead>
@@ -128,7 +129,10 @@ const count = (n: number) => formatCost('ct', n)
 
     <p class="compare-table__hint">
       Left of the middle: less, right: more. Functions with the same name are compared.
-      <template v-if="all.length > changed.length">
+      <template v-if="missing">
+        {{ all.length.toLocaleString('en') }} of {{ (all.length + missing).toLocaleString('en') }} functions are here, those whose time changed most.
+      </template>
+      <template v-else-if="all.length > changed.length">
         “All” also shows the {{ all.length - changed.length }} that did not change.
       </template>
     </p>
