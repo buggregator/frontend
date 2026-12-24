@@ -273,30 +273,36 @@ const destroyChart = () => {
   }
 }
 
-// A metric or a skin changed while the data loads: only the last call draws.
+// The metric changed while the data loads: only the last call draws.
 let renders = 0
 
 const renderChart = async () => {
-  if (!graph.value || !canvas.value) {
-    return
-  }
-
   destroyChart()
   const run = ++renders
 
-  const { width, height } = graph.value.getBoundingClientRect()
-
-  canvas.value.width = width || 1
-  canvas.value.height = height || 1
-
-  const ctx = canvas.value.getContext('2d')
+  // Empty until the answer comes.
+  const ctx = canvas.value?.getContext('2d')
   if (ctx) {
-    ctx.clearRect(0, 0, canvas.value.width, canvas.value.height)
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   }
 
   const data = await getFlameChart(props.id, { metric: metric.value })
   if (run !== renders) return
   flameData = data
+  drawChart()
+}
+
+const drawChart = () => {
+  if (!graph.value || !canvas.value) {
+    return
+  }
+
+  destroyChart()
+
+  const { width, height } = graph.value.getBoundingClientRect()
+
+  canvas.value.width = width || 1
+  canvas.value.height = height || 1
 
   const dark = isDarkTheme()
   flameChartInstance = new FlameChart({
@@ -368,7 +374,10 @@ const renderChart = async () => {
 watch(metric, () => {
   renderChart()
 })
-onSkinChange(renderChart)
+// While the data loads there is no chart yet: it will be drawn in the new colours.
+onSkinChange(() => {
+  if (flameChartInstance) drawChart()
+})
 
 onMounted(() => {
   nextTick(() => {
