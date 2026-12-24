@@ -18,7 +18,7 @@ export * from "./request-timeline";
 export * from "./queues";
 export * from "./trace-label";
 export * from "./use-kind-counts";
-export { traceDurationText } from './mini-waterfall';
+export { waterfallScale } from './mini-waterfall';
 export * from "./use-known-traces";
 export * from "./use-trace-related";
 export * from "./log-line";

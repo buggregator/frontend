@@ -10,7 +10,7 @@ const routeName = ref('sentry-exceptions')
 vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({ getItemsCount: computed(() => () => sentryCount.value) })
 }))
-vi.mock('vue-router', () => ({ useRoute: () => ({ get name() { return routeName.value } }) }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ get name() { return routeName.value }, fullPath: '/x' }) }))
 // The real button is an async wrapper: replaced so the test sees it at once.
 vi.mock('@/widgets/ui', async (orig) => ({
   ...(await orig<object>()),

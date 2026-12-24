@@ -176,7 +176,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
             data-test="span-exception"
           >
             <div class="span-details__ex-type">
-              exception · {{ exception.type }}
+              {{ exception.type }}
             </div>
             <div class="span-details__ex-msg">
               {{ exception.message }}
@@ -196,7 +196,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
               {{ fullStack ? 'Show less' : `Show full stack (${stackLines.length} lines)` }}
             </button>
             <div class="span-details__ex-note">
-              span event «exception»
+              From the event «exception» of the span
             </div>
           </div>
 
@@ -373,132 +373,223 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 <style lang="scss" scoped>
 .span-details {
   container: span-details / inline-size;
-  @apply rounded border border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800 text-xs cursor-auto;
+  color: var(--text);
+  cursor: auto;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .span-details__head {
-  @apply flex items-start gap-2 px-3 py-2;
-  @apply border-b border-gray-200 dark:border-gray-700;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding-bottom: 8px;
 }
 
 .span-details__close {
-  @apply hidden;
+  display: none;
 }
 
 .span-details__heading {
-  @apply flex flex-wrap items-baseline gap-x-2 gap-y-0.5 flex-1 min-w-0;
+  @apply font-mono;
+
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  min-width: 0;
 }
 
 .span-details__title {
-  @apply font-mono font-semibold text-gray-900 dark:text-gray-100 break-all;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .span-details__sub {
-  @apply font-mono text-2xs text-gray-600 dark:text-gray-400;
+  color: var(--text-2);
 }
 
 .span-details__error {
-  @apply text-2xs font-semibold text-red-600 dark:text-red-400;
+  color: var(--err);
+  font-weight: 600;
 }
 
 .span-details__source {
-  @apply flex-shrink-0 px-1.5 py-0.5 rounded font-mono text-2xs;
-  @apply text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600;
-}
+  @apply font-mono;
 
-.span-details__tabs {
-  @apply px-3 pt-2;
+  flex: none;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 18px;
 }
 
 .span-details__panel {
-  @apply p-3;
+  padding-top: 10px;
 }
 
 .span-details__overview {
-  @apply grid gap-3;
+  display: grid;
+  gap: 10px;
+  align-items: start;
 }
 
 /* Two columns when the panel itself is wide (the waterfall row), one in a side
    panel (the call graph, the request view), whatever the window (#9243). */
 @container span-details (min-width: 44rem) {
   .span-details__overview {
-    @apply grid-cols-2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .span-details__col,
 .span-details__list {
-  @apply flex flex-col gap-3 min-w-0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 
 .span-details__exception {
-  @apply rounded p-3;
-  @apply bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30;
+  padding: 9px 12px;
+  border-radius: 6px;
+  background: var(--err-bg);
 }
 
 .span-details__ex-type {
-  @apply font-mono font-semibold text-sm text-red-700 dark:text-red-300 break-all;
+  color: var(--err);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .span-details__ex-msg {
-  @apply mt-1 font-mono text-sm text-gray-900 dark:text-gray-100 break-words;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .span-details__ex-stack {
-  @apply mt-2 mb-0 font-mono text-2xs whitespace-pre-wrap break-all;
-  @apply text-gray-700 dark:text-gray-300;
+  @apply font-mono;
+
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .span-details__ex-note {
-  @apply mt-2 text-2xs text-gray-600 dark:text-gray-400;
+  margin-top: 6px;
+  color: var(--text-2);
+}
+
+.span-details__block {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
 }
 
 .span-details__block-title {
-  @apply mb-1 text-2xs font-medium text-gray-600 dark:text-gray-400;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .span-details__time {
   @apply font-mono;
+
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .span-details__table {
-  @apply m-0 divide-y divide-gray-200 dark:divide-gray-700;
+  margin: 0;
 }
 
 .span-details__row {
-  @apply flex gap-3 py-1.5 text-2xs;
+  @apply font-mono;
+
+  display: flex;
+  gap: 12px;
+  padding: 5px 14px;
+  border-top: 1px solid var(--edge);
+
+  .span-details__block:not(:has(> .span-details__block-title)) > .span-details__table > &:first-child,
+  dl.span-details__block > &:first-child {
+    border-top: 0;
+  }
 
   dt {
-    @apply w-2/5 flex-shrink-0 font-mono text-gray-600 dark:text-gray-400 break-all;
+    flex: none;
+    width: 38%;
+    color: var(--text-3);
+    overflow-wrap: anywhere;
   }
 
   dd {
-    @apply m-0 flex-1 min-w-0 font-mono text-gray-800 dark:text-gray-200 break-all;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
   }
 }
 
 .span-details__more {
-  @apply mt-1 text-2xs text-blue-600 dark:text-blue-400 hover:underline;
+  padding: 7px 14px;
+  color: var(--link);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  .span-details__exception & {
+    padding: 4px 0 0;
+  }
 }
 
 .span-details__none {
-  @apply m-0 py-2 text-2xs text-gray-600 dark:text-gray-400;
+  padding: 8px 14px;
+  color: var(--text-2);
 }
 
 /* Phone: a full-screen sheet over the span list (A-6). */
 @media (max-width: 639px) {
   .span-details {
-    @apply fixed inset-0 z-modal overflow-y-auto rounded-none border-0;
+    position: fixed;
+    z-index: var(--z-modal);
+    inset: 0;
+    padding: 0 12px 16px;
+    overflow-y: auto;
+    background: var(--page);
   }
 
   .span-details__head {
-    @apply sticky top-0 z-10 flex-wrap bg-white dark:bg-gray-800;
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    flex-wrap: wrap;
+    margin: 0 -12px;
+    padding: 0 12px 8px;
+    background: var(--page);
   }
 
   .span-details__close {
-    @apply inline-flex items-center gap-1 min-h-[44px] pr-2 -ml-1 w-full;
-    @apply text-sm text-blue-600 dark:text-blue-400;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    margin-left: -4px;
+    color: var(--link);
+    font-size: 14px;
   }
 }
 </style>

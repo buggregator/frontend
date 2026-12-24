@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
-import { IconSvg } from '@/shared/ui'
+import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { barGeometry, waterfallScale } from '../../lib/mini-waterfall'
+import { longestSpanId } from '../../lib/trace-graph/trace-graph'
 import type { SentrySpan } from '../../types'
 
 // Loaded when a span is opened: keeps its styles out of the first load (bundle budget).
@@ -97,331 +98,310 @@ const requestEnd = computed(() =>
 
 const barStyle = (span: SentrySpan) => {
   const geo = barGeometry(span, scale.value)
-  if (!geo) return {}
-  return {
-    left: `${geo.left}%`,
-    width: `${geo.width}%`,
-    backgroundColor: opColor(span.peer_type, span.op)
-  }
+  return geo ? { left: `${geo.left}%`, width: `${geo.width}%` } : {}
 }
 
-const opColor = (peerType: string | null, op?: string) => {
-  if (peerType === 'db') return '#EF9F27'
-  if (peerType === 'http') return '#85B7EB'
-  if (peerType === 'cache') return '#5DCAA5'
-  if (peerType === 'queue') return '#B4B2A9'
-  if (op?.startsWith('http.server')) return '#AFA9EC'
-  return '#AFA9EC'
-}
+const ms = (n: number) => formatDuration(n, { unit: 'ms', style: 'compact' })
+const TICKS = [0, 1 / 3, 2 / 3, 1]
+const ticks = computed(() => (scale.value > 0 ? TICKS.map((at) => ms(Math.round(scale.value * at))) : []))
 
-const opBadgeClass = (peerType: string | null, op?: string) => {
-  if (peerType === 'db') return 'wf-op--db'
-  if (peerType === 'http') return 'wf-op--http'
-  if (peerType === 'cache') return 'wf-op--cache'
-  if (peerType === 'queue') return 'wf-op--queue'
-  if (op?.startsWith('http.server')) return 'wf-op--server'
-  return 'wf-op--default'
-}
-
-const truncate = (text: string, max: number) => {
-  if (!text) return ''
-  return text.length > max ? text.substring(0, max) + '...' : text
-}
+// Orange: the span that worked the longest itself.
+const longest = computed(() => longestSpanId(props.spans))
+const hint = computed(() =>
+  [
+    requestEnd.value !== null && `The dashed line: the request ended at ${ms(props.totalMs)}.`,
+    longest.value && 'Orange: the span that took the most time itself.',
+    'Press a row for details.'
+  ]
+    .filter(Boolean)
+    .join(' ')
+)
 </script>
 
 <template>
-  <div class="trace-wf">
-    <!-- Column header -->
-    <div class="trace-wf__header">
+  <p
+    v-if="!displayList.length"
+    class="trace-wf__empty"
+  >
+    No spans found.
+  </p>
+  <div
+    v-else
+    class="trace-wf"
+    :class="{ 'trace-wf--services': hasServices }"
+  >
+    <div class="trace-wf__card">
       <div
-        v-if="hasServices"
-        class="trace-wf__col-service"
+        class="trace-wf__head"
+        aria-hidden="true"
       >
-        Service
-      </div>
-      <div class="trace-wf__col-label">
-        Operation
-      </div>
-      <div class="trace-wf__col-bar">
-        Timeline
-        <span
-          v-if="requestEnd !== null"
-          class="trace-wf__request-end"
-          data-test="wf-request-end"
-        >· request ended at {{ Math.round(totalMs) }} ms</span>
-      </div>
-      <div class="trace-wf__col-dur">
-        Duration
-      </div>
-    </div>
-
-    <!-- Span rows -->
-    <div
-      v-for="(span, idx) in displayList"
-      :key="span.span_id"
-      class="trace-wf__row"
-      :class="{
-        'trace-wf__row--error': span.is_error,
-        'trace-wf__row--even': idx % 2 === 0,
-        'trace-wf__row--expanded': expandedSpans.has(span.span_id)
-      }"
-    >
-      <div
-        v-if="hasServices"
-        class="trace-wf__service"
-        :title="span.service_name ?? undefined"
-        data-test="wf-service"
-      >
-        {{ span.service_name ?? '' }}
-      </div>
-
-      <!-- Label cell -->
-      <div
-        :ref="(el) => { if (el) labels[span.span_id] = el as HTMLElement }"
-        class="trace-wf__label"
-        :style="{ paddingLeft: `${span.indent * 16 + 8}px` }"
-        :title="span.description || span.op"
-        role="button"
-        tabindex="0"
-        :aria-expanded="expandedSpans.has(span.span_id)"
-        data-test="wf-label"
-        @click="toggleExpand(span.span_id)"
-        @keydown.enter.prevent="toggleExpand(span.span_id)"
-        @keydown.space.prevent="toggleExpand(span.span_id)"
-      >
-        <!-- Expand indicator -->
-        <IconSvg
-          class="trace-wf__expand-icon"
-          :class="{ 'trace-wf__expand-icon--open': expandedSpans.has(span.span_id) }"
-          name="chevron-down"
-        />
-
-        <span
-          class="trace-wf__op-badge"
-          :class="opBadgeClass(span.peer_type, span.op)"
-        >
-          {{ span.op }}
+        <span v-if="hasServices">Service</span>
+        <span>Operation</span>
+        <span class="trace-wf__ticks">
+          <span
+            v-for="(tick, i) in ticks"
+            :key="i"
+          >{{ tick }}</span>
         </span>
-        <span class="trace-wf__desc">{{ truncate(span.description || '', 40) }}</span>
+        <span class="trace-wf__dur">Time</span>
       </div>
 
-      <!-- Timeline bar cell -->
-      <div class="trace-wf__track">
-        <div
-          v-if="requestEnd !== null"
-          class="trace-wf__request-mark"
-          :style="{ left: `${requestEnd}%` }"
-          aria-hidden="true"
-          data-test="wf-request-mark"
-        />
-        <div
-          class="trace-wf__bar"
-          :class="{ 'trace-wf__bar--error': span.is_error }"
-          :style="barStyle(span)"
-        />
-      </div>
-
-      <!-- Duration cell: the error label sits before the value, with a gap -->
       <div
-        class="trace-wf__dur"
-        data-test="wf-dur"
+        v-for="span in displayList"
+        :key="span.span_id"
+        class="trace-wf__item"
       >
-        <span
-          v-if="span.is_error"
-          class="trace-wf__error-tag"
-        >error</span>
-        <span>{{ span.duration_ms }}ms</span>
-      </div>
+        <button
+          :ref="(el) => { if (el) labels[span.span_id] = el as HTMLElement }"
+          type="button"
+          class="trace-wf__row"
+          :class="{ 'trace-wf__row--open': expandedSpans.has(span.span_id) }"
+          :title="span.description || span.op"
+          :aria-expanded="expandedSpans.has(span.span_id)"
+          data-test="wf-label"
+          @click="toggleExpand(span.span_id)"
+        >
+          <span
+            v-if="hasServices"
+            class="trace-wf__service"
+            data-test="wf-service"
+          >{{ span.service_name ?? '' }}</span>
 
-      <!-- Expanded details (#6523): exception, Attributes / Events / Links / Resource -->
-      <div
-        v-if="expandedSpans.has(span.span_id)"
-        class="trace-wf__details"
-      >
-        <SpanDetails
-          :span="span"
-          :trace-id="traceId"
-          @close="closeDetails(span.span_id)"
-        />
+          <span
+            class="trace-wf__name"
+            :style="{ paddingLeft: `${Math.min(span.indent, 12) * 14}px` }"
+          >
+            <span class="trace-wf__op">{{ span.op }}</span>
+            <span class="trace-wf__desc">{{ span.description }}</span>
+          </span>
+
+          <span class="trace-wf__track">
+            <span
+              v-if="requestEnd !== null"
+              class="trace-wf__request-mark"
+              :style="{ left: `${requestEnd}%` }"
+              data-test="wf-request-mark"
+            />
+            <span
+              class="trace-wf__bar"
+              :class="{
+                'trace-wf__bar--error': span.is_error,
+                'trace-wf__bar--longest': span.span_id === longest
+              }"
+              :style="barStyle(span)"
+            />
+          </span>
+
+          <span
+            class="trace-wf__dur"
+            data-test="wf-dur"
+          >
+            <span
+              v-if="span.is_error"
+              class="trace-wf__failed"
+            >failed</span>
+            <span>{{ ms(span.duration_ms) }}</span>
+          </span>
+        </button>
+
+        <!-- What the span knows (#6523): exception, attributes, events, links. -->
+        <div
+          v-if="expandedSpans.has(span.span_id)"
+          class="trace-wf__details"
+        >
+          <SpanDetails
+            :span="span"
+            :trace-id="traceId"
+            @close="closeDetails(span.span_id)"
+          />
+        </div>
       </div>
     </div>
-
-    <div
-      v-if="!displayList.length"
-      class="trace-wf__empty"
+    <p
+      class="trace-wf__hint"
+      data-test="wf-hint"
     >
-      No spans found.
-    </div>
+      {{ hint }}
+    </p>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .trace-wf {
-  @apply text-xs;
-  @apply rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
+  --wf-cols: minmax(0, 1.2fr) minmax(0, 2fr) 116px;
+
+  max-width: 1400px;
+  container-type: inline-size;
+  color: var(--text);
 }
 
-.trace-wf__header {
-  @apply flex items-center gap-2 px-3 py-2;
-  @apply border-b border-gray-200 dark:border-gray-700;
-  @apply bg-gray-50 dark:bg-gray-900;
-  @apply text-2xs font-mono font-semibold uppercase tracking-wider;
-  @apply text-gray-500 dark:text-gray-400;
+.trace-wf--services {
+  --wf-cols: 112px minmax(0, 1fr) minmax(0, 1.9fr) 116px;
 }
 
-.trace-wf__col-service,
-.trace-wf__service {
-  @apply w-28 flex-shrink-0 truncate;
+.trace-wf__card {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
 }
 
-.trace-wf__service {
-  @apply font-mono text-2xs text-gray-600 dark:text-gray-400;
+.trace-wf__head,
+.trace-wf__row {
+  display: grid;
+  grid-template-columns: var(--wf-cols);
+  gap: 0 12px;
+  align-items: center;
+  width: 100%;
+  padding: 0 14px;
+  text-align: left;
 }
 
-@media (max-width: 639px) {
-  .trace-wf__col-service,
-  .trace-wf__service {
-    @apply hidden;
-  }
+.trace-wf__head {
+  min-height: 32px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
 }
 
-.trace-wf__col-label {
-  @apply w-56 lg:w-72 flex-shrink-0;
+.trace-wf__ticks {
+  @apply font-mono;
+
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 400;
 }
-.trace-wf__col-bar {
-  @apply flex-1 min-w-0;
-}
-.trace-wf__col-dur {
-  @apply w-24 text-right flex-shrink-0;
+
+.trace-wf__item {
+  border-top: 1px solid var(--edge);
 }
 
 .trace-wf__row {
-  @apply flex flex-wrap items-center gap-2 px-3 py-1.5;
-  @apply border-b border-gray-200 dark:border-gray-700;
-  @apply bg-white dark:bg-gray-800;
-  @apply transition-colors duration-100;
+  @apply font-mono;
 
-  &:last-child {
-    @apply border-b-0;
-  }
+  height: 30px;
+  font-size: 12px;
 
   &:hover {
-    @apply bg-gray-50 dark:bg-gray-900;
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 }
 
-.trace-wf__row--even {
-  @apply bg-gray-50/50 dark:bg-gray-800/50;
-
-  &:hover {
-    @apply bg-gray-50 dark:bg-gray-900;
-  }
+.trace-wf__row--open,
+.trace-wf__row--open:hover {
+  background: var(--chosen);
 }
 
-.trace-wf__row--error {
-  @apply bg-red-50/50 dark:bg-red-500/5;
-
-  &:hover {
-    @apply bg-red-50 dark:bg-red-500/10;
-  }
+.trace-wf__service,
+.trace-wf__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.trace-wf__row--expanded {
-  @apply bg-gray-50 dark:bg-gray-900;
+.trace-wf__service {
+  color: var(--text-2);
 }
 
-.trace-wf__label {
-  @apply w-72 flex-shrink-0 truncate cursor-pointer flex items-center gap-1.5 rounded-sm;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
-}
-
-.trace-wf__expand-icon {
-  @apply w-3 h-3 flex-shrink-0 text-gray-500 dark:text-gray-400;
-  transition: transform 0.15s ease;
-}
-
-.trace-wf__expand-icon--open {
-  transform: rotate(180deg);
-}
-
-.trace-wf__op-badge {
-  @apply inline-flex items-center px-1 py-0 rounded;
-  @apply text-2xs font-semibold;
-  @apply flex-shrink-0;
-}
-
-.wf-op--db {
-  @apply text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10;
-}
-.wf-op--http {
-  @apply text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10;
-}
-.wf-op--cache {
-  @apply text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-500/10;
-}
-.wf-op--queue {
-  @apply text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-600/50;
-}
-.wf-op--server {
-  @apply text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-500/10;
-}
-.wf-op--default {
-  @apply text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-500/10;
-}
-
-.trace-wf__desc {
-  @apply text-gray-500 dark:text-gray-400 truncate font-mono text-2xs;
+.trace-wf__op {
+  margin-right: 7px;
+  color: var(--link);
 }
 
 .trace-wf__track {
-  @apply flex-1 h-4 relative rounded-sm;
-  @apply bg-gray-100 dark:bg-gray-700;
+  position: relative;
+  height: 100%;
 }
 
 .trace-wf__bar {
-  @apply absolute top-0 h-full rounded-sm;
+  position: absolute;
+  top: 10px;
   min-width: 2px;
-  @apply transition-all duration-100;
+  height: 10px;
+  border-radius: 2px;
+  background: rgb(var(--blue-500));
 }
 
-.trace-wf__request-end {
-  @apply normal-case tracking-normal font-normal;
+.trace-wf__bar--longest {
+  background: var(--accent);
 }
 
-/* No room for the note on a phone; the dashed line stays. */
-@media (max-width: 639px) {
-  .trace-wf__request-end {
-    @apply hidden;
-  }
+.trace-wf__bar--error {
+  background: var(--err-bg);
+  box-shadow: inset 0 0 0 1.5px var(--err);
 }
 
 /* Where the root request ended; spans after it ran on (#9248). */
 .trace-wf__request-mark {
-  @apply absolute -top-1.5 -bottom-1.5 z-10 pointer-events-none;
-  @apply border-l border-dashed border-gray-500 dark:border-gray-400;
-}
-
-.trace-wf__bar--error {
-  outline: 1.5px solid var(--kit-err, #e24b4a);
-}
-
-.trace-wf__error-tag {
-  @apply text-2xs font-semibold whitespace-nowrap;
-  @apply text-red-600 dark:text-red-400;
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--text-3);
 }
 
 .trace-wf__dur {
-  @apply w-24 flex-shrink-0 inline-flex items-center justify-end gap-1.5;
-  @apply font-mono text-gray-500 dark:text-gray-400;
+  text-align: right;
+  white-space: nowrap;
 }
 
-/* Expanded attributes panel */
+.trace-wf__failed {
+  margin-right: 8px;
+  color: var(--err);
+  font-weight: 500;
+}
+
 .trace-wf__details {
-  @apply w-full py-2;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--edge);
+  background: var(--code-bg);
+}
+
+.trace-wf__hint {
+  padding: 8px 2px 0;
+  color: var(--text-3);
+  font-size: 12px;
 }
 
 .trace-wf__empty {
-  @apply py-8 text-center text-gray-500 dark:text-gray-400;
+  padding: 32px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+// Phone: the name and the time, the bar under them.
+@container (max-width: 640px) {
+  .trace-wf__head,
+  .trace-wf__service {
+    display: none;
+  }
+
+  .trace-wf__item:first-of-type {
+    border-top: 0;
+  }
+
+  .trace-wf__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    padding: 7px 10px;
+  }
+
+  .trace-wf__track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 20px;
+  }
+
+  .trace-wf__bar {
+    top: 6px;
+  }
+
+  .trace-wf__details {
+    padding: 0;
+  }
 }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useMediaQuery, useTitle } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   OBSERVABILITY_PHONE_QUERY,
@@ -18,7 +18,6 @@ import { SentryBar } from '../sentry-bar'
 
 useTitle('Sentry | Buggregator')
 
-// The trace detail page has a visible h1 of its own.
 const HEADINGS: Partial<Record<string, string>> = {
   [RouteName.SentryExceptions]: 'Sentry exceptions',
   [RouteName.SentryTraces]: 'Sentry traces',
@@ -62,12 +61,15 @@ const LISTS: Partial<Record<string, FrameLink>> = {
   [RouteName.SentryQueueJob]: { label: 'Queues', to: { name: RouteName.SentryQueues } }
 }
 const route = useRoute()
-const title = computed(() => TITLES[String(route.name)] ?? 'Sentry')
+// A page of one thing says its name once it knows it: «POST /checkout».
+const ownName = ref('')
+watch(() => route.fullPath.split('?')[0], () => (ownName.value = ''), { flush: 'sync' })
+const title = computed(() => ownName.value || (TITLES[String(route.name)] ?? 'Sentry'))
 const crumbs = computed(() => {
   const list = LISTS[String(route.name)]
   return list ? [list] : []
 })
-const heading = computed(() => HEADINGS[String(route.name)] ?? '')
+const heading = computed(() => ownName.value || (HEADINGS[String(route.name)] ?? title.value))
 const tab = computed(() => TAB_OF_ROUTE[String(route.name)] ?? '')
 // Menu variant C (#9246): the exceptions list opened as the Errors tab, and
 // the trace page, sit under «Observability» with its tabs.
@@ -103,6 +105,7 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
 <template>
   <PageFrame
     :title="title"
+    :title-hint="ownName || undefined"
     :crumbs="crumbs"
     :heading="heading"
     :toolbar="isTrace"
@@ -136,7 +139,12 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
       :key="barTab"
       :tab="barTab"
     />
-    <RouterView />
+    <RouterView v-slot="{ Component }">
+      <component
+        :is="Component"
+        @name="ownName = $event"
+      />
+    </RouterView>
   </PageFrame>
 </template>
 
