@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
-import { IconSvg, useCopyCode } from '@/shared/ui'
+import { AppButton, IconSvg, useCopyCode } from '@/shared/ui'
 import { SetupHelpPanel } from '../setup-guide'
 import type { Channel } from './channels'
 
@@ -72,8 +72,9 @@ const countText = computed(() => {
           {{ channel.title }}
         </template>
       </h3>
-      <button
-        type="button"
+      <AppButton
+        variant="quiet"
+        icon="book"
         class="channel-card__help"
         :aria-label="`How to set up ${channel.title}`"
         aria-haspopup="dialog"
@@ -81,13 +82,8 @@ const countText = computed(() => {
         data-test="channel-help"
         @click="isHelpOpen = true"
       >
-        <!-- The open book of «How to set up» (#5999). -->
-        <IconSvg
-          class="channel-card__help-icon"
-          name="book"
-        />
         Set up
-      </button>
+      </AppButton>
     </div>
 
     <p
@@ -103,18 +99,13 @@ const countText = computed(() => {
     >
       <span class="channel-card__address-start">{{ start }}</span>
       <span class="channel-card__address-tail">{{ tail }}</span>
-      <button
-        type="button"
+      <AppButton
+        :icon="copyState === 'copied' ? 'check' : 'copy'"
+        icon-only
         class="channel-card__copy"
-        :aria-label="copyState === 'idle' ? `Copy the ${channel.title} address` : copyTitle"
-        :title="copyTitle"
+        :label="copyState === 'idle' ? `Copy the ${channel.title} address` : copyTitle"
         @click="copyAddress"
-      >
-        <IconSvg
-          :name="copyState === 'copied' ? 'check' : 'copy'"
-          size="sm"
-        />
-      </button>
+      />
     </div>
 
     <p class="channel-card__foot">
@@ -193,21 +184,6 @@ const countText = computed(() => {
   }
 }
 
-.channel-card__help {
-  @apply relative z-10 inline-flex items-center justify-center gap-1.5 h-7 px-2 rounded flex-shrink-0 text-xs font-medium;
-  @apply text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700;
-  @apply hover:text-gray-900 dark:hover:text-gray-100 transition-colors;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
-
-  @media (max-width: 639px) {
-    @apply h-11 -my-2;
-  }
-}
-
-.channel-card__help-icon {
-  @apply w-4 h-4;
-}
-
 .channel-card__address {
   @apply flex items-center min-w-0 text-xs text-gray-700 dark:text-gray-300;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -221,17 +197,6 @@ const countText = computed(() => {
 .channel-card__address-tail {
   @apply truncate flex-shrink-0;
   max-width: 70%;
-}
-
-.channel-card__copy {
-  @apply relative z-10 ml-auto inline-flex items-center justify-center w-7 h-7 -my-1 rounded flex-shrink-0;
-  @apply text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700;
-  @apply hover:text-gray-900 dark:hover:text-gray-100 transition-colors;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
-
-  @media (max-width: 639px) {
-    @apply w-11 h-11 -my-3;
-  }
 }
 
 .channel-card__hint {
@@ -264,6 +229,23 @@ const countText = computed(() => {
 
   .channel-card--events & {
     @apply font-semibold text-gray-900 dark:text-gray-100;
+  }
+}
+
+.channel-card__help {
+  z-index: 10;
+
+  @media (max-width: 639px) {
+    margin-block: -8px;
+  }
+}
+
+.channel-card__copy {
+  z-index: 10;
+  margin: -4px 0 -4px auto;
+
+  @media (max-width: 639px) {
+    margin-block: -12px;
   }
 }
 </style>

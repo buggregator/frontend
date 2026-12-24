@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import type { NormalizedEvent } from '@/shared/types'
-import { EventDetailLayout, EventTabs, type TabItem } from '@/shared/ui'
+import { AppButton, EventDetailLayout, EventTabs, type TabItem } from '@/shared/ui'
 import { formatSeconds, traceSubtitle, traceTitle } from '../../lib/trace-format'
 import { useTraceSearch } from '../../lib/use-trace-search'
 import { useTraceTree } from '../../lib/use-trace-tree'
@@ -136,13 +136,11 @@ const tabs: TabItem[] = [
           role="alert"
         >
           Could not load the summary: {{ summaryError }}
-          <button
-            type="button"
-            class="trace-page__retry"
+          <AppButton
             @click="loadSummary"
           >
             Retry
-          </button>
+          </AppButton>
         </p>
         <TraceSummary
           v-else-if="summary"
@@ -199,8 +197,4 @@ const tabs: TabItem[] = [
   @apply text-red-700 dark:text-red-400;
 }
 
-.trace-page__retry {
-  @apply ml-1 px-2 py-0.5 rounded border border-gray-300 dark:border-gray-600 text-xs;
-  @apply text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800;
-}
 </style>

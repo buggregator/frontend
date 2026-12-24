@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useKeyHints } from '@/shared/lib/shortcuts'
-import { SearchField } from '@/shared/ui'
+import { AppButton, SearchField } from '@/shared/ui'
 import { KeyHints } from '@/shared/ui/key-hints'
 import { formatSeconds } from '../../lib/trace-format'
 import { shortPath } from '../../lib/trace-path'
@@ -39,13 +39,12 @@ const emit = defineEmits<{
         label="Find calls by function or file"
         @keydown.escape="search.clear()"
       />
-      <button
+      <AppButton
         type="submit"
-        class="trace-search__btn"
         :disabled="search.loading.value"
       >
         Find
-      </button>
+      </AppButton>
     </form>
 
     <KeyHints
@@ -109,15 +108,14 @@ const emit = defineEmits<{
         </li>
       </ul>
 
-      <button
+      <AppButton
         v-if="search.next.value !== null"
-        type="button"
-        class="trace-search__btn trace-search__more"
+        class="trace-search__more"
         :disabled="search.loading.value"
         @click="search.more()"
       >
         {{ search.loading.value ? 'Loading…' : 'More results' }}
-      </button>
+      </AppButton>
     </div>
   </section>
 </template>
@@ -133,13 +131,6 @@ const emit = defineEmits<{
 
 .trace-search__hints {
   @apply mt-1;
-}
-
-.trace-search__btn {
-  @apply px-3 py-1.5 rounded text-sm font-medium;
-  @apply bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-100;
-  @apply hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-60;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
 }
 
 .trace-search__results {
@@ -181,6 +172,6 @@ const emit = defineEmits<{
 }
 
 .trace-search__more {
-  @apply self-start text-xs;
+  align-self: flex-start;
 }
 </style>
