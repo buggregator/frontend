@@ -229,74 +229,118 @@ const toggleOpen = () => {
 
 <style lang="scss" scoped>
 .frame {
-  @apply text-xs;
-  @apply border-b border-gray-200 dark:border-gray-700;
+  border-bottom: 1px solid var(--edge);
 
   &:last-child {
-    @apply border-b-0;
+    border-bottom: 0;
   }
 }
 
 .frame__head {
-  @apply py-2 px-3 flex justify-between items-start gap-2 cursor-pointer;
-  @apply bg-gray-50 dark:bg-gray-800/50;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--field);
+  }
 
   .frame--empty & {
-    @apply cursor-default;
+    cursor: default;
   }
 }
 
-.frame__toggle {
-  @apply flex items-center justify-center w-6 h-6 -m-1 rounded;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-}
-
-.frame__head-right {
-  @apply flex items-center gap-2 flex-shrink-0;
-}
-
 .frame__title {
-  @apply flex flex-col gap-0.5;
+  @apply font-mono;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  min-width: 0;
 }
 
 .frame__fn {
-  @apply font-semibold text-gray-800 dark:text-gray-200 break-all;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .frame__fn--link {
-  @apply text-blue-600 dark:text-blue-400 hover:underline cursor-pointer;
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
-.frame__meta {
-  @apply text-gray-500 dark:text-gray-400 text-2xs;
-}
-
+.frame__meta,
 .frame__vars-hint {
-  @apply text-2xs font-mono text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.frame__head-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.frame__toggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px 0;
+  border-radius: 6px;
+  color: var(--text-3);
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+  }
 }
 
 .frame__chevron {
-  @apply w-3.5 h-3.5 flex-shrink-0 text-gray-500 dark:text-gray-400;
-  transition: transform 0.15s ease;
+  width: 14px;
+  height: 14px;
+  transition: transform 0.12s;
 }
 
 .frame__chevron--open {
   transform: rotate(180deg);
 }
 
-/* Vars fallback list (shown when frame has no source context) */
+.frame__body {
+  border-top: 1px solid var(--edge);
+}
+
+/* The variables of a frame without code around the line. */
 .frame__vars {
-  @apply grid gap-x-3 gap-y-1 p-4 font-mono bg-gray-900 text-gray-200 overflow-x-auto;
-  grid-template-columns: max-content 1fr;
+  @apply font-mono;
+
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 10px 14px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-size: 12px;
 }
 
 .frame__var-name {
-  @apply text-amber-300 font-mono text-2xs self-start whitespace-nowrap;
+  color: var(--text-3);
 }
 
 .frame__var-value pre {
-  @apply text-2xs whitespace-pre-wrap break-words;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>
 

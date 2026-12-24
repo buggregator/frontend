@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { EventDetailSection } from '@/shared/ui'
+import { SectionCard } from '@/shared/ui'
 import { useEventFeedback } from '../../lib/use-sentry-feedback'
 import SentryFeedbackItem from './sentry-feedback-item.vue'
 
@@ -13,10 +13,10 @@ const { items, error } = useEventFeedback(() => props.eventId)
 </script>
 
 <template>
-  <EventDetailSection
+  <SectionCard
     v-if="items.length > 0 || error"
-    title="User feedback"
-    :count="items.length"
+    title="What the user wrote"
+    :count="items.length || null"
     class="event-feedback"
     data-test="sentry-event-feedback"
   >
@@ -35,22 +35,17 @@ const { items, error } = useEventFeedback(() => props.eventId)
         :item="item"
       />
     </div>
-  </EventDetailSection>
+  </SectionCard>
 </template>
 
 <style lang="scss" scoped>
-// The blue callout: feedback is often the best clue, so it stands out.
-.event-feedback {
-  @apply mb-4 p-3 rounded-lg;
-  @apply bg-blue-50 dark:bg-blue-500/10;
-  @apply border border-blue-200 dark:border-blue-500/30;
-}
-
 .event-feedback__error {
-  @apply text-xs text-red-700 dark:text-red-300 mb-2;
+  margin-bottom: 8px;
+  color: var(--err);
 }
 
 .event-feedback__list {
-  @apply flex flex-col gap-2;
+  display: grid;
+  gap: 8px;
 }
 </style>

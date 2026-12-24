@@ -1,31 +1,20 @@
 <script lang="ts" setup generic="T">
-import { computed, defineProps } from 'vue'
-import { normalizeCspEvent, CspPage } from '@/entities/csp'
-import { normalizeHtmlEvent, HtmlPage } from '@/entities/html'
-import { useHttpDump, HttpDumpPage } from '@/entities/http-dump'
-import { useInspector, InspectorPage } from '@/entities/inspector'
-import { useMonolog, MonologPage } from '@/entities/monolog'
-import { useProfiler, ProfilerPage } from '@/entities/profiler'
-import { useRay, RayPage } from '@/entities/ray'
-import { useSentry, SentryPage } from '@/entities/sentry'
-import { useSms, SmsPage } from '@/entities/sms'
-import { useSmtp, SmtpPage } from '@/entities/smtp'
-import { useVarDump, VarDumpPage } from '@/entities/var-dump'
-import { normalizeXdebugTraceEvent, XdebugTracePage } from '@/entities/xdebug-trace'
-import { useEvents } from '@/shared/lib/use-events'
-import { type ServerEvent, EventTypes, type MappedEventsProps, isEventType } from '@/shared/types'
+import { computed, type Component } from 'vue'
+import { CspPage } from '@/entities/csp'
+import { HtmlPage } from '@/entities/html'
+import { HttpDumpPage } from '@/entities/http-dump'
+import { InspectorPage } from '@/entities/inspector'
+import { MonologPage } from '@/entities/monolog'
+import { ProfilerPage } from '@/entities/profiler'
+import { RayPage } from '@/entities/ray'
+import { SentryPage } from '@/entities/sentry'
+import { SmsPage } from '@/entities/sms'
+import { SmtpPage } from '@/entities/smtp'
+import { VarDumpPage } from '@/entities/var-dump'
+import { XdebugTracePage } from '@/entities/xdebug-trace'
+import { type ServerEvent, EventTypes } from '@/shared/types'
+import { useNormalizedEvent } from '../event-normalizers'
 import { PreviewCardDefault } from '../preview-card-default'
-
-const { normalizeRayEvent } = useRay()
-const { normalizeProfilerEvent } = useProfiler()
-const { normalizeVarDumpEvent } = useVarDump()
-const { normalizeMonologEvent } = useMonolog()
-const { normalizeSentryEvent } = useSentry()
-const { normalizeSmsEvent } = useSms()
-const { normalizeSmtpEvent } = useSmtp()
-const { normalizeInspectorEvent } = useInspector()
-const { normalizeHttpDumpEvent } = useHttpDump()
-const { normalizeUnknownEvent } = useEvents()
 
 type Props = {
   event: ServerEvent<T>
@@ -33,66 +22,29 @@ type Props = {
 
 const props = defineProps<Props>()
 
-const EVENT_TYPE_COMPONENTS_MAP: Record<EventTypes, MappedEventsProps<unknown>> = {
-  [EventTypes.Sentry]: {
-    view: SentryPage,
-    normalize: normalizeSentryEvent
-  },
-  [EventTypes.Monolog]: {
-    view: MonologPage,
-    normalize: normalizeMonologEvent
-  },
-  [EventTypes.VarDump]: {
-    view: VarDumpPage,
-    normalize: normalizeVarDumpEvent
-  },
-  [EventTypes.RayDump]: {
-    view: RayPage,
-    normalize: normalizeRayEvent
-  },
-  [EventTypes.Smtp]: {
-    view: SmtpPage,
-    normalize: normalizeSmtpEvent
-  },
-  [EventTypes.Profiler]: {
-    view: ProfilerPage,
-    normalize: normalizeProfilerEvent
-  },
-  [EventTypes.Inspector]: {
-    view: InspectorPage,
-    normalize: normalizeInspectorEvent
-  },
-  [EventTypes.HttpDump]: {
-    view: HttpDumpPage,
-    normalize: normalizeHttpDumpEvent
-  },
-  [EventTypes.Sms]: {
-    view: SmsPage,
-    normalize: normalizeSmsEvent
-  },
-  [EventTypes.XdebugTrace]: {
-    view: XdebugTracePage,
-    normalize: normalizeXdebugTraceEvent
-  },
-  [EventTypes.Csp]: {
-    view: CspPage,
-    normalize: normalizeCspEvent
-  },
-  [EventTypes.Html]: {
-    view: HtmlPage,
-    normalize: normalizeHtmlEvent
-  }
-} as Record<EventTypes, MappedEventsProps<unknown>>
+const PAGES: Partial<Record<string, Component>> = {
+  [EventTypes.Sentry]: SentryPage,
+  [EventTypes.Monolog]: MonologPage,
+  [EventTypes.VarDump]: VarDumpPage,
+  [EventTypes.RayDump]: RayPage,
+  [EventTypes.Smtp]: SmtpPage,
+  [EventTypes.Profiler]: ProfilerPage,
+  [EventTypes.Inspector]: InspectorPage,
+  [EventTypes.HttpDump]: HttpDumpPage,
+  [EventTypes.Sms]: SmsPage,
+  [EventTypes.XdebugTrace]: XdebugTracePage,
+  [EventTypes.Csp]: CspPage,
+  [EventTypes.Html]: HtmlPage
+}
 
-const componentConfig = computed(() => isEventType(props.event.type) ? EVENT_TYPE_COMPONENTS_MAP[props.event.type] : undefined)
-
-const view = computed(() => componentConfig.value?.view ?? PreviewCardDefault)
-const normalize = computed(() => componentConfig.value?.normalize ?? normalizeUnknownEvent)
+const normalize = useNormalizedEvent()
+const view = computed(() => PAGES[props.event.type] ?? PreviewCardDefault)
+const normalized = computed(() => normalize(props.event))
 </script>
 
 <template>
   <component
     :is="view"
-    :event="normalize(event)"
+    :event="normalized"
   />
 </template>

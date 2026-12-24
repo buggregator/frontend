@@ -33,10 +33,10 @@ describe('SentryEventFeedback', () => {
     state.error.value = ''
     const w = mountIt()
     const section = w.find('[data-test="sentry-event-feedback"]')
-    expect(section.classes()).toContain('event-section')
+    expect(section.classes()).toContain('section-card')
     expect(section.classes()).toContain('event-feedback')
-    expect(w.find('.event-section__title').text()).toContain('User feedback')
-    expect(w.find('.event-section__count').text()).toBe('2')
+    expect(w.find('h3').text()).toContain('What the user wrote')
+    expect(w.find('.section-card__count').text()).toBe('2')
   })
 
   it('shows a load error', () => {
@@ -44,6 +44,6 @@ describe('SentryEventFeedback', () => {
     state.error.value = 'Server error'
     const w = mountIt()
     expect(w.find('[role="alert"]').text()).toContain('Server error')
-    expect(w.find('.event-section__count').exists()).toBe(false)
+    expect(w.find('.section-card__count').exists()).toBe(false)
   })
 })
