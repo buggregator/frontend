@@ -1,5 +1,4 @@
 import { computed, inject, provide, type InjectionKey, type Ref } from 'vue'
-import type { ProfilerTopFunctions } from '../../types'
 
 // #421: profiles come from many formats (XHProf, SPX, Speedscope/Excimer,
 // phpspy, pprof, Sentry…) and measure different things. The payload says
@@ -74,15 +73,6 @@ export const isMeasuredKey = (key: string, traits: ProfileTraits): boolean => {
   const metric = metricOfKey(key)
   return !isMetric(metric) || traits.metrics.includes(metric)
 }
-
-type Column = ProfilerTopFunctions['schema'][number]
-
-// Top functions: only the measured columns; `ct` named by what it counts
-// when that is not calls (the server's own label stays for calls).
-export const measuredColumns = (schema: Column[], traits: ProfileTraits): Column[] =>
-  schema
-    .filter((col) => isMeasuredKey(col.key, traits) && col.values.every((v) => isMeasuredKey(v.key, traits)))
-    .map((col) => (col.key === 'ct' && traits.countLabel !== 'Calls' ? { ...col, label: traits.countLabel } : col))
 
 // «120 samples, one every 10.1 ms»
 export const samplingNote = (payload: { samples?: unknown; period_ns?: unknown }): string => {

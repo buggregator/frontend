@@ -104,5 +104,7 @@ export interface ProfilerComparisonFunction {
 }
 
 export interface ProfilerComparison {
+  base_totals?: StatBoardCost;
+  compare_totals?: StatBoardCost;
   functions: ProfilerComparisonFunction[];
 }

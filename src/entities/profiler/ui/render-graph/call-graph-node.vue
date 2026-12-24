@@ -1,86 +1,156 @@
 <script lang="ts" setup>
 import { Handle, Position } from '@vue-flow/core'
 import { computed } from 'vue'
-import type { CallGraphNodeData } from '../../lib/vue-flow'
+import type { GraphNode } from '../../lib/call-graph'
+import { NODE_HEIGHT, NODE_WIDTH } from '../../lib/vue-flow'
 
 type Props = {
-  data: CallGraphNodeData
-  selected: boolean
+  data: GraphNode
+  // What it cost in the chosen metric, and its part of the whole, 0 to 1.
+  value: string
+  share: number
+  selected?: boolean
+  // On the longest path.
+  hot?: boolean
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{ select: [] }>()
 
-const nodeStyle = computed(() => {
-  const minW = 140
-  const maxW = 260
-  const minH = 40
-  const maxH = 70
-  const s = props.data.scale
-
-  return {
-    width: `${minW + (maxW - minW) * s}px`,
-    minHeight: `${minH + (maxH - minH) * s}px`,
-    backgroundColor: props.data.color,
-    color: props.data.textColor,
-    borderColor: props.selected ? '#3b82f6' : '#000',
-    fontSize: `${10 + 2 * s}px`
-  }
-})
+const size = { width: `${NODE_WIDTH}px`, height: `${NODE_HEIGHT}px` }
+const percent = computed(() => Math.round(Math.min(1, Math.max(0, props.share)) * 100))
+const calls = computed(() => (props.data.recursive ? `calls itself ${props.data.recursive.toLocaleString('en')} times` : ''))
 </script>
 
 <template>
-  <div
-    class="call-graph-node"
-    :class="{ 'call-graph-node--selected': selected }"
-    :style="nodeStyle"
+  <button
+    type="button"
+    class="graph-node"
+    :class="{ 'graph-node--selected': selected, 'graph-node--hot': hot }"
+    :style="size"
+    :title="data.name"
+    :aria-label="[data.name, value, `${percent}%`, calls].filter(Boolean).join(', ')"
+    :aria-pressed="!!selected"
+    @click="emit('select')"
   >
-    <div class="call-graph-node__name">
-      {{ data.name }}
-    </div>
-    <div
-      v-if="data.metrics.percents > 0"
-      class="call-graph-node__metric"
-    >
-      {{ data.metrics.percents.toFixed(1) }}%
-    </div>
+    <span class="graph-node__name">{{ data.shortName }}</span>
+    <span class="graph-node__line">
+      <span class="graph-node__value">{{ value }}</span>
+      <span
+        v-if="calls"
+        class="graph-node__self"
+      >{{ calls }}</span>
+      <span
+        v-else
+        class="graph-node__track"
+      ><span
+        class="graph-node__bar"
+        :style="{ width: `max(2px, ${percent}%)` }"
+      /></span>
+    </span>
 
     <Handle
       type="target"
       :position="Position.Top"
-      class="call-graph-node__handle"
+      class="graph-node__handle"
     />
     <Handle
       type="source"
       :position="Position.Bottom"
-      class="call-graph-node__handle"
+      class="graph-node__handle"
     />
-  </div>
+  </button>
 </template>
 
 <style lang="scss" scoped>
-.call-graph-node {
-  @apply px-3 py-2 rounded border-2 border-black cursor-pointer transition-all duration-200;
+.graph-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong, rgb(var(--gray-400)));
+  border-radius: 6px 6px 18px 18px;
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
 
   &:hover {
-    @apply shadow-lg scale-105;
+    border-color: var(--focus);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 }
 
-.call-graph-node--selected {
-  @apply border-blue-500 shadow-xl ring-2 ring-blue-300;
+.graph-node--hot {
+  border-color: var(--accent);
 }
 
-.call-graph-node__name {
-  @apply font-medium leading-tight break-words;
-  word-break: break-word;
+.graph-node--selected {
+  border-color: var(--focus);
+  background: var(--chosen);
+  box-shadow: 0 0 0 1px var(--focus);
 }
 
-.call-graph-node__metric {
-  @apply mt-1 opacity-80 font-bold;
-  font-size: 0.85em;
+.graph-node__name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.call-graph-node__handle {
-  @apply w-2 h-2 bg-gray-400 border-none;
+.graph-node__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.graph-node__value {
+  @apply font-mono;
+
+  white-space: nowrap;
+}
+
+.graph-node__self {
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graph-node__track {
+  flex: none;
+  width: 80px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--field);
+}
+
+.graph-node__bar {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: rgb(var(--blue-500));
+}
+
+.graph-node--hot .graph-node__bar {
+  background: var(--accent);
+}
+
+.graph-node__handle {
+  opacity: 0;
+  pointer-events: none;
 }
 </style>

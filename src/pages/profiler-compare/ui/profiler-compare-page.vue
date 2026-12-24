@@ -7,12 +7,17 @@ import { RouteName } from '@/shared/types'
 import { AppButton } from '@/shared/ui'
 
 const router = useRouter()
-const { compareBase, compareTarget, isReady, reset } = useProfilerCompare()
+const { compareBase, compareTarget, isReady, reset, swap, pickOther } = useProfilerCompare()
 
 useTitle('Profile Comparison | Buggregator')
 
 const onClear = () => {
   reset()
+  router.push({ name: RouteName.EventList, params: { type: 'profiler' } })
+}
+
+const onOther = () => {
+  pickOther()
   router.push({ name: RouteName.EventList, params: { type: 'profiler' } })
 }
 
@@ -41,6 +46,8 @@ const crumbs = [{ label: 'Profiler', to: { name: RouteName.EventList, params: { 
       v-if="isReady"
       :base-id="compareBase!"
       :compare-id="compareTarget!"
+      @swap="swap"
+      @other="onOther"
     />
   </PageFrame>
 </template>
