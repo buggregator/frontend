@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { EventNote } from '@/shared/ui'
+import { findLongestCall } from '../../lib/find-longest-call'
 import { longestWait } from '../../lib/longest-wait'
-import type { TraceSearchState } from '../../lib/use-trace-search'
+import type { SearchTrace, TraceSearchState } from '../../lib/use-trace-search'
 import type { TraceTreeState } from '../../lib/use-trace-tree'
-import type { XdebugTraceSummary, XdebugTraceTreePage } from '../../types'
+import type { XdebugTraceSummary } from '../../types'
 import { TraceSearch } from '../trace-search'
 import { TraceTree } from '../trace-tree'
 
@@ -14,7 +15,7 @@ type Props = {
   summary: XdebugTraceSummary | null
   duration: number
   // Finds calls without touching the search box.
-  find: (q: string) => Promise<XdebugTraceTreePage>
+  find: SearchTrace
 }
 
 const props = defineProps<Props>()
@@ -28,9 +29,9 @@ const showWait = async () => {
   const { func } = wait.value
   state.value = 'busy'
   try {
-    const calls = (await props.find(func)).nodes.filter((node) => node.func === func)
-    if (!calls.length) throw new Error('Not found')
-    await props.tree.reveal(calls.reduce((a, b) => (b.incl > a.incl ? b : a)))
+    const call = await findLongestCall(func, props.summary, props.find)
+    if (!call) throw new Error('Not found')
+    await props.tree.reveal(call)
     state.value = 'idle'
   } catch {
     state.value = 'failed'

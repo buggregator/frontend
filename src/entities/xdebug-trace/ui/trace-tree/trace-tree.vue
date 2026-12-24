@@ -13,8 +13,9 @@ const props = withDefaults(defineProps<Props>(), { duration: 0 })
 
 const root = ref<HTMLElement | null>(null)
 
-// A search hit was revealed: bring its row into view and give it focus.
-watch(() => props.tree.highlighted.value, async (offset) => {
+// A call was revealed, maybe the same one again: bring its row into view and give it focus.
+watch(() => props.tree.reveals.value, async () => {
+  const offset = props.tree.highlighted.value
   if (offset === null) return
   await nextTick()
   const row = root.value?.querySelector<HTMLElement>(`[data-offset="${offset}"]`)
@@ -84,7 +85,7 @@ watch(() => props.tree.highlighted.value, async (offset) => {
   font-size: 13px;
 }
 
-@container trace-tree (max-width: 640px) {
+@container trace-tree (max-width: 900px) {
   .trace-tree__head {
     display: none;
   }

@@ -63,6 +63,13 @@ describe('XdebugTracePage', () => {
     await flushPromises()
     expect(w.get('.trace-row--hit').attributes('data-offset')).toBe('9')
     expect((w.get('.trace-search input').element as HTMLInputElement).value).toBe('')
+
+    // Again, after the reader has moved away: back to the same row.
+    const button = w.get('[data-test="trace-wait"] button')
+    ;(button.element as HTMLElement).focus()
+    await button.trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('data-offset')).toBe('9')
     w.unmount()
   })
 

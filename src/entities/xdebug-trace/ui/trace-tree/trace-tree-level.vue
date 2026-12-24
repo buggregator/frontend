@@ -182,6 +182,8 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
 
 <style lang="scss" scoped>
 .trace-level {
+  --step: min(14px, 1.1cqi);
+
   font-size: 12.5px;
 }
 
@@ -208,14 +210,26 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
 .trace-row--hit,
 .trace-row--hit:hover {
   background: var(--chosen);
+
+  .trace-row__label,
+  .trace-row__count,
+  .trace-row__include,
+  span.trace-row__file {
+    color: var(--text-2);
+  }
+
+  .trace-row__num--heavy {
+    color: var(--text);
+  }
 }
 
 .trace-row__call {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0 6px;
   min-width: 0;
-  padding-left: calc(var(--indent) * 14px);
+  padding-left: calc(var(--indent) * var(--step));
 }
 
 .trace-row__toggle {
@@ -249,7 +263,10 @@ button.trace-row__toggle:hover {
 .trace-row__func {
   @apply font-mono;
 
+  // Keeps a readable width: what does not fit beside it goes under it.
+  flex: 1 1 16ch;
   min-width: 0;
+  max-width: max-content;
   color: var(--text);
   font-size: 12px;
   font-variant-ligatures: none;
@@ -331,7 +348,7 @@ a.trace-row__file {
   color: var(--accent-text);
 }
 
-// The columns have no names for a screen reader, and on a phone for nobody.
+// The columns have no names for a screen reader, and in a narrow pane for nobody.
 .trace-row__label {
   position: absolute;
   overflow: hidden;
@@ -346,7 +363,7 @@ a.trace-row__file {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 2px 12px;
-  padding: 8px 14px 8px calc(var(--indent) * 14px + 40px);
+  padding: 8px 14px 8px calc(var(--indent) * var(--step) + 40px);
   border-top: 1px solid var(--edge);
   background: var(--page);
   color: var(--text-2);
@@ -367,7 +384,7 @@ a.trace-row__file {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px 6px calc(var(--indent) * 14px + 40px);
+  padding: 6px 14px 6px calc(var(--indent) * var(--step) + 40px);
   border-top: 1px solid var(--edge);
   color: var(--text-2);
 }
@@ -376,12 +393,17 @@ a.trace-row__file {
   color: var(--err);
 }
 
-@container trace-tree (max-width: 640px) {
+// Five columns leave no room for the name of a deep call.
+@container trace-tree (max-width: 900px) {
+  .trace-level {
+    --step: 8px;
+  }
+
   .trace-row {
     display: flex;
     flex-wrap: wrap;
     gap: 0 10px;
-    padding: 6px 12px 6px calc(var(--indent) * 8px + 38px);
+    padding: 6px 12px 6px calc(var(--indent) * var(--step) + 38px);
   }
 
   .trace-row__call {

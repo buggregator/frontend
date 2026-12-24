@@ -116,7 +116,9 @@ const shortName = computed(() => p.value.name.split('\\').pop() || p.value.name)
 
 .bc-row--open .bc-row__time,
 .bc-row--open .bc-row__data,
-.bc-row--open .bc-row__size {
+.bc-row--open .bc-row__size,
+.bc-row--open .bc-row__more,
+.bc-row--open :deep(.bc-tag__kind) {
   color: var(--text-2);
 }
 
