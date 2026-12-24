@@ -13,7 +13,8 @@ const calm = (): Promise<Shell> =>
   import('@/widgets/ui/shell-calm').then((m) => ({
     component: m.ShellCalm,
     navVariant: 'a',
-    hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id]
+    hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id],
+    pageName: (id) => m.calmName(id as Parameters<typeof m.calmName>[0]).name
   }))
 
 const SHELLS: Record<Look, () => Promise<Shell>> = {

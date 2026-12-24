@@ -135,11 +135,15 @@ describe('useGlobalShortcuts', () => {
 
     press('k', { ctrlKey: true })
     expect(isCommandPaletteOpen.value).toBe(true)
+    // It is a <dialog> itself.
+    const palette = document.body.appendChild(document.createElement('dialog'))
+    palette.setAttribute('open', '')
     press('K', { metaKey: true, shiftKey: true })
     expect(isCommandPaletteOpen.value).toBe(true)
     press('k', { metaKey: true })
     expect(isCommandPaletteOpen.value).toBe(false)
 
+    palette.remove()
     input.remove()
     wrapper.unmount()
   })

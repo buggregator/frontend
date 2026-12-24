@@ -1,12 +1,11 @@
 <script lang="ts" setup>
-import { nextTick, onMounted, ref } from 'vue'
-import { useDialogFocus } from '@/shared/lib/use-dialog-focus'
-import { AppButton, IconSvg } from '@/shared/ui'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { AppDialog, IconSvg } from '@/shared/ui'
 import SetupGuide from './setup-guide.vue'
 import content from './setup-help.json'
 
-// The drawer behind the header's «How to set up» (#5941): the guide without
-// its hero. Esc, the scrim and × close it; focus returns to the button.
+// The panel behind «How to connect» (#5941): the guide without its hero. Open
+// as long as it is mounted.
 type Props = {
   sectionId: string
   sectionTitle: string
@@ -18,37 +17,24 @@ const emit = defineEmits<{ close: [] }>()
 const docs = (content.sections as { id: string; docs: string }[]).find(
   (s) => s.id === props.sectionId
 )?.docs
-const headingId = `setup-panel-${props.sectionId}`
 
-const root = ref<HTMLElement | null>(null)
-const guide = ref<InstanceType<typeof SetupGuide> | null>(null)
-useDialogFocus(root, () => emit('close'))
-// After the focus helper: the selected stack tab, not the docs link.
-onMounted(() => nextTick(() => guide.value?.focusTabs()))
+const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
+// On the chosen stack, not on the link to the docs.
+onMounted(() => dialog.value?.open(undefined, '[role="tab"][aria-selected="true"]'))
+onBeforeUnmount(() => dialog.value?.close())
 </script>
 
 <template>
   <Teleport to="body">
-    <div
-      class="setup-panel__scrim"
-      data-test="setup-panel-scrim"
-      @click="emit('close')"
-    />
-    <div
-      ref="root"
-      class="setup-panel"
-      role="dialog"
-      aria-modal="true"
-      :aria-labelledby="headingId"
+    <AppDialog
+      ref="dialog"
+      :title="`How to connect ${sectionTitle}`"
+      side
+      light
       data-test="setup-panel"
+      @closed="emit('close')"
     >
-      <div class="setup-panel__head">
-        <h2
-          :id="headingId"
-          class="setup-panel__title"
-        >
-          How to set up {{ sectionTitle }}
-        </h2>
+      <template #head>
         <a
           v-if="docs"
           class="setup-panel__docs"
@@ -60,90 +46,36 @@ onMounted(() => nextTick(() => guide.value?.focusTabs()))
           size="xs"
         /><span class="sr-only">
           (opens in a new tab)</span></a>
-        <AppButton
-          icon="times"
-          icon-only
-          label="Close"
-          @click="emit('close')"
-        />
-      </div>
-      <div class="setup-panel__body">
-        <SetupGuide
-          ref="guide"
-          :section-id="sectionId"
-          :section-title="sectionTitle"
-          variant="panel"
-        />
-      </div>
-    </div>
+      </template>
+      <SetupGuide
+        :section-id="sectionId"
+        :section-title="sectionTitle"
+        variant="panel"
+      />
+    </AppDialog>
   </Teleport>
 </template>
 
 <style lang="scss" scoped>
-.setup-panel__scrim {
-  @apply fixed inset-0 z-overlay bg-gray-900/45 dark:bg-gray-950/60;
-  animation: setup-fade 0.2s ease-out;
-}
-
-.setup-panel {
-  @apply fixed top-0 right-0 bottom-0 z-[calc(var(--z-overlay)+1)] flex flex-col;
-  @apply bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700;
-  width: min(560px, 100vw);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-  animation: setup-slide 0.2s ease-out;
-
-  .dark & {
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  }
-}
-
-.setup-panel__head {
-  @apply flex items-center gap-3 h-14 flex-none px-6 border-b border-gray-200 dark:border-gray-700;
-
-  @media (max-width: 639px) {
-    @apply px-4 gap-2;
-  }
-}
-
-.setup-panel__title {
-  @apply m-0 flex-1 min-w-0 truncate text-base font-semibold text-gray-900 dark:text-gray-100;
-}
-
 .setup-panel__docs {
-  @apply text-[13px] font-medium whitespace-nowrap;
-  @apply text-blue-600 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 
   @media (max-width: 639px) {
-    @apply inline-flex items-center min-h-[44px];
-  }
-}
-
-.setup-panel__body {
-  @apply flex-1 overflow-y-auto;
-}
-
-a,
-button {
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400;
-}
-
-@keyframes setup-slide {
-  from {
-    transform: translateX(24px);
-    opacity: 0.6;
-  }
-}
-
-@keyframes setup-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .setup-panel,
-  .setup-panel__scrim {
-    animation: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 </style>
