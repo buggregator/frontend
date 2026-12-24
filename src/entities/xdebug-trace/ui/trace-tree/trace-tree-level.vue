@@ -1,18 +1,25 @@
 <script lang="ts" setup>
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
 import { AppButton, EditorLink, IconSvg } from '@/shared/ui'
+import { isHeavy } from '../../lib/longest-wait'
 import { formatMemoryDelta, formatSeconds } from '../../lib/trace-format'
 import { shortPath } from '../../lib/trace-path'
-import { ROOT, type TraceTreeState } from '../../lib/use-trace-tree'
+import type { TraceTreeState } from '../../lib/use-trace-tree'
 import type { XdebugTraceNode } from '../../types'
 
 type Props = {
   tree: TraceTreeState
   parent: number // offset of the caller, ROOT for the top level
+  duration?: number // of the whole trace, s
+  depth?: number // how far the names are moved to the right
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { duration: 0, depth: 0 })
+
+// A deep call keeps room for its name: the step gets no wider past this.
+const MAX_STEPS = 16
+const indent = computed(() => ({ '--indent': Math.min(props.depth, MAX_STEPS) }))
 
 const { buildLink } = useIdeLink()
 
@@ -31,7 +38,7 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
 <template>
   <ul
     class="trace-level"
-    :class="{ 'trace-level--nested': parent !== ROOT }"
+    :style="indent"
   >
     <li
       v-for="node in tree.childrenOf(parent)"
@@ -40,7 +47,7 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
     >
       <div
         class="trace-row"
-        :class="{ 'trace-row--hit': tree.highlighted.value === node.offset }"
+        :class="{ 'trace-row--hit': tree.highlighted.value === node.offset, 'trace-row--heavy': isHeavy(node, duration) }"
         :data-offset="node.offset"
         tabindex="-1"
       >
@@ -96,32 +103,23 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
           </button>
         </div>
 
-        <div class="trace-row__metrics">
-          <EditorLink
-            v-if="buildLink(node.file, node.line)"
-            class="trace-row__file"
-            :href="buildLink(node.file, node.line) as string"
-            :title="`${node.file}:${node.line}`"
-          >{{ shortPath(node.file) }}:{{ node.line }}</EditorLink>
-          <span
-            v-else
-            class="trace-row__file"
-            :title="`${node.file}:${node.line}`"
-          >{{ shortPath(node.file) }}:{{ node.line }}</span>
-          <span
-            class="trace-row__num"
-            title="Inclusive time"
-          ><span class="trace-row__label">incl </span>{{ formatSeconds(node.incl) }}</span>
-          <span
-            class="trace-row__num trace-row__num--self"
-            title="Self time"
-          ><span class="trace-row__label">self </span>{{ formatSeconds(node.self) }}</span>
-          <span
-            class="trace-row__num"
-            :class="{ 'trace-row__num--grow': node.memory > 0 }"
-            title="Memory change"
-          ><span class="trace-row__label">mem </span>{{ formatMemoryDelta(node.memory) }}</span>
-        </div>
+        <EditorLink
+          v-if="buildLink(node.file, node.line)"
+          class="trace-row__file"
+          :href="buildLink(node.file, node.line) as string"
+          :title="`${node.file}:${node.line}`"
+        >{{ shortPath(node.file) }}:{{ node.line }}</EditorLink>
+        <span
+          v-else
+          class="trace-row__file"
+          :title="`${node.file}:${node.line}`"
+        >{{ shortPath(node.file) }}:{{ node.line }}</span>
+        <span class="trace-row__num"><span class="trace-row__label">with children </span>{{ formatSeconds(node.incl) }}</span>
+        <span
+          class="trace-row__num trace-row__num--quiet"
+          :class="{ 'trace-row__num--heavy': isHeavy({ level: node.level, incl: node.self }, duration) }"
+        ><span class="trace-row__label">own </span>{{ formatSeconds(node.self) }}</span>
+        <span class="trace-row__num trace-row__num--quiet"><span class="trace-row__label">memory </span>{{ formatMemoryDelta(node.memory) }}</span>
       </div>
 
       <dl
@@ -145,6 +143,8 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
         v-if="tree.isExpanded(node.offset)"
         :tree="tree"
         :parent="node.offset"
+        :duration="duration"
+        :depth="depth + 1"
       />
     </li>
 
@@ -182,121 +182,225 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
 
 <style lang="scss" scoped>
 .trace-level {
-  @apply text-xs;
-}
-
-.trace-level--nested {
-  @apply ml-2.5 pl-2 border-l border-gray-200 dark:border-gray-700;
+  font-size: 12.5px;
 }
 
 .trace-row {
-  @apply flex flex-wrap items-center gap-x-3 gap-y-0.5 py-0.5 pr-2 rounded;
-  @apply hover:bg-gray-100 dark:hover:bg-gray-800;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 96px 78px 78px;
+  gap: 0 12px;
+  align-items: center;
+  min-height: 29px;
+  padding: 3px 14px;
+  border-top: 1px solid var(--edge);
   scroll-margin: 6rem;
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 
-.trace-row--hit {
-  @apply bg-yellow-100 dark:bg-yellow-500/20 hover:bg-yellow-100 dark:hover:bg-yellow-500/20;
+.trace-row--hit,
+.trace-row--hit:hover {
+  background: var(--chosen);
 }
 
 .trace-row__call {
-  @apply flex items-center gap-1.5 min-w-0 flex-1 basis-64;
+  display: flex;
+  align-items: center;
+  gap: 0 6px;
+  min-width: 0;
+  padding-left: calc(var(--indent) * 14px);
 }
 
 .trace-row__toggle {
-  @apply w-5 h-5 flex items-center justify-center flex-shrink-0 rounded;
-  @apply text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--text-3);
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+  }
 }
 
-.trace-row__toggle--leaf {
-  @apply hover:bg-transparent dark:hover:bg-transparent;
+button.trace-row__toggle:hover {
+  background: var(--field-hover);
+  color: var(--text);
 }
 
 .trace-row__chevron {
-  @apply inline-block transition-transform;
+  transition: transform 0.15s;
 }
 
 .trace-row__chevron--open {
-  @apply rotate-90;
+  transform: rotate(90deg);
 }
 
 .trace-row__func {
-  @apply font-mono font-medium text-gray-900 dark:text-gray-100 break-all;
+  @apply font-mono;
+
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
 }
 
 .trace-row__func--internal {
-  @apply font-normal text-gray-500 dark:text-gray-400;
+  color: var(--text-2);
 }
 
-.trace-row__include {
-  @apply font-mono text-gray-500 dark:text-gray-400 truncate;
+.trace-row--heavy .trace-row__func {
+  color: var(--text);
+  font-weight: 600;
 }
 
+.trace-row__include,
+.trace-row__count,
+.trace-row__open,
+.trace-row__details-btn,
+.trace-row__file {
+  @apply font-mono;
+
+  font-size: 11.5px;
+}
+
+.trace-row__include,
 .trace-row__count {
-  @apply text-2xs font-mono px-1 rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
 }
 
 .trace-row__open {
-  @apply text-2xs font-mono px-1 rounded bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400;
+  flex: none;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 .trace-row__details-btn {
-  @apply text-2xs font-mono px-1 rounded text-blue-700 dark:text-blue-400 hover:underline;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500;
-}
+  flex: none;
+  color: var(--link);
 
-.trace-row__metrics {
-  // Phone: a second line under the call, wrapping as needed. Desktop: columns on the right.
-  @apply flex flex-wrap items-center gap-x-3 min-w-0 max-w-full pl-6 md:flex-nowrap md:ml-auto;
-  @apply font-mono text-gray-600 dark:text-gray-300;
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .trace-row__file {
-  @apply truncate min-w-0 max-w-full md:max-w-[16rem] text-gray-500 dark:text-gray-400;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 a.trace-row__file {
-  @apply hover:underline text-blue-700 dark:text-blue-400;
+  color: var(--link);
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .trace-row__num {
-  @apply md:w-20 md:text-right tabular-nums whitespace-nowrap;
+  @apply font-mono;
+
+  color: var(--text);
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
 }
 
-// Phone has no column header: each number says what it is.
+.trace-row__num--quiet {
+  color: var(--text-2);
+}
+
+.trace-row__num--heavy {
+  color: var(--accent-text);
+}
+
+// The columns have no names for a screen reader, and on a phone for nobody.
 .trace-row__label {
-  @apply md:hidden font-sans text-2xs text-gray-400 dark:text-gray-500;
-}
-
-.trace-row__num--self {
-  @apply font-medium text-gray-900 dark:text-gray-100;
-}
-
-.trace-row__num--grow {
-  @apply text-red-700 dark:text-red-400;
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
 }
 
 .trace-row__details {
-  @apply grid gap-x-2 gap-y-0.5 ml-7 my-1 p-2 rounded font-mono;
-  @apply bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300;
+  @apply font-mono;
+
+  display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 12px;
+  padding: 8px 14px 8px calc(var(--indent) * 14px + 40px);
+  border-top: 1px solid var(--edge);
+  background: var(--page);
+  color: var(--text-2);
+  font-size: 12px;
 
   dt {
-    @apply text-gray-500 dark:text-gray-400;
+    color: var(--text-3);
   }
 
   dd {
-    @apply break-all whitespace-pre-wrap;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 }
 
 .trace-level__state {
-  @apply py-1 pl-7 text-gray-500 dark:text-gray-400;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px calc(var(--indent) * 14px + 40px);
+  border-top: 1px solid var(--edge);
+  color: var(--text-2);
 }
 
 .trace-level__state--error {
-  @apply text-red-700 dark:text-red-400;
+  color: var(--err);
 }
 
+@container trace-tree (max-width: 640px) {
+  .trace-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding: 6px 12px 6px calc(var(--indent) * 8px + 38px);
+  }
+
+  .trace-row__call {
+    flex: 1 0 100%;
+    margin-left: -26px;
+    padding-left: 0;
+  }
+
+  .trace-row__file {
+    flex: 1 0 100%;
+  }
+
+  .trace-row__label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--text-3);
+    font-family: inherit;
+  }
+}
 </style>
