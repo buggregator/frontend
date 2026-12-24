@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import moment from 'moment'
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { RouteName } from '@/shared/types'
 import { EventTag, type TagTone } from '@/shared/ui'
 import { errorText, errorTitle } from '../../lib/error-title'
@@ -17,15 +18,26 @@ const TONES: Record<string, TagTone> = { fatal: 'err', error: 'err', warning: 'w
 const tone = computed(() => TONES[props.group.level])
 
 const name = computed(() => {
-  const title = errorTitle(props.group, 'Unknown error')
+  const title = errorTitle(props.group, props.group.exception_value || 'Unknown error')
   return props.group.exception_type ? (title.split(/\\+/).pop() ?? title) : title
 })
-const text = computed(() =>
-  props.group.exception_type ? errorText(props.group) : 'a message, not an exception'
+const text = computed(() => {
+  if (props.group.exception_type) return errorText(props.group)
+  return props.group.message ? 'a message, not an exception' : 'an error without a type'
+})
+// The column is four characters wide: «950», «1.2K», «123K».
+const count = computed(() =>
+  new Intl.NumberFormat('en', { notation: 'compact' }).format(props.group.count)
 )
 
 const { isOpened } = useOpenedErrors()
-const isNew = computed(() => !isOpened(props.group.sample_event_id))
+// An event sent without an id cannot be opened: a plain row, not a link.
+const target = computed(() =>
+  props.group.sample_event_id
+    ? { name: RouteName.SentryExceptionDetail, params: { id: props.group.sample_event_id } }
+    : null
+)
+const isNew = computed(() => !!target.value && !isOpened(props.group.sample_event_id))
 
 const time = (ts: string) => (ts ? moment(ts).format('DD.MM.YYYY HH:mm:ss') : '')
 const when = computed(() => (props.group.last_seen ? moment(props.group.last_seen).fromNow() : ''))
@@ -36,13 +48,17 @@ const hint = computed(
 </script>
 
 <template>
-  <RouterLink
-    :to="{ name: RouteName.SentryExceptionDetail, params: { id: group.sample_event_id } }"
+  <component
+    :is="target ? RouterLink : 'div'"
+    :to="target ?? undefined"
     class="exc-group"
     :class="{ 'exc-group--new': isNew }"
     data-test="exception-group"
   >
-    <span class="exc-group__count">{{ group.count }}<span class="sr-only">{{ group.count === 1 ? ' time' : ' times' }}</span></span>
+    <span
+      class="exc-group__count"
+      :title="String(group.count)"
+    >{{ count }}<span class="sr-only">{{ group.count === 1 ? ' time' : ' times' }}</span></span>
     <span class="exc-group__what">
       <span
         class="exc-group__name"
@@ -63,7 +79,7 @@ const hint = computed(
       :datetime="group.last_seen"
       :title="hint"
     >{{ when }}</time>
-  </RouterLink>
+  </component>
 </template>
 
 <style lang="scss" scoped>
@@ -71,7 +87,7 @@ const hint = computed(
 .exc-group {
   position: relative;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto 104px;
+  grid-template-columns: 40px minmax(0, 1fr) auto 104px;
   gap: 12px;
   align-items: center;
   padding: 9px 14px 9px 26px;
@@ -79,7 +95,7 @@ const hint = computed(
   font-size: 13px;
   line-height: 1.5;
 
-  &:hover {
+  &:is(a):hover {
     background: var(--field);
   }
 
@@ -144,7 +160,7 @@ const hint = computed(
 
 @container (max-width: 700px) {
   .exc-group {
-    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     gap: 4px 10px;
     align-items: start;
     padding: 10px 10px 10px 22px;

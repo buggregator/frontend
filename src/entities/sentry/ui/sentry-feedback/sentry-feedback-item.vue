@@ -104,7 +104,7 @@ const errorLink = computed(() =>
         v-else
         class="feedback-item__standalone"
       >
-        Sent without an error: a note, not a report.
+        Sent without an error.
       </p>
     </template>
   </article>

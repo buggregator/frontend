@@ -1,5 +1,7 @@
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { RouteName } from '@/shared/types'
 import { useOpenedErrors } from '../../lib/use-opened-errors'
 import type { SentryErrorGroup } from '../../types'
 import SentryExceptionGroupCard from './sentry-exception-group-card.vue'
@@ -16,10 +18,18 @@ const group = (over: Partial<SentryErrorGroup> = {}): SentryErrorGroup => ({
   sample_event_id: 'e1',
   ...over
 })
+// A real router: it throws on a link without an id, a stub does not.
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [
+    { path: '/', component: { template: '<i />' } },
+    { path: '/error/:id', name: RouteName.SentryExceptionDetail, component: { template: '<i />' } }
+  ]
+})
 const mountIt = (over: Partial<SentryErrorGroup> = {}) =>
   mount(SentryExceptionGroupCard, {
     props: { group: group(over) },
-    global: { stubs: { RouterLink: RouterLinkStub } }
+    global: { plugins: [router] }
   })
 
 // server#546: a message event's group has no exception type; its text comes
@@ -39,8 +49,27 @@ describe('SentryExceptionGroupCard', () => {
     expect(w.get('.exc-group__text').text()).toBe('a message, not an exception')
   })
 
-  it('the row is a link to the newest event of the group', () => {
-    expect(mountIt().getComponent(RouterLinkStub).props('to')).toMatchObject({ params: { id: 'e1' } })
+  it('the row is a link to an event of the group', () => {
+    expect(mountIt().attributes('href')).toBe('/error/e1')
+  })
+
+  it('an error sent without an id is a plain row, not marked as new', () => {
+    const w = mountIt({ sample_event_id: '' })
+    expect(w.element.tagName).toBe('DIV')
+    expect(w.text()).toContain('PaymentDeclinedException')
+    expect(w.classes()).not.toContain('exc-group--new')
+  })
+
+  it('a value without a type is the name, and is not called a message', () => {
+    const w = mountIt({ exception_type: '', exception_value: 'Boom' })
+    expect(w.get('.exc-group__name').text()).toBe('Boom')
+    expect(w.text()).not.toContain('a message')
+  })
+
+  it('a long number is shortened, whole in the title', () => {
+    const count = mountIt({ count: 12345 }).get('.exc-group__count')
+    expect(count.text()).toBe('12K times')
+    expect(count.attributes('title')).toBe('12345')
   })
 
   it('says how often, and «not caught» only when it was not', () => {

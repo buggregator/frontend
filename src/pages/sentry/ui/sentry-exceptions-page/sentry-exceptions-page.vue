@@ -169,9 +169,11 @@ onSentryEvent(() => {
         v-if="!isInitialLoading && total > 0"
         class="sentry-exceptions-page__footer"
       >
-        {{ total }} group{{ total !== 1 ? 's' : '' }}<template v-if="groupedItems.length > 0">
-          . An orange bar: you have not opened its newest error yet.
-        </template>
+        {{ total }} group{{ total !== 1 ? 's' : '' }}{{
+          groupedItems.length > 0
+            ? '. An orange bar: you have not opened the error this row leads to.'
+            : ''
+        }}
       </div>
     </div>
 
