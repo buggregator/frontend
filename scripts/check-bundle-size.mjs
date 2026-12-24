@@ -26,11 +26,18 @@ if (!refs.some((r) => r.kind === 'js')) {
 
 // How Vite writes a lazy import into the entry: the list of files once, and by
 // each import the numbers of those it needs.
-const entry = readFileSync(join(DIST, refs.find((r) => r.kind === 'js').path), 'utf8')
-const files = JSON.parse(entry.match(/m\.f=(\[[^\]]*\])/)?.[1] ?? '[]')
-const shells = [...entry.matchAll(/import\([`"']\.\/(shell-[a-z]+)-[^)]+\)\s*,\s*__vite__mapDeps\(\[([\d,]*)\]\)/g)].map(
-  ([, name, needs]) => ({ name, paths: needs.split(',').map((i) => files[Number(i)]) })
-)
+const shells = refs
+  .filter((r) => r.kind === 'js')
+  .flatMap(({ path }) => {
+    const code = readFileSync(join(DIST, path), 'utf8')
+    const files = JSON.parse(code.match(/m\.f=(\[[^\]]*\])/)?.[1] ?? '[]')
+    // import("./shell-x-hash.js").then(m=>…),__vite__mapDeps([0,1])
+    const imports = code.matchAll(/import\([`"']\.\/((shell-[a-z]+)-[^"'`]+)[`"']\)(?:(?!import\().){0,400}?__vite__mapDeps\(\[([\d,]*)\]\)/gs)
+    return [...imports].map(([, file, name, needs]) => ({
+      name,
+      paths: [`assets/${file}`, ...needs.split(',').filter(Boolean).map((i) => files[Number(i)])]
+    }))
+  })
 if (!shells.length) {
   console.error('bundle size: no shell-* chunk in the entry script, the check cannot measure the looks')
   process.exit(1)
