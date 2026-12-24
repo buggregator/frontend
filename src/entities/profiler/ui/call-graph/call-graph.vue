@@ -28,8 +28,8 @@ const isCount = computed(() => metric.value === GraphTypes.CALLS)
 const asked = computed(() => (isCount.value ? opening : metric.value))
 const onlyCounts = opening === GraphTypes.CALLS
 
-// Functions under this part of the whole are not drawn: %, or calls.
-const least = ref<number | null>(onlyCounts ? 2 : 1)
+// Functions under this part of the whole are not drawn, %.
+const least = ref<number | null>(1)
 const limit = refDebounced(least, 250)
 // Remembered across profiles: a choice of how to read graphs, not of one profile
 const collapseRecursion = useLocalStorage('call-graph-collapse-recursion', false)
@@ -47,8 +47,8 @@ const load = async () => {
   const from = Number(limit.value) || 0
   try {
     const reply = await getCallGraph(props.id, {
-      // The server draws what costs more than this…
-      threshold: String(onlyCounts ? from - 1 : from),
+      // The server draws what costs more than this: with 0 not what cost nothing…
+      threshold: String(from > 0 ? from : -1),
       // …and what costs at least this, whatever the other one says.
       percentage: '1000000000',
       metric: asked.value,
@@ -145,8 +145,8 @@ const graphHeight = computed(() => Math.floor(paneHeight.value))
         Hide under
         <span class="call-graph__number"><NumberField
           v-model="least"
-          :label="onlyCounts ? `Hide functions under this many ${traits.countLabel.toLowerCase()}` : 'Hide functions under this part of the whole, percent'"
-          :suffix="onlyCounts ? undefined : '%'"
+          label="Hide functions under this part of the whole, percent"
+          suffix="%"
           size="sm"
           inputmode="decimal"
         /></span>

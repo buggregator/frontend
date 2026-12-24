@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useEvents } from '@/shared/lib/use-events'
 import { EventTypes, type NormalizedEvent, type ServerEvent } from '@/shared/types'
 import { AppButton, type EventSection, EventView, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { useProfiler } from '../../lib'
+import { type ProfileMetric, profileTraits, useProfiler } from '../../lib'
 import type { DiffMetric } from '../../lib/profile-diff'
 import type { Profiler, ProfilerComparison } from '../../types'
 import ProfileCompareSides from './profile-compare-sides.vue'
@@ -23,7 +23,21 @@ const { events } = useEvents()
 const comparison = ref<ProfilerComparison>()
 const profiles = ref<(NormalizedEvent<Profiler> | undefined)[]>([])
 const isFailed = ref(false)
-const metric = ref<DiffMetric>('wt')
+
+// Only what one of the two measured (#421). The totals tell it until the events
+// are here. The server compares time, memory and the count.
+const traits = computed(() => profiles.value.flatMap((event) => (event ? [profileTraits(event.payload)] : [])))
+const isMeasured = (key: ProfileMetric & DiffMetric) =>
+  traits.value.length
+    ? traits.value.some(({ metrics }) => metrics.includes(key))
+    : [comparison.value?.base_totals, comparison.value?.compare_totals].some((totals) => Number(totals?.[key]) > 0)
+const metrics = computed(() => [
+  ...(isMeasured('wt') ? [{ value: 'wt' as const, label: 'Time' }] : []),
+  ...(isMeasured('mu') ? [{ value: 'mu' as const, label: 'Memory' }] : []),
+  { value: 'ct' as const, label: traits.value[0]?.countLabel ?? 'Calls' }
+])
+const picked = ref<DiffMetric>()
+const metric = computed<DiffMetric>(() => (metrics.value.find(({ value }) => value === picked.value) ?? metrics.value[0]).value)
 
 // Which profiles these are is a help, not a must: without it their ids stand there.
 const eventOf = async (id: string) => {
@@ -84,7 +98,8 @@ const sections = computed<EventSection[]>(() => {
       props: {
         comparison: comparison.value,
         metric: metric.value,
-        'onUpdate:metric': (value: DiffMetric) => (metric.value = value)
+        metrics: metrics.value,
+        'onUpdate:metric': (value: DiffMetric) => (picked.value = value)
       },
       place: 'top'
     }

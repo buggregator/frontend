@@ -16,8 +16,8 @@ const fn = (name: string, wt: [number, number], ct: [number, number]) => ({
   function: name, base_excl_wt: wt[0], compare_excl_wt: wt[1], base_excl_mu: 0, compare_excl_mu: 0, base_ct: ct[0], compare_ct: ct[1]
 })
 const reply = {
-  base_totals: { wt: 242_600, ct: 1 },
-  compare_totals: { wt: 99_800, ct: 1 },
+  base_totals: { wt: 242_600, mu: 168_752, ct: 1 },
+  compare_totals: { wt: 99_800, mu: 168_752, ct: 1 },
   functions: [fn('row', [12_000, 12_100], [800, 800]), fn('NumberFormatter::__construct', [136_500, 30], [4015, 1])]
 }
 const open = async () => {
@@ -49,6 +49,37 @@ describe('ProfileCompare', () => {
     expect(rows(w)).toEqual(['NumberFormatter::__construct 4,015 1 −4,014'])
     await w.get('[data-test="compare-metric-mu"]').trigger('click')
     expect(w.text()).toContain('No function changed enough')
+  })
+
+  const profile = (payload: object) => async (id: string) => ({ uuid: id, type: 'profiler', timestamp: 1, payload: { app_name: 'a', hostname: '', tags: {}, peaks: {}, ...payload } })
+  const metricsOf = (w: Awaited<ReturnType<typeof open>>) => w.findAll('[data-test^="compare-metric-"]').map((b) => b.text())
+
+  it('compares what the profiles measured: memory only', async () => {
+    const leak = { function: 'leak', base_excl_wt: 0, compare_excl_wt: 0, base_excl_mu: 1_900_000, compare_excl_mu: 4_800_000, base_ct: 1, compare_ct: 1 }
+    compareProfiles.mockResolvedValue({ base_totals: { wt: 0, mu: 1_900_000, ct: 1 }, compare_totals: { wt: 0, mu: 4_800_000, ct: 1 }, functions: [leak] })
+    // The totals tell it before the events come, or without them.
+    const w = await open()
+    expect(metricsOf(w)).toEqual(['Memory', 'Calls'])
+    expect(rows(w)[0]).toContain('leak 1.8 MB 4.6 MB')
+
+    getItem.mockImplementation(profile({ metrics: ['mu'] }))
+    expect(metricsOf(await open())).toEqual(['Memory', 'Calls'])
+  })
+
+  it('compares what the profiles measured: counts only, named by what they count', async () => {
+    getItem.mockImplementation(profile({ metrics: [], count_type: 'goroutines' }))
+    compareProfiles.mockResolvedValue({ base_totals: { ct: 600 }, compare_totals: { ct: 700 }, functions: [fn('db.Wait', [0, 0], [100, 200])] })
+    const w = await open()
+    expect(metricsOf(w)).toEqual([])
+    expect(w.text()).toContain('Goroutines before')
+    expect(rows(w)).toEqual(['db.Wait 100 200 +100'])
+  })
+
+  it('says when the server did not send every function', async () => {
+    compareProfiles.mockResolvedValue({ ...reply, total: 1400 })
+    const w = await open()
+    expect(w.text()).toContain('2 of 1,400 functions are here')
+    expect(w.text()).not.toContain('that did not change')
   })
 
   it('names the profiles when they are found, else shows their ids', async () => {
