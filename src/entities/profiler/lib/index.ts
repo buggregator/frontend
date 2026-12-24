@@ -7,3 +7,4 @@ export * from './metric-format';
 export * from './profile-facts';
 export * from './call-graph';
 export * from './profile-diff';
+export * from './profiler-summary'
