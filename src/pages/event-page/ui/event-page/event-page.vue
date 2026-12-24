@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { EventControls, KeyHintBar, PageFrame } from '@/widgets/ui'
 import { EventPageMapper, hasEventTabs } from '@/widgets/ui/event-page-mapper'
 import { PAGES_SETTINGS } from '@/shared/constants'
@@ -14,7 +14,6 @@ import { SkeletonLoader } from '@/shared/ui/skeleton-loader'
 import { StatusPanel } from '@/shared/ui/status-panel'
 
 const route = useRoute()
-const router = useRouter()
 const { showHintBar } = useKeyHints()
 // The router keeps this page when only :id changes (a desktop notification
 // opens another error while one is open), so the id is read live.
@@ -112,7 +111,11 @@ watch(
     :crumbs="[{ label: title, to: listPath }]"
     :toolbar="withTabs"
   >
-    <template #controls>
+    <!-- Nothing to copy or delete when the event is gone. -->
+    <template
+      v-if="!isMissing"
+      #controls
+    >
       <EventControls
         :event-id="eventId"
         :list="listPath"
@@ -126,10 +129,11 @@ watch(
 
     <StatusPanel
       v-if="isMissing"
-      title="Event not found"
-      text="It was deleted or cleared, or the link is wrong."
+      title="This event is gone"
+      text="Somebody deleted or cleared it, or the link is not whole."
       action-label="Back to the list"
-      @action="router.push(listPath)"
+      action-icon="arrow-left"
+      :action-to="listPath"
     />
 
     <StatusPanel
