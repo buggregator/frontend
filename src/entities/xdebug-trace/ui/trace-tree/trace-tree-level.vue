@@ -199,6 +199,10 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
 
   &:hover {
     background: var(--field);
+
+    .trace-row__count {
+      color: var(--text-2);
+    }
   }
 
   &:focus-visible {
