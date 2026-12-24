@@ -19,7 +19,6 @@ const label = computed(() => LABELS[state.value])
 
 <template>
   <AppButton
-    size="sm"
     :icon="state === 'copied' ? 'check' : 'copy'"
     :aria-label="state === 'idle' ? `Copy ${what}` : label"
     @click="copy"

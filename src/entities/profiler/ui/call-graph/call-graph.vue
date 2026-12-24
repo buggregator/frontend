@@ -304,127 +304,129 @@ const currentMetricKey = computed(() => {
       </div>
     </transition>
 
-    <!-- Top-left toolbar: fullscreen + metrics + hottest path -->
-    <div class="call-graph__toolbar">
-      <AppButton
-        icon="fullscreen"
-        icon-only
-        label="Full screen"
-        @click="toggleFullScreen"
-      />
+    <div class="call-graph__bars">
+      <!-- Top-left toolbar: fullscreen + metrics + hottest path -->
+      <div class="call-graph__toolbar">
+        <AppButton
+          icon="fullscreen"
+          icon-only
+          label="Full screen"
+          @click="toggleFullScreen"
+        />
 
-      <AppButton
-        v-for="tool in metricTools"
-        :key="tool.metric"
-        class="call-graph__toolbar-action"
-        variant="quiet"
-        :pressed="metric === tool.metric"
-        :title="tool.description"
-        @click="setMetric(tool.metric)"
-      >
-        {{ tool.label }}
-      </AppButton>
-
-      <span
-        v-if="metricTools.length"
-        class="call-graph__toolbar-separator"
-      />
-
-      <AppButton
-        variant="quiet"
-        icon="bolt"
-        title="Highlight the most expensive call path"
-        @click="showHottestPath"
-      >
-        Hottest path
-      </AppButton>
-
-      <AppButton
-        variant="quiet"
-        title="Search function"
-        :aria-expanded="searchOpen"
-        @click="toggleSearch"
-      >
-        Search
-      </AppButton>
-
-      <AppButton
-        v-if="canCollapseRecursion"
-        class="call-graph__toolbar-btn--recursion"
-        variant="quiet"
-        :pressed="collapseRecursion"
-        title="Show a recursive function as one node calling itself, not a node per recursion level"
-        @click="toggleRecursion"
-      >
-        Collapse recursion
-      </AppButton>
-    </div>
-
-    <!-- Search dropdown -->
-    <div
-      v-if="searchOpen"
-      ref="searchBox"
-      class="call-graph__search"
-    >
-      <SearchField
-        v-model="searchQuery"
-        class="call-graph__search-field"
-        :shortcut="false"
-        placeholder="Search function name..."
-        label="Search function name"
-        @update:model-value="onSearchInput"
-        @keydown.enter="onSearchEnter"
-        @keydown.escape="toggleSearch"
-      />
-      <div
-        v-if="searchSuggestions.length"
-        class="call-graph__search-results"
-      >
-        <button
-          v-for="item in searchSuggestions"
-          :key="item.id"
-          class="call-graph__search-item"
-          @click="onSearchSelect(item.id)"
+        <AppButton
+          v-for="tool in metricTools"
+          :key="tool.metric"
+          class="call-graph__toolbar-action"
+          variant="quiet"
+          :pressed="metric === tool.metric"
+          :title="tool.description"
+          @click="setMetric(tool.metric)"
         >
-          <span class="call-graph__search-item-name">{{ item.name }}</span>
-          <span class="call-graph__search-item-pct">{{ item.percents.toFixed(1) }}%</span>
-        </button>
+          {{ tool.label }}
+        </AppButton>
+
+        <span
+          v-if="metricTools.length"
+          class="call-graph__toolbar-separator"
+        />
+
+        <AppButton
+          variant="quiet"
+          icon="bolt"
+          title="Highlight the most expensive call path"
+          @click="showHottestPath"
+        >
+          Hottest path
+        </AppButton>
+
+        <AppButton
+          variant="quiet"
+          title="Search function"
+          :aria-expanded="searchOpen"
+          @click="toggleSearch"
+        >
+          Search
+        </AppButton>
+
+        <AppButton
+          v-if="canCollapseRecursion"
+          class="call-graph__toolbar-btn--recursion"
+          variant="quiet"
+          :pressed="collapseRecursion"
+          title="Show a recursive function as one node calling itself, not a node per recursion level"
+          @click="toggleRecursion"
+        >
+          Collapse recursion
+        </AppButton>
+
+        <!-- Search dropdown -->
+        <div
+          v-if="searchOpen"
+          ref="searchBox"
+          class="call-graph__search"
+        >
+          <SearchField
+            v-model="searchQuery"
+            class="call-graph__search-field"
+            :shortcut="false"
+            placeholder="Search function name..."
+            label="Search function name"
+            @update:model-value="onSearchInput"
+            @keydown.enter="onSearchEnter"
+            @keydown.escape="toggleSearch"
+          />
+          <div
+            v-if="searchSuggestions.length"
+            class="call-graph__search-results"
+          >
+            <button
+              v-for="item in searchSuggestions"
+              :key="item.id"
+              class="call-graph__search-item"
+              @click="onSearchSelect(item.id)"
+            >
+              <span class="call-graph__search-item-name">{{ item.name }}</span>
+              <span class="call-graph__search-item-pct">{{ item.percents.toFixed(1) }}%</span>
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <!-- Top-right toolbar: threshold + percent -->
-    <div class="call-graph__toolbar call-graph__toolbar--right">
-      <label
-        v-if="metric !== GraphTypes.CALLS"
-        class="call-graph__toolbar-input-wr"
-      >
-        Threshold
-        <span class="call-graph__toolbar-number">
-          <NumberField
-            :model-value="threshold"
-            label="Threshold"
-            size="sm"
-            inputmode="decimal"
-            @update:model-value="setThreshold"
-            @keydown.up.prevent="stepThreshold(1)"
-            @keydown.down.prevent="stepThreshold(-1)"
-          />
-        </span>
-      </label>
+      <!-- Top-right toolbar: threshold + percent -->
+      <div class="call-graph__toolbar call-graph__toolbar--right">
+        <label
+          v-if="metric !== GraphTypes.CALLS"
+          class="call-graph__toolbar-input-wr"
+        >
+          Threshold
+          <span class="call-graph__toolbar-number">
+            <NumberField
+              :model-value="threshold"
+              label="Threshold"
+              size="sm"
+              inputmode="decimal"
+              @update:model-value="setThreshold"
+              @keydown.up.prevent="stepThreshold(1)"
+              @keydown.down.prevent="stepThreshold(-1)"
+            />
+          </span>
+        </label>
 
-      <label class="call-graph__toolbar-input-wr">
-        {{ percentLabel }}
-        <span class="call-graph__toolbar-number">
-          <NumberField
-            :model-value="percent"
-            :label="percentLabel"
-            size="sm"
-            @update:model-value="setMinPercent"
-            @keydown.up.prevent="stepMinPercent(1)"
-            @keydown.down.prevent="stepMinPercent(-1)"
-          />
-        </span>
-      </label>
+        <label class="call-graph__toolbar-input-wr">
+          {{ percentLabel }}
+          <span class="call-graph__toolbar-number">
+            <NumberField
+              :model-value="percent"
+              :label="percentLabel"
+              size="sm"
+              @update:model-value="setMinPercent"
+              @keydown.up.prevent="stepMinPercent(1)"
+              @keydown.down.prevent="stepMinPercent(-1)"
+            />
+          </span>
+        </label>
+      </div>
     </div>
   </div>
 </template>
@@ -446,12 +448,18 @@ const currentMetricKey = computed(() => {
   @apply rounded-none mt-0 top-0 left-0 fixed w-full h-full bg-gray-800 z-modal;
 }
 
+// No room for both in a row: the second goes under the first, the first wraps.
+.call-graph__bars {
+  @apply absolute top-3 inset-x-3 z-10 flex flex-wrap items-start justify-between gap-2 pointer-events-none;
+}
+
 .call-graph__toolbar {
-  @apply absolute top-3 left-3 flex items-center backdrop-blur-sm bg-white/80 dark:bg-gray-800/80 p-1.5 rounded-md gap-1 shadow-md border border-gray-200/50 dark:border-gray-600/50 z-10;
+  @apply relative z-[2] flex flex-wrap items-center gap-1 p-1.5 rounded-md shadow-md pointer-events-auto;
+  @apply backdrop-blur-sm bg-white/80 dark:bg-gray-800/80 border border-gray-200/50 dark:border-gray-600/50;
 }
 
 .call-graph__toolbar--right {
-  @apply right-3 left-auto py-1;
+  @apply z-[1] gap-x-3 py-1;
 }
 
 .call-graph__toolbar-separator {
@@ -468,7 +476,9 @@ const currentMetricKey = computed(() => {
 
 /* Search */
 .call-graph__search {
-  @apply absolute top-14 left-3 z-20 grid w-80;
+  @apply absolute left-0 grid w-80;
+  top: calc(100% + 4px);
+  max-width: calc(100vw - 3rem);
 }
 
 .call-graph__search-field {
