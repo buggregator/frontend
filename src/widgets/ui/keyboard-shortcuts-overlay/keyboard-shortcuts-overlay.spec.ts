@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SHORTCUTS, capsOf } from '@/shared/lib/shortcuts'
+import { SHORTCUTS, capsOf, mountedStreams } from '@/shared/lib/shortcuts'
 import { useSettingsStore } from '@/shared/stores'
 import KeyboardShortcutsOverlay from './keyboard-shortcuts-overlay.vue'
 
@@ -51,7 +51,14 @@ describe('KeyboardShortcutsOverlay', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('leaves out the keys of the stream where there is none', () => {
+    const wrapper = mount(KeyboardShortcutsOverlay, { attachTo: document.body })
+    expect(document.body.textContent).not.toContain('Show the new events')
+    wrapper.unmount()
+  })
+
   it('lists every shortcut of the registry with its keys', () => {
+    mountedStreams.value = 1
     const wrapper = mount(KeyboardShortcutsOverlay, { attachTo: document.body })
     const rows = [...document.querySelectorAll('.shortcuts-row')].map((row) => ({
       keys: [...row.querySelectorAll('kbd')].map((k) => k.textContent?.trim()),
@@ -63,6 +70,7 @@ describe('KeyboardShortcutsOverlay', () => {
     }
     expect(rows).toHaveLength(SHORTCUTS.length)
     wrapper.unmount()
+    mountedStreams.value = 0
   })
 
   it('says shortcuts work outside text fields', () => {

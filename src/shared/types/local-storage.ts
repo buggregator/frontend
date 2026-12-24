@@ -26,6 +26,9 @@ export enum LocalStorageKeys {
   OpenedErrors = "opened_errors",
   // The preview beside the list of traces is on (#12557).
   TracesPreview = "traces_preview",
+  // The stream of Desk: opens each new request by itself; alone on the page.
+  StreamFollow = "stream_follow",
+  StreamWide = "stream_wide",
   // Whose synced settings this browser holds (user id from /api/me, #6772).
   SettingsOwner = "settings_owner",
 }
