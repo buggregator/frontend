@@ -1,5 +1,6 @@
 // `drawIcon(name, size)`: the markup of an icon in another look, or undefined for
-// the drawings below. Asked each time an icon is drawn, the look may change.
+// the drawings below. Asked each time an icon is drawn: a dump open while the
+// look changes keeps the icons it has, new ones come in the new look.
 export function SfdumpWrap(doc, drawIcon = () => undefined) {
   // SVG icons (16x16 viewBox, stroke-based, 1.5px stroke)
   var svgAttrs =

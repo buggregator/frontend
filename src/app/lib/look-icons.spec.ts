@@ -25,6 +25,24 @@ describe('useLookIcons', () => {
     expect(isBrand()).toBe(true)
   })
 
+  it('does not wait for icons that never come', async () => {
+    vi.useFakeTimers()
+    vi.resetModules()
+    vi.doMock('@/shared/ui/icon-svg', () => ({ showIconSet: () => new Promise(() => {}) }))
+    try {
+      const fresh = await import('./look-icons')
+      const mountApp = vi.fn()
+      fresh.useLookIcons().then(mountApp)
+      await vi.advanceTimersByTimeAsync(500)
+      expect(mountApp).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(600)
+      expect(mountApp).toHaveBeenCalledOnce()
+    } finally {
+      vi.doUnmock('@/shared/ui/icon-svg')
+      vi.useRealTimers()
+    }
+  })
+
   it('follows a change of the look', async () => {
     await useLookIcons()
     expect(isBrand()).toBe(false)
