@@ -5,10 +5,10 @@ import { useFormats } from '@/shared/lib/formats'
 import type { NormalizedEvent } from '@/shared/types'
 import { AppButton, EventTag, EventView, IconSvg } from '@/shared/ui'
 import { answerText, answerTitle } from '../../lib/mail-answer'
-import { formatText } from '../../lib/mail-text'
+import { formatText, peopleText } from '../../lib/mail-text'
 import { listBadges } from '../../lib/smtp-parts'
 import { mailRuleLink, mailRuleSeed } from '../../lib/smtp-rule-from-mail'
-import type { SMTP, SMTPUser } from '../../types'
+import type { SMTP } from '../../types'
 import { SmtpRejectLabel } from '../smtp-reject-label'
 import { SmtpRelease } from '../smtp-release'
 import { useSmtpSections } from './use-smtp-sections'
@@ -31,16 +31,14 @@ const title = computed(() => {
   return payload.value.attempt ? `Attempt to ${recipient.value || 'send'}` : 'No subject'
 })
 
-const who = (list?: SMTPUser[]) =>
-  (list ?? []).map((u) => (u.name ? `${u.name} <${u.email}>` : u.email)).join(', ')
-const from = computed(() => who(payload.value.from) || 'Unknown')
-const to = computed(() => who(payload.value.to) || recipient.value || '')
-const cc = computed(() => who(payload.value.cc))
+const from = computed(() => peopleText(payload.value.from) || 'Unknown')
+const to = computed(() => peopleText(payload.value.to) || recipient.value || '')
+const cc = computed(() => peopleText(payload.value.cc))
 
 const badges = computed(() => listBadges(payload.value))
 const facts = computed(() =>
   [
-    formatFileSize(payload.value.raw?.length ?? 0),
+    payload.value.attempt ? '' : formatFileSize(payload.value.raw?.length ?? 0),
     files.value.length ? `${files.value.length} ${files.value.length === 1 ? 'file' : 'files'}` : '',
     formatText(payload.value)
   ].filter(Boolean)

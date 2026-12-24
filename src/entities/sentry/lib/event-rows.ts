@@ -6,6 +6,10 @@ import type { Sentry, SentryContextApp, SentryDevice } from '../types'
 const rows = (list: [string, unknown][]): KeyValue[] =>
   list.map(([label, value]) => ({ label, value })).filter(isSet)
 
+// Tags and headers: one sent empty is a fact, too.
+export const sentRows = (list: [string, unknown][]): KeyValue[] =>
+  list.map(([label, value]) => ({ label, value: value === '' || value == null ? '(empty)' : value }))
+
 const named = (ctx?: { name?: unknown; version?: unknown }) =>
   [ctx?.name, ctx?.version].filter(Boolean).join(' ')
 
@@ -20,7 +24,7 @@ export const contextRows = (payload: Sentry) =>
     ['Logger', payload.logger]
   ])
 
-export const tagRows = (payload: Sentry) => rows(Object.entries(payload.tags ?? {}))
+export const tagRows = (payload: Sentry) => sentRows(Object.entries(payload.tags ?? {}))
 
 export const appRows = (app: SentryContextApp) =>
   rows([

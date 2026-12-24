@@ -72,6 +72,14 @@ describe('SmtpPage: HTML preview', () => {
     expect(withId.text()).toContain('Message ID')
   })
 
+  it('names everyone in Bcc, which comes as plain addresses', () => {
+    const event = structuredClone(smtpWelcomeMock)
+    Object.assign(event.payload, { bcc: ['audit@x.test', 'boss@x.test'], reply_to: [{ name: 'Help Desk', email: 'help@x.test' }] })
+    const side = mount(SmtpPage, { props: { event: normalizeSmtpEvent(event) } }).get('aside').text()
+    expect(side).toContain('audit@x.test, boss@x.test')
+    expect(side).toContain('Help Desk <help@x.test>')
+  })
+
   it('the body views are a tablist of the shared Tabs, HTML preview first (#6737 A)', async () => {
     const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpWelcomeMock) } })
     const list = wrapper.get('[role="tablist"]')

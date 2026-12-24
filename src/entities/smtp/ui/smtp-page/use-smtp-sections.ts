@@ -2,14 +2,14 @@ import moment from 'moment'
 import { computed, defineAsyncComponent, toValue, type MaybeRefOrGetter } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import type { EventSection } from '@/shared/ui'
-import { formatText, mimeText } from '../../lib/mail-text'
+import { formatText, mimeText, peopleText } from '../../lib/mail-text'
 import { partTabs } from '../../lib/smtp-parts'
 import { smtpRejectInfo } from '../../lib/smtp-reject'
 import { STAGE_SHORT } from '../../lib/smtp-rule'
 import { SMTP_RULES_PATH } from '../../lib/smtp-rule-from-mail'
 import { useMailFiles } from '../../lib/use-mail-files'
 import { useSmtpAnalytics } from '../../lib/use-smtp-analytics'
-import type { SMTP, SMTPUser } from '../../types'
+import type { SMTP } from '../../types'
 import { SmtpPageCode, SmtpPageHtml, SmtpPageText } from '../smtp-page-body'
 import { SmtpSideChecks, SmtpSideFiles, SmtpSideLinks, SmtpSideMessage } from '../smtp-page-side'
 
@@ -18,8 +18,6 @@ import { SmtpSideChecks, SmtpSideFiles, SmtpSideLinks, SmtpSideMessage } from '.
 const SmtpInviteCard = defineAsyncComponent(() => import('../smtp-invite-card/smtp-invite-card.vue'))
 const SmtpPartView = defineAsyncComponent(() => import('../smtp-part-view/smtp-part-view.vue'))
 const SmtpPageAnswer = defineAsyncComponent(() => import('../smtp-page-answer/smtp-page-answer.vue'))
-
-const emails = (list?: SMTPUser[]) => (list ?? []).map((u) => u.email).join(', ')
 
 // The parts of a mail, for any page that shows one.
 export const useSmtpSections = (source: MaybeRefOrGetter<NormalizedEvent<SMTP>>) => {
@@ -62,13 +60,13 @@ export const useSmtpSections = (source: MaybeRefOrGetter<NormalizedEvent<SMTP>>)
     const p = payload.value
     const r = reject.value
     return [
-      { label: 'Rule', value: r?.ruleId ? r.ruleName || 'no name' : '', to: { path: SMTP_RULES_PATH, query: { rule: r?.ruleId } } },
+      { label: 'Rule', value: r?.ruleId ? `${r.ruleName || 'no name'}${r.ruleId.startsWith('config-') ? ', yaml' : ''}` : '', to: { path: SMTP_RULES_PATH, query: { rule: r?.ruleId } } },
       { label: 'Stage', value: r ? STAGE_SHORT[r.stage] : '' },
-      { label: 'From', value: emails(p.from) },
-      { label: 'To', value: emails(p.to) },
-      { label: 'Cc', value: emails(p.cc) },
-      { label: 'Bcc', value: emails(p.bcc) },
-      { label: 'Reply to', value: emails(p.reply_to) },
+      { label: 'From', value: peopleText(p.from) },
+      { label: 'To', value: peopleText(p.to) },
+      { label: 'Cc', value: peopleText(p.cc) },
+      { label: 'Bcc', value: peopleText(p.bcc) },
+      { label: 'Reply to', value: peopleText(p.reply_to) },
       { label: 'Message ID', value: p.id },
       { label: 'Date', value: moment(event.value.date).format('DD.MM.YYYY HH:mm:ss') },
       { label: 'Method', value: p.calendar?.method },

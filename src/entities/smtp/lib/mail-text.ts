@@ -1,5 +1,12 @@
-import type { SMTP } from '../types'
+import type { SMTP, SMTPUser } from '../types'
 import type { MimeNode } from './use-smtp-analytics'
+
+// «Anna <anna@x.test>, boss@x.test»: Bcc comes as plain addresses.
+export const peopleText = (list?: Array<string | SMTPUser>): string =>
+  (list ?? [])
+    .map((u) => (typeof u === 'string' ? u : u.name ? `${u.name} <${u.email}>` : u.email))
+    .filter(Boolean)
+    .join(', ')
 
 // The structure of a mail as an indented list of types.
 export const mimeText = (node: MimeNode, depth = 0): string =>

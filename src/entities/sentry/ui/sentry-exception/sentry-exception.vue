@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { AppButton, EventTag, IconSvg, SectionCard } from '@/shared/ui'
 import { frameGroups, traceText } from '../../lib/frame-groups'
@@ -28,6 +28,14 @@ const openFrame = computed(() => {
 
 const groups = computed(() => frameGroups(frames.value, openFrame.value))
 const unfolded = ref(new Set<number>())
+const list = ref<HTMLElement | null>(null)
+// The button goes away: the focus moves on to the first frame it opened.
+const unfold = async (index: number) => {
+  unfolded.value.add(index)
+  await nextTick()
+  const frame = list.value?.querySelector<HTMLElement>(`[data-frame="${index}"]`)
+  ;(frame?.querySelector<HTMLElement>('a, button') ?? frame)?.focus()
+}
 
 const mechanism = computed(() => props.exception.mechanism)
 
@@ -73,31 +81,35 @@ const copyTrace = async () => {
       class="exception__message"
     >{{ exception.value }}</pre>
 
-    <template
-      v-for="group in groups"
-      :key="group.frames[0].index"
-    >
-      <button
-        v-if="group.library && !unfolded.has(group.frames[0].index)"
-        type="button"
-        class="exception__library"
-        @click="unfolded.add(group.frames[0].index)"
+    <div ref="list">
+      <template
+        v-for="group in groups"
+        :key="group.frames[0].index"
       >
-        <IconSvg
-          name="chevron-down"
-          size="sm"
-        />
-        {{ group.frames.length }} frames of libraries
-      </button>
-      <template v-else>
-        <SentryExceptionFrame
-          v-for="{ frame, index } in group.frames"
-          :key="index"
-          :frame="frame"
-          :is-open="index === openFrame"
-        />
+        <button
+          v-if="group.library && !unfolded.has(group.frames[0].index)"
+          type="button"
+          class="exception__library"
+          @click="unfold(group.frames[0].index)"
+        >
+          <IconSvg
+            name="chevron-down"
+            size="sm"
+          />
+          {{ group.frames.length }} frames of libraries
+        </button>
+        <template v-else>
+          <SentryExceptionFrame
+            v-for="{ frame, index } in group.frames"
+            :key="index"
+            :frame="frame"
+            :is-open="index === openFrame"
+            :data-frame="index"
+            tabindex="-1"
+          />
+        </template>
       </template>
-    </template>
+    </div>
   </SectionCard>
 </template>
 

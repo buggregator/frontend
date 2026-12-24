@@ -5,6 +5,7 @@ import type { SmtpLink } from '../../lib/use-smtp-analytics'
 defineProps<{ links: SmtpLink[] }>()
 
 // The mail is untrusted: only a web address or a mailto is opened.
+const isBroken = (href: string) => !href || /^\s*(javascript|data|vbscript):/i.test(href)
 const isSafe = (href: string) => /^(https?:\/\/|mailto:)/i.test(href)
 </script>
 
@@ -30,7 +31,8 @@ const isSafe = (href: string) => /^(https?:\/\/|mailto:)/i.test(href)
       >{{ link.href }}</a>
       <span
         v-else
-        class="mail-link__href mail-link__href--none"
+        class="mail-link__href"
+        :class="isBroken(link.href) ? 'mail-link__href--bad' : 'mail-link__href--text'"
       >{{ link.href || 'no address' }}</span>
     </div>
   </SectionCard>
@@ -63,7 +65,11 @@ a.mail-link__href:hover {
   color: var(--warn);
 }
 
-.mail-link__href--none {
+.mail-link__href--bad {
   color: var(--err);
+}
+
+.mail-link__href--text {
+  color: var(--text-2);
 }
 </style>
