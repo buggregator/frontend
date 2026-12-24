@@ -106,7 +106,7 @@ const isErr = (rate: number) => rate >= ERROR_LINE
         <RouterLink
           v-if="!node.external"
           class="svc-drawer__traces"
-          :to="{ name: RouteName.SentryTraces, query: { view: 'list', service: node.id } }"
+          :to="{ query: { service: node.id } }"
           data-test="svc-drawer-traces"
         >
           Traces
