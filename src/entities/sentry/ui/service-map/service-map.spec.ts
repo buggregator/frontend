@@ -176,6 +176,16 @@ describe('ServiceMap (#6533, design #12459)', () => {
     await w.get('[role="alert"] button').trigger('click')
     await flushPromises()
     expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(w.get('.svc-map__scroller').element)
+  })
+
+  it('an empty period, then one that fails: the error, not «nothing here»', async () => {
+    getServiceMap.mockResolvedValueOnce({ nodes: [], edges: [], window_minutes: 60 })
+    const w = await render()
+    getServiceMap.mockRejectedValueOnce(new Error('Request failed: 500'))
+    useEventsStore().setPeriod('1h')
+    await flushPromises()
+    expect(w.text()).toContain('Could not load the service map')
   })
 
   it('a few failures of many calls are no red dot', async () => {

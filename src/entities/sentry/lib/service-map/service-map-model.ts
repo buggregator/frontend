@@ -184,15 +184,14 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
     ...edgesIn.map((e) => e.request_count),
     ...entryIds.map((id) => byId.get(id)!.inCount)
   )
-  // Between the sides of the boxes that face each other. A longer way goes
-  // through the points of the layout, around the boxes between them; so does
-  // one of several lines of a pair, or they would lie on top of each other.
-  const lineOf = (s: Pt, t: Pt, points: Pt[] = [], isOneOfMany = false) => {
+  // Between the sides of the boxes that face each other, through the points of
+  // the layout: around other boxes, and where it kept a place for the label.
+  const lineOf = (s: Pt, t: Pt, points: Pt[] = []) => {
     const isBack = t.x < s.x
     const start = { x: isBack ? s.x : s.x + NODE_W, y: s.y + NODE_H / 2 }
     const end = { x: isBack ? t.x + NODE_W + 3 : t.x - 3, y: t.y + NODE_H / 2 }
     const inner = points.slice(1, -1).map(at)
-    return [start, ...(inner.length > 1 || isOneOfMany ? inner : []), end]
+    return [start, ...inner, end]
   }
   const linesFrom = (source: string, target: string) =>
     edgesIn.filter((e) => e.source === source && e.target === target).length
@@ -203,7 +202,7 @@ export const buildServiceMap = (data: SentryServiceMap): ServiceMapModel => {
     const t = byId.get(e.target)!
     const de = g.edge({ v: e.source, w: e.target, name: id }) as { points?: Pt[]; x?: number; y?: number }
     const sameWay = linesFrom(e.source, e.target)
-    const line = lineOf(s, t, de.points, sameWay + linesFrom(e.target, e.source) > 1)
+    const line = lineOf(s, t, de.points)
     const errorRate = e.error_rate ?? rate(e.error_count, e.request_count)
     const label =
       line.length > 2 && de.x !== undefined && de.y !== undefined

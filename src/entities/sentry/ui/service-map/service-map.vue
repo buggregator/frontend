@@ -83,6 +83,11 @@ watch(model, async (m) => {
   // What had the focus left with the service.
   if (hadFocus && !root.value?.contains(document.activeElement)) scroller.value?.focus()
 })
+// The button leaves with the error.
+const retry = () => {
+  scroller.value?.focus()
+  load()
+}
 const dimNode = (id: string) => !!lit.value && !lit.value.nodes.has(id)
 const dimEdge = (id: string) => !!lit.value && !lit.value.edges.has(id)
 
@@ -156,7 +161,7 @@ const box = (at: { x: number; y: number }) => ({
     />
 
     <StatusPanel
-      v-else-if="error && !model"
+      v-else-if="error && !model?.nodes.length"
       tone="error"
       title="Could not load the service map"
       :text="error"
@@ -180,7 +185,7 @@ const box = (at: { x: number; y: number }) => ({
         Could not refresh the map, it shows what came before: {{ error }}
         <AppButton
           :disabled="loading"
-          @click="load"
+          @click="retry"
         >
           Try again
         </AppButton>

@@ -180,6 +180,27 @@ describe('service map model', () => {
     expect([one.kind, two.kind]).toEqual(kinds)
   })
 
+  const calls = (...pairs: string[]) =>
+    pairs.map((pair) => {
+      const [source, target, op = 'http'] = pair.split(' ')
+      return edge(source, target, 50, 0, 100, op)
+    })
+  it.each([
+    ['a service calls four, one calls back', calls('web a', 'web b', 'web c', 'web d', 'b web')],
+    ['a pair both ways and by queue, with a neighbour', calls('web a', 'web b', 'b web', 'web b queue')],
+    ['no pairs, a long line between', calls('s0 s1', 's1 s2', 's1 s3', 's1 s4', 's4 s5', 's2 s6', 's3 s7', 's0 s6')]
+  ])('%s: no label covers another', (_, edges) => {
+    const ids = [...new Set(edges.flatMap((e) => [e.source, e.target]))]
+    const lines = buildServiceMap({ window_minutes: 60, nodes: ids.map((id) => node(id, 100)), edges }).edges
+    const covered = lines.flatMap((a, i) =>
+      lines
+        .slice(i + 1)
+        .filter((b) => Math.abs(a.label.y - b.label.y) < 18 && Math.abs(a.label.x - b.label.x) < 51)
+        .map((b) => `${a.id} and ${b.id}`)
+    )
+    expect(covered).toEqual([])
+  })
+
   it('formats numbers the way the labels show them', () => {
     expect(formatMs(1900)).toBe('1.9 s')
     expect(formatMs(380)).toBe('380 ms')
