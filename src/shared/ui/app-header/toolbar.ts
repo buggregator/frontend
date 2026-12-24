@@ -1,13 +1,17 @@
-import { inject, provide, type InjectionKey } from 'vue'
+import { computed, inject, provide, toValue, type InjectionKey, type MaybeRefOrGetter } from 'vue'
 
 // Row 2 of the page header has this id: a page part rendered below the
 // header (an event's tabs, the views of a trace) moves its controls there.
 export const APP_HEADER_TOOLBAR_ID = 'app-header-toolbar'
 
-const HEADER_TOOLBAR: InjectionKey<boolean> = Symbol('header-toolbar')
+const HEADER_TOOLBAR: InjectionKey<MaybeRefOrGetter<boolean>> = Symbol('header-toolbar')
 
-// Called by the page that gives its AppHeader a #toolbar: the parts below may
-// put their controls into it. Without it they stay where they are.
-export const provideHeaderToolbar = () => provide(HEADER_TOOLBAR, true)
+// Called by the frame of the page: with `on`, the header has row 2 and the
+// parts below may put their controls into it. Without it they stay in place.
+export const provideHeaderToolbar = (on: MaybeRefOrGetter<boolean> = true) =>
+  provide(HEADER_TOOLBAR, on)
 
-export const hasHeaderToolbar = () => inject(HEADER_TOOLBAR, false)
+export const useHeaderToolbar = () => {
+  const on = inject(HEADER_TOOLBAR, false)
+  return computed(() => toValue(on))
+}

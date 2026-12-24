@@ -1,0 +1,28 @@
+import { computed, shallowRef, type Component } from 'vue'
+import { useSettingsStore } from '../../stores/settings'
+
+type NavVariant = ReturnType<typeof useSettingsStore>['navVariant']
+
+// A shell is the menu, the header and the place of a page (#12476, plan
+// #12454). There is one per look; src/app picks it, PageFrame puts pages in it.
+export type Shell = {
+  component: Component
+  // The menu of this shell is fixed: pages behave as with this variant,
+  // whatever Settings › Navigation holds for today's look.
+  navVariant?: NavVariant
+}
+
+const current = shallowRef<Shell | null>(null)
+
+export const setShell = (shell: Shell | null) => {
+  current.value = shell
+}
+
+export const useShell = () => current
+
+// The menu variant in use. Pages and the router ask here, not the setting:
+// it keeps its value while a shell without variants is on.
+export const useNavVariant = () => {
+  const settings = useSettingsStore()
+  return computed<NavVariant>(() => current.value?.navVariant ?? settings.navVariant)
+}

@@ -2,7 +2,7 @@
 import { createReusableTemplate, useDebounceFn, useIntervalFn, useNow, useTitle } from '@vueuse/core'
 import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar, SetupGuide, SetupHelpButton } from '@/widgets/ui'
+import { PageFrame, SetupGuide, SetupHelpButton } from '@/widgets/ui'
 import {
   breakpointRows,
   closedReasonText,
@@ -30,7 +30,7 @@ import {
   XdebugVarTree,
   XdebugWatches
 } from '@/entities/xdebug'
-import { AppHeader, SelectField, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
+import { SelectField, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
 import { XdebugSettingsButton } from '../xdebug-settings-button'
 
 useTitle('Xdebug | Buggregator')
@@ -211,57 +211,48 @@ watch(selectedId, (id) => {
     </details>
   </DefineBreakpoints>
 
-  <LayoutBase>
-    <template #sidebar>
-      <LayoutSidebar />
+  <PageFrame title="Xdebug">
+    <template
+      v-if="config?.enabled"
+      #title
+    >
+      <span class="xdebug-page__count">{{ sessionsLabel }}</span>
     </template>
-
-    <template #header>
-      <AppHeader keep-title>
-        <h1 class="xdebug-page__title">
-          Xdebug
-        </h1>
-        <span
-          v-if="config?.enabled"
-          class="xdebug-page__count"
-        >{{ sessionsLabel }}</span>
-        <template #controls>
-          <span
-            v-if="config?.enabled && (!hasModes || config.mode === 'proxy')"
-            class="xdebug-page__tag xdebug-page__hide-s"
-            :title="`Xdebug connects to ${config.addr}; Buggregator forwards to your IDE at ${config.ide_addr}`"
-          >
-            <IconSvg
-              name="check"
-              size="xs"
-            />proxy :{{ port(config.addr) }} <IconSvg
-              name="arrow-right"
-              size="xs"
-            /> IDE :{{ port(config.ide_addr) }}
-          </span>
-          <span
-            v-if="config?.enabled"
-            class="xdebug-page__tag xdebug-page__hide-s"
-          >
-            <IconSvg
-              v-if="!allowEval"
-              name="lock"
-              size="xs"
-            />{{ allowEval ? 'eval on' : 'eval off' }}
-          </span>
-          <XdebugSettingsButton
-            v-if="config?.enabled && hasModes"
-            ref="settingsButton"
-            :config="config"
-            @saved="list.setSettings"
-          />
-          <SetupHelpButton
-            v-if="sessions.length"
-            :section-id="setupSection"
-            section-title="Xdebug"
-          />
-        </template>
-      </AppHeader>
+    <template #controls>
+      <span
+        v-if="config?.enabled && (!hasModes || config.mode === 'proxy')"
+        class="xdebug-page__tag xdebug-page__hide-s"
+        :title="`Xdebug connects to ${config.addr}; Buggregator forwards to your IDE at ${config.ide_addr}`"
+      >
+        <IconSvg
+          name="check"
+          size="xs"
+        />proxy :{{ port(config.addr) }} <IconSvg
+          name="arrow-right"
+          size="xs"
+        /> IDE :{{ port(config.ide_addr) }}
+      </span>
+      <span
+        v-if="config?.enabled"
+        class="xdebug-page__tag xdebug-page__hide-s"
+      >
+        <IconSvg
+          v-if="!allowEval"
+          name="lock"
+          size="xs"
+        />{{ allowEval ? 'eval on' : 'eval off' }}
+      </span>
+      <XdebugSettingsButton
+        v-if="config?.enabled && hasModes"
+        ref="settingsButton"
+        :config="config"
+        @saved="list.setSettings"
+      />
+      <SetupHelpButton
+        v-if="sessions.length"
+        :section-id="setupSection"
+        section-title="Xdebug"
+      />
     </template>
 
     <div class="xdebug-page">
@@ -633,7 +624,7 @@ watch(selectedId, (id) => {
         </aside>
       </div>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>
@@ -646,10 +637,6 @@ watch(selectedId, (id) => {
 }
 .xdebug-page {
   @apply flex flex-col h-full min-h-0 bg-gray-50 dark:bg-gray-900;
-}
-
-.xdebug-page__title {
-  @apply text-sm font-semibold text-gray-900 dark:text-white whitespace-nowrap;
 }
 
 .xdebug-page__count {

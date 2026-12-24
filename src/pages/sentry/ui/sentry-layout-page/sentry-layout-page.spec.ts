@@ -21,8 +21,6 @@ const render = () =>
   mount(SentryLayoutPage, {
     global: {
       stubs: {
-        LayoutBase: { template: '<div><slot name="header" /><slot /></div>' },
-        LayoutSidebar: true,
         RouterView: true,
         RouterLink: RouterLinkStub,
         SentrySubNav: { props: ['current'], template: '<nav class="tabs-stub" :data-current="current" />' },
