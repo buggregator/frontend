@@ -204,6 +204,17 @@ const attempts = computed(() =>
 }
 
 .queue-job__bar,
+// A short pause has no room for its words: they are in the row of the try.
+.queue-job__gap {
+  container: pause / inline-size;
+}
+
+@container pause (max-width: 47px) {
+  .queue-job__label {
+    display: none;
+  }
+}
+
 .queue-job__gap {
   position: absolute;
   top: 0;
