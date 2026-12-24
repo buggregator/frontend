@@ -50,6 +50,11 @@ describe('ShellToday: the header', () => {
       { title: 'Queue job', crumbs: [{ label: 'Queues' }] },
       'Home/Sentry'
     ],
+    [
+      RouteName.SentryTraceDetail,
+      { title: 'checkout.pay', crumbs: [{ label: 'Traces', to: '/traces' }] },
+      'Home/Traces/checkout.pay'
+    ],
     [RouteName.SmtpRules, { title: 'Rules', crumbs: [{ label: 'SMTP' }] }, 'Home/SMTP'],
     [RouteName.NotFound, { title: 'Page not found' }, 'Page not found'],
     [undefined, { title: 'Page not found' }, 'Page not found']
@@ -68,6 +73,15 @@ describe('ShellToday: the header', () => {
   it('menu variant C: Logs is a tab of «Observability»', async () => {
     useSettingsStore().navVariant = 'c'
     expect((await render(RouteName.Logs, { title: 'Logs' })).crumbs).toContain('Observability')
+  })
+
+  it('menu variant C: a trace keeps its name, the tab stands before it', async () => {
+    useSettingsStore().navVariant = 'c'
+    const { crumbs } = await render(RouteName.SentryTraceDetail, {
+      title: 'checkout.pay',
+      crumbs: [{ label: 'Traces', to: '/traces' }]
+    })
+    expect(crumbs?.replace(/ ?\/ ?/g, '/')).toBe('Home/Observability/Traces/checkout.pay')
   })
 
   it('the count, filtered or not; the pause first of the actions', async () => {

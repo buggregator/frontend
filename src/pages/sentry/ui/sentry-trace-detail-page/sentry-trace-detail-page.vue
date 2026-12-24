@@ -7,13 +7,14 @@ import { TraceRelatedLogs } from '@/widgets/ui'
 import {
   SOURCE_LABEL,
   serviceColors,
+  spanLane,
   spansWithRoot,
-  traceDurationText,
   useSentryTraces,
   useTraceView,
   RequestTimeline,
   errorTitle,
-  spansLabel,
+  traceStatusTone,
+  waterfallScale,
   TraceCallGraph,
   TraceFlameGraph,
   TraceInsight,
@@ -21,16 +22,27 @@ import {
   TraceWaterfall
 } from '@/entities/sentry'
 import type { SentryTraceDetail } from '@/entities/sentry/types'
+import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { logger } from '@/shared/lib/logger'
 import { RouteName } from '@/shared/types'
 import {
+  CopyButton,
+  EventTag,
+  type Fact,
+  FactLine,
   HeaderToolbarPortal,
-  SegmentedControl,
-  type SegmentedOption,
+  IconSvg,
+  SectionCard,
   SkeletonLoader,
-  StatusPanel
+  StatusPanel,
+  Tabs,
+  type TabItem,
+  tabIdOf
 } from '@/shared/ui'
 import { useTraceMarkers } from '../../lib/use-trace-markers'
+
+// The header names the page by the request.
+const emit = defineEmits<{ name: [name: string] }>()
 
 const { params } = useRoute()
 const router = useRouter()
@@ -57,29 +69,24 @@ const showInWaterfall = (spanId: string) => {
   openSpanId.value = spanId
   selectView('waterfall')
 }
-// The views of a trace; the switch takes any list of them.
-const viewList = computed(() => [
-  { id: 'request', label: 'Request', icon: 'view-timeline' },
-  { id: 'waterfall', label: 'Waterfall', icon: 'view-waterfall' },
-  { id: 'flame', label: 'Flame graph', icon: 'view-flame' },
-  { id: 'graph', label: 'Call graph', icon: 'view-graph' },
-  { id: 'sequence', label: 'Sequence', icon: 'view-sequence' },
+// The views of a trace, then what else was sent with it.
+const viewTabs = computed<TabItem[]>(() => [
+  { id: 'request', label: 'Request' },
+  { id: 'waterfall', label: 'Waterfall' },
+  { id: 'flame', label: 'Flame graph' },
+  { id: 'graph', label: 'Call graph' },
+  { id: 'sequence', label: 'Sequence' },
   ...(detail.value?.related_errors.length
-    ? [{ id: 'errors', label: 'Related errors', count: detail.value.related_errors.length }]
+    ? [{ id: 'errors', label: 'Errors', count: detail.value.related_errors.length }]
     : []),
   ...(detail.value?.related_log_count
-    ? [{ id: 'logs', label: 'Related logs', count: detail.value.related_log_count }]
+    ? [{ id: 'logs', label: 'Logs', count: detail.value.related_log_count }]
     : [])
 ])
-const viewTabs = computed<SegmentedOption[]>(() =>
-  viewList.value.map((v) => ({ ...v, value: v.id }))
-)
-const activeLabel = computed(
-  () => viewList.value.find((t) => t.id === activeTab.value)?.label ?? ''
-)
+const PANEL = 'trace-view-panel'
 // A related list the trace does not have (an old link): the request view.
 const activeTab = computed(() =>
-  viewList.value.some((t) => t.id === view.value) ? view.value : 'request'
+  viewTabs.value.some((t) => t.id === view.value) ? view.value : 'request'
 )
 // Logs, mails and HTTP dumps with this trace id, Sentry errors and logs (#6715).
 const { markers, error: markersError } = useTraceMarkers(detail)
@@ -94,15 +101,39 @@ const waterfallSpans = computed(() => (detail.value ? spansWithRoot(detail.value
 const serviceCount = computed(
   () => new Set(waterfallSpans.value.map((s) => s.service_name).filter(Boolean)).size
 )
-// «request 3009 ms · trace 5.9 s» when work outlasts the request (#9248).
-const durationText = computed(() =>
-  detail.value ? traceDurationText(waterfallSpans.value, detail.value.transaction.duration_ms) : ''
-)
-// The list row's numbers (server#540), so the list and the page agree (#9237).
-const spanCount = computed(
-  () => detail.value?.summary?.span_count ?? detail.value?.spans.length ?? 0
-)
-const errorCount = computed(() => detail.value?.summary?.error_count ?? 0)
+const ms = (n: number) => formatDuration(n, { unit: 'ms', style: 'compact' })
+const facts = computed<Fact[]>(() => {
+  if (!detail.value) return []
+  const { transaction, summary, spans } = detail.value
+  const requestMs = transaction.duration_ms
+  // Work that outlasts the request makes the trace longer (#9248).
+  const traceMs = waterfallScale(waterfallSpans.value, requestMs)
+  const failed = summary?.failed_spans ?? waterfallSpans.value.filter((s) => s.is_error).length
+  // The rest of error_count: exceptions and error lines of the log (server#540).
+  const errors = (summary?.error_count ?? 0) - (summary?.failed_spans ?? 0)
+  const queries = waterfallSpans.value.filter((s) => spanLane(s) === 'db')
+  return [
+    { label: 'Request', value: ms(requestMs), tone: isFailed.value ? 'err' : undefined },
+    { label: 'Whole trace', value: Math.round(traceMs) > Math.round(requestMs) ? ms(traceMs) : '' },
+    { label: 'Spans', value: String(summary?.span_count ?? spans.length) },
+    { label: 'Services', value: serviceCount.value ? String(serviceCount.value) : '' },
+    { label: 'Failed', value: failed ? String(failed) : '', tone: 'err', hint: 'Spans that failed' },
+    {
+      label: 'Errors',
+      value: errors > 0 ? String(errors) : '',
+      tone: 'err',
+      hint: 'Exceptions and error lines of the log'
+    },
+    {
+      label: 'Queries',
+      value: queries.length
+        ? `${queries.length}, ${ms(queries.reduce((sum, s) => sum + s.duration_ms, 0))}`
+        : ''
+    },
+    { label: 'From', value: sources.value.join(', ') }
+  ]
+})
+const isFailed = computed(() => traceStatusTone(detail.value?.transaction.status) === 'error')
 const sources = computed(() =>
   (detail.value?.transaction.sources ?? []).map((s) => SOURCE_LABEL[s] ?? s)
 )
@@ -115,6 +146,7 @@ const load = async () => {
   loadError.value = ''
   try {
     detail.value = await fetchDetail(traceId)
+    emit('name', detail.value?.transaction.transaction_name || traceId.slice(0, 12))
   } catch (error) {
     logger(['UI: Failed to load trace detail', error])
     if ((error as { status?: number }).status !== 404) {
@@ -137,88 +169,56 @@ onMounted(load)
     />
 
     <template v-else-if="detail">
-      <div class="trace-detail__header">
-        <h1 class="trace-detail__title">
-          {{ detail.transaction.transaction_name }}
-        </h1>
-        <div class="trace-detail__meta">
-          <span class="trace-detail__badge trace-detail__badge--op">{{
-            detail.transaction.op
-          }}</span>
-          <span
-            class="trace-detail__badge"
-            data-test="trace-duration"
-          >{{ durationText }}</span>
-          <span
-            class="trace-detail__badge"
-            data-test="trace-span-count"
-          >{{
-            spansLabel(spanCount)
-          }}</span>
-          <span
-            v-if="errorCount"
-            class="trace-detail__badge trace-detail__badge--error"
-            data-test="trace-error-count"
-          >{{ errorCount }} error{{ errorCount !== 1 ? 's' : '' }}</span>
-          <span
-            v-if="serviceCount"
-            class="trace-detail__badge"
-            data-test="trace-service-count"
-          >{{ serviceCount }} service{{ serviceCount !== 1 ? 's' : '' }}</span>
-          <span
-            v-for="source in sources"
-            :key="source"
-            class="trace-detail__badge trace-detail__badge--source"
-            data-test="trace-detail-source"
-          >{{ source }}</span>
-          <span
-            class="trace-detail__badge"
-            :class="
-              detail.transaction.status === 'ok'
-                ? 'trace-detail__badge--ok'
-                : 'trace-detail__badge--status'
-            "
-          >
-            {{ detail.transaction.status }}
-          </span>
-          <RouterLink
-            v-if="detail.transaction.profile_uuid"
-            :to="{
-              name: RouteName.EventPage,
-              params: { type: 'profiler', id: detail.transaction.profile_uuid }
-            }"
-            class="trace-detail__badge trace-detail__badge--profile"
-            data-test="trace-profile-link"
-            title="Open the profile the Sentry SDK sent with this transaction"
-          >
-            Profile
-          </RouterLink>
-          <span class="trace-detail__trace-id">{{ detail.trace_id }}</span>
-        </div>
-      </div>
-
       <HeaderToolbarPortal>
-        <SegmentedControl
+        <Tabs
           :model-value="activeTab"
-          :options="viewTabs"
+          :tabs="viewTabs"
           label="Trace view"
-          size="sm"
-          icon-only-on-phone
-          class="trace-detail__views"
+          :panel-id="PANEL"
           test-prefix="view-tab-"
           @update:model-value="selectView"
         />
       </HeaderToolbarPortal>
 
+      <FactLine
+        class="trace-detail__facts"
+        :facts="facts"
+        data-test="trace-facts"
+      >
+        <EventTag
+          v-if="isFailed"
+          tone="err"
+        >
+          {{ detail.transaction.status }}
+        </EventTag>
+        <RouterLink
+          v-if="detail.transaction.profile_uuid"
+          :to="{
+            name: RouteName.EventPage,
+            params: { type: 'profiler', id: detail.transaction.profile_uuid }
+          }"
+          class="trace-detail__link"
+          data-test="trace-profile-link"
+          title="Open the profile the Sentry SDK sent with this transaction"
+        >
+          Profile
+        </RouterLink>
+        <span class="trace-detail__id">
+          {{ detail.trace_id }}
+          <CopyButton
+            :text="detail.trace_id"
+            label="Copy the id of the trace"
+            icon-only
+          />
+        </span>
+      </FactLine>
+
       <div
-        id="trace-view-panel"
-        role="region"
-        :aria-label="activeLabel"
+        :id="PANEL"
+        role="tabpanel"
+        :aria-labelledby="tabIdOf(PANEL, activeTab)"
         class="trace-detail__content"
-        :class="{
-          'trace-detail__content--graph': isGraphTab,
-          'trace-detail__content--request': activeTab === 'request'
-        }"
+        :class="{ 'trace-detail__content--graph': isGraphTab }"
       >
         <RequestTimeline
           v-if="activeTab === 'request'"
@@ -275,24 +275,30 @@ onMounted(load)
           :colors="colors"
         />
 
-        <div
+        <SectionCard
           v-if="activeTab === 'errors'"
-          class="trace-detail__errors"
+          flush
         >
-          <div
+          <RouterLink
             v-for="err in detail.related_errors"
             :key="err.id"
-            class="trace-detail__error-row"
+            :to="{ name: RouteName.SentryExceptionDetail, params: { id: err.id } }"
+            class="trace-detail__error"
           >
-            <RouterLink
-              :to="{ name: RouteName.SentryExceptionDetail, params: { id: err.id } }"
-              class="trace-detail__error-link"
-            >
-              {{ errorTitle(err) }}
-            </RouterLink>
+            <IconSvg
+              name="errors"
+              size="sm"
+              class="trace-detail__error-icon"
+            />
+            <span class="trace-detail__error-name">{{ errorTitle(err) }}</span>
             <span class="trace-detail__error-time">{{ formatTime(err.received_at) }}</span>
-          </div>
-        </div>
+            <IconSvg
+              name="chevron-right"
+              size="sm"
+              class="trace-detail__error-go"
+            />
+          </RouterLink>
+        </SectionCard>
 
         <TraceRelatedLogs
           v-if="activeTab === 'logs'"
@@ -325,105 +331,99 @@ onMounted(load)
 
 <style lang="scss" scoped>
 .trace-detail {
-  @apply flex flex-col h-full;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--text);
 }
 
-.trace-detail__views {
-  // The row may be narrower than every view: it scrolls sideways.
-  @apply overflow-x-auto;
-  scrollbar-width: none;
+.trace-detail__facts {
+  align-items: center;
+  padding: 12px 16px 10px;
 }
 
-.trace-detail__header {
-  @apply px-5 py-5;
-  @apply border-b border-gray-200 dark:border-gray-700/50;
-  @apply bg-gray-50 dark:bg-gray-900;
+.trace-detail__link {
+  color: var(--link);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
-.trace-detail__title {
-  @apply font-bold text-base md:text-lg break-all sm:break-normal mb-2;
-  @apply text-gray-900 dark:text-gray-100;
-}
+.trace-detail__id {
+  @apply font-mono;
 
-.trace-detail__meta {
-  @apply flex flex-wrap items-center gap-1.5;
-}
-
-.trace-detail__badge {
-  @apply inline-flex items-center px-1.5 py-0.5 rounded;
-  @apply text-2xs font-medium;
-  @apply bg-gray-100 dark:bg-gray-600/50 text-gray-600 dark:text-gray-300;
-}
-
-.trace-detail__badge--source {
-  @apply font-mono bg-transparent dark:bg-transparent border border-gray-200 dark:border-gray-600;
-}
-
-.trace-detail__badge--error {
-  @apply font-semibold;
-  @apply text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-500/[.12];
-}
-
-.trace-detail__badge--op {
-  @apply font-semibold;
-  @apply text-violet-600 dark:text-violet-400;
-  @apply bg-violet-50 dark:bg-violet-500/10;
-}
-
-.trace-detail__badge--profile {
-  @apply font-semibold underline underline-offset-2 hover:no-underline;
-  @apply text-violet-600 dark:text-violet-400;
-  @apply bg-violet-50 dark:bg-violet-500/10;
-  @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-500;
-}
-
-.trace-detail__badge--ok {
-  @apply text-green-600 dark:text-green-400;
-  @apply bg-green-50 dark:bg-green-500/10;
-}
-
-.trace-detail__badge--status {
-  @apply text-amber-600 dark:text-amber-400;
-  @apply bg-amber-50 dark:bg-amber-500/10;
-}
-
-.trace-detail__trace-id {
-  @apply text-2xs font-mono text-gray-500 dark:text-gray-400 ml-auto;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--text-3);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .trace-detail__content {
-  @apply flex-1 overflow-auto p-5;
-  @apply bg-white dark:bg-gray-800;
-}
-
-// Edge to edge: the request view has its own padding and side panel.
-.trace-detail__content--request {
-  @apply p-0;
+  flex: 1;
+  overflow: auto;
+  padding: 0 16px 16px;
 }
 
 // Edge to edge, down to the bottom of the screen; the graph scrolls itself.
 .trace-detail__content--graph {
-  @apply p-0 flex flex-col overflow-hidden min-h-[420px];
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  padding: 0;
+  overflow: hidden;
 }
 
-.trace-detail__errors {
-  @apply rounded overflow-hidden;
-  @apply border border-gray-200 dark:border-gray-700;
-  @apply divide-y divide-gray-200 dark:divide-gray-700;
+.trace-detail__error {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 13px;
+
+  & + & {
+    border-top: 1px solid var(--edge);
+  }
+
+  &:hover {
+    background: var(--field);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
 }
 
-.trace-detail__error-row {
-  @apply flex items-center justify-between px-3 py-2;
-  @apply bg-white dark:bg-gray-800;
-  @apply hover:bg-gray-50 dark:hover:bg-gray-900;
-  @apply transition-colors duration-100;
+.trace-detail__error-icon {
+  flex: none;
+  color: var(--err);
 }
 
-.trace-detail__error-link {
-  @apply text-sm font-medium text-red-600 dark:text-red-400 hover:underline;
+.trace-detail__error-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-.trace-detail__error-time {
-  @apply text-2xs font-mono text-gray-500 dark:text-gray-400;
+.trace-detail__error-time,
+.trace-detail__error-go {
+  flex: none;
+  color: var(--text-3);
+}
+
+@media (max-width: 700px) {
+  .trace-detail__facts {
+    padding: 10px;
+  }
+
+  .trace-detail__content:not(.trace-detail__content--graph) {
+    padding: 0 10px 10px;
+  }
 }
 </style>

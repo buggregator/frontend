@@ -49,7 +49,7 @@ const otelSpan = span({
 
 // SpanDetails is an async component: let its import resolve.
 const opened = async (w: { find: (s: string) => { exists: () => boolean } }) => {
-  await vi.waitFor(() => expect(w.find('[data-test="span-details"]').exists()).toBe(true))
+  await vi.waitFor(() => expect(w.find('[data-test="span-details"]').exists()).toBe(true), { timeout: 5000 })
   await flushPromises()
 }
 
@@ -70,12 +70,13 @@ describe('TraceWaterfall with OpenTelemetry spans (#6523)', () => {
     expect(render([span({})]).find('[data-test="wf-service"]').exists()).toBe(false)
   })
 
-  it('opens a span with Enter: the exception first, OTel tabs with counts', async () => {
+  it('opens a span, its row is a button: the exception first, OTel tabs with counts', async () => {
     const w = render([span({}), otelSpan])
     const label = w.findAll('[data-test="wf-label"]')[1]
-    await label.trigger('keydown', { key: 'Enter' })
+    await label.trigger('click')
     await opened(w)
 
+    expect(label.element.tagName).toBe('BUTTON')
     expect(label.attributes('aria-expanded')).toBe('true')
     expect(w.get('[data-test="span-exception"]').text()).toContain('context.deadlineExceededError')
     expect(w.get('[data-test="span-exception"]').text()).toContain('context deadline exceeded')
@@ -136,7 +137,7 @@ describe('TraceWaterfall with OpenTelemetry spans (#6523)', () => {
   it('reviewer #359: status with the span, a real minus for skewed clocks, a gap before the duration', async () => {
     const w = render([{ ...otelSpan, start_offset_ms: -13800 }])
     // Two items of a flex cell with a gap, not one run of text.
-    expect(w.get('[data-test="wf-dur"]').findAll('span').map((x) => x.text())).toEqual(['error', '300ms'])
+    expect(w.get('[data-test="wf-dur"]').findAll('span').map((x) => x.text())).toEqual(['failed', '300 ms'])
     await w.get('[data-test="wf-label"]').trigger('click')
     await opened(w)
 
@@ -177,7 +178,7 @@ describe('TraceWaterfall with spans that outlast the request', () => {
 
   it('marks where the request ended', () => {
     const w = mount(TraceWaterfall, { props: { spans: [root, job], totalMs: 3009 } })
-    expect(w.get('[data-test="wf-request-end"]').text()).toContain('request ended at 3009 ms')
+    expect(w.get('[data-test="wf-hint"]').text()).toContain('the request ended at 3.0 s')
     const marks = w.findAll('[data-test="wf-request-mark"]')
     expect(marks).toHaveLength(2)
     expect(parseFloat((marks[0].element as HTMLElement).style.left)).toBeCloseTo((3009 / 5900) * 100, 1)
@@ -185,7 +186,23 @@ describe('TraceWaterfall with spans that outlast the request', () => {
 
   it('no mark when every span fits the request', () => {
     const w = mount(TraceWaterfall, { props: { spans: [root], totalMs: 3009 } })
-    expect(w.find('[data-test="wf-request-end"]').exists()).toBe(false)
+    expect(w.get('[data-test="wf-hint"]').text()).not.toContain('dashed')
     expect(w.find('[data-test="wf-request-mark"]').exists()).toBe(false)
+  })
+})
+
+// One colour for all kinds of spans (design #12459): it says where to look.
+describe('TraceWaterfall: what stands out', () => {
+  const bars = (spans: SentrySpan[]) =>
+    mount(TraceWaterfall, { props: { spans, totalMs: 412 } }).findAll('.trace-wf__bar').map((b) => b.classes().slice(1))
+  const child = span({ span_id: 's3', parent_span_id: 's1', op: 'db', start_offset_ms: 10, duration_ms: 390 })
+
+  it('the span that worked the longest itself, not the one around it', () => {
+    expect(bars([span({}), child])).toEqual([[], ['trace-wf__bar--longest']])
+  })
+
+  it('a failed one is failed, not the longest; one span alone has no mark', () => {
+    expect(bars([span({}), { ...child, is_error: true }])).toEqual([[], ['trace-wf__bar--error']])
+    expect(bars([span({})])).toEqual([[]])
   })
 })
