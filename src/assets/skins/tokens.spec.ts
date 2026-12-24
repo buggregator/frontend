@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import { rolesOf, tokensOf, toRgb, weakPairs } from './read-roles'
+
+// Text drawn with the tokens of a part of the app, over the grounds it has there.
+// `known`: weaker than 4.5 in today's look, which stays as it is.
+type Part = { file: string; text: Record<string, string[]>; known?: string[] }
+
+const PARTS: Record<string, Part> = {
+  charts: {
+    file: 'src/shared/ui/time-chart/_chart-tokens.scss',
+    text: { '--chart-text': ['--chart-surface'], '--chart-muted': ['--chart-surface'] }
+  }
+}
+
+const SKINS = ['today', 'brand'] as const
+const THEMES = ['light', 'dark'] as const
+
+describe.each(Object.entries(PARTS))('tokens of %s', (_, { file, text, known = [] }) => {
+  it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('are readable: %s, %s', (skin, theme) => {
+    const weak = weakPairs(tokensOf(file, skin, theme), text).map((pair) => `${theme}: ${pair}`)
+    expect(weak).toEqual(skin === 'today' ? known.filter((pair) => pair.startsWith(theme)) : [])
+  })
+})
+
+// kit-values.md of the design (#12459): light, dark.
+const KIT: Record<string, [string, string]> = {
+  '--l1': ['#133680', '#bfd6fe'],
+  '--l2': ['#3b82f6', '#3b82f6'],
+  '--l3': ['#93c5fd', '#174bb8'],
+  '--lbad': ['#d11f45', '#e4556e'],
+  '--ok': ['#14693b', '#5cdb95'],
+  '--warn': ['#7a5200', '#facc4b'],
+  '--err': ['#b81237', '#ff8095'],
+  '--err-bg': ['#ffecef', '#301019'],
+  '--accent': ['#f35e35', '#ff875d'],
+  '--accent-text': ['#b23713', '#ff875d']
+}
+const CHART_ROLES = { '--chart-p99': '--l1', '--chart-p95': '--l2', '--chart-1': '--l2', '--chart-p50': '--l3', '--chart-error': '--lbad', '--chart-marker': '--accent' }
+
+it.each(THEMES)('has the values of the kit in the brand skin: %s', (theme) => {
+  const at = theme === 'light' ? 0 : 1
+  const vars = tokensOf(PARTS.charts.file, 'brand', theme)
+  const shown = (names: string[]) => Object.fromEntries(names.map((name) => [name, toRgb(vars, `var(${name})`)]))
+  const roles = Object.fromEntries(Object.entries(KIT).map(([name, values]) => [name, toRgb({}, values[at])]))
+  expect(shown(Object.keys(KIT))).toEqual(roles)
+  expect(shown(Object.keys(CHART_ROLES))).toEqual(
+    Object.fromEntries(Object.entries(CHART_ROLES).map(([name, role]) => [name, roles[role]]))
+  )
+})
+
+// What code-lines.vue is drawn with, the line that broke included.
+it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('shows lines of code readably: %s, %s', (skin, theme) => {
+  const text = { '--code-text': ['--code-bg', '--look'], '--text-3': ['--code-bg'], '--on-look': ['--look'] }
+  expect(weakPairs(rolesOf(skin, theme), text)).toEqual([])
+})
+
+// text-blue-600 and its like: colours of links and states as text.
+it.each(THEMES)('writes links, states and quiet text readably on every ground of the brand skin: %s', (theme) => {
+  const vars = rolesOf('brand', theme)
+  const names = ['gray', 'blue', 'rose', 'amber', 'green'].map((family) => `rgb(var(--${family}-text))`)
+  const grounds = ['--card', '--page', '--field']
+  // In the dark theme the classes take a lighter shade: only the quiet text is written with its own.
+  const text = Object.fromEntries((theme === 'light' ? names : names.slice(0, 1)).map((name) => [name, grounds]))
+  expect(weakPairs(vars, text)).toEqual([])
+})
+
+// They fall back to today's own shades where they are used: a value here would recolour today's look.
+it.each(THEMES)('keeps the names of the brand skin out of the look of today: %s', (theme) => {
+  const names = Object.keys(rolesOf('today', theme)).filter((name) => /^--(kit-|l\d$|lbad$)/.test(name))
+  expect(names).toEqual([])
+})

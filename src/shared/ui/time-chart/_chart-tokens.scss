@@ -1,45 +1,46 @@
 // Colours of the charts (#11756), checked for colour blindness. A colour
-// belongs to a value, not to its rank.
+// belongs to a value, not to its rank. Where the kit has a colour of its own
+// (--l1, --lbad…) the skin gives it; 2 to 7 are the same in every skin.
 @mixin tokens {
-  --chart-1: #257de0;
+  --chart-1: var(--l2, #257de0);
   --chart-2: #f47230;
   --chart-3: #00b894;
   --chart-4: #f2a600;
   --chart-5: #ee7fac;
   --chart-6: #008a17;
   --chart-7: #6a4ce2;
-  --chart-error: #ec4647;
-  --chart-other: #6b7280;
-  --chart-p50: #338ced;
-  --chart-p95: #1b64be;
-  --chart-p99: #0b2f63;
-  --chart-marker: #f47230;
-  --chart-grid: #e5e7eb;
-  --chart-axis: #9ca3af;
-  --chart-text: #1f2937;
-  --chart-muted: #4b5563;
+  --chart-error: var(--lbad, #ec4647);
+  --chart-other: rgb(var(--gray-500));
+  --chart-p50: var(--l3, #338ced);
+  --chart-p95: var(--l2, #1b64be);
+  --chart-p99: var(--l1, #0b2f63);
+  --chart-marker: var(--kit-accent, #f47230);
+  --chart-grid: rgb(var(--gray-200));
+  --chart-axis: rgb(var(--gray-400));
+  --chart-text: rgb(var(--gray-800));
+  --chart-muted: rgb(var(--gray-600));
   --chart-surface: #fff;
-  --chart-picked: #2563eb;
+  --chart-picked: rgb(var(--blue-600));
 
   .dark & {
-    --chart-1: #338ced;
+    --chart-1: var(--l2, #338ced);
     --chart-2: #e76624;
     --chart-3: #00a888;
     --chart-4: #d28e05;
     --chart-5: #e24d8b;
     --chart-6: #0aac23;
     --chart-7: #9887ef;
-    --chart-error: #eb6263;
-    --chart-other: #9ca3af;
-    --chart-p50: #1f7ae0;
-    --chart-p95: #519ced;
-    --chart-p99: #b6d5f8;
-    --chart-marker: #e76624;
-    --chart-grid: #374151;
-    --chart-axis: #6b7280;
-    --chart-text: #f3f4f6;
-    --chart-muted: #9ca3af;
-    --chart-surface: #1f2937;
-    --chart-picked: #60a5fa;
+    --chart-error: var(--lbad, #eb6263);
+    --chart-other: rgb(var(--gray-400));
+    --chart-p50: var(--l3, #1f7ae0);
+    --chart-p95: var(--l2, #519ced);
+    --chart-p99: var(--l1, #b6d5f8);
+    --chart-marker: var(--kit-accent, #e76624);
+    --chart-grid: rgb(var(--gray-700));
+    --chart-axis: rgb(var(--gray-500));
+    --chart-text: rgb(var(--gray-100));
+    --chart-muted: rgb(var(--gray-400));
+    --chart-surface: rgb(var(--gray-800));
+    --chart-picked: rgb(var(--blue-400));
   }
 }

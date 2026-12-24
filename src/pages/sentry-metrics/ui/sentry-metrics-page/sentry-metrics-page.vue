@@ -191,7 +191,7 @@ const back = () => {
 .metrics-page__scrim {
   @apply fixed inset-0;
   z-index: var(--z-overlay);
-  background: rgb(3 7 18 / 50%);
+  background: rgb(var(--gray-950) / 50%);
 }
 
 /* On a phone the guide has its own side padding: the page's comes off. */

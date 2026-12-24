@@ -225,6 +225,17 @@
   --type-inspector: #60a5fa;
   --type-xdebug-trace: #a78bfa;
 
+  --l1: rgb(var(--blue-800));
+  --l2: rgb(var(--blue-500));
+  --l3: rgb(var(--blue-300));
+  --lbad: #d11f45;
+  /* The same states for the parts where today's look has shades of its own:
+     var(--kit-err, #dc2626). Never set them outside this skin. */
+  --kit-accent: var(--accent);
+  --kit-ok: var(--ok);
+  --kit-warn: var(--warn);
+  --kit-err: var(--err);
+
   --f-bg: var(--field);
   --f-hover: var(--field-hover);
   --f-text: var(--text);
@@ -362,6 +373,9 @@
   --on-look: #ff875d;
   --code-bg: #090b10;
   --code-text: #d5deee;
+  --l1: rgb(var(--blue-200));
+  --l3: rgb(var(--blue-700));
+  --lbad: #e4556e;
 
   --f-err: rgb(var(--rose-400));
   --btn-bad: rgb(var(--rose-400));

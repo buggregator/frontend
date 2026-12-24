@@ -1,47 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { paletteRules } from './skins/palette.mjs'
-
-// The roles of the kit in index.css, with the values they get in a skin and a theme.
-const css = readFileSync('src/assets/index.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-type Vars = Record<string, string>
-
-const declared = (selector: string): Vars =>
-  Object.fromEntries(
-    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter(([, selectors]) => selectors.trim() === selector)
-      .flatMap(([, , body]) => [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]))
-  )
-
-const BRAND = ":root[data-skin='brand']"
-const BRAND_DARK = ":root.dark[data-skin='brand']"
-const layers = {
-  today: { light: [':root'], dark: [':root', '.dark'] },
-  brand: { light: [':root', BRAND], dark: [':root', '.dark', BRAND, BRAND_DARK] }
-}
-
-const rolesOf = (skin: 'today' | 'brand', theme: 'light' | 'dark'): Vars => {
-  const rules = paletteRules as Record<string, Vars>
-  return Object.assign({}, ...layers[skin][theme].map((selector) => ({ ...rules[selector], ...declared(selector) })))
-}
-
-const toRgb = (vars: Vars, value: string): number[] => {
-  const variable = value.match(/^var\((--[\w-]+)\)$/)
-  if (variable) return toRgb(vars, vars[variable[1]])
-  const palette = value.match(/^rgb\(var\((--[\w-]+)\)\)$/)
-  if (palette) return vars[palette[1]].split(' ').map(Number)
-  const hex = value.length === 4 ? value.replace(/\w/g, '$&$&') : value
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-}
-
-const luminance = (rgb: number[]) => {
-  const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-const contrast = (vars: Vars, a: string, b: string) => {
-  const [hi, lo] = [a, b].map((name) => luminance(toRgb(vars, vars[name]))).sort((x, y) => y - x)
-  return (hi + 0.05) / (lo + 0.05)
-}
+import { rolesOf, weakPairs } from './skins/read-roles'
 
 // Text over the grounds it is drawn on.
 const TEXT: Record<string, string[]> = {
@@ -65,16 +24,7 @@ const EDGES: Record<string, string[]> = { '--f-line': ['--pop'], '--f-focus': ['
 describe.each(['today', 'brand'] as const)('kit of the skin %s', (skin) => {
   it.each(['light', 'dark'] as const)('is readable in the %s theme', (theme) => {
     const vars = rolesOf(skin, theme)
-    const weak = [
-      [TEXT, 4.5],
-      [EDGES, 3]
-    ].flatMap(([pairs, least]) =>
-      Object.entries(pairs as Record<string, string[]>).flatMap(([text, grounds]) =>
-        grounds
-          .filter((ground) => contrast(vars, text, ground) < (least as number))
-          .map((ground) => `${text} on ${ground}`)
-      )
-    )
+    const weak = [...weakPairs(vars, TEXT), ...weakPairs(vars, EDGES, 3)]
     expect(weak.filter((pair) => !KNOWN_WEAK[skin].includes(pair))).toEqual([])
   })
 })
