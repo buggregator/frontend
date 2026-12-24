@@ -23,6 +23,10 @@ export type PaneList = {
   offers: { id: string; to: RouteLocationRaw }[]
   isLoading: boolean
   step: (by: 1 | -1) => void
+  // It reads well over the whole width too: the shell offers that.
+  canBeWide?: boolean
+  // What the keys stand on, open or not.
+  marked?: () => RouteLocationRaw | undefined
 }
 
 export type Pane = {
@@ -31,6 +35,8 @@ export type Pane = {
   openId: ComputedRef<string | undefined>
   // The address is of this pane's page: it names the browser tab.
   isAddressed: ComputedRef<boolean>
+  // What the list opens is seen beside it; if not, it takes the list's place.
+  isBeside: ComputedRef<boolean>
   // Filled by the list while it is on screen.
   list: ShallowRef<PaneList | undefined>
   // Both panes listen for the same keys on the document: which one acts.

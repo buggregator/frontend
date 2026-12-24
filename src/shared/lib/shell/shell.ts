@@ -10,6 +10,9 @@ export type Shell = {
   // Stands around the pages and draws RouterView itself: a shell that keeps
   // something on screen from page to page. Without it, each page has its own.
   root?: Component
+  // How this shell lists events; without it, as cards. It takes the props of
+  // LayoutPreviewEvents (widgets/ui/event-feed).
+  feed?: Component
   // The menu of this shell is fixed: pages behave as with this variant,
   // whatever Settings › Navigation holds for today's look.
   navVariant?: NavVariant

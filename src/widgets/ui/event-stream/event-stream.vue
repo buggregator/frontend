@@ -4,13 +4,15 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useOpenedErrors } from '@/entities/sentry'
 import { PAGE_TYPES } from '@/shared/constants'
+import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
-import { EventTypes, RouteName, type ServerEvent } from '@/shared/types'
+import { EventTypes } from '@/shared/types'
 import { StatusPanel } from '@/shared/ui'
 import { FeedEmpty, useFeedEvents, type FeedProps } from '../layout-preview-events'
 import { groupEvents } from './group-events'
@@ -21,21 +23,21 @@ import type { StreamGroup as Group, StreamLine } from './types'
 import { useHeldEvents } from './use-held-events'
 import { useSeconds } from './use-seconds'
 import { useStreamKeys } from './use-stream-keys'
+import { useStreamPane } from './use-stream-pane'
 import { useStreamPrefs } from './use-stream-prefs'
 import { useTraceHeads } from './use-trace-heads'
 
 // The events as rows, grouped by the request they belong to (look Desk, design
-// #12460). It takes what LayoutPreviewEvents takes and stands in its place.
+// #12460). It takes what LayoutPreviewEvents takes and stands in its place;
+// what is opened from it a shell shows beside it (`useStreamPane`).
 const FeedFilterHiddenNote = defineAsyncComponent(
   () => import('../feed-bar/feed-filter-hidden-note.vue')
 )
 
-// `openId`: the event that is open beside the list.
-const props = withDefaults(defineProps<FeedProps & { openId?: string }>(), {
+const props = withDefaults(defineProps<FeedProps>(), {
   title: '',
   filter: undefined,
-  filterEmpty: undefined,
-  openId: undefined
+  filterEmpty: undefined
 })
 const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: number] }>()
 
@@ -44,10 +46,11 @@ const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
 const { events, lockedIds } = useEvents()
 const { listState, listError, listFor, keptIds, newWhilePaused, filters: feedFilters } = storeToRefs(eventsStore)
-const { stickyEvents, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
-const { follow, wide } = useStreamPrefs()
+const { pageTitle, stickyEvents, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
+const { follow } = useStreamPrefs()
 const { isOpened } = useOpenedErrors()
 useFeedFiltersRoute()
+usePaneTitle(pageTitle)
 
 watch(
   () => [visibleEvents.value.length + stickyEvents.value.length, total.value] as const,
@@ -102,23 +105,6 @@ watch(
   }
 )
 
-const linkTo = ({ type, uuid }: ServerEvent<unknown>) => ({
-  name: RouteName.EventPage,
-  params: { type, id: uuid }
-})
-
-// Only a new request: an event more in the one that is open does not leave it.
-watch(
-  () => [groups.value, question.value] as const,
-  ([list, asked], [before, askedBefore]) => {
-    if (!follow.value || asked !== askedBefore || listState.value !== 'ready') return
-    const known = new Set(before.map(({ key }) => key))
-    const [newest] = list.filter(({ key }) => !known.has(key))
-    // Not a step in the history of the browser: they may come by the second.
-    if (newest) router.replace(linkTo(newest.lines[0].target))
-  }
-)
-
 const showNew = async () => {
   if (keptIds.value) eventsStore.resume()
   release()
@@ -136,15 +122,22 @@ const lines = computed(() => {
 const lineIds = computed(() => [...lines.value.keys()])
 const { remove, toggleFavorite, toggleSticky, copyPayload } = useEventActions()
 const targetOf = (id: string) => lines.value.get(id)?.line.target
-const open = (line?: StreamLine) => line && router.push(linkTo(line.target))
-const removeLine = (line?: StreamLine) => line && remove(line.events.map(({ uuid }) => uuid))
+const open = (line?: StreamLine) => line && router.push(eventLink(line.target))
+const removeLine = async (line?: StreamLine) => {
+  if (!line) return
+  const at = lineIds.value.indexOf(line.id)
+  const wasOpen = line.events.some(({ uuid }) => uuid === openId.value)
+  await remove(line.events.map(({ uuid }) => uuid))
+  if (wasOpen && !lines.value.has(line.id)) replaceOpen(at)
+}
 
 const onTarget = (id: string, act: (uuid: string) => unknown) => {
   const target = targetOf(id)
   if (target) act(target.uuid)
 }
 
-const { focusedId } = useKeyboardNav(lineIds, {
+const { focusedId, select, step } = useKeyboardNav(lineIds, {
+  ownsKey: usePane()?.ownsKey,
   scrollToId: async (id) => {
     const key = lines.value.get(id)?.key
     if (key && !document.getElementById(id)) await scrollToKey(key, 'auto')
@@ -167,25 +160,37 @@ const nextError = () => {
   focusedId.value = next.line.id
   open(next.line)
 }
-useStreamKeys({ nextError, showNew, toggleWide: () => (wide.value = !wide.value) })
+useStreamKeys({ nextError, showNew })
+
+// ---- beside the open event ----
+const isLoading = computed(() => listState.value === 'loading')
+const { openId, canShow, replaceOpen } = useStreamPane({ rows: lines, isLoading, focusedId, select, step })
+
+// Only a new request: an event more in the one that is open does not leave it.
+watch(
+  () => [groups.value, question.value] as const,
+  ([list, asked], [before, askedBefore]) => {
+    if (!follow.value || asked !== askedBefore || listState.value !== 'ready' || !canShow()) return
+    const known = new Set(before.map(({ key }) => key))
+    const [newest] = list.filter(({ key }) => !known.has(key))
+    // Not a step in the history of the browser: they may come by the second.
+    if (newest) router.replace(eventLink(newest.lines[0].target))
+  }
+)
 
 // Who looks at one of equal events has seen the row.
 watch(
-  () => props.openId,
+  openId,
   (id) => {
     const row = id && [...lines.value.values()].find(({ line }) => line.events.some(({ uuid }) => uuid === id))
     if (row) row.line.events.forEach(({ uuid }) => fresh.value.delete(uuid))
   },
   { immediate: true }
 )
-
 </script>
 
 <template>
-  <div
-    class="event-stream"
-    :class="{ 'event-stream--wide': wide }"
-  >
+  <div class="event-stream">
     <FeedFilterHiddenNote
       v-if="feedFilters.length"
       :type="type"

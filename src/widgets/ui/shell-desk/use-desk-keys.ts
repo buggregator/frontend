@@ -18,6 +18,10 @@ type Options = {
   list: Ref<PaneList | undefined>
   openId: Ref<string | undefined>
   isPhone: Ref<boolean>
+  // The list alone: Enter opens the row the keys stand on.
+  isWide: Ref<boolean>
+  canBeWide: Ref<boolean>
+  toggleWide: () => void
   // The event beside the list without an address of its own.
   passive: Ref<RouteLocationRaw | undefined>
   back: () => void
@@ -39,7 +43,7 @@ export const useDeskKeys = (o: Options) => {
     const id = shortcutFor('event-list', e.key)
     // Moving, Enter and Esc are handled below, for lists of any kind.
     if (id === 'list-next' || id === 'list-prev' || id === 'list-clear') return false
-    if (id === 'list-open') return o.isPhone.value && !isIn(o.detailEl)
+    if (id === 'list-open') return (o.isPhone.value || o.isWide.value) && !isIn(o.detailEl)
     if (id) return true
     return !(isIn(o.detailEl) && hasSearch(o.detailEl))
   }
@@ -64,7 +68,10 @@ export const useDeskKeys = (o: Options) => {
     o.detailEl.value?.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true })
   const focusList = () => {
     const id = o.openId.value
-    const row = id ? document.getElementById(id) : null
+    // A row may stand for several events: it is the one that is marked.
+    const row =
+      (id && document.getElementById(id)) ||
+      o.listEl.value?.querySelector('[aria-current="true"]')?.closest<HTMLElement>('[tabindex]')
     const target = row && o.listEl.value?.contains(row) ? row : o.listEl.value
     target?.focus({ preventScroll: true })
   }
@@ -75,7 +82,10 @@ export const useDeskKeys = (o: Options) => {
     if (hasCommandModifier(e) || isTextFieldFocused() || isModalOpen()) return
     const id = shortcutFor('event-list', e.key)
     const inDetail = isIn(o.detailEl)
-    if (id === 'list-next' || id === 'list-prev') {
+    if (o.canBeWide.value && shortcutFor('stream', e.key) === 'stream-wide') {
+      e.preventDefault()
+      o.toggleWide()
+    } else if (id === 'list-next' || id === 'list-prev') {
       if (inDetail && ARROWS.includes(e.key)) return
       e.preventDefault()
       step(id === 'list-next' ? 1 : -1)

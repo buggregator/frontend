@@ -89,5 +89,12 @@ export const useFeedEvents = (props: FeedProps) => {
       : pauseFilteredEvents.value.length + stickyEvents.value.length
   )
 
-  return { allEvents, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch }
+  // Of the browser tab. Favorites count the pinned events, search or not, the
+  // same number as the page header.
+  const pageTitle = computed(() => {
+    const count = props.favoritesOnly ? total.value : allEvents.value.length
+    return `${props.title || 'Events'}: ${count} | Buggregator`
+  })
+
+  return { pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch }
 }

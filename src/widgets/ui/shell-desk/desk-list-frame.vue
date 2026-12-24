@@ -1,6 +1,9 @@
 <script lang="ts" setup>
 import { inject, watch } from 'vue'
+import { usePane } from '@/shared/lib/shell'
+import { AppButton, SwitchField } from '@/shared/ui'
 import { provideHeaderToolbarId } from '@/shared/ui/app-header'
+import { useStreamPrefs } from '../event-stream'
 import type { PageFrameProps } from '../page-frame'
 import { DESK, LIST_TOOLBAR_ID } from './desk-context'
 import DeskLive from './desk-live.vue'
@@ -10,6 +13,8 @@ import DeskTabs from './desk-tabs.vue'
 // the bottom the live control with the actions of the list.
 const props = defineProps<PageFrameProps>()
 const desk = inject(DESK)
+const list = usePane()?.list
+const { follow } = useStreamPrefs()
 provideHeaderToolbarId(LIST_TOOLBAR_ID)
 watch(
   () => !!props.headless,
@@ -29,10 +34,31 @@ watch(
     <div class="desk-list__body"><slot /></div>
     <div v-if="!headless" class="desk-list__foot">
       <DeskLive />
+      <SwitchField
+        v-if="list?.canBeWide"
+        v-model="follow"
+        class="desk-list__follow"
+        small
+        label="Follow the newest"
+        title="Each new request opens by itself"
+      />
       <span v-if="!desk?.isPhone.value" class="desk-list__keys" aria-hidden="true">
         <kbd>J</kbd> <kbd>K</kbd> next
       </span>
-      <div class="desk-list__actions"><slot name="controls" /></div>
+      <div class="desk-list__actions">
+        <AppButton
+          v-if="desk && list?.canBeWide && !desk.isPhone.value"
+          icon="fullscreen"
+          icon-only
+          variant="quiet"
+          size="sm"
+          :pressed="desk.isWide.value"
+          :label="desk.isWide.value ? 'Beside the open event (W)' : 'Wide list (W)'"
+          data-test="desk-wide"
+          @click="desk.toggleWide()"
+        />
+        <slot name="controls" />
+      </div>
     </div>
   </div>
 </template>

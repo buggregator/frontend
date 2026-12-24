@@ -7,6 +7,9 @@ export type Desk = {
   isHeadless: Ref<boolean>
   // The list takes the whole width: there is nothing to open from it.
   isAlone: ComputedRef<boolean>
+  // The list has the whole width because the person wants it so (W).
+  isWide: ComputedRef<boolean>
+  toggleWide: () => void
   step: (by: 1 | -1) => void
   back: () => void
 }

@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { copyBlobToClipboard } from '@/shared/lib/clipboard'
+import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
@@ -12,7 +13,6 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
-import { EventTypes, RouteName, type ServerEvent } from '@/shared/types'
 import { StatusPanel } from '@/shared/ui'
 import { EventCardMapper } from '../event-card-mapper'
 import { KeyHintBar } from '../key-hint-bar'
@@ -36,13 +36,13 @@ const props = withDefaults(defineProps<FeedProps>(), {
 // the page's filter.
 const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: number] }>()
 
-const { events, lockedIds } = useEvents()
+const { events } = useEvents()
 const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
 const { listState, listError, keptIds, filters: feedFilters } = storeToRefs(eventsStore)
 
 const { remove, toggleFavorite, toggleSticky, copyPayload } = useEventActions()
-const { allEvents, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
+const { pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
 
 // Feed filters (frontend#225) are mirrored in the page address.
 useFeedFiltersRoute()
@@ -97,10 +97,6 @@ const findEvent = (id: string) =>
 
 // Beside the list a shell may show the open event (Desk).
 const pane = usePane()
-const linkTo = (event: ServerEvent<unknown>) =>
-  event.type === EventTypes.Sentry
-    ? { name: RouteName.SentryExceptionDetail, params: { id: event.uuid } }
-    : { name: RouteName.EventPage, params: { type: event.type, id: event.uuid } }
 
 const { focusedId, select, step } = useKeyboardNav(navIds, {
   ownsKey: pane?.ownsKey,
@@ -113,7 +109,7 @@ const { focusedId, select, step } = useKeyboardNav(navIds, {
   },
   onOpen: (id) => {
     const event = findEvent(id)
-    if (event) router.push(linkTo(event))
+    if (event) router.push(eventLink(event))
   },
   onDelete: (id) => remove([id]),
   onLock: toggleFavorite,
@@ -151,13 +147,13 @@ if (pane?.name === 'list') {
       pane.list.value = {
         offers: [...visibleEvents.value, ...stickyEvents.value].map((event) => ({
           id: event.uuid,
-          to: linkTo(event)
+          to: eventLink(event)
         })),
         isLoading: listState.value === 'loading',
         step: (by) => {
           step(by)
           const event = focusedId.value && findEvent(focusedId.value)
-          if (event && event.uuid !== pane.openId.value) router.push(linkTo(event))
+          if (event && event.uuid !== pane.openId.value) router.push(eventLink(event))
         }
       }
     },
@@ -166,17 +162,7 @@ if (pane?.name === 'list') {
   onBeforeUnmount(() => (pane.list.value = undefined))
 }
 
-// Favorites count the pinned events, not the whole feed.
-// The same number as the page header: every pinned event, search or not.
-const titleCount = computed(() => {
-  if (!props.favoritesOnly) {
-    return allEvents.value.length
-  }
-  const pinnedIds = new Set(lockedIds.items.value)
-  return events.items.value.filter(({ uuid }) => pinnedIds.has(uuid)).length
-})
-
-usePaneTitle(computed(() => `${props.title || 'Events'}: ${titleCount.value} | Buggregator`))
+usePaneTitle(pageTitle)
 </script>
 
 <template>

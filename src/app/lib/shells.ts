@@ -21,6 +21,7 @@ const desk = (): Promise<Shell> =>
   import('@/widgets/ui/shell-desk').then((m) => ({
     component: m.ShellDesk,
     root: m.DeskRoot,
+    feed: m.DeskFeed,
     navVariant: 'a',
     hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id],
     pageName: (id) => m.deskName(id as Parameters<typeof m.deskName>[0])

@@ -4,8 +4,8 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ChannelPanel,
+  EventFeed,
   FeedControls,
-  LayoutPreviewEvents,
   PageFrame,
   dumpSourceOptions,
   useEmptyHome
@@ -191,7 +191,7 @@ const count = ref({ shown: 0, total: 0 })
       v-bind="sectionTabs.props"
       class="events-list-page__phone-tabs"
     />
-    <LayoutPreviewEvents
+    <EventFeed
       v-if="!showChannels"
       class="events-list-page__feed"
       :type="type"
