@@ -7,9 +7,9 @@ import { useDesktopNotify } from '@/shared/lib/desktop-notify'
 import { useStickyFromServer, useStickyLimitFit } from '@/shared/lib/sticky-events'
 import { useAppBadge } from '@/shared/lib/use-app-badge'
 import { useEventsStore, useLookStore, useProfileStore, useSettingsStore } from '@/shared/stores'
-import { StatusPanel } from '@/shared/ui'
 import { useSettingsSync } from '../lib/settings-sync'
 import { useShellOfLook } from '../lib/shells'
+import ServerDown from './server-down.vue'
 
 const { initialize } = useEventsStore()
 const { token } = storeToRefs(useProfileStore())
@@ -29,8 +29,6 @@ useSettingsSync()
 useStickyFromServer()
 // A lowered limit releases the oldest sticky events.
 useStickyLimitFit()
-
-const reload = () => window.location.reload()
 
 // Self-update: the state is read once the token is known, then follows the
 // socket (`update.progress`). Older servers answer 404 and see nothing new.
@@ -70,25 +68,10 @@ onBeforeUnmount(() => stopAppBadge())
 </script>
 
 <template>
-  <main
+  <ServerDown
     v-if="settingsError"
-    class="app-unreachable"
-  >
-    <StatusPanel
-      tone="error"
-      title="Cannot reach the Buggregator server"
-      :text="settingsError"
-      action-label="Try again"
-      @action="reload"
-    />
-  </main>
+    :reason="settingsError"
+  />
 
   <RouterView v-else />
 </template>
-
-<style lang="scss" scoped>
-.app-unreachable {
-  @apply min-h-screen flex items-center justify-center;
-  @apply bg-white dark:bg-gray-900;
-}
-</style>
