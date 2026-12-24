@@ -253,6 +253,11 @@ td {
     max-width: none;
   }
 
+  // In line with the time under it, whatever its length.
+  .cron-table__now {
+    justify-self: end;
+  }
+
   .cron-table__runs {
     grid-column: 1 / -1;
     overflow: hidden;
