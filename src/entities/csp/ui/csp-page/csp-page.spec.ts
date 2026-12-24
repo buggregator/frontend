@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { NormalizedEvent } from '@/shared/types'
 import type { CspPayload, CspReport } from '../../types'
@@ -13,46 +13,52 @@ const event = (reports: CspReport[], format = 'csp-report') =>
 
 const violation: CspReport = {
   type: 'csp-violation', url: 'https://shop.test/cart', directive: 'script-src-elem',
-  blocked: 'https://evil.test/x.js', disposition: 'enforce', policy: "script-src 'self'"
+  blocked: 'https://evil.test/x.js', disposition: 'enforce', policy: "script-src 'self'; report-uri /csp"
 }
 
-const mountPage = (reports: CspReport[], format?: string) =>
-  mount(CspPage, { props: { event: event(reports, format) } })
+const mountPage = async (reports: CspReport[], format?: string) => {
+  const page = mount(CspPage, { props: { event: event(reports, format) } })
+  await flushPromises()
+  return page
+}
 
 describe('CspPage', () => {
-  it('uses the shared header with the format and date', () => {
-    const w = mountPage([violation], 'reports+json')
-    expect(w.find('.event-detail__title').text()).toBe('Browser report')
-    expect(w.find('[data-test="event-detail-subtitle"]').text()).toBe('Reporting API')
-    expect(w.find('span.event-detail__date').text()).toBe('21.11.2026 10:05:07')
+  it('says what happened, how it was sent and when', async () => {
+    const w = await mountPage([violation], 'reports+json')
+    expect(w.get('h2').text()).toBe('A script from evil.test/x.js was blocked')
+    expect(w.text()).toContain('Reporting API')
+    expect(w.get('time').text()).toBe('21.11.2026 10:05:07')
   })
 
-  it('counts several reports in the title', () => {
-    const w = mountPage([violation, { ...violation, disposition: 'report' }])
-    expect(w.find('.event-detail__title').text()).toBe('2 browser reports')
-    expect(w.find('[data-test="event-detail-subtitle"]').text()).toBe('report-uri (csp-report)')
-    expect(w.findAll('[data-test="csp-report"]')).toHaveLength(2)
+  it('has a card for each report', async () => {
+    const w = await mountPage([violation, { ...violation, disposition: 'report' }])
+    expect(w.get('h2').text()).toBe('2 browser reports')
+    expect(w.text()).toContain('report-uri (csp-report)')
+    const cards = w.findAll('[data-test="csp-report"]')
+    expect(cards).toHaveLength(2)
+    expect(cards[1].text()).toContain('report-only')
   })
 
-  it('shows the fields as table rows, with copy on directive and blocked URI', () => {
-    const w = mountPage([violation])
-    const rows = w.findAll('.table-row')
-    expect(rows.map((r) => r.find('.table-row__name').text())).toEqual(['Page', 'Directive', 'Blocked'])
-    expect(rows.map((r) => r.find('.table-row__copy').exists())).toEqual([false, true, true])
-    expect(w.find('a[href="https://shop.test/cart"]').attributes('rel')).toBe('noopener noreferrer')
+  it('opens only a web page, without telling it of us', async () => {
+    const w = await mountPage([violation, { ...violation, url: 'javascript:alert(1)' }])
+    const links = w.findAll('a')
+    expect(links).toHaveLength(1)
+    expect(links[0].attributes()).toMatchObject({ href: 'https://shop.test/cart', rel: 'noopener noreferrer' })
   })
 
-  it('shows the policy and the raw report in code snippets', () => {
-    const w = mountPage([{ ...violation, body: { documentURL: 'https://shop.test/cart' } }])
-    const snippets = w.findAll('.code-snippet')
-    expect(snippets).toHaveLength(2)
-    expect(snippets[0].text()).toContain("script-src 'self'")
-    expect(snippets[1].text()).toContain('documentURL')
-    expect(w.find('pre.csp-report__pre').exists()).toBe(false)
+  it('shows the code and the hash that allows it, for an inline script only', async () => {
+    const w = await mountPage([{ ...violation, blocked: 'inline', sample: 'console.log(1)', line: 121 }])
+    await expect.poll(() => w.find('[data-test="csp-allow"]').exists()).toBe(true)
+    expect(w.get('[data-test="csp-allow"]').text()).toContain("script-src 'self' 'sha256-CihokcEcBW4atb/CW/XWsvWwbTjqwQlE9nj9ii5ww5M='")
+    expect(w.text()).toContain('121')
+    expect((await mountPage([violation])).find('[data-test="csp-allow"]').exists()).toBe(false)
   })
 
-  it('has no policy block without a policy', () => {
-    const w = mountPage([{ type: 'deprecation', message: 'Old API' }])
-    expect(w.findAll('.code-snippet')).toHaveLength(1)
+  it('keeps the policy and the report as sent, folded', async () => {
+    const w = await mountPage([{ ...violation, body: { documentURL: 'https://shop.test/cart' } }])
+    expect(w.findAll('summary').map((s) => s.text())).toEqual(['The whole policy', 'The report as sent'])
+    expect(w.findAll('.code-snippet')[1].text()).toContain('documentURL')
+    const old = await mountPage([{ type: 'deprecation', message: 'Old API' }])
+    expect(old.findAll('summary').map((s) => s.text())).toEqual(['The report as sent'])
   })
 })
