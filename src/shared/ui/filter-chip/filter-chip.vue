@@ -54,22 +54,22 @@ const removeName = computed(
 // Plain CSS with tokens: Tailwind dark variants would double every rule in
 // the first-load stylesheet (bundle budget).
 .filter-chip {
-  --chip-line: #6b7280;
-  --chip-bg: #fff;
-  --chip-text: #4b5563;
-  --chip-strong: #111827;
-  --chip-hover: #e5e7eb;
+  --chip-line: var(--tag-line, rgb(var(--gray-500)));
+  --chip-bg: var(--tag-bg, #fff);
+  --chip-text: rgb(var(--gray-600));
+  --chip-strong: rgb(var(--gray-900));
+  --chip-hover: rgb(var(--gray-200));
   --chip-neg: #b91c1c;
-  --chip-focus: #2563eb;
+  --chip-focus: var(--f-focus);
 
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
+  height: var(--chip-h, 26px);
   max-width: 100%;
   padding: 0 3px 0 8px;
   border: 1px solid var(--chip-line);
-  border-radius: 3px;
+  border-radius: var(--chip-r, 3px);
   background: var(--chip-bg);
   color: var(--chip-text);
   font: 12px 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -77,12 +77,11 @@ const removeName = computed(
   white-space: nowrap;
 
   .dark & {
-    --chip-bg: #111827;
-    --chip-text: #9ca3af;
-    --chip-strong: #f3f4f6;
-    --chip-hover: #1f2937;
+    --chip-bg: var(--tag-bg, rgb(var(--gray-900)));
+    --chip-text: rgb(var(--gray-400));
+    --chip-strong: rgb(var(--gray-100));
+    --chip-hover: var(--chip-over, rgb(var(--gray-800)));
     --chip-neg: #fca5a5;
-    --chip-focus: #60a5fa;
   }
 }
 

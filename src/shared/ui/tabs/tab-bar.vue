@@ -191,6 +191,8 @@ defineExpose({ focusSelected: focusCurrent })
   @include seg.track;
 
   min-width: 0;
+  padding: var(--tabs-pad, 2px);
+  background: var(--tabs-bg, var(--seg-bg));
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -202,9 +204,19 @@ defineExpose({ focusSelected: focusCurrent })
 .ui-tabs__tab {
   @include seg.item;
 
-  // The track scrolls, so it clips: the ring stays inside its padding.
+  height: var(--tabs-h, 28px);
+
+  &:hover {
+    background: var(--tabs-hover, var(--seg-hover));
+  }
+
+  // The track scrolls, so it clips: the ring stays inside it.
   &:focus-visible {
-    outline-offset: 0;
+    outline-offset: var(--tabs-ring, 0);
+  }
+
+  @media (max-width: 639px) {
+    height: var(--tabs-h-phone, 38px);
   }
 }
 

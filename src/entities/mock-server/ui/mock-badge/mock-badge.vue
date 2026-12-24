@@ -26,7 +26,10 @@ const text = computed(() =>
 
 <style lang="scss" scoped>
 .mock-badge {
-  @apply inline-flex items-center justify-center shrink-0 px-1.5 rounded;
-  @apply font-mono text-2xs font-semibold leading-[18px] min-w-[2.75rem];
+  @apply inline-flex items-center justify-center shrink-0 px-1.5;
+  @apply font-mono leading-[18px] min-w-[2.75rem];
+  border-radius: var(--tag-r, 0.25rem);
+  font-size: var(--tag-size, 0.7rem);
+  font-weight: var(--tag-weight, 600);
 }
 </style>

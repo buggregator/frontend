@@ -55,7 +55,8 @@ const view = computed((): { label: string; icon: IconName | null; tone: string; 
 
 <style lang="scss" scoped>
 .xdebug-state {
-  @apply inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-2xs font-bold whitespace-nowrap;
+  @apply inline-flex items-center gap-1 px-1.5 py-0.5 text-2xs font-bold whitespace-nowrap;
+  border-radius: var(--tag-r, 9999px);
 }
 
 .xdebug-state__icon {

@@ -96,29 +96,30 @@ const pick = (option: SegmentedOption<T>) => {
 
 // sm is 28 px outside, as every field of a bar (#11754).
 .ui-seg--sm {
-  border-radius: 6px;
+  border-radius: var(--seg-r-sm);
 
   .ui-seg__opt {
     @include seg.item-sm;
 
-    border-radius: 4px;
+    border-radius: var(--seg-opt-r-sm);
 
     @media (min-width: 640px) {
-      height: 22px;
+      height: var(--seg-h-sm);
     }
   }
 }
 
-// Outline: no track; options side by side in one bordered box.
+// Outline: no track; options side by side in one bordered box. In the brand
+// skin it is the same track as the others.
 .ui-seg--outline {
   gap: 0;
-  padding: 0;
-  border-radius: 6px;
-  background: none;
+  padding: var(--seg-outline-pad, 0);
+  border-radius: var(--seg-outline-r, 6px);
+  background: var(--seg-outline-bg, none);
   overflow: hidden;
 
   .ui-seg__opt {
-    border-radius: 0;
+    border-radius: var(--seg-outline-opt-r, 0);
 
     & + .ui-seg__opt {
       border-left-color: var(--seg-line);

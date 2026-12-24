@@ -6,6 +6,8 @@ type Props = {
   label: string
   // The row names it already.
   hideLabel?: boolean
+  // In a row of a list: smaller in the brand skin.
+  small?: boolean
   disabled?: boolean
   // Cannot be turned now, and describedBy says why: unlike a disabled one it
   // keeps its place in the Tab order.
@@ -40,7 +42,7 @@ const set = async (value: boolean) => {
     />
     <span
       class="switch-field__track"
-      :class="{ 'switch-field__track--on': model }"
+      :class="{ 'switch-field__track--on': model, 'switch-field__track--small': small }"
       aria-hidden="true"
     />
     <span :class="{ 'sr-only': hideLabel }">{{ label }}</span>
@@ -64,22 +66,28 @@ const set = async (value: boolean) => {
 
   position: relative;
   flex: none;
-  width: 32px;
-  height: 18px;
-  border-radius: 9px;
-  background: #6b7280;
+  --h: var(--f-switch-h, 18px);
+
+  width: calc(var(--h) + 14px);
+  height: var(--h);
+  border-radius: 10px;
+  background: var(--f-line);
 
   &::after {
     content: '';
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--h) - 4px);
+    height: calc(var(--h) - 4px);
     border-radius: 50%;
     background: #fff;
     transition: transform 0.15s;
   }
+}
+
+.switch-field__track--small {
+  --h: var(--f-switch-h-small, 18px);
 }
 
 .switch-field__track--on {

@@ -35,7 +35,10 @@ const ICONS: Record<Props['kind'], IconName> = {
 
 <style lang="scss" scoped>
 .smtp-reject-label {
-  @apply inline-flex items-center gap-1 h-[22px] px-1.5 rounded-[3px] border;
+  @apply inline-flex items-center gap-1 px-1.5;
+  height: var(--tag-h, 22px);
+  border-width: var(--tag-edge, 1px);
+  border-radius: var(--tag-r, 3px);
   @apply text-xs font-semibold whitespace-nowrap shrink-0;
 }
 

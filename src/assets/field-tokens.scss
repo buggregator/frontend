@@ -28,35 +28,37 @@
   height: 28px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--f-r);
   background: var(--f-bg);
   color: var(--f-text);
-  font-size: 12px;
+  font-size: var(--f-size);
   line-height: 1;
   text-align: left;
   white-space: nowrap;
 
   &:hover {
+    --f-label: var(--f-label-hover);
+
     background: var(--f-hover);
   }
 
   @media (max-width: 639px) {
-    height: 44px;
+    height: var(--f-h-phone);
     padding: 0 12px;
     font-size: 14px;
   }
 }
 
-// md: 36 px in forms, with an edge: an empty field shows on a white page.
+// md: 36 px (34 in the brand skin) in forms, with an edge: an empty field shows on a white page.
 @mixin box-md {
   width: 100%;
-  height: 36px;
+  height: var(--f-h-md);
   padding: 0 10px;
   border-color: var(--f-line);
-  font-size: 14px;
+  font-size: var(--f-size-md);
 
   @media (max-width: 639px) {
-    height: 44px;
+    height: var(--f-h-phone);
   }
 }
 
@@ -140,9 +142,9 @@
   gap: 6px;
   height: 28px;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: var(--f-r);
   color: var(--f-link);
-  font-size: 12px;
+  font-size: var(--f-size);
   font-weight: 500;
   white-space: nowrap;
 
@@ -161,7 +163,7 @@
   }
 
   @media (max-width: 639px) {
-    height: 44px;
+    height: var(--f-h-phone);
     font-size: 14px;
   }
 }

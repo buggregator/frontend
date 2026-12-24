@@ -279,11 +279,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   max-height: min(340px, var(--popover-room, 340px));
   padding: 4px;
   border: 1px solid var(--pop-line);
-  border-radius: 6px;
+  border-radius: var(--pop-r);
   background: var(--pop);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
   color: var(--f-text);
-  font-size: 12px;
+  font-size: var(--f-size);
 }
 
 .field-list__scrim {
@@ -301,7 +301,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   max-height: 80vh;
   padding: 8px 8px 16px;
   border-width: 1px 0 0;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--pop-sheet-r, 12px) var(--pop-sheet-r, 12px) 0 0;
 }
 
 .field-list__head {
@@ -383,9 +383,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
+  min-height: var(--pop-row);
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: var(--f-r);
   cursor: pointer;
 
   &[data-active='true'] {
@@ -408,7 +408,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 
 .field-list__mark--box {
   border: 1px solid var(--f-line);
-  border-radius: 3px;
+  border-radius: var(--f-mark-r, 3px);
   background: var(--f-bg);
 }
 

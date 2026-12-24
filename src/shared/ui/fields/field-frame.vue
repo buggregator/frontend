@@ -62,9 +62,9 @@ const describedBy = computed(() => (hasNote.value ? `${uid}-note` : undefined))
 }
 
 .field-frame__label {
-  color: var(--f-label);
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--f-name, var(--f-label));
+  font-size: var(--f-size);
+  font-weight: var(--f-name-weight, 500);
 }
 
 .field-frame__label-note {

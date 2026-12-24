@@ -44,7 +44,7 @@ const set = async (value: boolean) => {
   @include t.box;
   @include t.mark-focus;
 
-  border-radius: 3px;
+  border-radius: var(--f-mark-r, 3px);
 }
 
 .check-field__box--on {
