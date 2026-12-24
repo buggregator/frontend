@@ -1,19 +1,14 @@
 <script lang="ts" setup>
-import { computed, ref, toRef } from 'vue'
+import { computed, toRef } from 'vue'
 import { languageOfType } from '@/shared/lib/highlight'
 import { useAttachments } from '@/shared/lib/io'
-import type { NormalizedEvent, Attachment } from '@/shared/types'
-import {
-  TableBase,
-  TableBaseRow,
-  FileAttachment,
-  EventDetailSection,
-  SegmentedControl
-} from '@/shared/ui'
-import { useHttpDumpEvent } from '../../lib'
+import type { NormalizedEvent } from '@/shared/types'
+import { FileAttachment, SectionCard } from '@/shared/ui'
+import { formFields, isForm, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
 import { CutNote } from '../cut-note'
-import { HTML_MODES, HttpBodyView, JSON_MODES } from '../http-body-view'
+import { HttpBodyCard } from '../http-body-card'
+import { HttpRowsCard } from '../http-rows-card'
 
 type Props = {
   event: NormalizedEvent<HttpDump>
@@ -22,15 +17,10 @@ type Props = {
 const props = defineProps<Props>()
 
 const { calcDownloadLink } = useAttachments('http-dump')
-const calcDownloadUrl = (attachmentId: Attachment['uuid']) =>
-  calcDownloadLink(props.event.id, attachmentId)
-
-const bodyViewRef = ref<InstanceType<typeof HttpBodyView> | null>(null)
 
 const {
   contentType,
   hasBody,
-  bodySize,
   bodyCut,
   postCut,
   filesCut,
@@ -41,184 +31,85 @@ const {
   hasAttachments
 } = useHttpDumpEvent(toRef(props, 'event'))
 
-const requestBodyLanguage = computed(() => languageOfType(contentType.value))
-
-const isFormUrlEncoded = computed(
-  () => contentType.value?.includes('x-www-form-urlencoded') ?? false
-)
-
-const formParams = computed(() => {
-  if (!isFormUrlEncoded.value || !props.event.payload.request.body) return {}
-  // Takes a lone «%» and a body cut inside a %-code as they are.
-  return Object.fromEntries(new URLSearchParams(props.event.payload.request.body))
-})
+const request = computed(() => props.event.payload.request)
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <!-- Request Body (NEW — first section) -->
-    <EventDetailSection
-      v-if="hasBody"
-      title="Request Body"
+  <div class="grid gap-3">
+    <HttpRowsCard
+      v-if="hasBody && isForm(contentType)"
+      title="Form"
+      :fields="formFields(request.body)"
     >
-      <template #actions>
-        <SegmentedControl
-          v-if="bodyViewRef?.isJson"
-          :options="JSON_MODES"
-          :model-value="bodyViewRef.viewMode"
-          label="Body view"
-          size="sm"
-          @update:model-value="bodyViewRef.viewMode = $event"
-        />
-        <SegmentedControl
-          v-if="bodyViewRef?.isHtml"
-          :options="HTML_MODES"
-          :model-value="bodyViewRef.htmlMode"
-          label="Body view"
-          size="sm"
-          @update:model-value="bodyViewRef.htmlMode = $event"
+      <template #note>
+        <CutNote
+          v-if="bodyCut"
+          :text="`${bodyCut}: only its start is shown.`"
         />
       </template>
-
-      <CutNote
-        v-if="bodyCut"
-        :text="`${bodyCut}: only its start is shown.`"
-      />
-
-      <!-- Form URL-encoded: render as table -->
-      <template v-if="isFormUrlEncoded">
-        <div class="flex items-center gap-2 mb-3">
-          <span
-            v-if="contentType"
-            class="http-tag"
-          >{{ contentType }}</span>
-          <span
-            v-if="bodySize"
-            class="http-tag"
-          >{{ bodySize }}</span>
-        </div>
-        <TableBase>
-          <TableBaseRow
-            v-for="(value, key) in formParams"
-            :key="key"
-            :title="String(key)"
-            :copy-value="String(value)"
-          >
-            {{ value }}
-          </TableBaseRow>
-        </TableBase>
+    </HttpRowsCard>
+    <HttpBodyCard
+      v-else-if="hasBody"
+      :body="request.body"
+      :language="languageOfType(contentType)"
+    >
+      <template #note>
+        <CutNote
+          v-if="bodyCut"
+          :text="`${bodyCut}: only its start is shown.`"
+        />
       </template>
+    </HttpBodyCard>
 
-      <!-- Other bodies: HttpBodyView with Raw/Pretty/Tree toggle -->
-      <HttpBodyView
-        v-else
-        ref="bodyViewRef"
-        :body="event.payload.request.body"
-        :language="requestBodyLanguage"
-        :content-type="contentType || undefined"
-        :size="bodySize || undefined"
-      />
-    </EventDetailSection>
-
-    <!-- Query Parameters -->
-    <EventDetailSection
+    <HttpRowsCard
       v-if="hasQuery"
-      title="Query Parameters"
-    >
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, key) in event.payload.request.query"
-          :key="key"
-          :title="String(key)"
-          :copy-value="String(value)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
+      title="Query"
+      :fields="request.query"
+    />
 
-    <!-- POST Data -->
-    <EventDetailSection
+    <HttpRowsCard
       v-if="hasPostData"
-      title="POST Data"
+      title="Form fields"
+      :fields="request.post"
     >
-      <CutNote
-        v-if="postCut"
-        :text="postCut"
-      />
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, key) in event.payload.request.post"
-          :key="key"
-          :title="String(key)"
-          :copy-value="String(value)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
+      <template #note>
+        <CutNote
+          v-if="postCut"
+          :text="postCut"
+        />
+      </template>
+    </HttpRowsCard>
 
-    <!-- Request Headers -->
-    <EventDetailSection
-      v-if="hasHeaders"
-      title="Request Headers"
-    >
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, key) in event.payload.request.headers"
-          :key="key"
-          :title="String(key)"
-          :copy-value="Array.isArray(value) ? value[0] : String(value)"
-        >
-          {{ Array.isArray(value) ? value[0] : value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-
-    <!-- Cookies -->
-    <EventDetailSection
-      v-if="hasCookies"
-      title="Cookies"
-    >
-      <TableBase>
-        <TableBaseRow
-          v-for="(value, key) in event.payload.request.cookies"
-          :key="key"
-          :title="String(key)"
-          :copy-value="String(value)"
-        >
-          {{ value }}
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
-
-    <!-- Attachments -->
-    <EventDetailSection
+    <SectionCard
       v-if="hasAttachments"
-      title="Attachments"
-      :count="event.payload.request.files?.length || 0"
+      title="Files"
+      :count="request.files?.length || 0"
     >
       <CutNote
         v-if="filesCut"
         :text="filesCut"
       />
-      <div class="flex gap-x-3">
+      <div class="flex flex-wrap gap-2">
         <FileAttachment
-          v-for="file in event.payload.request.files"
+          v-for="file in request.files"
           :key="file.uuid"
           :event-id="event.id"
           :attachment="file"
-          :download-url="calcDownloadUrl(file.uuid)"
+          :download-url="calcDownloadLink(event.id, file.uuid)"
         />
       </div>
-    </EventDetailSection>
+    </SectionCard>
+
+    <HttpRowsCard
+      v-if="hasHeaders"
+      title="Headers"
+      :fields="request.headers"
+    />
+
+    <HttpRowsCard
+      v-if="hasCookies"
+      title="Cookies"
+      :fields="request.cookies"
+    />
   </div>
 </template>
-
-<style lang="scss" scoped>
-.http-tag {
-  @apply inline-flex items-center px-1.5 py-0.5 rounded;
-  @apply text-2xs font-mono;
-  @apply bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400;
-}
-</style>

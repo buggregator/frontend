@@ -10,7 +10,7 @@ const { normalizeHttpDumpEvent } = useHttpDump()
 const mountPanel = (request: object) => {
   const mock = httpDumpMock as unknown as { payload: { request: object } }
   const event = normalizeHttpDumpEvent({ ...mock, payload: { ...mock.payload, request: { ...mock.payload.request, ...request } } } as never)
-  return mount(HttpRequestPanel, { props: { event }, global: { stubs: { HttpBodyView: true, FileAttachment: true } } })
+  return mount(HttpRequestPanel, { props: { event }, global: { stubs: { FileAttachment: true } } })
 }
 
 // frontend#422: a request Trap cut says so where it is shown.
@@ -57,5 +57,10 @@ describe('HttpRequestPanel: form fields from the body', () => {
   it('shows a body cut inside a %-code, or with a lone %', () => {
     expect(form('a=1&sale=100%')).toContain('100%')
     expect(form('a=first&b=K%C3%')).toContain('first')
+  })
+
+  it('the fields the server read from the body are not shown twice', () => {
+    const w = mountPanel({ body: 'a=1', post: { a: '1' }, headers: { 'Content-Type': ['application/x-www-form-urlencoded'] } })
+    expect(w.findAll('h3').map((h) => h.text())).not.toContain('Form fields')
   })
 })

@@ -3,7 +3,7 @@ import moment from 'moment'
 import { computed } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import type { NormalizedEvent } from '@/shared/types'
-import { AppButton, EventTag, EventView, IconSvg } from '@/shared/ui'
+import { AppButton, EventNote, EventTag, EventView, IconSvg } from '@/shared/ui'
 import { answerText, answerTitle } from '../../lib/mail-answer'
 import { formatText, peopleText } from '../../lib/mail-text'
 import { listBadges } from '../../lib/smtp-parts'
@@ -58,20 +58,14 @@ const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, pa
       v-if="reject"
       #note
     >
-      <div
+      <EventNote
         class="mail-note"
-        :class="{ 'mail-note--part': reject.kind === 'partial' }"
+        icon="blocked"
+        :tone="reject.kind === 'partial' ? 'warn' : 'err'"
         data-test="smtp-refused-note"
       >
-        <IconSvg
-          name="blocked"
-          size="sm"
-          class="mail-note__icon"
-        />
-        <p>
-          <b>{{ answerTitle(reject) }}</b> {{ answerText(reject) }}
-        </p>
-      </div>
+        <b>{{ answerTitle(reject) }}</b> {{ answerText(reject) }}
+      </EventNote>
     </template>
 
     <template #subtitle>
@@ -128,27 +122,7 @@ const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, pa
 
 <style lang="scss" scoped>
 .mail-note {
-  display: flex;
-  gap: 10px;
   margin-bottom: 16px;
-  padding: 9px 12px;
-  border-radius: 6px;
-  background: var(--err-bg);
-  font-size: 13px;
-}
-
-.mail-note__icon {
-  flex: none;
-  margin-top: 3px;
-  color: var(--err);
-}
-
-.mail-note--part {
-  background: var(--warn-bg);
-
-  .mail-note__icon {
-    color: var(--warn);
-  }
 }
 
 .mail-who {
