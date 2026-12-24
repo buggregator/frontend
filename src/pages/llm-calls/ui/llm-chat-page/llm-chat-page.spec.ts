@@ -21,9 +21,8 @@ vi.mock('@/entities/genai', async (original) => ({
   onGenAIStored: (cb: () => void) => { stored = cb }
 }))
 vi.mock('@/entities/sentry/lib', () => ({ useSentryRequests: () => ({ getTraceDetail: async () => { throw new Error('404') } }) }))
-vi.mock('@/widgets/ui', () => {
-  const slots = { template: '<div><slot name="header" /><main><slot /></main></div>' }
-  return { LayoutBase: slots, LayoutSidebar: slots }
+vi.mock('@/widgets/ui', async () => {
+  return { PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame }
 })
 
 const Slots = { template: '<div><slot /></div>' }

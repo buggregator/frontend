@@ -4,9 +4,8 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  LayoutBase,
-  LayoutSidebar,
-  PageHeader,
+  FeedControls,
+  PageFrame,
   SetupGuide
 } from '@/widgets/ui'
 import { FeedBar } from '@/widgets/ui/feed-bar'
@@ -181,20 +180,21 @@ const onKey = async (e: KeyboardEvent) => {
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+const count = computed(() =>
+  shown.value.length ? { shown: shown.value.length, total: shown.value.length } : null
+)
 </script>
 
 <template>
-  <LayoutBase :heading="TITLE">
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <PageHeader
+  <PageFrame
+    :title="TITLE"
+    :count="count"
+  >
+    <template #controls>
+      <FeedControls
         :type="TYPE"
         :title="TITLE"
-        :shown="shown.length"
-        :total="shown.length"
       />
     </template>
 
@@ -339,7 +339,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

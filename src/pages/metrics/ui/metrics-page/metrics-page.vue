@@ -2,11 +2,10 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onMounted, onUnmounted } from 'vue'
-import { LayoutBase, LayoutSidebar, SetupGuide } from '@/widgets/ui'
+import { PageFrame, SetupGuide } from '@/widgets/ui'
 import { REST_API_URL } from '@/shared/lib/io/constants'
 import { useProfileStore } from '@/shared/stores'
-import { RouteName } from '@/shared/types'
-import { AppHeader, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { useMetrics } from '../../lib'
 
 useTitle('Metrics | Buggregator')
@@ -50,29 +49,7 @@ function formatEventType(type: string): string {
 </script>
 
 <template>
-  <LayoutBase
-    class="metrics-page"
-    heading="Metrics"
-  >
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <AppHeader>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="nav__crumb"
-        >
-          Home
-        </RouterLink>
-        <span
-          class="nav__sep"
-          aria-hidden="true"
-        >/</span>
-        <span class="nav__current">Metrics</span>
-      </AppHeader>
-    </template>
+  <PageFrame class="metrics-page" title="Metrics">
 
     <SetupGuide
       v-if="state === 'off'"
@@ -277,7 +254,7 @@ function formatEventType(type: string): string {
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

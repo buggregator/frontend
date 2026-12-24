@@ -3,18 +3,17 @@ import { useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import {
-  LayoutBase,
-  LayoutSidebar,
+  PageFrame,
   OBSERVABILITY_PHONE_QUERY,
   LogLineRow,
   ObservabilityTabs,
   SetupHelpButton,
   SetupGuide
 } from '@/widgets/ui'
+import { useNavVariant } from '@/shared/lib/shell'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
-import { PERIOD_OPTIONS, useEventsStore, useSettingsStore } from '@/shared/stores'
-import { RouteName } from '@/shared/types'
-import { AppHeader, HeaderCount, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
+import { PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { BarHistogram } from '@/shared/ui/bar-histogram'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import {
@@ -48,7 +47,7 @@ useTitle('Logs | Buggregator')
 const eventsStore = useEventsStore()
 const { activeProjectKey } = storeToRefs(eventsStore)
 // Menu variant C (#9246): the page is the Logs tab of «Observability».
-const { navVariant } = storeToRefs(useSettingsStore())
+const navVariant = useNavVariant()
 const isObservability = computed(() => navVariant.value === 'c')
 const isPhone = useMediaQuery(OBSERVABILITY_PHONE_QUERY)
 const { filters, search, setFilters } = useLogsQuery()
@@ -185,6 +184,11 @@ const view = computed(() => {
   if (!rows.value.length && state.value === 'ready') return hasAnyLogs.value ? 'no-match' : 'empty'
   return 'list'
 })
+const count = computed(() =>
+  view.value === 'list' || view.value === 'no-match'
+    ? { shown: matchCount.value, total: totalCount.value }
+    : null
+)
 
 const windowPhrase = computed(() => {
   if (!windowSeconds(filters.value.window)) return 'over all time'
@@ -218,45 +222,19 @@ const setExpanded = (line: LogLine, open: boolean) => {
 </script>
 
 <template>
-  <LayoutBase heading="Logs">
-    <template #sidebar>
-      <LayoutSidebar />
+  <PageFrame title="Logs" :count="count">
+    <template
+      v-if="isObservability && !isPhone"
+      #tabs
+    >
+      <ObservabilityTabs />
     </template>
-
-    <template #header>
-      <AppHeader keep-title>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="logs-page__crumb"
-        >
-          Home
-        </RouterLink>
-        <span
-          class="logs-page__sep"
-          aria-hidden="true"
-        >/</span>
-        <span class="logs-page__current">{{ isObservability ? 'Observability' : 'Logs' }}</span>
-
-        <HeaderCount
-          v-if="view === 'list' || view === 'no-match'"
-          :shown="matchCount"
-          :total="totalCount"
-        />
-
-        <template
-          v-if="isObservability && !isPhone"
-          #tabs
-        >
-          <ObservabilityTabs />
-        </template>
-        <template #controls>
-          <SetupHelpButton
-            v-if="view !== 'empty'"
-            section-id="logs"
-            section-title="Logs"
-          />
-        </template>
-      </AppHeader>
+    <template #controls>
+      <SetupHelpButton
+        v-if="view !== 'empty'"
+        section-id="logs"
+        section-title="Logs"
+      />
     </template>
 
     <div class="logs-page">
@@ -357,23 +335,10 @@ const setExpanded = (line: LogLine, open: boolean) => {
         </div>
       </template>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>
-.logs-page__crumb {
-  @apply hidden sm:inline text-sm text-gray-500 dark:text-gray-400;
-  @apply hover:text-gray-800 dark:hover:text-gray-200 transition-colors;
-}
-
-.logs-page__sep {
-  @apply hidden sm:inline text-gray-300 dark:text-gray-700 mx-1.5 text-sm;
-}
-
-.logs-page__current {
-  @apply text-sm font-medium text-gray-800 dark:text-gray-200;
-}
-
 .logs-page {
   @apply flex flex-col h-full min-h-0;
 }

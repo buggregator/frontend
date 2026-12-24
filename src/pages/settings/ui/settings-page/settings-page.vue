@@ -3,10 +3,8 @@ import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { LayoutBase, LayoutSidebar } from '@/widgets/ui'
+import { PageFrame } from '@/widgets/ui'
 import { useServerUpdateStore } from '@/entities/server-update'
-import { RouteName } from '@/shared/types'
-import { AppHeader } from '@/shared/ui'
 import { SettingsPageContent } from '../settings-page-content'
 
 useTitle('Settings | Buggregator')
@@ -31,32 +29,10 @@ watch(
 </script>
 
 <template>
-  <LayoutBase
-    class="settings-page"
-    heading="Settings"
-  >
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <AppHeader>
-        <RouterLink
-          :to="{ name: RouteName.Home }"
-          class="nav__crumb"
-        >
-          Home
-        </RouterLink>
-        <span
-          class="nav__sep"
-          aria-hidden="true"
-        >/</span>
-        <span class="nav__current">Settings</span>
-      </AppHeader>
-    </template>
+  <PageFrame class="settings-page" title="Settings">
 
     <SettingsPageContent />
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

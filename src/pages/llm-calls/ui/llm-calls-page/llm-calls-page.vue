@@ -3,7 +3,7 @@ import { useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { LayoutBase, LayoutSidebar, SetupGuide } from '@/widgets/ui'
+import { PageFrame, SetupGuide } from '@/widgets/ui'
 import {
   ChatTable,
   countOf,
@@ -19,7 +19,7 @@ import { RouteName } from '@/shared/types'
 import { IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { listVisit, NO_FILTERS, takeVisit, toLlmQuery, useLlmChats, useLlmQuery } from '../../lib'
 import LlmCallsBar from './llm-calls-bar.vue'
-import LlmCallsHeader from './llm-calls-header.vue'
+import LlmCallsControls from './llm-calls-controls.vue'
 
 // Chats with language models (#11947, design #11945): a table with totals; a
 // row opens the whole chat on its page. The filters are in the URL.
@@ -117,18 +117,17 @@ const clearCalls = async () => {
     showToast(`Could not delete the calls. ${e instanceof Error ? e.message : ''}`)
   }
 }
+
+const count = computed(() =>
+  state.value === 'ready' || state.value === 'no-match' ? { shown: total.value } : null
+)
 </script>
 
 <template>
-  <LayoutBase heading="LLM calls">
-    <template #sidebar>
-      <LayoutSidebar />
-    </template>
-
-    <template #header>
-      <LlmCallsHeader
+  <PageFrame title="LLM calls" :count="count">
+    <template #controls>
+      <LlmCallsControls
         :with-help="state !== 'empty'"
-        :count="state === 'ready' || state === 'no-match' ? total : null"
         @clear="clearCalls"
       />
     </template>
@@ -235,7 +234,7 @@ const clearCalls = async () => {
         </template>
       </div>
     </div>
-  </LayoutBase>
+  </PageFrame>
 </template>
 
 <style lang="scss" scoped>

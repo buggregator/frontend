@@ -15,7 +15,7 @@ const open = async (mode: string) => {
     history: createMemoryHistory(),
     routes: [{ path: '/:p(.*)*', component: { template: '<div/>' } }]
   })
-  const w = mount(XdebugPage, { global: { plugins: [router], stubs: { LayoutSidebar: true } } })
+  const w = mount(XdebugPage, { global: { plugins: [router] } })
   await flushPromises()
   await vi.dynamicImportSettled()
   await flushPromises()

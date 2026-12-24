@@ -35,7 +35,7 @@ describe('EventPage: tab title', () => {
     mount(EventPage, {
       global: {
         plugins: [router],
-        stubs: { LayoutBase: stub, LayoutSidebar: stub, PageEventHeader: stub, EventPageMapper: stub },
+        stubs: { PageFrame: stub, EventControls: stub, EventPageMapper: stub },
       },
     })
     await flushPromises()
@@ -57,7 +57,7 @@ describe('EventPage: tab title', () => {
     mount(EventPage, {
       global: {
         plugins: [router],
-        stubs: { LayoutBase: stub, LayoutSidebar: stub, PageEventHeader: stub, EventPageMapper: stub },
+        stubs: { PageFrame: stub, EventControls: stub, EventPageMapper: stub },
       },
     })
     await flushPromises()
@@ -82,7 +82,7 @@ describe('EventPage: tab title', () => {
     const wrapper = mount(EventPage, {
       global: {
         plugins: [router],
-        stubs: { LayoutBase: stub, LayoutSidebar: stub, PageEventHeader: stub, EventPageMapper: { props: ['event'], template: '<pre class="ev">{{ JSON.stringify(event.payload) }}</pre>' } },
+        stubs: { PageFrame: stub, EventControls: stub, EventPageMapper: { props: ['event'], template: '<pre class="ev">{{ JSON.stringify(event.payload) }}</pre>' } },
       },
     })
     await flushPromises()
@@ -110,7 +110,7 @@ describe('EventPage: tab title', () => {
     const wrapper = mount(EventPage, {
       global: {
         plugins: [router],
-        stubs: { LayoutBase: stub, LayoutSidebar: stub, PageEventHeader: stub, EventPageMapper: stub },
+        stubs: { PageFrame: stub, EventControls: stub, EventPageMapper: stub },
       },
     })
     await router.push('/sentry/event/new')
@@ -140,11 +140,11 @@ describe('EventPage: tab title', () => {
     await router.push(`/${type}/abc`)
     await router.isReady()
 
-    const header = { props: ['tabs'], template: '<div class="header-stub" :data-tabs="String(tabs)" />' }
+    const header = { props: { toolbar: Boolean }, template: '<div class="header-stub" :data-tabs="String(toolbar)"><slot /></div>' }
     const w = mount(EventPage, {
       global: {
         plugins: [router],
-        stubs: { LayoutBase: stub, LayoutSidebar: stub, PageEventHeader: header, EventPageMapper: stub },
+        stubs: { PageFrame: header, EventControls: stub, EventPageMapper: stub },
       },
     })
     expect(w.get('.header-stub').attributes('data-tabs')).toBe('false')

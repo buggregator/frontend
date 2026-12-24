@@ -19,7 +19,7 @@ const open = async () => {
   })
   const w = mount(MockServerPage, {
     attachTo: document.body,
-    global: { plugins: [router], stubs: { LayoutSidebar: true } }
+    global: { plugins: [router] }
   })
   await vi.dynamicImportSettled()
   await flushPromises()
