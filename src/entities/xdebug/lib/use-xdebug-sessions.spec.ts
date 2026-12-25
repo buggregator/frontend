@@ -82,4 +82,18 @@ describe('useXdebugSessions', () => {
     list.setSettings({ mode: 'standalone', pause_on_first_line: true, idle_timeout_seconds: 600 })
     expect(list.config.value).toMatchObject({ enabled: true, mode: 'standalone', pause_on_first_line: true })
   })
+
+  // Review of #548: the page reads again on every connect; its skeleton would
+  // drop what is typed in the breakpoint field.
+  it('stays ready while it reads again', async () => {
+    const list = useXdebugSessions(makeApi(true, [s('1')]))
+    const first = list.load()
+    expect(list.state.value).toBe('loading')
+    await first
+
+    const again = list.load()
+    expect(list.state.value).toBe('ready')
+    await again
+    expect(list.state.value).toBe('ready')
+  })
 })
