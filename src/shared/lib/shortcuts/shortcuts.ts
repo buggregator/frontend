@@ -72,13 +72,13 @@ const FIXED: Shortcut[] = [
   // Handled by itself (it needs Ctrl or ⌘); no plain key triggers it.
   { id: 'palette', group: 'everywhere', keys: [], caps: ['Ctrl/⌘ K'], label: 'Go to a page, project, setting or action', singleKey: false },
   // The same: Ctrl or ⌘.
-  { id: 'undo', group: 'everywhere', keys: [], caps: ['Ctrl/⌘ Z'], label: 'Undo a clear, while its notice is shown', singleKey: false },
+  { id: 'undo', group: 'everywhere', keys: [], caps: ['Ctrl/⌘ Z'], label: 'Undo a clear or a deletion, while its notice is shown', singleKey: false },
   { id: 'go-home', group: 'everywhere', keys: ['0'], label: 'All events', singleKey: true },
   { id: 'go-favorites', group: 'everywhere', keys: ['f'], label: 'Favorites', singleKey: true },
   { id: 'pause', group: 'everywhere', keys: ['p'], label: 'Pause / resume live updates', singleKey: true },
 
-  { id: 'list-next', group: 'event-list', keys: ['j', 'ArrowDown'], caps: ['j', '↓'], label: 'Next event', singleKey: true },
-  { id: 'list-prev', group: 'event-list', keys: ['k', 'ArrowUp'], caps: ['k', '↑'], label: 'Previous event', singleKey: true },
+  { id: 'list-next', group: 'event-list', keys: ['j', 'ArrowDown'], caps: ['j', '↓'], label: 'Next event; next trace or log line', singleKey: true },
+  { id: 'list-prev', group: 'event-list', keys: ['k', 'ArrowUp'], caps: ['k', '↑'], label: 'Previous event, trace or log line', singleKey: true },
   { id: 'list-open', group: 'event-list', keys: ['Enter'], label: 'Open event', singleKey: true },
   { id: 'list-delete', group: 'event-list', keys: ['x'], label: 'Delete event', singleKey: true },
   { id: 'list-pin', group: 'event-list', keys: ['l'], label: 'Add to / remove from favorites', singleKey: true },

@@ -2,6 +2,7 @@
 import type { NormalizedEvent } from '@/shared/types'
 import { PreviewCard, SectionCard, ValueDump } from '@/shared/ui'
 import { useDump } from '../../lib/use-dump'
+import { varDumpSummary } from '../../lib/var-dump-summary'
 import type { VarDump } from '../../types'
 import VarDumpSource from '../var-dump-source.vue'
 
@@ -18,6 +19,7 @@ const { value, label, source } = useDump(() => props.event)
   <PreviewCard
     :event="event"
     :title="label"
+    :summary="varDumpSummary(event.payload).title"
   >
     <SectionCard
       flush

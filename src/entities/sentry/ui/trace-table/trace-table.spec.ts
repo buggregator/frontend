@@ -1,5 +1,6 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { RouteName } from '@/shared/types'
 import type { SentryTrace } from '../../types'
@@ -26,6 +27,11 @@ const mountTable = (traces: SentryTrace[]) =>
 
 // The Traces section list (#9245, design #9236 A).
 describe('TraceTable', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+  })
+
   it('a failed trace says how much failed; the route is set apart', () => {
     const row = mountTable([trace({ failed_spans: 2 })]).get('[data-test="trace-row"]')
 

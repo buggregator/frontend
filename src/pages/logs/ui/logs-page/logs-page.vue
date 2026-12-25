@@ -11,6 +11,7 @@ import {
   SetupGuide
 } from '@/widgets/ui'
 import { useNavVariant } from '@/shared/lib/shell'
+import { useRowKeys } from '@/shared/lib/use-row-keys'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
 import { AppButton, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -209,6 +210,7 @@ const bars = computed(() => toLogBars(histogram.value, filters.value.window, dat
 const rowKey = (line: LogLine) => `log-${line.source}-${line.id}`
 const keys = computed(() => rows.value.map(rowKey))
 const { scroller, range, padTop, padBottom } = useVirtualFeed(keys, { estimate: 30, firstPage: 60 })
+useRowKeys(scroller, '.expandable-row__toggle')
 const rendered = computed(() => rows.value.slice(range.value.start, range.value.end))
 
 const expanded = ref(new Set<string>())
