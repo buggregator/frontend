@@ -67,7 +67,8 @@ const isNarrowed = computed(() => !!query.value.trim() || show.value.length > 0)
 if (!isDetail) useSentryShown('crons', () => (isNarrowed.value ? shown.value.length : undefined))
 // It stands first, so it is what opens by itself.
 const rows = computed(() => [
-  ...(isNarrowed.value ? [] : [allCronsRow(monitors.value, now.value)]),
+  // Without a job there is nothing to open: the page has the whole width then.
+  ...(isNarrowed.value || !monitors.value.length ? [] : [allCronsRow(monitors.value, now.value)]),
   ...cronRows(shown.value, now.value)
 ])
 const asRows = useRowList(() => rows.value, () => isInitialLoading.value)

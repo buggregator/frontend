@@ -23,10 +23,10 @@ vi.mock('@/shared/lib/use-events', async (original) => {
   const real = await original<typeof import('@/shared/lib/use-events')>()
   return { ...real, useEvents: () => ({ ...real.useEvents(), events: { ...real.useEvents().events, removeList } }) }
 })
-const getTraces = vi.fn()
+const getTracesByIds = vi.fn()
 vi.mock('@/entities/sentry', async (original) => ({
   ...(await original<object>()),
-  useSentryRequests: () => ({ getTraces }),
+  useSentryRequests: () => ({ getTracesByIds }),
   onSentryEvent: () => {}
 }))
 
@@ -80,7 +80,7 @@ describe('EventStream', () => {
     Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
     setActivePinia(createPinia())
-    getTraces.mockReset().mockResolvedValue({ data: streamTraces })
+    getTracesByIds.mockReset().mockResolvedValue({ data: streamTraces })
     follow.value = false
   })
   afterEach(() => {
@@ -124,7 +124,7 @@ describe('EventStream', () => {
     try {
       const at = Date.now() / 1000
       const events = Array.from({ length: n }, () => ({ ...errorEvent(0, 'part', 'E', 'boom'), timestamp: at }))
-      getTraces.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
+      getTracesByIds.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
       await open(events)
       expect(heads()[0]).toContain('running')
       const ticking = vi.getTimerCount()
@@ -146,6 +146,20 @@ describe('EventStream', () => {
       vi.setSystemTime(Date.now() + 86_400_000)
       await vi.advanceTimersByTimeAsync(60_000)
       expect(wrapper.get('[data-test="day-line"]').text()).toMatch(/^Yesterday, /)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a new event right after midnight: the rows of yesterday say so before the clock ticks', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      vi.setSystemTime(new Date(2026, 11, 25, 23, 59, 50))
+      const store = await open([{ ...mailEvent(0, undefined, 'Old'), timestamp: Date.now() / 1000 }])
+      vi.setSystemTime(new Date(2026, 11, 26, 0, 0, 2))
+      store.addList([{ ...mailEvent(1, undefined, 'New'), timestamp: Date.now() / 1000 }])
+      await flushPromises()
+      expect(wrapper.findAll('[data-test="day-line"]').map((l) => l.text())).toEqual(['Yesterday, 25 December'])
     } finally {
       vi.useRealTimers()
     }

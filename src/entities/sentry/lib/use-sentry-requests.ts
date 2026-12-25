@@ -83,6 +83,13 @@ export const useSentryRequests = () => {
     return fetchJSON<PaginatedResponse<SentryTrace>>(`${TRACES}${qs ? `?${qs}` : ''}`)
   }
 
+  // Named one by one they need no project and no period: the request of an event
+  // may be stored in another project than the event.
+  const getTracesByIds = (ids: string[]) => {
+    const qs = new URLSearchParams({ ids: ids.join(','), window: 'all' }).toString()
+    return fetchJSON<PaginatedResponse<SentryTrace>>(`${TRACES}?${qs}`)
+  }
+
   // No project: a trace can span several projects, and with ?project the
   // server answers 404 when the trace has no transaction in that project.
   const getTraceDetail = (traceId: string) =>
@@ -248,6 +255,7 @@ export const useSentryRequests = () => {
     getExceptionsGrouped,
     getExceptionDetail,
     getTraces,
+    getTracesByIds,
     getKnownTraces,
     getTraceDetail,
     getTraceRelated,

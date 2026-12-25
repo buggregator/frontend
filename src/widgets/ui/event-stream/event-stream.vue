@@ -80,8 +80,13 @@ watch(follow, (on) => on && release())
 
 // ---- groups ----
 const isFlat = computed(() => props.type !== PAGE_TYPES.ALL_EVENT_TYPES)
-const since = new Map<string, number>()
-const groups = computed(() => groupEvents(shown.value, { byTrace: !isFlat.value, since }))
+// Another project, period or filter is another list: a request begins there with
+// the first of its events that list has.
+const since = computed(() => {
+  void listFor.value
+  return new Map<string, number>()
+})
+const groups = computed(() => groupEvents(shown.value, { byTrace: !isFlat.value, since: since.value }))
 const stickyGroups = computed(() => groupEvents(stickyEvents.value, { byTrace: false, isOrdered: true }))
 const heads = useTraceHeads(groups)
 const headOf = ({ traceId }: Group) => (traceId ? heads.get(traceId) : undefined)
@@ -107,7 +112,7 @@ watch(scroller, (el) => {
 // A row shows only the clock: where the day changes, a line says it.
 const today = useToday()
 const days = computed(() => {
-  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today.value)
+  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today())
   return new Map(groups.value.map(({ key }, i) => [key, labels[i]]))
 })
 

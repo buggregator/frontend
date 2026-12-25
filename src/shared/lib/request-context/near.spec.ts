@@ -22,6 +22,11 @@ describe('what happened around the same time', () => {
     expect(ids(nearOnly(near, request, none))).toEqual(['start', 'mail', 'end'])
   })
 
+  it('a slow request that ran at that moment or ended just before it is close', () => {
+    const near = [item('ran', -5600, { duration_ms: 9000 }), item('ended', -5600, { duration_ms: 5400 }), item('long over', -9000, { duration_ms: 5400 })]
+    expect(ids(nearOnly(near, [item('me', 0)], none))).toEqual(['ran', 'ended'])
+  })
+
   it('from another machine it is not of it; without a name it may be', () => {
     const events: Record<string, ServerEvent<unknown>> = {
       me: event({ server_name: 'web-1' }), same: event({ payloads: [{ origin: { hostname: 'web-1' } }] }),
