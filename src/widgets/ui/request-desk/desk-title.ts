@@ -34,7 +34,8 @@ export const deskTitleOf = ({ items, detail, events }: Known, now: number) => {
     project: null,
     lines: [],
     events,
-    startedAt,
+    // As the list counts: from its first event in the feed, not from a stored part.
+    startedAt: Math.min(...items.map((item) => (item.type && secondsOf(item.time)) || Infinity)),
     lastAt: lastAtOf(items)
   }
   return {
