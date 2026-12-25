@@ -24,7 +24,7 @@ describe('tiedRows', () => {
       ['sentry-trace', 'POST /checkout', '1 failed', true, trace],
       ['monolog', '2 logs', '1 error', true, logs],
       ['smtp', 'mail m', undefined, false, '/smtp/m'],
-      ['var-dump', 'Var Dump', undefined, false, '/var-dump/d']
+      ['var-dump', 'Var dump', undefined, false, '/var-dump/d']
     ])
   })
 

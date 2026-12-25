@@ -1,9 +1,10 @@
 // Colours of the charts (#11756), checked for colour blindness. A colour
 // belongs to a value, not to its rank. Where the kit has a colour of its own
-// (--l1, --lbad…) the skin gives it; 2 to 7 are the same in every skin.
+// (--l1, --lbad…) the skin gives it; 3 to 7 are the same in every skin.
+// No orange: it says «look here».
 @mixin tokens {
   --chart-1: var(--l2, #257de0);
-  --chart-2: #f47230;
+  --chart-2: var(--l1, #0b2f63);
   --chart-3: #00b894;
   --chart-4: #f2a600;
   --chart-5: #ee7fac;
@@ -24,7 +25,7 @@
 
   .dark & {
     --chart-1: var(--l2, #338ced);
-    --chart-2: #e76624;
+    --chart-2: var(--l1, #b6d5f8);
     --chart-3: #00a888;
     --chart-4: #d28e05;
     --chart-5: #e24d8b;

@@ -2,7 +2,7 @@ import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { SMTP, SmtpRuleInput } from '../types'
 import { emptyRule } from './smtp-rule'
 
-// «Make rule from this mail» (#531): the mail page opens the Rules tab with a
+// «Make a rule» (#531): the mail page opens the Rules tab with a
 // new rule whose sender and recipient come from the mail. The mail travels in
 // the address, so a reload keeps the draft.
 
@@ -27,7 +27,7 @@ export const mailRuleSeed = (uuid: string, payload: Partial<SMTP>, project?: str
   project: project ?? ''
 })
 
-/** Where «Make rule from this mail» goes. */
+/** Where «Make a rule» goes. */
 export const mailRuleLink = (seed: MailRuleSeed): { path: string; query: LocationQueryRaw } => ({
   path: SMTP_RULES_PATH,
   query: {

@@ -18,6 +18,8 @@ import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 usePaneTitle('Sentry Exceptions | Buggregator')
 
+const emit = defineEmits<{ count: [{ shown: number; total: number } | null] }>()
+
 const {
   grouped,
   groupedItems,
@@ -65,6 +67,9 @@ useSentryShown('exceptions', () =>
   !grouped.value && feed.value.shown < feed.value.total ? feed.value.shown : undefined
 )
 
+// The groups count something else than the errors of the menu.
+watch([grouped, feed], () => emit('count', grouped.value ? null : feed.value), { immediate: true })
+
 watch(grouped, () => {
   if (grouped.value) fetchList()
 })
@@ -72,7 +77,14 @@ watch(grouped, () => {
 // Refetch on a project or period change: both are mixed into the request in
 // use-sentry-requests, but neither triggers reactivity on its own.
 const eventsStore = useEventsStore()
-const { activeProjectKey, period } = storeToRefs(eventsStore)
+const { activeProjectKey, period, clears } = storeToRefs(eventsStore)
+
+// Cleared, with «Undo» still on offer: the server has the groups until then.
+const isCleared = computed(() => clears.value.some((c) => !c.type || c.type === EventTypes.Sentry))
+const shownGroups = computed(() => (isCleared.value ? [] : groupedItems.value))
+watch(isCleared, (is) => {
+  if (!is && grouped.value) fetchList()
+})
 
 watch([activeProjectKey, period], () => {
   page.value = 1
@@ -122,11 +134,11 @@ onSentryEvent(() => {
       />
 
       <ul
-        v-else-if="groupedItems.length > 0"
+        v-else-if="shownGroups.length > 0"
         class="sentry-exceptions-page__groups"
       >
         <li
-          v-for="group in groupedItems"
+          v-for="group in shownGroups"
           :key="group.fingerprint"
         >
           <SentryExceptionGroupCard :group="group" />
@@ -177,7 +189,7 @@ onSentryEvent(() => {
       />
 
       <div
-        v-if="!isInitialLoading && total > 0"
+        v-if="!isInitialLoading && !isCleared && total > 0"
         class="sentry-exceptions-page__footer"
       >
         {{ total }} group{{ total !== 1 ? 's' : '' }}{{

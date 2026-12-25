@@ -52,7 +52,7 @@ onSentryEvent(() => {
       v-else-if="items.length === 0"
       section-id="sentry-feedback"
       section-title="Feedback"
-      kicker="Sentry · Feedback"
+      kicker="Feedback"
     />
 
     <SentryFeedbackList

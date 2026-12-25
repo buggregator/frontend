@@ -22,12 +22,12 @@ const feedFiltersText = computed(() =>
   feedFilters.value.map((f) => `${facetLabel(f.key)} ${f.not ? '≠' : '='} ${f.value}`).join(' · ')
 )
 
-// «HTTP dumps», but «SMTP events».
+// «No CSP reports yet», «No mails yet», but «No Ray events yet».
 const nothingYet = computed(() => {
   if (props.type === EventTypes.Sentry) {
     return { title: 'No errors yet', text: 'Good news, or your app is not connected.' }
   }
-  const name = PAGES_SETTINGS[props.type].sidebarTitle
+  const name = props.type === EventTypes.Smtp ? 'mails' : PAGES_SETTINGS[props.type].sidebarTitle
   return { title: `No ${name.endsWith('s') ? name : `${name} events`} yet` }
 })
 

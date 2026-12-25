@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import moment from 'moment'
 import { computed } from 'vue'
+import { BreakableName } from '../breakable-name'
 import { EventTabs } from '../event-tabs'
 import { EventTile } from '../event-tile'
 import type { TabItem } from '../tabs'
@@ -63,7 +64,7 @@ const tabs = computed<TabItem[]>(() =>
       <div class="event-view__about">
         <h2 class="event-view__title">
           <slot name="title">
-            {{ title }}
+            <BreakableName :name="title" />
           </slot>
         </h2>
         <slot name="subtitle">

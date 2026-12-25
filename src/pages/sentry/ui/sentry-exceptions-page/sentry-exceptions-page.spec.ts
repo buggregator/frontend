@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import { LayoutPreviewEvents } from '@/widgets/ui'
 import { reloadSentryFilters, useSentryFilters } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
+import { EventTypes } from '@/shared/types'
 import SentryExceptionsPage from './sentry-exceptions-page.vue'
 
 // SentryNoExceptions is async: wait for its chunk, then for the render.
@@ -15,20 +16,22 @@ const settle = async () => {
 
 const sentryCounts = ref({ exceptions: 0, traces: 0, logs: 0, metrics: 0 })
 const countsLoaded = ref(true)
+const groupedItems = ref<unknown[]>([])
+const fetchList = vi.fn()
 
 vi.mock('@/entities/sentry/lib', async () => ({
   ...(await vi.importActual<object>('@/entities/sentry/lib/use-sentry-filters')),
   ...(await vi.importActual<object>('@/entities/sentry/lib/use-sentry-shown')),
   useSentryExceptions: () => ({
     grouped: ref(false),
-    groupedItems: ref([]),
+    groupedItems,
     hasLoaded: ref(true),
     error: ref(''),
     isInitialLoading: ref(false),
     total: ref(0),
     page: ref(1),
     filters: { level: null },
-    fetchList: vi.fn(),
+    fetchList,
   }),
   onSentryEvent: vi.fn(),
   useSentryCounts: () => ({ counts: sentryCounts, loaded: countsLoaded }),
@@ -102,6 +105,40 @@ describe('SentryExceptionsPage', () => {
     await panel.get('button').trigger('click')
     expect(f.exceptionsLevel).toBe('')
     expect(wrapper.find('[data-test="grouped-level-empty"]').exists()).toBe(false)
+  })
+
+  it('cleared: the groups go at once and are asked for again when «Undo» is over', async () => {
+    useSentryFilters().exceptionsView = 'grouped'
+    groupedItems.value = [{ fingerprint: 'a' }]
+    const wrapper = mount(SentryExceptionsPage, {
+      global: { stubs: { SentryExceptionGroupCard: { template: '<i class="group" />' }, NoEventsYet: true, RouterLink: RouterLinkStub } }
+    })
+    await settle()
+    expect(wrapper.findAll('.group')).toHaveLength(1)
+
+    const store = useEventsStore()
+    const clear = store.beginClear(EventTypes.Sentry)
+    await settle()
+    expect(wrapper.findAll('.group')).toHaveLength(0)
+
+    fetchList.mockClear()
+    store.undoClear(clear)
+    await settle()
+    expect(fetchList).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('.group')).toHaveLength(1)
+    groupedItems.value = []
+    wrapper.unmount()
+  })
+
+  it('says how many its timeline has, and nothing of the groups', async () => {
+    const wrapper = mount(SentryExceptionsPage, {
+      global: { stubs: { LayoutPreviewEvents: true, NoEventsYet: true, RouterLink: RouterLinkStub } }
+    })
+    wrapper.findComponent(LayoutPreviewEvents).vm.$emit('count', 3, 23)
+    await settle()
+    useSentryFilters().exceptionsView = 'grouped'
+    await settle()
+    expect(wrapper.emitted('count')?.slice(1)).toEqual([[{ shown: 3, total: 23 }], [null]])
   })
 
   // #9237: traces or logs arrived but no exception: say so, link there.
