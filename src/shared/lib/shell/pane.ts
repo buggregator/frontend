@@ -19,10 +19,19 @@ import type { RouteLocationRaw } from 'vue-router'
 // (#12593). Each stands in a pane; a page alone on screen has none.
 export type PaneName = 'list' | 'detail'
 
+// One thing a list may open.
+export type PaneOffer = {
+  id: string
+  to: RouteLocationRaw
+  // What the row is of when it stands for several (equal errors) and leads to one
+  // of them, and how many: the one it leads to may change.
+  group?: string
+  count?: number
+}
 // What a list tells the shell: what may be opened from it, in its order, and
 // how to go to the next one. A list that tells nothing is read by its links.
 export type PaneList = {
-  offers: { id: string; to: RouteLocationRaw }[]
+  offers: PaneOffer[]
   isLoading: boolean
   // Without it the shell goes from link to link.
   step?: (by: 1 | -1) => void
@@ -105,7 +114,7 @@ export const useRowList = (
   usePaneList(() => {
     const own = more(asRows.value)
     return own && {
-      offers: rows().map(({ id, to }) => ({ id, to })),
+      offers: rows().map(({ id, to, group, count }) => ({ id, to, group, count })),
       isLoading: isLoading(),
       canBeWide: true,
       ...own

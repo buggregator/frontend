@@ -151,6 +151,7 @@ export const errorGroupRow = (group: SentryErrorGroup, isOpened: (id: string) =>
       // An error is what the list is of: only another level is worth a word.
       ...(!isBad && group.level && { state: group.level, tone: 'warn' as const })
     },
+    group: group.fingerprint,
     count: group.count,
     time: listTime(group.last_seen),
     timeHint: `First ${hint(group.first_seen)}, last ${hint(group.last_seen)}`,

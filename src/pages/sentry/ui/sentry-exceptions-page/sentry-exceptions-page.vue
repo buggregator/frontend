@@ -39,6 +39,12 @@ const {
 const sentryFilters = useSentryFilters()
 grouped.value = sentryFilters.exceptionsView === 'grouped'
 filters.level = sentryFilters.exceptionsLevel || null
+const sortOf = () => (sentryFilters.exceptionsSort === 'count' ? 'count' : 'last_seen')
+filters.sort = sortOf()
+watch(sortOf, (sort) => {
+  filters.sort = sort
+  if (grouped.value) fetchList()
+})
 
 watch(
   () => sentryFilters.exceptionsView,
@@ -103,19 +109,13 @@ watch(waitingIds, async (now, before) => {
   if (grouped.value && [...before].some((id) => !now.has(id))) await fetchList()
   deletedIds.value = waitingIds.value
 })
-const inOrder = computed(() =>
-  sentryFilters.exceptionsSort === 'count'
-    ? groupedItems.value
-    : [...groupedItems.value].sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen))
-)
 const groups = computed(() =>
-  inOrder.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
+  groupedItems.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
 )
 const shownTotal = computed(() => total.value - (groupedItems.value.length - groups.value.length))
-// The server gives the most frequent ones only: a new error may not be among them.
 const countText = computed(() =>
   total.value > groupedItems.value.length
-    ? `The ${groups.value.length} most frequent of ${shownTotal.value} groups`
+    ? `${groups.value.length} of ${shownTotal.value} groups`
     : `${shownTotal.value} group${shownTotal.value !== 1 ? 's' : ''}`
 )
 const isCleared = computed(

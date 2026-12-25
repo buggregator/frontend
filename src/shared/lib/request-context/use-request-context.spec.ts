@@ -46,6 +46,14 @@ describe('useRequestContext', () => {
     expect(fetchMock.mock.calls[0][0]).toContain('/api/related?uuid=me&window_sec=2&limit=300')
   })
 
+  it('what the server calls near stands as it is, however far from the event', async () => {
+    const nearby = [item('far', { offset_ms: -599_000, matched_by: 'time' }), item('n', { offset_ms: 90, matched_by: 'time' })]
+    fetchMock.mockResolvedValue(json(answer({ nearby })))
+    const context = run({ uuid: 'me' })
+    await flushPromises()
+    expect(context.nearby.value.map((i) => i.id)).toEqual(['far', 'n'])
+  })
+
   it('starts from a trace too, and asks nothing without a start', async () => {
     fetchMock.mockResolvedValue(json(answer()))
     const start = ref<RequestStart | null>(null)

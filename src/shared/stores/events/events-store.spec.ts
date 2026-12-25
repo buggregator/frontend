@@ -164,10 +164,13 @@ describe('eventsStore', () => {
       return { store, left: () => ids(store.events).sort() }
     }
 
-    it('by names: those go, a pinned one and one stored after the bound stay', () => {
+    it('by names: the server names what it deleted, a pin made here since does not keep it', () => {
       const { store, left } = setup()
-      store.dropCleared('p1', { until: 20, uuids: ['old', 'pinned', 'new'], keep_pinned: true })
-      expect(left()).toEqual(['error', 'new', 'other', 'pinned'])
+      store.dropCleared('p1', { until: 20, uuids: [], keep_pinned: true })
+      expect(left()).toEqual(['error', 'new', 'old', 'other', 'pinned'])
+      store.dropCleared('p1', { until: 20, uuids: ['old', 'pinned'], keep_pinned: true })
+      expect(left()).toEqual(['error', 'new', 'other'])
+      expect(store.lockedIds).toEqual([])
     })
 
     it('by time: of its project and type only', () => {
