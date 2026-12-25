@@ -20,6 +20,7 @@ import { useDeskKeys } from './use-desk-keys'
 import { useDeskPlaces } from './use-desk-places'
 import { ENTRY_IS_THERE, useDeskWords } from './use-desk-words'
 import { useListEdge } from './use-list-edge'
+import { useOpenAgain } from './use-open-again'
 import { useWordKeys } from './use-word-keys'
 
 // «Desk» (design #12460): one line of words on top, the list on the left, what
@@ -150,6 +151,7 @@ const paneOf = (name: PaneName): Pane => ({
   name,
   width: useElementSize(name === 'list' ? listEl : detailEl, { width: 400, height: 0 }).width,
   openId,
+  isWhole: computed(() => detail.value?.query.section === 'overview'),
   isBeside,
   list: paneList,
   isAddressed: computed(() => isAddressed(name)),
@@ -212,6 +214,22 @@ useEventsStore().$onAction(({ name, args, store, after }) => {
     const next = nextOf(offers, id, (other) => there.has(other as never))
     router.replace(next && !isPhone.value ? next.to : (list.value?.fullPath ?? '/'))
   })
+})
+
+useOpenAgain({
+  opened: () =>
+    openId.value && detail.value
+      ? { id: openId.value, at: { page: detail.value, isPassive: isPassive.value, list: list.value?.path } }
+      : undefined,
+  open: (id, at) => {
+    // The person is somewhere else by now.
+    if (!hasList.value || isWide.value || list.value?.path !== at.list) return
+    if (place.value === 'list' && at.isPassive) {
+      lastPick++
+      held = id
+      passive.value = at.page
+    } else router[place.value === 'list' ? 'push' : 'replace'](at.page.fullPath)
+  }
 })
 
 // On a phone one of them is seen: the focus goes along.

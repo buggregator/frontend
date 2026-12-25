@@ -49,9 +49,10 @@ const open = async (events = streamEvents(), props = {}) => {
 const openInPane = async (events = streamEvents(), first?: string) => {
   const openId = ref(first)
   const isBeside = ref(true)
+  const isWhole = ref(false)
   const list = shallowRef<PaneList>()
   const pane: Pane = {
-    name: 'list', list, openId: computed(() => openId.value), isBeside: computed(() => isBeside.value),
+    name: 'list', list, openId: computed(() => openId.value), isBeside: computed(() => isBeside.value), isWhole: computed(() => isWhole.value),
     width: ref(400), isPicked: computed(() => true),
     isAddressed: computed(() => false), ownsKey: (e) => !['j', 'k', 'Enter'].includes(e.key)
   }
@@ -66,7 +67,7 @@ const openInPane = async (events = streamEvents(), first?: string) => {
     { attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } }
   )
   await flushPromises()
-  return { store, openId, isBeside, list }
+  return { store, openId, isBeside, isWhole, list }
 }
 const selected = () => wrapper.findAll('.event-row--selected').map((r) => r.text())
 const heads = () => wrapper.findAll('[data-test="stream-head"]').map((h) => [...h.element.children].map((el) => el.textContent?.trim()).join(' '))
@@ -96,6 +97,46 @@ describe('EventStream', () => {
     // A trace nobody stored, with one event: no head of its own.
     expect(heads()).toHaveLength(4)
     expect(rows()).toContain('Log: Payment provider is unreachable')
+  })
+
+  // #12641: Overview marked the first event of the request.
+  it('the head of a group is marked while all of its request is open; J goes to its first row, K above it', async () => {
+    const events = ['t1', 't2'].flatMap((id, i) => [mailEvent(90 - i * 40, id, `Late ${id}`), mailEvent(80 - i * 40, id, `Early ${id}`)])
+    const { openId, isWhole, list } = await openInPane(events, events[3].uuid)
+    const marked = () => wrapper.findAll('.stream-group__head--open').length
+    expect([selected().length, marked()]).toEqual([1, 0])
+    isWhole.value = true
+    await nextTick()
+    expect([selected().length, marked()]).toEqual([0, 1])
+    expect(wrapper.get('[aria-current=true]').classes()).toContain('stream-group__name')
+    press('x')
+    expect(removeList).not.toHaveBeenCalled()
+
+    const goes = (by: 1 | -1) => {
+      router.push.mockClear()
+      list.value!.step!(by)
+      return router.push.mock.calls[0]?.[0].params.id
+    }
+    expect(goes(1)).toBe(events[3].uuid)
+    openId.value = events[1].uuid
+    await nextTick()
+    openId.value = events[3].uuid
+    await nextTick()
+    expect(goes(-1)).toBe(events[0].uuid)
+  })
+
+  it('another list starts a request at the first of its own events', async () => {
+    const events = [mailEvent(90, 't1', 'Late'), mailEvent(30, 't1', 'Early')]
+    const store = await open(events)
+    const time = () => wrapper.get('[data-test="stream-head"] time').attributes('title')
+    const all = time()
+    store.initializeEvents([events[0], mailEvent(95, 't1', 'Later')])
+    await nextTick()
+    // An event was deleted: it stays where it stood.
+    expect(time()).toBe(all)
+    store.listFor = 'shop||'
+    await nextTick()
+    expect(time()).not.toBe(all)
   })
 
   it('a request that sent 247 events takes five rows', async () => {

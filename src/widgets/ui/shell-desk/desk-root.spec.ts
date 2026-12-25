@@ -255,6 +255,36 @@ describe('Desk', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 
+  // #12641: the next one stayed open.
+  it('«Undo» opens what came back, unless the person has left the list', async () => {
+    const store = useEventsStore()
+    store.events = ['a', 'b', 'c'].map((uuid) => ({ uuid, type: 'smtp' })) as never
+    await open('/smtp')
+    await page.find('#b').trigger('click')
+    await flushPromises()
+    const first = store.beginDelete(['b'] as never)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp/c')
+    const second = store.beginDelete(['c'] as never)
+    await flushPromises()
+    store.undoClear(second)
+    store.undoClear(first)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp/b')
+
+    // Another row was deleted: the open one stays.
+    store.undoClear(store.beginDelete(['a'] as never))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp/b')
+
+    const last = store.beginDelete(['b'] as never)
+    await router.push('/settings')
+    await flushPromises()
+    store.undoClear(last)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/settings')
+  })
+
   it('the way back to the list changes nothing in it', async () => {
     await open('/')
     await page.find('#b').trigger('click')

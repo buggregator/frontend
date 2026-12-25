@@ -259,6 +259,31 @@ describe('useClear', () => {
       expect(lines()).toEqual(['Event deleted'])
     })
 
+    // #12644: the «Undo» of the deletion gave nothing back, the clear held it.
+    it('a clear takes the waiting deletions into its line: one «Undo» for all', async () => {
+      transport.getEventsAll.mockRejectedValue(new Error('offline'))
+      useClear().remove(['b'])
+      await flushPromises()
+      useClear().clear(EventTypes.Smtp, 'SMTP')
+      expect(lines()).toEqual(['SMTP events cleared, favorites stay'])
+      runOffer()
+      expect(ids()).toEqual(['d', 'c', 'b', 'a'])
+
+      useClear().remove(['b'])
+      useClear().clear(EventTypes.Smtp, 'SMTP')
+      useClear().remove(['c'])
+      expect(lines()).toEqual(['SMTP events cleared, favorites stay', 'Event deleted'])
+      await vi.advanceTimersByTimeAsync(UNDO_MS)
+      expect(transport.deleteEventsList.mock.calls.map(([sent]: unknown[]) => sent)).toEqual([['b'], ['c']])
+      expect(transport.deleteEventsByType).toHaveBeenCalledOnce()
+    })
+
+    it('a clear of another type leaves the line of a deletion alone', () => {
+      useClear().remove(['b'])
+      useClear().clear(EventTypes.Sentry, 'Sentry')
+      expect(lines()).toEqual(['Event deleted', 'Sentry events cleared, favorites stay'])
+    })
+
     it('all of a line leave with the page', async () => {
       useClear().remove(['d'])
       useClear().remove(['b'])

@@ -38,6 +38,7 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
     <div
       role="status"
       aria-live="polite"
+      aria-atomic="false"
       class="toasts"
       @pointerover="holdToast('pointer')"
       @pointerleave="releaseToast('pointer')"
