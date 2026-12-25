@@ -99,6 +99,75 @@ describe('EventStream', () => {
     expect(rows()).toContain('Log: Payment provider is unreachable')
   })
 
+  it('a request that sent 247 events takes five rows', async () => {
+    await open()
+    const group = wrapper.findAllComponents({ name: 'StreamGroup' }).find((g) => g.text().includes('SendShippingMails'))!
+    expect(group.findAll('.event-row').map((r) => r.text().replace(/\s+/g, ' '))).toEqual([
+      expect.stringContaining('StockWarning'),
+      expect.stringMatching(/\$order->lines.*214/),
+      expect.stringContaining('18 mails'),
+      expect.stringContaining('12 logs'),
+      expect.stringContaining('/stock')
+    ])
+  })
+
+  it('a line says the day where it changes', async () => {
+    const dayOf = (days: number) => mailEvent(600 - days * 86_400, undefined, `Mail of ${days}`)
+    await open([dayOf(0), dayOf(1), dayOf(1), dayOf(7)])
+    const lines = wrapper.findAll('[data-test="day-line"]').map((d) => d.text())
+    expect(lines).toEqual([expect.stringMatching(/^Yesterday, /), expect.stringMatching(/^\w+day, \d+ \w+/)])
+    // Over the first row of its day, inside what the list measures.
+    expect(wrapper.get('[data-test="day-line"]').element.parentElement!.textContent).toContain('Mail of 1')
+  })
+
+  it.each([1, 2])('%s event(s) and a stored part of their trace: runs, then the clock stops', async (n) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      const at = Date.now() / 1000
+      const events = Array.from({ length: n }, () => ({ ...errorEvent(0, 'part', 'E', 'boom'), timestamp: at }))
+      getTracesByIds.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
+      await open(events)
+      expect(heads()[0]).toContain('running')
+      const ticking = vi.getTimerCount()
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(heads()[0]).toMatch(/running .*10 s/)
+      await vi.advanceTimersByTimeAsync(25_000)
+      expect(heads()[0]).not.toContain('running')
+      expect(vi.getTimerCount()).toBe(ticking - 1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the page stays open past midnight: the day is said without a new event', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      await open([{ ...mailEvent(0, undefined, 'Mail'), timestamp: Date.now() / 1000 }])
+      expect(wrapper.findAll('[data-test="day-line"]')).toHaveLength(0)
+      vi.setSystemTime(Date.now() + 86_400_000)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(wrapper.get('[data-test="day-line"]').text()).toMatch(/^Yesterday, /)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a new event right after midnight: the rows of yesterday say so before the clock ticks', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      vi.setSystemTime(new Date(2026, 11, 25, 23, 59, 50))
+      const store = await open([{ ...mailEvent(0, undefined, 'Old'), timestamp: Date.now() / 1000 }])
+      vi.setSystemTime(new Date(2026, 11, 26, 0, 0, 2))
+      store.addList([{ ...mailEvent(1, undefined, 'New'), timestamp: Date.now() / 1000 }])
+      await flushPromises()
+      expect(wrapper.findAll('[data-test="day-line"]').map((l) => l.text())).toEqual(['Yesterday, 25 December'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // Below the specs that count timers: a scroll to a row goes on for some frames,
+  // which jsdom draws by an interval.
   // #12641: Overview marked the first event of the request.
   it('the head of a group is marked while all of its request is open; J goes to its first row, K above it', async () => {
     const events = ['t1', 't2'].flatMap((id, i) => [mailEvent(90 - i * 40, id, `Late ${id}`), mailEvent(80 - i * 40, id, `Early ${id}`)])
@@ -189,73 +258,6 @@ describe('EventStream', () => {
     store.listFor = 'shop||'
     await nextTick()
     expect(time()).not.toBe(all)
-  })
-
-  it('a request that sent 247 events takes five rows', async () => {
-    await open()
-    const group = wrapper.findAllComponents({ name: 'StreamGroup' }).find((g) => g.text().includes('SendShippingMails'))!
-    expect(group.findAll('.event-row').map((r) => r.text().replace(/\s+/g, ' '))).toEqual([
-      expect.stringContaining('StockWarning'),
-      expect.stringMatching(/\$order->lines.*214/),
-      expect.stringContaining('18 mails'),
-      expect.stringContaining('12 logs'),
-      expect.stringContaining('/stock')
-    ])
-  })
-
-  it('a line says the day where it changes', async () => {
-    const dayOf = (days: number) => mailEvent(600 - days * 86_400, undefined, `Mail of ${days}`)
-    await open([dayOf(0), dayOf(1), dayOf(1), dayOf(7)])
-    const lines = wrapper.findAll('[data-test="day-line"]').map((d) => d.text())
-    expect(lines).toEqual([expect.stringMatching(/^Yesterday, /), expect.stringMatching(/^\w+day, \d+ \w+/)])
-    // Over the first row of its day, inside what the list measures.
-    expect(wrapper.get('[data-test="day-line"]').element.parentElement!.textContent).toContain('Mail of 1')
-  })
-
-  it.each([1, 2])('%s event(s) and a stored part of their trace: runs, then the clock stops', async (n) => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-    try {
-      const at = Date.now() / 1000
-      const events = Array.from({ length: n }, () => ({ ...errorEvent(0, 'part', 'E', 'boom'), timestamp: at }))
-      getTracesByIds.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
-      await open(events)
-      expect(heads()[0]).toContain('running')
-      const ticking = vi.getTimerCount()
-      await vi.advanceTimersByTimeAsync(10_000)
-      expect(heads()[0]).toMatch(/running .*10 s/)
-      await vi.advanceTimersByTimeAsync(25_000)
-      expect(heads()[0]).not.toContain('running')
-      expect(vi.getTimerCount()).toBe(ticking - 1)
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it('the page stays open past midnight: the day is said without a new event', async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-    try {
-      await open([{ ...mailEvent(0, undefined, 'Mail'), timestamp: Date.now() / 1000 }])
-      expect(wrapper.findAll('[data-test="day-line"]')).toHaveLength(0)
-      vi.setSystemTime(Date.now() + 86_400_000)
-      await vi.advanceTimersByTimeAsync(60_000)
-      expect(wrapper.get('[data-test="day-line"]').text()).toMatch(/^Yesterday, /)
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it('a new event right after midnight: the rows of yesterday say so before the clock ticks', async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-    try {
-      vi.setSystemTime(new Date(2026, 11, 25, 23, 59, 50))
-      const store = await open([{ ...mailEvent(0, undefined, 'Old'), timestamp: Date.now() / 1000 }])
-      vi.setSystemTime(new Date(2026, 11, 26, 0, 0, 2))
-      store.addList([{ ...mailEvent(1, undefined, 'New'), timestamp: Date.now() / 1000 }])
-      await flushPromises()
-      expect(wrapper.findAll('[data-test="day-line"]').map((l) => l.text())).toEqual(['Yesterday, 25 December'])
-    } finally {
-      vi.useRealTimers()
-    }
   })
 
   it('on the page of one type there are no groups, a row names its request', async () => {
