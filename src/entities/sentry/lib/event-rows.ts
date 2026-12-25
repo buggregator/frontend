@@ -1,5 +1,5 @@
-import moment from 'moment'
 import { useFormats } from '@/shared/lib/formats'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { isSet, type KeyValue } from '@/shared/ui/key-values'
 import type { Sentry, SentryContextApp, SentryDevice } from '../types'
 
@@ -58,7 +58,7 @@ export const deviceRows = (device: SentryDevice) => {
     ['Free memory', size(d.free_memory)],
     ['Storage', size(d.storage_size)],
     ['Free storage', size(d.free_storage)],
-    ['Started', d.boot_time ? moment(d.boot_time as string).format('DD.MM.YYYY HH:mm:ss') : ''],
+    ['Started', d.boot_time ? formatDate(d.boot_time as string) : ''],
     ['Orientation', d.orientation],
     ['Screen density', d.screen_density],
     ['Screen DPI', d.screen_dpi],

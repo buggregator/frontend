@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { EventTag, IconSvg, SectionCard } from '@/shared/ui'
 import { formatCost } from '../../lib/metric-format'
@@ -22,7 +22,7 @@ const read = ({ id, event, totals }: Side) => ({
   id,
   title: event ? profileTitle(event.payload) : id.slice(0, 8),
   version: event?.payload.tags?.version ? String(event.payload.tags.version) : '',
-  time: event?.date ? moment(event.date).format('DD.MM.YYYY HH:mm:ss') : '',
+  time: event?.date ? formatDate(event.date) : '',
   value: totals ? formatCost(props.metric, totals[props.metric] || 0) : ''
 })
 const sides = computed(() => [

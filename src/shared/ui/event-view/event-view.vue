@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate, isValidDate, toDate } from '../../lib/formats/date-time'
 import { EventTabs } from '../event-tabs'
 import { EventTile } from '../event-tile'
 import type { TabItem } from '../tabs'
@@ -32,9 +32,9 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const time = computed(() => {
-  const at = moment(props.date)
-  return props.date && at.isValid()
-    ? { text: at.format('DD.MM.YYYY HH:mm:ss'), iso: at.toISOString() }
+  const at = toDate(props.date)
+  return isValidDate(at)
+    ? { text: formatDate(at), iso: at.toISOString() }
     : null
 })
 
