@@ -43,6 +43,20 @@ describe('SentryCronTable', () => {
     expect(w.findAll('.cron-table__why').map((r) => r.text())).toEqual(['reported a failure'])
   })
 
+  it('late, running and never run say what is known; an OK job says nothing more', () => {
+    const about = (over: Partial<CronMonitor>) =>
+      render([monitor('job', over)]).findAll('.cron-table__why').map((r) => r.text())
+    expect(about({ next_expected_at: ago(4) })).toEqual(['no check-in, due 4 min ago'])
+    expect(about({ last_status: 'in_progress', recent: [{ status: 'in_progress', started_at: ago(2) }] })).toEqual(['max 30 min'])
+    expect(about({ last_status: '', recent: [] })).toEqual(['waiting for the first check-in'])
+    expect(about({})).toEqual([])
+  })
+
+  it('a plan without words of its own is shown as written', () => {
+    const plan = render([monitor('job', { schedule: { type: 'crontab', value: '7 3-9/2 * 2 1' } })]).get('.cron-table__plan')
+    expect(plan.text()).toBe('7 3-9/2 * 2 1')
+  })
+
   it('a row: status in words, schedule, last and next run, the strip', () => {
     const row = render([monitor('cleanup-tmp', { source: 'ping' })]).get('[data-test="cron-row"]')
     const text = row.text()

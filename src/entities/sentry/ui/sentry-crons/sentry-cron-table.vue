@@ -28,9 +28,19 @@ type CronRow = {
   last: ReturnType<typeof lastRun>
   next: ReturnType<typeof nextRun>
   strip: ReturnType<typeof historyStrip>
+  plan: string
+  about: string
 }
 
-const row = (m: CronMonitor): CronRow => ({
+// What the state does not say itself; nothing for a run that just finished.
+const aboutOf = (r: Pick<CronRow, 'status' | 'last' | 'next'>) => {
+  if (r.last.bad) return r.last.note
+  if (r.status === 'late') return `no check-in, ${r.next.text}`
+  return r.status === 'ok' ? '' : r.last.note
+}
+const planOf = ({ words, expr }: CronRow['schedule']) => (words === 'Custom schedule' ? expr : words)
+
+const facts = (m: CronMonitor) => ({
   m,
   to: { name: RouteName.SentryCronJob, params: { slug: m.slug }, query: { project: m.project } },
   status: monitorStatus(m, props.now),
@@ -39,6 +49,10 @@ const row = (m: CronMonitor): CronRow => ({
   next: nextRun(m, props.now),
   strip: historyStrip(m, props.now)
 })
+const row = (m: CronMonitor): CronRow => {
+  const r = facts(m)
+  return { ...r, plan: planOf(r.schedule), about: aboutOf(r) }
+}
 
 const rows = computed(() => {
   const { attention, rest } = groupMonitors(props.monitors, props.now)
@@ -94,10 +108,13 @@ const open = useRowLink()
               {{ r.m.slug }}
             </RouterLink>
             <span
-              v-if="r.last.bad"
+              v-if="r.about"
               class="cron-table__why"
-              :class="{ 'cron-table__why--warn': r.status === 'missed' || r.status === 'late' }"
-            >{{ r.last.note }}</span>
+              :class="{
+                'cron-table__why--warn': r.status === 'missed' || r.status === 'late',
+                'cron-table__why--quiet': !r.last.bad && r.status !== 'late'
+              }"
+            >{{ r.about }}</span>
           </td>
           <td class="cron-table__now">
             <CronStatusBadge :status="r.status" />
@@ -106,7 +123,7 @@ const open = useRowLink()
             class="cron-table__plan"
             :title="r.schedule.expr || undefined"
           >
-            {{ r.schedule.words }}
+            {{ r.plan }}
           </td>
           <td
             class="cron-table__last"
@@ -204,6 +221,10 @@ td {
 
 .cron-table__why--warn {
   color: var(--warn);
+}
+
+.cron-table__why--quiet {
+  color: var(--text-2);
 }
 
 .cron-table__plan,

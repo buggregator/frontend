@@ -111,7 +111,7 @@ const rows = computed(() => {
           </td>
           <td
             class="queue-table__queue"
-            :title="r.j.connection ? `connection ${r.j.connection}` : undefined"
+            :title="[r.j.queue || 'default', r.j.connection && `connection ${r.j.connection}`].filter(Boolean).join(', ')"
           >
             {{ r.j.queue || 'default' }}
           </td>
@@ -152,7 +152,7 @@ const rows = computed(() => {
 
 <style lang="scss" scoped>
 .queue-table {
-  overflow: hidden;
+  overflow: auto hidden;
   border: 1px solid var(--edge);
   border-radius: var(--card-r);
   background: var(--card);
@@ -240,6 +240,13 @@ td {
   text-align: right;
 }
 
+// Its name may be of any length: the job has the first right to the width.
+.queue-table__queue {
+  overflow: hidden;
+  max-width: 150px;
+  text-overflow: ellipsis;
+}
+
 .queue-table__queue,
 .queue-table__waited,
 .queue-table__finished {
@@ -320,6 +327,10 @@ td {
     width: auto;
     max-width: none;
     min-width: 0;
+  }
+
+  .queue-table__queue {
+    max-width: 45%;
   }
 
   .queue-table__took {

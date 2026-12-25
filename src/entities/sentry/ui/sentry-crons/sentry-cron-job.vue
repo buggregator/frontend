@@ -70,8 +70,10 @@ const pingCommands = computed(() =>
 )
 
 const facts = computed<Fact[]>(() => [
+  // Whole here: the header cuts a long one.
+  { label: 'Job', value: m.value.slug },
   {
-    label: 'On time',
+    label: 'OK',
     value: stats.value.total ? `${stats.value.ok} of ${stats.value.total}` : '',
     hint: `Of the last ${props.checkins.length} check-ins`
   },
@@ -326,6 +328,13 @@ const rows = computed(() =>
   max-height: 260px;
   margin-top: 6px;
   overflow: auto;
+
+  // Long lines wrap: the snippet's own <pre> keeps them on one line.
+  :deep(pre),
+  :deep(code) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 
 .cron-job__more {

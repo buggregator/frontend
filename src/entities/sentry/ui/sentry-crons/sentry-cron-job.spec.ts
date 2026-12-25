@@ -99,19 +99,20 @@ describe('SentryCronJob', () => {
     expect(row.text()).toContain('No check-in by 02:31')
   })
 
-  it('the facts: runs on time, durations, the next run', () => {
+  it('the facts: the whole name, runs that were OK, durations, the next run', () => {
     const text = render().get('.cron-job__facts').text()
-    expect(text).toContain('On time 1 of 2')
+    expect(text).toContain('OK 1 of 2')
+    expect(text).toContain('Job orders-sync')
     expect(text).toContain('8.4 s')
     expect(text).toContain('in 3 min')
   })
 
-  it('«On time» leaves «Missed?» slots out, its hint names what is loaded', () => {
+  it('«OK» leaves «Missed?» slots out, its hint names what is loaded', () => {
     const fact = render({
       checkins: [checkIn('1'), checkIn('2', { status: 'unknown', duration_ms: null, server_made: true })]
     })
       .get('.cron-job__facts [title="Of the last 2 check-ins"]')
-    expect(fact.text()).toBe('On time 1 of 1')
+    expect(fact.text()).toBe('OK 1 of 1')
   })
 
   it('no check-ins yet: a compact status panel', () => {
