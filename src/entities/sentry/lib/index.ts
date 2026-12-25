@@ -19,7 +19,7 @@ export * from "./queues";
 export * from "./trace-label";
 export * from "./list-rows";
 export * from "./use-kind-counts";
-export { waterfallScale } from './mini-waterfall';
+export { traceMs } from './mini-waterfall';
 export * from "./use-known-traces";
 export * from "./use-trace-related";
 export * from "./log-line";
