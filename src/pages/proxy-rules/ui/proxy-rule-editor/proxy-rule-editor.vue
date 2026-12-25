@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { ProxyRuleInput } from '@/entities/http-dump'
 import { useRuleDraft } from '@/shared/lib/rules'
-import { AppButton, NumberField, SegmentedControl, SwitchField, TextField } from '@/shared/ui'
+import { AppButton, NumberField, SegmentedControl, SwitchField } from '@/shared/ui'
 import { ACTIONS, validateProxyRule } from '../../lib'
 import ProxyRuleAnswer from './proxy-rule-answer.vue'
 import ProxyRuleMatch from './proxy-rule-match.vue'
@@ -83,13 +83,19 @@ onMounted(() => {
       >
         Requests
       </AppButton>
-      <span class="rule-editor__spacer" />
       <h2
         class="rule-editor__title"
         tabindex="-1"
       >
         {{ title }}
       </h2>
+      <span class="rule-editor__spacer" />
+      <SwitchField
+        :model-value="rule.enabled"
+        label="Enabled"
+        :disabled="readOnly"
+        @update:model-value="patch({ enabled: $event })"
+      />
     </div>
 
     <div class="rule-editor__scroll">
@@ -118,25 +124,6 @@ onMounted(() => {
         class="rule-editor__body"
         :disabled="readOnly"
       >
-        <div class="rule-editor__row">
-          <div class="rule-field--grow">
-            <TextField
-              id="proxy-f-name"
-              label="Name"
-              label-note="optional"
-              autocomplete="off"
-              :model-value="rule.name"
-              @update:model-value="patch({ name: $event })"
-            />
-          </div>
-          <SwitchField
-            class="rule-editor__switch"
-            label="Enabled"
-            :model-value="rule.enabled"
-            @update:model-value="patch({ enabled: $event })"
-          />
-        </div>
-
         <ProxyRuleMatch
           :rule="rule"
           :errors="errors"
@@ -148,7 +135,7 @@ onMounted(() => {
           id="proxy-f-action"
           class="rule-editor__section"
         >
-          The proxy does
+          The proxy
         </h3>
         <SegmentedControl
           v-model="action"
@@ -171,7 +158,7 @@ onMounted(() => {
         />
 
         <h3 class="rule-editor__section">
-          How slowly and how often
+          How slow, how often
         </h3>
         <div class="rule-editor__row">
           <NumberField
@@ -185,7 +172,7 @@ onMounted(() => {
           />
           <NumberField
             id="proxy-f-jitter_ms"
-            label="Random extra, up to"
+            label="Up to this much more"
             short
             suffix="ms"
             :model-value="rule.jitter_ms"
@@ -194,7 +181,7 @@ onMounted(() => {
           />
           <NumberField
             id="proxy-f-probability"
-            label="Chance"
+            label="How often"
             short
             suffix="%"
             :model-value="rule.probability"
@@ -203,7 +190,7 @@ onMounted(() => {
           />
         </div>
         <p class="rule-field__hint">
-          Below 100 %, the other requests go on to the next rule that matches, or to the real API.
+          Below 100 % the other calls go to the next rule that matches, or to the real API.
         </p>
       </fieldset>
     </div>

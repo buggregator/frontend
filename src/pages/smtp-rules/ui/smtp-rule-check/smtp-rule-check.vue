@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { checkRuleAgainstMails, MATCH_SAMPLE, type SmtpRuleInput } from '@/entities/smtp'
+import { checkRuleAgainstMails, type SmtpRuleInput } from '@/entities/smtp'
 import type { ServerEvent } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
 
-// «Would match N of the last 20 mails» (#531, design A): the draft checked
+// «On the last 20 mails: N would be refused» (#531, design A): the draft checked
 // in the browser against the stored mails, live while it is edited.
 type Props = {
   rule: SmtpRuleInput
@@ -20,17 +20,21 @@ const title = computed(() => {
   const c = check.value
   if (!c.checked) return 'No stored mails to check the rule against yet'
   if (c.unsupported) return 'Header conditions cannot be checked here'
-  const of = c.checked < MATCH_SAMPLE ? `${c.checked}` : `the last ${c.checked}`
-  return `Would match ${c.matched.length} of ${of} ${c.checked === 1 ? 'mail' : 'mails'}`
+  const { action, probability } = props.rule
+  const what = { reply: 'refused', disconnect: 'cut off', accept: 'held back' }[action]
+  const hits = `On the last ${c.checked === 1 ? 'mail' : `${c.checked} mails`}: ${c.matched.length} of ${c.checked}`
+  if (probability === 100) return `${hits} would be ${what}`
+  // An empty or wrong «How often» has its own error at the field.
+  const isShare = probability >= 1 && probability < 100
+  return isShare && c.matched.length ? `${hits} match, about ${probability} % of them would be ${what}` : `${hits} match`
 })
 
 const note = computed(() => {
   const c = check.value
   if (c.unsupported) return 'The stored list has no headers. Send a test mail and watch the feed.'
-  const notes = []
-  if (props.rule.probability < 100) notes.push(`fires in about ${props.rule.probability} % of them`)
-  if (props.rule.stage === 'rcpt' && c.matched.length) notes.push('only the matching recipients are refused')
-  return notes.join(' · ')
+  // To hang up or to accept later is about the whole mail.
+  const isPerRecipient = props.rule.stage === 'rcpt' && props.rule.action === 'reply'
+  return isPerRecipient && c.matched.length ? 'only the matching recipients are refused' : ''
 })
 
 const addr = (e: ServerEvent<unknown>) => {

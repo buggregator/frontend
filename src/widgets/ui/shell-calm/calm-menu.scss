@@ -2,11 +2,13 @@
 // of the kit (kit-values.md on #12459).
 .calm-menu {
   --row: 28px;
+  // As drawn it was 244: too narrow for the names beside «999+» (#12616).
+  --menu-w: 264px;
 
   position: relative;
   z-index: var(--z-sidebar);
   flex: none;
-  width: 244px;
+  width: var(--menu-w);
   height: 100%;
 }
 
@@ -15,14 +17,14 @@
   inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
-  width: 244px;
+  width: var(--menu-w);
   overflow: hidden;
   border-right: 1px solid var(--edge);
   background: var(--nav);
 
   > * {
     flex: none;
-    width: 243px;
+    width: calc(var(--menu-w) - 1px);
   }
 }
 
@@ -81,12 +83,13 @@
 .calm-menu__two {
   display: grid;
   // «Broadcast» and «Inspector» are the long words, both on the right.
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
-  gap: 0 4px;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+  gap: 0 2px;
 
+  // «Favorites 999+» is whole, also beside a scrollbar.
   .calm-item {
-    gap: 7px;
-    padding: 0 6px;
+    gap: 5px;
+    padding: 0 4px;
     font-size: 12.5px;
   }
 
@@ -330,7 +333,7 @@
     }
 
     &:is(:hover, :has(:focus-visible), .calm-menu--held) .calm-menu__box {
-      width: 244px;
+      width: var(--menu-w);
       box-shadow: 16px 0 40px -12px rgb(0 0 0 / 50%);
     }
 

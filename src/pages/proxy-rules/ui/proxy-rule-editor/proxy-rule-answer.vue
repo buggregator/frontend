@@ -140,7 +140,7 @@ const insertIntoBody = (snippet: string) =>
       <code v-pre>{{ body "amount" }}</code>, <code v-pre>{{ fake "email" | json }}</code>. Seed 0 gives new data on every request.
     </template>
     <template v-else>
-      Off: the body is sent as written. On: it can use request values and fake data.
+      Off: the body is sent as it is written. On: it can use request values and fake data.
     </template>
   </p>
   <template v-if="rule.template">

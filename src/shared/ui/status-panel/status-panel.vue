@@ -5,6 +5,7 @@ import { AppButton } from '../app-button'
 import { BugPattern } from '../bug-pattern'
 import { IconSvg, type IconName } from '../icon-svg'
 import { usePageRoom } from './use-page-room'
+import { useRetriedFocus } from './use-retried-focus'
 
 // One place for "this list could not load" and "nothing here, and why".
 // An error is announced (role="alert"); an empty state is not.
@@ -31,7 +32,13 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{ action: [] }>()
 
-const room = usePageRoom(useTemplateRef<HTMLElement>('panel'), () => !props.compact)
+const panel = useTemplateRef<HTMLElement>('panel')
+const room = usePageRoom(panel, () => !props.compact)
+const { hold } = useRetriedFocus(panel, () => props.title)
+const act = () => {
+  hold()
+  emit('action')
+}
 </script>
 
 <template>
@@ -75,7 +82,7 @@ const room = usePageRoom(useTemplateRef<HTMLElement>('panel'), () => !props.comp
         :size="props.compact ? 'md' : 'lg'"
         :icon="props.actionIcon"
         :to="props.actionTo"
-        @click="emit('action')"
+        @click="act"
       >
         {{ props.actionLabel }}
       </AppButton>

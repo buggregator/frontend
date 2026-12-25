@@ -37,13 +37,13 @@ export const SMTP_STAGES: SmtpStageInfo[] = [
   {
     id: 'mail',
     label: 'MAIL FROM',
-    knows: 'Sender',
+    knows: 'The sender',
     hint: 'At MAIL FROM the server knows the sender. Recipients, subject and headers come later.'
   },
   {
     id: 'rcpt',
     label: 'RCPT TO',
-    knows: 'Sender + this recipient',
+    knows: 'Sender and one receiver',
     hint:
       'At RCPT TO the server knows only the envelope. Subject and headers come later, at DATA. ' +
       'Checked per recipient: other recipients of the same mail still get 250.'
@@ -51,7 +51,7 @@ export const SMTP_STAGES: SmtpStageInfo[] = [
   {
     id: 'data',
     label: 'DATA',
-    knows: 'Whole mail: subject, headers',
+    knows: 'The whole mail',
     hint: 'At DATA the server has the whole mail. A reply here comes after the client sent the body.'
   }
 ]
@@ -254,7 +254,7 @@ export const RULE_TEMPLATES: { id: string; title: string; note: string; input: (
   {
     id: 'drop',
     title: 'drop',
-    note: 'Drop connection · at DATA',
+    note: 'Hang up · at DATA',
     input: () => ({
       ...emptyRule(),
       name: 'drop-connection',

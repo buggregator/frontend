@@ -1,3 +1,5 @@
+import { isTextFieldFocused } from '../use-keyboard-nav'
+
 // The keys of a page that opens a window whose code is still on its way: none
 // of them is for the page.
 
@@ -60,7 +62,8 @@ export const holdKeys = (giveUp: Waiting['giveUp']) => {
   const own = { giveUp }
   waiting = own
   let typed = ''
-  const opener = document.activeElement === document.body ? null : document.activeElement
+  // A text field opens nothing by a click: that one is to go on typing there.
+  const opener = document.activeElement === document.body || isTextFieldFocused() ? null : document.activeElement
 
   const release = listen({
     key: (e) => {

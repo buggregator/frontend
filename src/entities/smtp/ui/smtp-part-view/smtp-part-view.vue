@@ -76,6 +76,7 @@ const device = computed(() =>
       v-else-if="html || isCalendarPart(part.type)"
       :language="language"
       :code="part.content"
+      wrap
     />
 
     <pre

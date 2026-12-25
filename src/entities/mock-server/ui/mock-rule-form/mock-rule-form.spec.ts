@@ -60,11 +60,11 @@ describe('MockRuleForm', () => {
     expect(lastValue(w).project).toBe('shop')
   })
 
-  it('turns the rule off', async () => {
-    const w = mountForm()
-    expect(switchOf(w, 'Enabled').element.checked).toBe(true)
-    await switchOf(w, 'Enabled').setValue(false)
-    expect(lastValue(w).enabled).toBe(false)
+  // #12616, as drawn: the form asks the main thing first.
+  it('asks for the match, then the name, then the answer', () => {
+    const order = Array.from<Element>(mountForm().element.querySelectorAll('[id^="mock-f-"]')).map((el) => el.id.slice(7))
+    expect(order.filter((id) => ['method', 'path', 'name', 'project', 'status', 'body'].includes(id)))
+      .toEqual(['method', 'path', 'name', 'project', 'status', 'body'])
   })
 
   // An emptied number is an error, not a zero.
@@ -78,7 +78,7 @@ describe('MockRuleForm', () => {
 
   it('formats a JSON body and keeps its size beside an error', async () => {
     const w = mountForm({ modelValue: { ...emptyDraft(), path: '/a', body: '{"a":1}' }, errors: { body: 'Too big' } })
-    expect(w.find('#mock-hint-body').text()).toContain('7 B / 1 MB')
+    expect(w.find('#mock-hint-body').text()).toContain('7 B of 1 MB')
     await w.findAll('button').find((b) => b.text() === 'Format JSON')!.trigger('click')
     expect(lastValue(w).body).toBe('{\n  "a": 1\n}')
   })
@@ -93,7 +93,7 @@ describe('MockRuleForm', () => {
     const w = mountForm({ readOnly: true })
     expect(w.find('#mock-f-path').attributes('readonly')).toBeDefined()
     expect(w.find('.mock-rule-form__chips').exists()).toBe(false)
-    expect(switchOf(w, 'Enabled').attributes('disabled')).toBeDefined()
+    expect(switchOf(w, 'Template').attributes('disabled')).toBeDefined()
     expect(w.find('#mock-f-method').attributes('disabled')).toBeDefined()
   })
 

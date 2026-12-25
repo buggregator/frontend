@@ -29,7 +29,7 @@ import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
-import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel, useCopyCode } from '@/shared/ui'
+import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel, SwitchField, useCopyCode } from '@/shared/ui'
 import { FilterBar } from '@/shared/ui/fields/filter-bar'
 import { useRequestFilter } from '../../lib/use-request-filter'
 
@@ -162,7 +162,10 @@ const createFromRequest = (input: MockRuleInput, from: string) => openEditor(nul
 const duplicate = (rule: MockRule) =>
   openEditor(null, { ...toInput(rule), name: rule.name ? `${rule.name} (copy)` : '' })
 
-useReturnFocus(() => (view.value.kind === 'edit' ? formKey.value : null))
+useReturnFocus(() => {
+  if (view.value.kind === 'import') return 'import'
+  return view.value.kind === 'edit' ? formKey.value : null
+})
 const closeEditor = () => {
   view.value = (view.value.kind === 'edit' && view.value.back) || { kind: 'traffic' }
 }
@@ -172,13 +175,17 @@ watch(draft, (value) => {
   if (Object.keys(errors.value).length) errors.value = validateRule(value)
 })
 
+const focusWrongField = async () => {
+  await nextTick()
+  rightPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
 const save = async () => {
   if (view.value.kind !== 'edit' || readOnly.value) return
   errors.value = validateRule(draft.value)
   formError.value = ''
   if (Object.keys(errors.value).length) {
-    await nextTick()
-    rightPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    await focusWrongField()
     return
   }
 
@@ -192,6 +199,7 @@ const save = async () => {
       errors.value = e.fields
       formError.value =
         'The server rejected the rule. Fix the marked fields and save again — your changes are kept.'
+      await focusWrongField()
     } else {
       formError.value = `${e instanceof Error ? e.message : 'Request failed'}. Your changes are kept; try again.`
     }
@@ -246,8 +254,7 @@ const runImport = async (input: MockOpenAPIImport) => {
   } catch (e) {
     if (e instanceof MockApiError && e.status === 422 && Object.keys(e.fields).length) {
       importErrors.value = e.fields
-      await nextTick()
-      rightPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      await focusWrongField()
     } else {
       importError.value = e instanceof Error ? e.message : 'Request failed'
     }
@@ -775,7 +782,6 @@ onBeforeUnmount(() => {
                 >
                   {{ view.back?.kind === 'detail' ? 'Back to request' : 'Requests' }}
                 </AppButton>
-                <span class="rules-page__spacer" />
                 <h2
                   class="mock-page__edit-title"
                   tabindex="-1"
@@ -788,6 +794,13 @@ onBeforeUnmount(() => {
                       : 'New rule'
                   }}
                 </h2>
+                <span class="rules-page__spacer" />
+                <SwitchField
+                  label="Enabled"
+                  :model-value="draft.enabled"
+                  :disabled="readOnly"
+                  @update:model-value="draft = { ...draft, enabled: $event }"
+                />
               </div>
               <form
                 class="mock-page__form"
