@@ -96,7 +96,8 @@ export function useKeyboardNav(
       focusedIndex.value = before.indexOf(id)
       const next = ids[place]
       setTimeout(() => {
-        if (focusedId.value !== id) return
+        // «Undo» was quicker: it is there again.
+        if (focusedId.value !== id || eventIds.value.includes(id)) return
         const to = eventIds.value.includes(next) ? next : eventIds.value[place]
         // The person has begun to type: the field keeps the focus.
         if (isTextFieldFocused()) select(to ?? null)

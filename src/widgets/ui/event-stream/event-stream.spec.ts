@@ -49,9 +49,10 @@ const open = async (events = streamEvents(), props = {}) => {
 const openInPane = async (events = streamEvents(), first?: string) => {
   const openId = ref(first)
   const isBeside = ref(true)
+  const isWhole = ref(false)
   const list = shallowRef<PaneList>()
   const pane: Pane = {
-    name: 'list', list, openId: computed(() => openId.value), isBeside: computed(() => isBeside.value),
+    name: 'list', list, openId: computed(() => openId.value), isBeside: computed(() => isBeside.value), isWhole: computed(() => isWhole.value),
     width: ref(400), isPicked: computed(() => true),
     isAddressed: computed(() => false), ownsKey: (e) => !['j', 'k', 'Enter'].includes(e.key)
   }
@@ -66,7 +67,7 @@ const openInPane = async (events = streamEvents(), first?: string) => {
     { attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } }
   )
   await flushPromises()
-  return { store, openId, isBeside, list }
+  return { store, openId, isBeside, isWhole, list }
 }
 const selected = () => wrapper.findAll('.event-row--selected').map((r) => r.text())
 const heads = () => wrapper.findAll('[data-test="stream-head"]').map((h) => [...h.element.children].map((el) => el.textContent?.trim()).join(' '))
@@ -163,6 +164,100 @@ describe('EventStream', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  // Below the specs that count timers: a scroll to a row goes on for some frames,
+  // which jsdom draws by an interval.
+  // #12641: Overview marked the first event of the request.
+  it('the head of a group is marked while all of its request is open; J goes to its first row, K above it', async () => {
+    const events = ['t1', 't2'].flatMap((id, i) => [mailEvent(90 - i * 40, id, `Late ${id}`), mailEvent(80 - i * 40, id, `Early ${id}`)])
+    const { openId, isWhole, list } = await openInPane(events, events[3].uuid)
+    const marked = () => wrapper.findAll('.stream-group__head--open').length
+    expect([selected().length, marked()]).toEqual([1, 0])
+    isWhole.value = true
+    await nextTick()
+    expect([selected().length, marked()]).toEqual([0, 1])
+    expect(wrapper.get('[aria-current=true]').classes()).toContain('stream-group__name')
+    press('x')
+    expect(removeList).not.toHaveBeenCalled()
+
+    const goes = (by: 1 | -1) => {
+      router.push.mockClear()
+      list.value!.step!(by)
+      return router.push.mock.calls[0]?.[0].params.id
+    }
+    expect(goes(1)).toBe(events[3].uuid)
+    openId.value = events[1].uuid
+    await nextTick()
+    openId.value = events[3].uuid
+    await nextTick()
+    expect(goes(-1)).toBe(events[0].uuid)
+  })
+
+  const twoRequests = () => ['t1', 't2'].flatMap((id, i) => [mailEvent(90 - i * 40, id, `Late ${id}`), mailEvent(80 - i * 40, id, `Early ${id}`)])
+  const goesTo = (events: { uuid: string }[], list: { value?: PaneList }, by: 1 | -1) => {
+    router.push.mockClear()
+    list.value!.step!(by)
+    return events.findIndex(({ uuid }) => uuid === router.push.mock.calls[0]?.[0].params.id)
+  }
+
+  // #12650: the focus stayed on the head, and Enter opened Overview again.
+  it('J from the head takes the focus to the first row', async () => {
+    const events = twoRequests()
+    const { isWhole, list } = await openInPane(events, events[3].uuid)
+    isWhole.value = true
+    await nextTick()
+    wrapper.findAll<HTMLElement>('.stream-group__name')[1].element.focus()
+    expect(goesTo(events, list, 1)).toBe(3)
+    await flushPromises()
+    expect(document.activeElement?.id).toBe(`l:${events[3].uuid}`)
+  })
+
+  it('a part this list does not have, opened from Overview: J goes on from the request', async () => {
+    const events = twoRequests()
+    const { openId, isWhole, list } = await openInPane(events, events[3].uuid)
+    isWhole.value = true
+    await nextTick()
+    isWhole.value = false
+    openId.value = 'not-in-this-list'
+    await nextTick()
+    expect(goesTo(events, list, 1)).toBe(2)
+  })
+
+  it('K on the head of the topmost request stays on it', async () => {
+    const events = twoRequests()
+    const { isWhole, list } = await openInPane(events, events[1].uuid)
+    isWhole.value = true
+    await nextTick()
+    expect(goesTo(events, list, -1)).toBe(-1)
+  })
+
+  it('an event brought back by «Undo» while the list is read has its row, and is not new', async () => {
+    const events = [mailEvent(90, undefined, 'One'), mailEvent(80, undefined, 'Two')]
+    const { store, openId } = await openInPane(events, events[1].uuid)
+    const gone = store.beginDelete([events[0].uuid])
+    await nextTick()
+    await read()
+    store.undoClear(gone)
+    openId.value = events[0].uuid
+    await nextTick()
+    expect(bar().exists()).toBe(false)
+    expect(selected()).toEqual([expect.stringContaining('One')])
+    expect(wrapper.find('.event-row--fresh').exists()).toBe(false)
+  })
+
+  it('another list starts a request at the first of its own events', async () => {
+    const events = [mailEvent(90, 't1', 'Late'), mailEvent(30, 't1', 'Early')]
+    const store = await open(events)
+    const time = () => wrapper.get('[data-test="stream-head"] time').attributes('title')
+    const all = time()
+    store.initializeEvents([events[0], mailEvent(95, 't1', 'Later')])
+    await nextTick()
+    // An event was deleted: it stays where it stood.
+    expect(time()).toBe(all)
+    store.listFor = 'shop||'
+    await nextTick()
+    expect(time()).not.toBe(all)
   })
 
   it('on the page of one type there are no groups, a row names its request', async () => {

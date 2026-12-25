@@ -48,7 +48,7 @@ export const useClear = () => {
   }
 
   type Request = (options: { until?: number; leaving: boolean }) => Promise<unknown>
-  type Texts = Pick<Parameters<typeof offerUndo>[0], 'message' | 'failure' | 'gather'>
+  type Texts = Pick<Parameters<typeof offerUndo>[0], 'message' | 'failure' | 'gather' | 'coversGathered'>
 
   const startClear = (clear: PendingClear, texts: Texts, request: Request, onBack?: () => void) => {
     watchPage(reload)
@@ -97,8 +97,12 @@ export const useClear = () => {
       isNarrowed: store.isNarrowed,
       favoritesStay: store.lockedIds.length > 0
     })
+    // Deleted a moment ago, and this would clear them too.
+    const coversGathered = store.clears.some(
+      ({ isByIds, ids, before }) => isByIds && before.some((e) => ids.has(e.uuid) && (!type || e.type === type))
+    )
     const pending = store.beginClear(type)
-    startClear(pending, { message, failure: 'Could not clear the events' }, (bounds) => {
+    startClear(pending, { message, failure: 'Could not clear the events', coversGathered }, (bounds) => {
       const options = { keepPinned: true, project: pending.project, ...bounds }
       return type ? deleteEventsByType(type, options) : deleteEventsAll(options)
     })

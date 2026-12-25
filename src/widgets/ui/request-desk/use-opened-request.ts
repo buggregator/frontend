@@ -77,7 +77,7 @@ export const useOpenedRequest = (eventId: Ref<string>, givenTrace: Ref<string | 
   watch([inFeed, start], ([now, from], [before, old]) => {
     if (from === old && now !== before) refresh()
   })
-  onSentryEvent(() => traceIds.value.length && refresh(), ['trace', 'log'])
+  onSentryEvent(() => (givenTrace.value || traceIds.value.length) && refresh(), ['trace', 'log'])
 
   // One event alone, whatever id it names, is no request: SDKs put a trace id
   // on every error, with tracing or without.

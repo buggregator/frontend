@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest'
 import { defineComponent, ref, watch } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { setShell, usePane } from '@/shared/lib/shell'
+import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import DeskRoot from './desk-root.vue'
 import ShellDesk from './shell-desk.vue'
@@ -48,5 +49,18 @@ it('an event shown by itself and deleted gives its place to the next one, not to
   ids.value = ['new2', 'new1', 'b', 'c']
   await flushPromises()
   expect(page.find('.open').text()).toBe('b')
+
+  // «Undo»: it is shown again, the address stays the list's.
+  const store = useEventsStore()
+  store.events = ['b', 'c'].map((uuid) => ({ uuid, type: 'smtp' })) as never
+  const gone = store.beginDelete(['b'] as never)
+  ids.value = ['c']
+  await flushPromises()
+  expect(page.find('.open').text()).toBe('c')
+  store.undoClear(gone)
+  ids.value = ['b', 'c']
+  await flushPromises()
+  expect(page.find('.open').text()).toBe('b')
+  expect(router.currentRoute.value.path).toBe('/smtp')
   page.unmount()
 })
