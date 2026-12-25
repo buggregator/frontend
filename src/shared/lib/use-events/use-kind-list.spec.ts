@@ -6,6 +6,7 @@ import { ALL_EVENT_TYPES } from '../../constants'
 import { KIND_PAGE, MAX_EVENTS_COUNT, MAX_KIND, useEventsStore, useSettingsStore } from '../../stores'
 import { EventTypes, type EventId, type EventType, type PageEventTypes, type ServerEvent } from '../../types'
 import type { KindAsk } from '../io/use-events-requests'
+import { keepOpened } from './kind-load'
 import { useClear } from './use-clear'
 import { useEventsApi } from './use-events-api'
 import { useKindList } from './use-kind-list'
@@ -35,12 +36,18 @@ const many = (type: string, count: number, from: number) =>
   Array.from({ length: count }, (_, i) => event(type, from + i))
 const id = (type: string, timestamp: number) => `${type}-${timestamp}` as EventId
 
+const settle = async () => {
+  await flushPromises()
+  await vi.dynamicImportSettled()
+  await flushPromises()
+}
+
 let scope: EffectScope
 const type = ref<PageEventTypes>(EventTypes.HttpDump)
 const open = async () => {
   const list = scope.run(() => useKindList(() => type.value))!
   await useEventsApi().getAll()
-  await flushPromises()
+  await settle()
   return list
 }
 const store = () => useEventsStore()
@@ -79,7 +86,7 @@ describe('useKindList', () => {
     const { load, items } = await open()
     expect(load.value.state).toBe('loading')
     answer()
-    await flushPromises()
+    await settle()
     expect(load.value.state).toBe('ready')
     expect(items.value).toHaveLength(205)
   })
@@ -90,7 +97,7 @@ describe('useKindList', () => {
     const { load, items } = await open()
     expect(load.value).toEqual({ state: 'error', error: 'The server answered 500.' })
     await useEventsApi().getAll()
-    await flushPromises()
+    await settle()
     expect(load.value.state).toBe('ready')
     expect(items.value).toHaveLength(205)
   })
@@ -161,7 +168,7 @@ describe('useKindList', () => {
     stored.push(...many('ray', 62, 500))
     const { items } = await open()
     type.value = EventTypes.RayDump
-    await flushPromises()
+    await settle()
     expect(items.value).toHaveLength(62)
     expect(store().allEvents()).toHaveLength(MAX_EVENTS_COUNT + 62)
   })
@@ -171,7 +178,7 @@ describe('useKindList', () => {
     store().period = '1h'
     stored = many('sms', 600, 5000)
     await useEventsApi().getAll()
-    await flushPromises()
+    await settle()
     expect(items.value).toEqual([])
   })
 
@@ -180,9 +187,9 @@ describe('useKindList', () => {
     server.getEventsOfKind.mockImplementationOnce((ask) => new Promise((done) => (answer = () => done({ events: find(ask), limit: ask.limit }))))
     const { items } = await open()
     type.value = EventTypes.Smtp
-    await flushPromises()
+    await settle()
     answer()
-    await flushPromises()
+    await settle()
     expect(items.value).toEqual([])
   })
 
@@ -192,7 +199,7 @@ describe('useKindList', () => {
     const { items } = await open()
     store().dropByIds([id('http-dump', 1100)])
     answer()
-    await flushPromises()
+    await settle()
     expect(items.value).toHaveLength(204)
   })
 
@@ -203,7 +210,7 @@ describe('useKindList', () => {
     const before = items.value.length
     stored = stored.filter((e) => e.uuid !== 'http-dump-1400')
     await useEventsApi().getAll()
-    await flushPromises()
+    await settle()
     expect(items.value.some((e) => e.uuid === 'http-dump-1400')).toBe(false)
     expect(items.value.length).toBeGreaterThanOrEqual(before - 1)
   })
@@ -214,7 +221,7 @@ describe('useKindList', () => {
     const gone = new Set(items.value.map((e) => e.uuid))
     stored = stored.filter((e) => !gone.has(e.uuid))
     store().dropByIds([...gone])
-    await flushPromises()
+    await settle()
     expect(items.value).toHaveLength(700 - gone.size)
   })
 
@@ -237,10 +244,10 @@ describe('useKindList', () => {
       stored = stored.map((e) => (e.uuid === 'http-dump-1100' ? { ...e, is_pinned: true } : e))
       useClear().clear(EventTypes.HttpDump, 'HTTP')
       expect(items.value.map((e) => e.uuid)).toEqual(['http-dump-1100'])
-      await flushPromises()
+      await settle()
       // A list the server sends meanwhile still has them.
       store().applyListLoad(store().startListLoad(), find({ limit: 500 }))
-      await flushPromises()
+      await settle()
       expect(items.value.map((e) => e.uuid)).toEqual(['http-dump-1100'])
       expect(hasOlder.value).toBe(false)
 
@@ -265,7 +272,7 @@ describe('useKindList', () => {
       store().pause()
       stored.push(event('http-dump', 9000))
       type.value = EventTypes.HttpDump
-      await flushPromises()
+      await settle()
       const kept = new Set(store().keptIds)
       expect(kept.has(id('http-dump', 1204))).toBe(true)
       expect(kept.has(id('http-dump', 9000))).toBe(false)
@@ -301,7 +308,7 @@ describe('useKindList', () => {
       stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
       const { items, hasOlder, loadOlder } = await open()
       store().openedId = id('http-dump', 1003)
-      store().keepOpened(event('http-dump', 1003))
+      keepOpened(store(), event('http-dump', 1003))
       expect(items.value.at(-1)!.uuid).toBe('http-dump-1003')
       expect(store().olderIds.has(id('http-dump', 1003))).toBe(true)
       while (hasOlder.value) await loadOlder()
@@ -311,7 +318,7 @@ describe('useKindList', () => {
     it('is not put into a list of another kind', async () => {
       const { items } = await open()
       store().openedId = id('ray', 5)
-      store().keepOpened(event('ray', 5))
+      keepOpened(store(), event('ray', 5))
       expect(items.value).toHaveLength(205)
       expect(store().has(id('ray', 5))).toBe(false)
     })

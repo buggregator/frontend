@@ -45,9 +45,10 @@ describe('one trace id: one group', () => {
     expect(groupEvents(stream(b, c), { since }).map((g) => g.traceId)).toEqual(['b', 'a'])
   })
 
-  it('projects never mix, even in one trace', () => {
+  // #12641: one failed checkout stood twice.
+  it('also when its events were sent to two projects', () => {
     const other = event('smtp', 11, 't1', { subject: 'x' }, { project: 'stock' })
-    expect(groupEvents(stream(mail(10, 't1'), other))).toHaveLength(2)
+    expect(groupEvents(stream(mail(10, 't1'), other))).toHaveLength(1)
   })
 
   it('finds the id in the payload when the server gives no facet', () => {
@@ -127,6 +128,14 @@ describe('the request is still running', () => {
   it('or until 30 seconds of silence: the time it surely took, with a plus', () => {
     expect(groupHead(group, undefined, 133.9).isRunning).toBe(true)
     expect(groupHead(group, undefined, 134)).toMatchObject({ isRunning: false, duration: '4.0 s+' })
+  })
+
+  it('a trace without its root runs until the silence, then its time is «at least»', () => {
+    const part = trace({ has_root: false })
+    expect(groupHead(group, part, 110)).toMatchObject({ isRunning: true, duration: '10 s', name: '/checkout' })
+    expect(groupHead(group, part, 134)).toMatchObject({ isRunning: false, duration: '5.1 s+' })
+    expect(groupHead(group, trace({ has_root: false, duration_ms: 900 }), 134).duration).toBe('4.0 s+')
+    expect(groupHead(group, trace({ has_root: true }), 110)).toMatchObject({ isRunning: false, duration: '5.1 s' })
   })
 })
 

@@ -14,7 +14,7 @@ import {
   isEventType
 } from '../../types';
 import {useSettingsStore} from "../settings";
-import { byTime, KIND_PAGE, type KindList, type KindLoad, type KindReply, MAX_KIND, mergeKind, newestOf } from "./kind-list";
+import { byTime, KIND_PAGE, type KindList, type KindLoad, mergeKind } from "./kind-list";
 import {
   getStoredLockedIds,
   setStoredLockedIds,
@@ -569,109 +569,6 @@ export const useEventsStore = defineStore("eventsStore", {
         Object.assign(kind, { isWhole: true, state: 'ready', error: '', isLoadingOlder: false, olderError: '', loadedFor: this.listLoads });
         kind.extra = markRaw([]);
       } else this.addExtra(before);
-    },
-    // Opened by a link, older than the list goes: it stands at its end.
-    keepOpened(event: ServerEvent<unknown>) {
-      const isOther = this.kind && this.kind.type !== event.type;
-      if (event.uuid !== this.openedId || isOther || this.has(event.uuid) || this.isCleared(event)) return;
-      if (this.filters.length || this.period !== DEFAULT_PERIOD || !this.isOnScreen(event.project)) return;
-
-      this.olderIds.add(event.uuid);
-      this.keepOlder([event]);
-      if (this.kind) this.setExtra([...this.kind.extra, event]);
-      else {
-        this.events.push(event);
-        this.countsMap.set(event.type, (this.countsMap.get(event.type) ?? 0) + 1);
-        if (this.events.length > MAX_EVENTS_COUNT) this.evict();
-      }
-    },
-    // null: nothing to ask for.
-    startKindLoad(isOlder: boolean): KindLoad | null {
-      const { kind } = this;
-      if (!kind) return null;
-      const events = this.kindEvents;
-      const isBusy = !!this.kindLoad || kind.state !== 'ready' || this.listFor !== this.listQuestion();
-      if (isOlder && (kind.isWhole || isBusy || events.length >= MAX_KIND)) return null;
-
-      // Those that stay out of turn do not say how far the list goes.
-      const outOfTurn = new Set([...this.lockedIds, this.openedId]);
-      const times = events.filter((e) => e.timestamp && !outOfTurn.has(e.uuid)).map((e) => e.timestamp);
-      const to = isOlder && times.length ? Math.min(...times) : undefined;
-      // Favorites come first in every answer, and the events of the last moment
-      // come again: they are not to fill the page.
-      const again = outOfTurn.size
-        + this.clears.reduce((n, { ids }) => n + ids.size, 0)
-        + (to ? times.filter((time) => time === to).length : 0);
-      this.kindLoad = {
-        seq: (this.listLoadSeq += 1),
-        type: kind.type,
-        question: this.listQuestion(),
-        isOlder: !!to,
-        limit: again + (to ? Math.min(KIND_PAGE, MAX_KIND - events.length) : Math.max(KIND_PAGE, events.length)),
-        to,
-        from: to ? kind.from : undefined,
-        added: [],
-        removed: [],
-      };
-      if (to) kind.isLoadingOlder = true;
-      else {
-        kind.loadedFor = this.listLoads;
-        kind.isLoadingOlder = false;
-        if (!events.length) kind.state = 'loading';
-      }
-      kind.olderError = '';
-
-      return this.kindLoad;
-    },
-    // The load, when it is still the one that counts.
-    endKindLoad(seq: number): KindLoad | null {
-      const load = this.kindLoad;
-      if (load?.seq !== seq) return null;
-      this.kindLoad = null;
-      if (this.kind) this.kind.isLoadingOlder = false;
-
-      return load.question === this.listQuestion() ? load : null;
-    },
-    applyKindLoad(seq: number, { events, limit, from }: KindReply) {
-      const load = this.endKindLoad(seq);
-      const { kind } = this;
-      if (!load || !kind) return;
-
-      const removed = new Set(load.removed);
-      const known = new Set(this.allEvents().map(({ uuid }) => uuid));
-      const own = events.filter((e) => e.type === kind.type && !removed.has(e.uuid) && !this.isCleared(e));
-      const fresh = own.filter(({ uuid }) => !known.has(uuid));
-      const newest = kind.state === 'ready' && !load.isOlder ? newestOf(this.kindEvents) : Infinity;
-      fresh.filter(({ timestamp }) => (timestamp || 0) <= newest).forEach(({ uuid }) => this.olderIds.add(uuid));
-      this.keepOlder(fresh);
-
-      const isTypeCleared = this.clears.some((c) =>
-        !c.isByIds && (!c.type || c.type === kind.type) && (!c.project || c.project === this.activeProjectKey));
-      kind.isWhole = isTypeCleared || events.length < Math.min(load.limit, limit) || (load.isOlder && !fresh.length);
-      if (load.isOlder) {
-        kind.depth = Math.min(MAX_KIND, Math.max(kind.depth, this.kindEvents.length + fresh.length));
-        this.setExtra([...kind.extra, ...fresh]);
-      } else {
-        kind.from = from;
-        const stays = kind.isWhole ? undefined : this.pastTheEnd(events, removed)?.uuid;
-        const added = new Set(load.added);
-        this.setExtra([...own, ...kind.extra.filter(({ uuid }) => added.has(uuid) || uuid === stays)]);
-      }
-      kind.state = 'ready';
-      kind.error = '';
-    },
-    failKindLoad(seq: number, error: string) {
-      const load = this.endKindLoad(seq);
-      if (!load || !this.kind) return;
-      if (load.isOlder) this.kind.olderError = error;
-      else Object.assign(this.kind, { state: 'error', error });
-    },
-    // Paused: older ones are no news, newer ones wait with the rest.
-    keepOlder(events: ServerEvent<unknown>[]) {
-      if (!this.keptIds) return;
-      const kept = new Set(this.keptIds);
-      const newest = newestOf(this.allEvents().filter(({ uuid }) => kept.has(uuid)));
-      this.keptIds = [...this.keptIds, ...events.filter((e) => (e.timestamp || 0) <= newest).map(({ uuid }) => uuid)];
     },
     // true when the failed request was the newest one (its error counts).
     failListLoad(seq: number): boolean {

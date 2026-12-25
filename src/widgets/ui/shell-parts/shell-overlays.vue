@@ -4,9 +4,9 @@ import { lazyWindow } from '@/shared/lib/lazy-window'
 import {
   holdToast,
   releaseToast,
-  runToastAction,
-  toastAction,
-  toastMessage
+  runOffer,
+  toastMessage,
+  toastOffers
 } from '@/shared/lib/toast'
 import { useGlobalShortcuts } from '@/shared/lib/use-global-shortcuts'
 
@@ -32,43 +32,52 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
 
   <CommandPalette v-if="isCommandPaletteOpen" @close="isCommandPaletteOpen = false" />
 
-  <!-- Action toast. The live region stays in the DOM, so a screen reader
-       hears each new message («Event deleted»). -->
+  <!-- The live region stays in the DOM, so a screen reader hears each new
+       message («Event deleted»). -->
   <Teleport to="body">
-    <div role="status" aria-live="polite" class="action-toast-region">
-      <transition name="toast">
-        <div
-          v-if="toastMessage"
-          class="action-toast"
-          :class="{ 'action-toast--acts': toastAction }"
-          @pointerenter="holdToast('pointer')"
-          @pointerleave="releaseToast('pointer')"
-          @focusin="holdToast('focus')"
-          @focusout="releaseToast('focus')"
+    <div
+      role="status"
+      aria-live="polite"
+      class="toasts"
+      @pointerover="holdToast('pointer')"
+      @pointerleave="releaseToast('pointer')"
+      @focusin="holdToast('focus')"
+      @focusout="releaseToast('focus')"
+    >
+      <div
+        v-for="offer in toastOffers"
+        :key="offer.id"
+        class="action-toast action-toast--acts"
+      >
+        {{ offer.message }}
+        <button
+          type="button"
+          class="action-toast__act"
+          data-test="toast-action"
+          @click="runOffer(offer)"
         >
-          {{ toastMessage }}
-          <button
-            v-if="toastAction"
-            type="button"
-            class="action-toast__act"
-            data-test="toast-action"
-            @click="runToastAction"
-          >
-            {{ toastAction.label }}
-          </button>
-        </div>
-      </transition>
+          {{ offer.label }}
+        </button>
+      </div>
+      <div v-if="toastMessage" class="action-toast">{{ toastMessage }}</div>
     </div>
   </Teleport>
 </template>
 
 <style lang="scss">
-.action-toast {
+.toasts {
   position: fixed;
+  inset-inline: 16px;
   bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
   z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.action-toast {
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 13px;
@@ -76,7 +85,7 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
   background: theme('colors.gray.800');
   color: theme('colors.gray.100');
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  pointer-events: none;
+  animation: toast-in 0.15s ease;
 
   .dark & {
     background: theme('colors.gray.200');
@@ -88,8 +97,6 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
   display: flex;
   align-items: center;
   gap: 12px;
-  width: max-content;
-  max-width: calc(100vw - 32px);
   pointer-events: auto;
 }
 
@@ -119,25 +126,10 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
   }
 }
 
-.toast-enter-active {
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-}
-
-.toast-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.toast-enter-from {
-  opacity: 0;
-  transform: translateX(-50%) translateY(8px);
-}
-
-.toast-leave-to {
-  opacity: 0;
-  transform: translateX(-50%) translateY(-4px);
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 </style>

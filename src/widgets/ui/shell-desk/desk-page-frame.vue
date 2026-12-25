@@ -22,6 +22,9 @@ const isDetail = computed(() => pane?.name === 'detail')
 const headEl = ref<HTMLElement | null>(null)
 const { width } = useElementSize(headEl, undefined, { box: 'border-box' })
 const isNarrow = computed(() => isDetail.value && (!!desk?.isPhone.value || (width.value > 0 && width.value < 640)))
+// Two panes in a window of 1080 px: the words of the buttons would take the
+// place of the name. Their hints say the same.
+const isTight = computed(() => isDetail.value && width.value > 0 && width.value < 900)
 // A page whose h1 is its own says so with an empty heading.
 const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
 
@@ -62,7 +65,7 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
       />
     </template>
     <div class="desk-sheet" :class="{ 'desk-sheet--full': !isDetail && !(hasRoom && hasList) }">
-      <header v-if="!headless" ref="headEl" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--narrow': isNarrow }">
+      <header v-if="!headless" ref="headEl" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--narrow': isNarrow, 'desk-sheet__head--tight': isTight }">
         <button
           v-if="isDetail && desk?.isPhone.value"
           type="button"
@@ -257,6 +260,10 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
   }
 }
 
+.desk-sheet__head--tight .header-word {
+  display: none;
+}
+
 // Beside its buttons a name would keep three letters: a line of its own.
 .desk-sheet__head--narrow {
   flex-wrap: wrap;
@@ -265,6 +272,12 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
     flex: 0 0 100%;
     order: 1;
     padding-bottom: 4px;
+  }
+}
+
+@media (min-width: 701px) {
+  .desk-sheet__head--narrow {
+    padding-top: 8px;
   }
 }
 

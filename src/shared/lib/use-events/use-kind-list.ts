@@ -15,13 +15,18 @@ export const useKindList = (type: () => PageEventTypes | undefined) => {
   const { getEventsOfKind } = useApiTransport()
 
   const load = async (isOlder: boolean) => {
-    const ask = store.startKindLoad(isOlder)
-    if (!ask) return
+    let fail = (error: string) => {
+      if (store.kind) Object.assign(store.kind, isOlder ? { olderError: error } : { state: 'error', error })
+    }
     try {
-      store.applyKindLoad(ask.seq, await getEventsOfKind(ask))
+      const { startKindLoad, applyKindLoad, failKindLoad } = await import('./kind-load')
+      const ask = startKindLoad(store, isOlder)
+      if (!ask) return
+      fail = (error) => failKindLoad(store, ask.seq, error)
+      applyKindLoad(store, ask.seq, await getEventsOfKind(ask))
     } catch (e) {
       console.error(e)
-      store.failKindLoad(ask.seq, describeLoadError(e))
+      fail(describeLoadError(e))
     }
   }
 
