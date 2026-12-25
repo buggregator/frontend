@@ -80,3 +80,22 @@ it('daysBetween counts midnights, not hours', () => {
 it('toDate takes a number as milliseconds', () => {
   expect(toDate(AT.getTime())).toEqual(AT)
 })
+
+describe('the second of two equal hours in autumn', () => {
+  const zone = process.env.TZ
+
+  beforeEach(() => {
+    process.env.TZ = 'Europe/Berlin'
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-10-25T01:30:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+  })
+
+  it('an event of ten minutes ago is not an hour old', () => {
+    expect(fromNow('2026-10-25T01:20:00Z')).toBe('10 minutes ago')
+  })
+})
