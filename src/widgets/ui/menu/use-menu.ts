@@ -3,9 +3,8 @@ import { computed } from 'vue'
 import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
-import { useEvents } from '@/shared/lib/use-events'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
-import { useEventsStore, useSettingsStore } from '@/shared/stores'
+import { useEventsStore, useKindTotals, useSettingsStore } from '@/shared/stores'
 import { RouteName, type EventType } from '@/shared/types'
 import { entryOfRoute, isEntryActive, MENU_ENTRIES, menuEntry, type MenuEntryId } from './registry'
 
@@ -17,7 +16,7 @@ export const useMenu = (at?: Pick<RouteLocationNormalizedLoaded, 'name' | 'param
   const route = at ?? useRoute()
   const { availableEvents, hiddenMenuItems } = storeToRefs(useSettingsStore())
   const { lockedIds } = storeToRefs(useEventsStore())
-  const { getItemsCount } = useEvents()
+  const { countOf } = useKindTotals()
   const { counts } = useKindCounts()
   const xdebug = useXdebugEnabled()
 
@@ -50,9 +49,9 @@ export const useMenu = (at?: Pick<RouteLocationNormalizedLoaded, 'name' | 'param
   const total = (id: MenuEntryId): number | null => {
     const { count, types } = menuEntry(id)
     if (id === 'favorites') return lockedIds.value.length
-    if (id === 'home') return sum(allTypes, getItemsCount.value)
+    if (id === 'home') return sum(allTypes, countOf)
     if (count) return counts.value?.[count] ?? null
-    return types.length ? sum(types, getItemsCount.value) : null
+    return types.length ? sum(types, countOf) : null
   }
 
   return {

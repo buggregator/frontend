@@ -1,5 +1,6 @@
 export * from './connections'
 export * from './events'
+export * from './kind-totals'
 export * from './look'
 export * from './settings'
 export * from './profile'

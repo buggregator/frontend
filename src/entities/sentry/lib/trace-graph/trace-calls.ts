@@ -37,11 +37,32 @@ const isHttpCall = (s: SentrySpan) => s.peer_type === 'http' || s.op.startsWith(
 const isCall = (s: SentrySpan) => isHttpCall(s) || !!s.peer_address || /client|publish|producer/.test(s.op)
 const isQuery = (s: SentrySpan) => s.peer_type === 'db' || s.op.startsWith('db')
 
+const outsideHostOf = (s: SentrySpan) => (s.peer_address && isHttpCall(s) ? hostOf(s.peer_address) : undefined)
+
+// A span under the call tells of it better: the service that answered, or the
+// same call told once more by another library.
+const isToldBelow = (call: SentrySpan, children: Map<string, SentrySpan[]>): boolean => {
+  const host = outsideHostOf(call)
+  const seen = new Set([call.span_id])
+  const look = (id: string): boolean =>
+    (children.get(id) ?? []).some((s) => {
+      if (seen.has(s.span_id)) return false
+      seen.add(s.span_id)
+      if (serviceOf(s) !== serviceOf(call)) return true
+      const other = outsideHostOf(s)
+      return other ? other === host : look(s.span_id)
+    })
+  return look(call.span_id)
+}
+
 const factsOf = ({ work, ...box }: Box) => ({ ...box, ms: coveredMs(work) })
 
 export const buildTraceCalls = (spans: SentrySpan[]): TraceCalls => {
   const byId = new Map(spans.map((s) => [s.span_id, s]))
-  const callers = new Set(spans.map((s) => s.parent_span_id))
+  const children = new Map<string, SentrySpan[]>()
+  for (const s of spans) {
+    if (s.parent_span_id) children.set(s.parent_span_id, [...(children.get(s.parent_span_id) ?? []), s])
+  }
   const boxes = new Map<string, Box>()
   const lines = new Map<string, Line>()
   // By host: who called it, and how long those calls took themselves.
@@ -85,8 +106,9 @@ export const buildTraceCalls = (spans: SentrySpan[]): TraceCalls => {
       if (caller !== null) call(caller, service, parent && isCall(parent) ? parent : s)
     }
 
-    if (s.peer_address && isHttpCall(s) && !callers.has(s.span_id)) {
-      const host = `host:${hostOf(s.peer_address)}`
+    const outside = outsideHostOf(s)
+    if (outside && !isToldBelow(s, children)) {
+      const host = `host:${outside}`
       const out = boxOf(host, s, true)
       out.calls++
       out.work.push(workOf(s))
