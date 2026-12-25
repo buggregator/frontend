@@ -60,17 +60,19 @@ const nextOf = (offers: PaneList['offers'], id: string, isThere: (id: string) =>
 
 // It stays while it is in the list: a new event does not push it away.
 let lastPick = 0
+// The one picked last, its page may still be loading.
+let held: string | undefined
 watch(
   [paneList, place, () => list.value?.path],
   async ([shown, , path], [oldShown, , oldPath]) => {
     if (place.value !== 'list') return
     const offers = shown?.offers ?? []
     const isIn = (id: string) => offers.some((offer) => offer.id === id)
-    const held = passive.value && idOf(passive.value)
     if (path === oldPath && held && isIn(held)) return
     const next = path === oldPath && held ? nextOf(oldShown?.offers ?? [], held, isIn) : undefined
     const first = next ?? offers[0]
     const pick = ++lastPick
+    held = first?.id
     if (!first) {
       passive.value = undefined
       return
