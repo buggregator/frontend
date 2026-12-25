@@ -28,7 +28,7 @@ beforeEach(() => {
 const openId = ref<string | undefined>()
 const show = async (C: unknown, withPane = false) => {
   const w = mount(defineComponent({ setup() {
-    if (withPane) providePane({ name: 'list', openId: computed(() => openId.value), isAddressed: computed(() => false), list: shallowRef(), ownsKey: () => true })
+    if (withPane) providePane({ name: 'list', openId: computed(() => openId.value), isAddressed: computed(() => false), isBeside: computed(() => true), list: shallowRef(), ownsKey: () => true })
     return () => h('div', [h('input', { id: 'search' }), h(C as never, { type: ALL_EVENT_TYPES, title: '' })])
   } }), { attachTo: document.body, global: { plugins: [router] } })
   await wait(200); await flushPromises(); return w
