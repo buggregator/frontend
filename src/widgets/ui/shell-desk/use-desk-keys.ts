@@ -18,6 +18,10 @@ type Options = {
   list: Ref<PaneList | undefined>
   openId: Ref<string | undefined>
   isPhone: Ref<boolean>
+  // The list alone: Enter opens the row the keys stand on.
+  isWide: Ref<boolean>
+  canBeWide: Ref<boolean>
+  toggleWide: () => void
   // The event beside the list without an address of its own.
   passive: Ref<RouteLocationRaw | undefined>
   back: () => void
@@ -38,8 +42,10 @@ export const useDeskKeys = (o: Options) => {
     if (e.defaultPrevented) return false
     const id = shortcutFor('event-list', e.key)
     // Moving, Enter and Esc are handled below, for lists of any kind.
-    if (id === 'list-next' || id === 'list-prev' || id === 'list-clear') return false
-    if (id === 'list-open') return o.isPhone.value && !isIn(o.detailEl)
+    if (id === 'list-next' || id === 'list-prev') return false
+    // In a wide list nothing is open: Esc clears the mark.
+    if (id === 'list-clear') return o.isWide.value
+    if (id === 'list-open') return (o.isPhone.value || o.isWide.value) && !isIn(o.detailEl)
     if (id) return true
     return !(isIn(o.detailEl) && hasSearch(o.detailEl))
   }
@@ -67,6 +73,9 @@ export const useDeskKeys = (o: Options) => {
     const el = o.listEl.value
     const card = document.getElementById(id)
     if (card && el?.contains(card)) return card
+    // A row may stand for several events: it is the one that is marked.
+    const marked = id === o.openId.value && el?.querySelector<HTMLElement>('.event-row--selected')
+    if (marked) return marked
     return (
       Array.from(el?.querySelectorAll<HTMLElement>('[data-chat-id]') ?? [])
         .find((row) => row.dataset.chatId === id)
@@ -79,7 +88,7 @@ export const useDeskKeys = (o: Options) => {
   }
   const focusList = (id = o.openId.value) =>
     ((id && rowOf(id)) || o.listEl.value)?.focus({ preventScroll: true })
-  // Its row in sight, once the list has loaded it.
+  // Its row in sight, once the list has loaded it and until its heights settle.
   let stopReveal = () => {}
   const reveal = (id: string) => {
     stopReveal()
@@ -90,20 +99,34 @@ export const useDeskKeys = (o: Options) => {
       row?.scrollIntoView({ block: 'nearest' })
       return !!row
     }
-    if (show()) return
-    const observer = new MutationObserver(() => show() && stopReveal())
-    observer.observe(el, { childList: true, subtree: true })
-    const timer = setTimeout(() => stopReveal(), 5000)
+    let timer = setTimeout(() => stopReveal(), 5000)
+    let isFound = false
+    const again = () => {
+      if (!show() || isFound) return
+      isFound = true
+      clearTimeout(timer)
+      timer = setTimeout(() => stopReveal(), 1000)
+    }
+    const observer = new MutationObserver(again)
+    observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+    // The person moves the list: it is theirs.
+    const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+    const stop = () => stopReveal()
+    HANDS.forEach((name) => el.addEventListener(name, stop, { passive: true }))
     stopReveal = () => {
       observer.disconnect()
       clearTimeout(timer)
+      HANDS.forEach((name) => el.removeEventListener(name, stop))
     }
+    again()
   }
   onBeforeUnmount(() => stopReveal())
   // The focused row is open already: Enter has nothing to open.
   const isOnOpenRow = () => {
     const row = o.openId.value && !o.passive.value && rowOf(o.openId.value)
-    return !!row && row === document.activeElement
+    const el = document.activeElement
+    // A click leaves the focus on the link in the row.
+    return !!row && (row === el || (row.contains(el) && !!el?.matches('a[href]')))
   }
 
   // On the window: after what listens on the document, so a key it used is known.
@@ -112,7 +135,10 @@ export const useDeskKeys = (o: Options) => {
     if (hasCommandModifier(e) || isTextFieldFocused() || isModalOpen()) return
     const id = shortcutFor('event-list', e.key)
     const inDetail = isIn(o.detailEl)
-    if (id === 'list-next' || id === 'list-prev') {
+    if (o.canBeWide.value && shortcutFor('stream', e.key) === 'stream-wide') {
+      e.preventDefault()
+      o.toggleWide()
+    } else if (id === 'list-next' || id === 'list-prev') {
       if (inDetail && ARROWS.includes(e.key)) return
       e.preventDefault()
       step(id === 'list-next' ? 1 : -1)

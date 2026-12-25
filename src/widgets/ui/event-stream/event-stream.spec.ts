@@ -1,15 +1,17 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 import { useOpenedErrors } from '@/entities/sentry'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
+import { providePane, type Pane, type PaneList } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import type { PageEventTypes } from '@/shared/types'
 import EventStream from './event-stream.vue'
 import { errorEvent, logEvent, mailEvent, streamEvents, streamTraces } from './stream-mocks'
 import { useStreamPrefs } from './use-stream-prefs'
 
-const router = { push: vi.fn(), replace: vi.fn() }
+const router = { push: vi.fn(), replace: vi.fn(), beforeEach: () => () => {}, afterEach: () => () => {}, onError: () => () => {} }
 vi.mock('vue-router', async (original) => ({
   ...(await original<object>()),
   useRouter: () => router,
@@ -29,7 +31,7 @@ vi.mock('@/entities/sentry', async (original) => ({
 }))
 
 const press = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key }))
-const { follow, wide } = useStreamPrefs()
+const { follow } = useStreamPrefs()
 let wrapper: ReturnType<typeof mount>
 const open = async (events = streamEvents(), props = {}) => {
   const store = useEventsStore()
@@ -43,6 +45,30 @@ const open = async (events = streamEvents(), props = {}) => {
   await flushPromises()
   return store
 }
+// In the left pane of a shell; the right one shows `openId`.
+const openInPane = async (events = streamEvents(), first?: string) => {
+  const openId = ref(first)
+  const isBeside = ref(true)
+  const list = shallowRef<PaneList>()
+  const pane: Pane = {
+    name: 'list', list, openId: computed(() => openId.value), isBeside: computed(() => isBeside.value),
+    width: ref(400), isPicked: computed(() => true),
+    isAddressed: computed(() => false), ownsKey: (e) => !['j', 'k', 'Enter'].includes(e.key)
+  }
+  const store = useEventsStore()
+  store.initializeEvents(events)
+  store.setListState('ready')
+  wrapper = mount(
+    defineComponent(() => {
+      providePane(pane)
+      return () => h(EventStream, { type: ALL_EVENT_TYPES as PageEventTypes })
+    }),
+    { attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } }
+  )
+  await flushPromises()
+  return { store, openId, isBeside, list }
+}
+const selected = () => wrapper.findAll('.event-row--selected').map((r) => r.text())
 const heads = () => wrapper.findAll('[data-test="stream-head"]').map((h) => [...h.element.children].map((el) => el.textContent?.trim()).join(' '))
 const rows = () => wrapper.findAll('.event-row').map((r) => r.get('.event-row__link').text())
 const read = () => wrapper.get('.event-stream__scroll').trigger('focusin')
@@ -51,10 +77,11 @@ const bar = () => wrapper.find('[data-test="new-events-bar"]')
 describe('EventStream', () => {
   beforeEach(() => {
     localStorage.clear()
+    Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
     setActivePinia(createPinia())
     getTraces.mockReset().mockResolvedValue({ data: streamTraces })
-    follow.value = wide.value = false
+    follow.value = false
   })
   afterEach(() => {
     wrapper.unmount()
@@ -141,21 +168,60 @@ describe('EventStream', () => {
     expect(removeList).toHaveBeenCalledWith([b.uuid, c.uuid])
   })
 
-  it('E goes to the next error nobody has opened, W widens the list', async () => {
+  it('E goes to the next error nobody has opened', async () => {
     await open()
     press('e')
-    expect(router.push.mock.lastCall?.[0].params.type).toBe('sentry')
+    expect(router.push.mock.lastCall?.[0].name).toBe('sentry-exception-detail')
     const [first] = router.push.mock.lastCall!
     press('e')
     expect(router.push.mock.lastCall![0]).not.toEqual(first)
-    press('w')
-    expect(wide.value).toBe(true)
   })
 
   it('marks the open event, also when it stands in a row of many', async () => {
     const events = streamEvents()
-    await open(events, { openId: events.find((e) => e.type === 'monolog' && e.facets?.trace?.[0] === 'orders')!.uuid })
-    expect(wrapper.findAll('.event-row--selected').map((r) => r.text())).toEqual([expect.stringContaining('12 logs')])
+    const log = events.find((e) => e.type === 'monolog' && e.facets?.trace?.[0] === 'orders')!
+    const { openId } = await openInPane(events, log.uuid)
+    expect(selected()).toEqual([expect.stringContaining('12 logs')])
+    openId.value = events[events.length - 1].uuid
+    await nextTick()
+    expect(selected()).toHaveLength(1)
+    expect(selected()[0]).not.toContain('12 logs')
+  })
+
+  it('offers the shell every event, the target of the first row first', async () => {
+    const [a, b, c] = [mailEvent(1, undefined, 'Old'), logEvent(2, 't', 'x'), logEvent(3, 't', 'y')]
+    const { list, store } = await openInPane([c, b, a])
+    expect(list.value?.offers.map(({ id }) => id)).toEqual([c.uuid, b.uuid, a.uuid])
+    expect(list.value).toMatchObject({ isLoading: false, canBeWide: true })
+    store.setListState('loading')
+    await nextTick()
+    expect(list.value?.isLoading).toBe(true)
+    wrapper.unmount()
+    expect(list.value).toBeUndefined()
+  })
+
+  it('a step opens the next row; in a wide list it only marks it', async () => {
+    const [a, b, c] = [1, 2, 3].map((at) => mailEvent(at, undefined, `Mail ${at}`))
+    const { list, openId, isBeside } = await openInPane([c, b, a], c.uuid)
+    list.value!.step(1)
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ params: { type: 'smtp', id: b.uuid } }))
+
+    openId.value = undefined
+    isBeside.value = false
+    await nextTick()
+    list.value!.step(1)
+    expect(router.push).toHaveBeenCalledOnce()
+    expect(list.value!.marked!()).toMatchObject({ params: { id: a.uuid } })
+  })
+
+  it('a wide list does not leave itself for what comes', async () => {
+    const { store, isBeside } = await openInPane([mailEvent(1, undefined, 'Old')])
+    follow.value = true
+    isBeside.value = false
+    store.addList([mailEvent(2, undefined, 'New')])
+    await flushPromises()
+    expect(rows()[0]).toContain('New')
+    expect(router.replace).not.toHaveBeenCalled()
   })
 
   const focusedRow = () => wrapper.findAll('.stream-group__row--focused').map((r) => r.get('.event-row__link').text()).join()
@@ -179,8 +245,11 @@ describe('EventStream', () => {
     router.replace.mockClear()
     const late = mailEvent(701, 'n1', 'New request')
     store.addList([late])
-    await flushPromises()
-    expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ params: { type: 'smtp', id: late.uuid } }))
+    // Not at once after the one before: under a burst only the last page opens.
+    expect(router.replace).not.toHaveBeenCalled()
+    await vi.waitFor(() =>
+      expect(router.replace).toHaveBeenLastCalledWith(expect.objectContaining({ params: { type: 'smtp', id: late.uuid } }))
+    )
   })
 
   it('an event updated in place stays where it stands', async () => {

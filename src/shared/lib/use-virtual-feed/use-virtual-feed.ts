@@ -88,31 +88,6 @@ export function useVirtualFeed(keys: Ref<string[]>, options: Options = {}) {
     scrollTop.value = el.scrollTop
   }
 
-  // The item a jump goes to. It lands by assumed heights; the ones measured on
-  // the way move it, so it is brought in sight again until they settle.
-  const SETTLE = 600
-  let target: string | null = null
-  let settled: ReturnType<typeof setTimeout> | undefined
-  const release = () => {
-    target = null
-    clearTimeout(settled)
-  }
-  const align = (key: string) => {
-    const el = scroller.value
-    const i = keys.value.indexOf(key)
-    if (!el || i < 0) return
-    const rendered = document.getElementById(key)
-    if (rendered) rendered.scrollIntoView({ block: 'nearest' })
-    else {
-      const top = layout.value.offsets[i]
-      const bottom = top + layout.value.heights[i]
-      el.scrollTop = top < el.scrollTop ? top : Math.max(0, bottom - el.clientHeight)
-    }
-    scrollTop.value = el.scrollTop
-  }
-  // The person scrolls: the jump is over.
-  const HANDS = ['wheel', 'touchstart', 'pointerdown'] as const
-
   // Before the change renders: anchor on what the screen shows.
   watch([keys, heights], takeAnchor, { flush: 'pre' })
   // After it rendered with the new padding: put the anchor back.
@@ -120,7 +95,6 @@ export function useVirtualFeed(keys: Ref<string[]>, options: Options = {}) {
     layout,
     (next) => {
       restoreAnchor()
-      if (target) align(target)
       shown = { keys: keys.value, layout: next }
     },
     { flush: 'post' }
@@ -190,12 +164,10 @@ export function useVirtualFeed(keys: Ref<string[]>, options: Options = {}) {
 
   watch(scroller, (el, old) => {
     old?.removeEventListener('scroll', onScroll)
-    HANDS.forEach((name) => old?.removeEventListener(name, release))
     sizeObserver?.disconnect()
     observed.clear()
     if (!el) return
     el.addEventListener('scroll', onScroll, { passive: true })
-    HANDS.forEach((name) => el.addEventListener(name, release, { passive: true }))
     viewport.value = el.clientHeight
     scrollTop.value = el.scrollTop
     if (typeof ResizeObserver !== 'undefined') {
@@ -207,7 +179,6 @@ export function useVirtualFeed(keys: Ref<string[]>, options: Options = {}) {
 
   onBeforeUnmount(() => {
     scroller.value?.removeEventListener('scroll', onScroll)
-    release()
     sizeObserver?.disconnect()
     if (frame) cancelAnimationFrame(frame)
   })
@@ -216,18 +187,21 @@ export function useVirtualFeed(keys: Ref<string[]>, options: Options = {}) {
   // then let the browser align the rendered element. Resolves once the item
   // is in the DOM.
   const scrollToKey = async (key: string, behavior: ScrollBehavior = 'smooth') => {
-    release()
-    if (!scroller.value || !keys.value.includes(key)) return
+    const el = scroller.value
+    const i = keys.value.indexOf(key)
+    if (!el || i < 0) return
     const rendered = document.getElementById(key)
     if (rendered) {
       rendered.scrollIntoView({ block: 'nearest', behavior })
       return
     }
-    target = key
-    settled = setTimeout(release, SETTLE)
-    align(key)
+    const { offsets, heights: hs } = layout.value
+    const top = offsets[i]
+    const bottom = top + hs[i]
+    el.scrollTop = top < el.scrollTop ? top : Math.max(0, bottom - el.clientHeight)
+    scrollTop.value = el.scrollTop
     await nextTick()
-    align(key)
+    document.getElementById(key)?.scrollIntoView({ block: 'nearest' })
   }
 
   return { scroller, range, padTop, padBottom, scrollToKey }

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
-import { LayoutPreviewEvents, NoEventsYet } from '@/widgets/ui'
+import { EventFeed, NoEventsYet } from '@/widgets/ui'
 import {
   useSentryExceptions,
   onSentryEvent,
@@ -189,7 +189,7 @@ onSentryEvent(() => {
     </div>
 
     <!-- Timeline mode — reuses existing layout-preview-events with type filter -->
-    <LayoutPreviewEvents
+    <EventFeed
       v-else
       :type="EventTypes.Sentry"
       title="Sentry Exceptions"
@@ -219,7 +219,7 @@ onSentryEvent(() => {
           :logs="counts.logs"
         />
       </template>
-    </LayoutPreviewEvents>
+    </EventFeed>
   </div>
 </template>
 

@@ -53,7 +53,7 @@ describe('SentryPage beside a list (#12593)', () => {
         setup() {
           providePane({
             name: 'detail', width: ref(900), openId: computed(() => event.id),
-            isAddressed: computed(() => false), isPicked: computed(() => isPicked.value),
+            isAddressed: computed(() => false), isPicked: computed(() => isPicked.value), isBeside: computed(() => true),
             list: shallowRef(), ownsKey: () => true
           })
           return () => h(SentryPage, { event })

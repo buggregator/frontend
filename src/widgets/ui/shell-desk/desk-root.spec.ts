@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter, useRoute, useRouter, type Router } f
 import { setShell, usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
+import { useStreamPrefs } from '../event-stream'
 import { PageFrame } from '../page-frame'
 import DeskRoot from './desk-root.vue'
 import ShellDesk from './shell-desk.vue'
@@ -21,6 +22,8 @@ vi.mock('@/entities/xdebug/lib', () => ({ useXdebugEnabled: () => ref(false) }))
 const mounted = vi.fn()
 const requeried = vi.fn()
 const offers = ref(['a', 'b', 'c'])
+const canBeWide = ref(false)
+const { wide } = useStreamPrefs()
 
 const ListPage = defineComponent({
   components: { PageFrame },
@@ -37,6 +40,8 @@ const ListPage = defineComponent({
       pane.list.value = {
         offers: offers.value.map((id) => ({ id, to: `/smtp/${id}` })),
         isLoading: false,
+        canBeWide: canBeWide.value,
+        marked: () => '/smtp/c',
         step: (by) => open(offers.value[offers.value.indexOf(pane.openId.value!) + by])
       }
     })
@@ -115,6 +120,7 @@ describe('Desk', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn()
     isPhone.value = false
     offers.value = ['a', 'b', 'c']
+    canBeWide.value = wide.value = false
     mounted.mockClear()
     requeried.mockClear()
     setActivePinia(createPinia())
@@ -261,6 +267,38 @@ describe('Desk', () => {
     await open('/smtp')
     expect(page.find('.desk__list--alone').exists()).toBe(true)
     expect(page.find('#main-content').exists()).toBe(false)
+  })
+
+  it('W gives the list the whole width, an opened event stands beside it again', async () => {
+    canBeWide.value = true
+    await open('/smtp/b')
+    page.find<HTMLElement>('#main-content').element.focus()
+    await press('w')
+    expect(router.currentRoute.value.path).toBe('/smtp')
+    expect(page.find('.desk__list--alone').exists()).toBe(true)
+    expect(page.find('.event').exists()).toBe(false)
+    expect(document.activeElement?.id).toBe('b')
+    await page.find('#a').trigger('click')
+    await flushPromises()
+    expect(page.find('.desk__list--alone').exists()).toBe(false)
+    expect(page.find('.event').text()).toBe('a')
+    // Closed, it is wide as before; W ends that with the marked row open.
+    await router.push('/smtp')
+    await flushPromises()
+    expect(page.find('.event').exists()).toBe(false)
+    await page.find('[data-test="desk-wide"]').trigger('click')
+    await flushPromises()
+    expect(wide.value).toBe(false)
+    expect(page.find('.event').text()).toBe('c')
+    expect(mounted).toHaveBeenCalledTimes(1)
+  })
+
+  it('only a stream can be wide', async () => {
+    wide.value = true
+    await open('/smtp')
+    await press('w')
+    expect(page.find('.desk__list--alone').exists()).toBe(false)
+    expect(page.find('[data-test="desk-wide"]').exists()).toBe(false)
   })
 
   it('other pages have the whole width, sign-in has no menu', async () => {

@@ -160,22 +160,6 @@ describe('useVirtualFeed', () => {
     expect(rendered()).toContain('e50')
   })
 
-  it('a jump lands on its item when the ones around are higher than assumed', async () => {
-    const { measureAll, scroller, api, screenTop, setHeights } = await setup(ids(100))
-    const height = () => 170
-    setHeights(height)
-    Element.prototype.scrollIntoView = function () {
-      const top = screenTop(this.id)
-      if (top < 0) scroller.scrollTop += top
-      else if (top + 170 > VIEWPORT) scroller.scrollTop += top + 170 - VIEWPORT
-    }
-    api().scrollToKey('e50')
-    await settle()
-    await measureAll(height)
-    expect(screenTop('e50')).toBeGreaterThanOrEqual(0)
-    expect(screenTop('e50') + 170).toBeLessThanOrEqual(VIEWPORT)
-  })
-
   // Review of #313: an anchor whose card left the list went stale, and live
   // events then pushed the view down on every batch.
   it('hands the anchor to the next card when the anchor card is deleted', async () => {

@@ -10,7 +10,7 @@ const page = (setup: () => () => unknown, pane?: Partial<Pane>) => {
       setup() {
         if (pane) {
           providePane({
-            name: 'list', width: ref(400), openId: computed(() => undefined), isAddressed: computed(() => true), isPicked: computed(() => true),
+            name: 'list', width: ref(400), openId: computed(() => undefined), isAddressed: computed(() => true), isPicked: computed(() => true), isBeside: computed(() => true),
             list: shallowRef(), ownsKey: () => true, ...pane
           })
         }

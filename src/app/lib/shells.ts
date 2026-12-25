@@ -21,6 +21,7 @@ const desk = (): Promise<Shell> =>
   import('@/widgets/ui/shell-desk').then((m) => ({
     component: m.ShellDesk,
     root: m.DeskRoot,
+    feed: m.DeskFeed,
     navVariant: 'a',
     // Its menu shows only what is new.
     hiddenSettings: [
