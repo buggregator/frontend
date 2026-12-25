@@ -15,8 +15,8 @@ export type Shell = {
   // with the shell, so each look loads its own list only; without it, cards
   // that load after the page (widgets/ui/event-feed).
   feed?: Component
-  // How this shell shows an opened event, with all its request did (Desk);
-  // without it, the page of the event alone. It takes OpenedEventProps and,
+  // How this shell shows an opened event or a trace, with all its request did
+  // (Desk); without it, the page of the event or of the trace alone. It takes OpenedEventProps and,
   // while there is no event, the default slot: loading, gone, failed.
   event?: Component
   // The menu of this shell is fixed: pages behave as with this variant,
@@ -33,7 +33,9 @@ export type Shell = {
 }
 
 export type OpenedEventProps = {
+  // Empty when a trace is opened by its own address.
   eventId: string
+  traceId?: string
   event: ServerEvent<unknown> | null
   // Deleted, or the link is wrong: there is nothing to copy or delete.
   isMissing: boolean

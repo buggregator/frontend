@@ -63,6 +63,8 @@ const EventPage = defineComponent({
     const pane = usePane()!
     usePaneTitle(computed(() => `Event ${route.params.id}`))
     // Some pages put their own view into the address as they open.
+    // A part of the request «b» of the list.
+    if (route.params.id === 'part') pane.belong!(['part'], 'b')
     if (route.params.id === 'writes') useRouter().replace({ query: { view: 'request' } })
     return { route, pane }
   },
@@ -172,6 +174,22 @@ describe('Desk', () => {
     await open('/smtp/b')
     expect(page.find('.event').text()).toBe('b')
     expect(page.find('.desk-word[aria-current]').text()).toBe('Mail')
+  })
+
+  // #12641: from a trace to its error, the list of traces lost its row.
+  it('the row of a request stays marked while a part of it is open, and is what a deleted part leaves', async () => {
+    await open('/smtp/b')
+    await router.push('/smtp/part')
+    await flushPromises()
+    expect(page.find('.event').text()).toBe('part')
+    expect(page.find('.open').text()).toBe('b')
+    useEventsStore().removeByIds(['part'] as never)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp/b')
+    await router.push('/smtp/part')
+    await flushPromises()
+    await press('j')
+    expect(router.currentRoute.value.path).toBe('/smtp/c')
   })
 
   it('a filter of the list leaves the event open', async () => {

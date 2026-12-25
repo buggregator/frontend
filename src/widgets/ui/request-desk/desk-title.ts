@@ -17,7 +17,11 @@ export const lastAtOf = (items: RelatedItem[]) =>
 
 /** The head of a request, in the words of its group in the stream. */
 export const deskTitleOf = ({ items, detail, events }: Known, now: number) => {
-  const startedAt = Math.min(...items.map((item) => secondsOf(item.time) || Infinity))
+  const startedAt = Math.min(
+    ...items.map((item) => secondsOf(item.time) || Infinity),
+    // Of a trace whose events are not read yet, or are gone.
+    ...(detail && !items.length ? [secondsOf(detail.transaction.start_ts) || Infinity] : [])
+  )
   const spans = detail ? spansWithRoot(detail) : []
   const trace = detail && {
     trace_id: detail.trace_id,

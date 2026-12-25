@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { eventKind } from '@/shared/constants'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName, type ServerEvent } from '@/shared/types'
+import { keepRequest } from './last-request'
 import RequestDesk from './request-desk.vue'
 import { answer, detail, ITEMS, span } from './request-mocks'
 
@@ -24,8 +25,9 @@ const open = async (path: string) => {
   const isMissing = ref(false)
   const Page = defineComponent({
     setup: () => () => {
-      const id = String(router.currentRoute.value.params.id)
-      return h(RequestDesk, { eventId: id, event: EVENTS[id] ?? null, isMissing: isMissing.value, list: '/', title: 'Event', kind: EVENTS[id] ? eventKind(EVENTS[id].type) : 'Event' }, () => h('i', { class: 'state' }))
+      const { id: own, traceId } = router.currentRoute.value.params
+      const id = String(own ?? '')
+      return h(RequestDesk, { eventId: id, traceId: traceId as string | undefined, event: EVENTS[id] ?? null, isMissing: isMissing.value, list: '/', title: 'Event', kind: EVENTS[id] ? eventKind(EVENTS[id].type) : 'Event' }, () => h('i', { class: 'state' }))
     }
   })
   const router = createRouter({
@@ -46,7 +48,7 @@ const open = async (path: string) => {
       stubs: {
         EventPageMapper: { props: ['event', 'extra'], template: '<div class="ev">{{ event.uuid }} {{ (extra ?? []).map((s) => s.label).join() }}</div>' },
         RequestTimeline: { template: '<div class="timeline" />' },
-        TraceViews: true, TraceRelatedLogs: true, EventControls: { props: ['linkOnly'], template: '<b class="controls">{{ linkOnly }}</b>' }
+        TraceViews: { props: ['view'], template: '<i class="views">{{ view }}</i>' }, TraceRelatedLogs: true, EventControls: { props: ['linkOnly'], template: '<b class="controls">{{ linkOnly }}</b>' }
       }
     }
   })
@@ -63,6 +65,7 @@ const open = async (path: string) => {
 
 describe('RequestDesk', () => {
   beforeEach(() => {
+    keepRequest({ answer: null, detail: null })
     setActivePinia(createPinia())
     related.mockReset().mockImplementation(() => json(answer(ITEMS)))
     trace.mockReset().mockImplementation(() => json(detail([span('INSERT', 'db', 20, 5)])))
@@ -108,6 +111,63 @@ describe('RequestDesk', () => {
     await key('[')
     router.back()
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
+  })
+
+  // #12641: Traces opened another page of the same request.
+  describe('by the address of a trace', () => {
+    it('is the same desk, at Overview; its sections lead to the events and back to it', async () => {
+      const { w, router, tabs, current, key } = await open('/sentry/traces/t1')
+      expect(related.mock.calls[0][0]).toContain('trace_id=t1')
+      expect(w.get('h1').text()).toBe('POST /checkout')
+      expect(tabs()).toEqual(['Overview', 'Error 1', 'Trace 2', 'Logs 1', 'Queries 1', 'Mail 1'])
+      expect(current()).toBe('Overview')
+      await key(']')
+      expect([router.currentRoute.value.fullPath, current()]).toEqual(['/sentry/event/err', 'Error'])
+      await key('[')
+      expect([router.currentRoute.value.fullPath, current()]).toEqual(['/sentry/event/err?section=overview', 'Overview'])
+    })
+
+    it.each([['flame', 'Trace', 'flame'], ['graph', 'Trace', 'graph'], ['errors', 'Error', ''], ['request', 'Overview', '']])(
+      'a link to its view %s opens %s', async (view, section, drawn) => {
+        const { w, current } = await open(`/sentry/traces/t1?view=${view}`)
+        expect(current()).toBe(section)
+        expect(w.find('.views').exists() ? w.get('.views').text() : '').toBe(drawn)
+      }
+    )
+
+    it('the view picked in Trace stands in the address', async () => {
+      const { w, router } = await open('/sentry/traces/t1?section=trace')
+      expect(w.get('.views').text()).toBe('waterfall')
+      await w.findAll('button').find((b) => b.text().includes('Services'))!.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ section: 'trace', view: 'graph' })
+      expect(w.get('.views').text()).toBe('graph')
+    })
+
+    it('a trace that is not stored says so; one that does not load can be asked again', async () => {
+      related.mockImplementation(() => json(answer([])))
+      trace.mockImplementation(() => json({}, 404))
+      const gone = await open('/sentry/traces/t1')
+      expect(gone.w.text()).toContain('Trace not found')
+      expect(gone.w.find('.controls').exists()).toBe(false)
+      gone.w.unmount()
+      trace.mockImplementation(() => json({ message: 'locked' }, 500))
+      const { w } = await open('/sentry/traces/t1')
+      expect(w.text()).toContain('Could not load the trace')
+      trace.mockImplementation(() => json(detail()))
+      await w.findAll('button').find((b) => b.text().includes('Try again'))!.trigger('click')
+      await vi.waitFor(() => expect(w.get('h1').text()).toBe('POST /checkout'))
+    })
+
+    it('another trace takes its place', async () => {
+      const { w, router } = await open('/sentry/traces/t1')
+      related.mockImplementation(() => json(answer([], { trace_ids: ['t2'] })))
+      trace.mockImplementation(() => json({ ...detail(), trace_id: 't2', transaction: { ...detail().transaction, transaction_name: 'GET /cart' } }))
+      await router.push('/sentry/traces/t2')
+      await flushPromises()
+      await flushPromises()
+      expect(w.get('h1').text()).toBe('GET /cart')
+    })
   })
 
   it('an event without a request stands alone, with a guess beside it', async () => {
