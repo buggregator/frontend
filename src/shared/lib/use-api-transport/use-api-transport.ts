@@ -45,7 +45,6 @@ export const useApiTransport = () => {
     getSingle,
     deleteAll,
     deleteList,
-    deleteSingle,
     deleteByType,
     getServerTime,
     pinEvent: pinEventRest,
@@ -106,14 +105,6 @@ export const useApiTransport = () => {
     })
   }
 
-  const deleteEvent = (eventId: EventId) => {
-    if (getWSConnection()) {
-      return centrifuge.rpc(`delete:api/event/${eventId}`, createPayload())
-    }
-
-    return deleteSingle(eventId);
-  }
-
   // Traces, logs and metrics of the current project; pinned errors stay.
   // Without `project` the server wipes every project's Sentry tables.
   // Resolves true when the server cleared them.
@@ -167,20 +158,12 @@ export const useApiTransport = () => {
 
   const deleteEventsAll = (options?: DeleteOptions) => clearEvents(undefined, options)
 
-  const deleteEventsList = (uuids: EventId[]) => {
-    if (!uuids.length) {
-      return Promise.resolve();
+  const deleteEventsList = (uuids: EventId[], options: DeleteOptions = {}) => {
+    if (getWSConnection() && !options.leaving) {
+      return centrifuge.rpc(`delete:api/events`, { ...createPayload({ uuids }), ...clearPayload(options) })
     }
 
-    if (uuids.length === 1) {
-      return deleteEvent(uuids[0]);
-    }
-
-    if (getWSConnection()) {
-      return centrifuge.rpc(`delete:api/events`, createPayload({ uuids }))
-    }
-
-    return deleteList(uuids);
+    return deleteList(uuids, options);
   }
 
   const deleteEventsByType = (type: EventType, options?: DeleteOptions) => clearEvents(type, options)
@@ -220,7 +203,6 @@ export const useApiTransport = () => {
     getEventsAll: getAll,
     getEvent: getSingle,
     getServerTime,
-    deleteEvent,
     deleteEventsAll,
     deleteEventsList,
     deleteEventsByType,

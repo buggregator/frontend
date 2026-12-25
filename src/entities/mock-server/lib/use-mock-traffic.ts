@@ -42,7 +42,7 @@ export const useMockTraffic = () => {
     known.clear()
     pending.value = []
     try {
-      const list = await getRequests()
+      const list = (await getRequests()).filter((e) => !eventsStore.isCleared(e))
       list.forEach((e) => known.add(e.uuid))
       requests.value = list
       state.value = 'ready'
@@ -65,9 +65,16 @@ export const useMockTraffic = () => {
   }
   watch(isPaused, (paused) => !paused && showPending())
 
+  // Returns the way back: in their order, those of the project on screen.
   const forget = (uuids: string[]) => {
     const drop = new Set(uuids)
+    const gone = requests.value.filter((e) => drop.has(e.uuid))
     requests.value = requests.value.filter((e) => !drop.has(e.uuid))
+    return () => {
+      const here = new Set(requests.value.map((e) => e.uuid))
+      const back = gone.filter((e) => !here.has(e.uuid) && eventsStore.isOnScreen(e.project))
+      requests.value = [...requests.value, ...back].sort((a, b) => b.timestamp - a.timestamp)
+    }
   }
 
   const noMatchCount = computed(() => requests.value.filter((e) => !e.payload.mock.matched).length)

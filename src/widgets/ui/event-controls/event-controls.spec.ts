@@ -4,11 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import EventControls from './event-controls.vue'
 
-const removeById = vi.fn((_id: string) => Promise.resolve(true))
+const remove = vi.fn((_ids: string[]) => true)
 
-vi.mock('@/shared/lib/use-events', () => ({
-  useEvents: () => ({ events: { removeById } }),
-}))
+vi.mock('@/shared/lib/use-event-actions', () => ({ useEventActions: () => ({ remove }) }))
 
 const makeRouter = () =>
   createRouter({
@@ -36,38 +34,29 @@ const clickDelete = async () => {
 describe('EventControls: Delete', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    removeById.mockClear()
+    remove.mockClear()
   })
 
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('keeps the event when the person cancels', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => false))
+  it('deletes without a question and goes to the list the page names', async () => {
+    const confirm = vi.fn()
+    vi.stubGlobal('confirm', confirm)
 
     const router = await clickDelete()
 
-    expect(removeById).not.toHaveBeenCalled()
-    expect(router.currentRoute.value.path).toBe('/smtp/abc-123')
-  })
-
-  it('deletes after confirmation and goes to the list the page names', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => true))
-
-    const router = await clickDelete()
-
-    expect(removeById).toHaveBeenCalledWith('abc-123')
+    expect(confirm).not.toHaveBeenCalled()
+    expect(remove).toHaveBeenCalledWith(['abc-123'])
     expect(router.currentRoute.value.path).toBe('/smtp')
   })
 
-  it('stays on the event when the server refuses the delete', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => true))
-    removeById.mockResolvedValueOnce(false)
+  it('stays on a favorite, which is not deleted', async () => {
+    remove.mockReturnValueOnce(false)
 
     const router = await clickDelete()
 
-    expect(removeById).toHaveBeenCalledWith('abc-123')
     expect(router.currentRoute.value.path).toBe('/smtp/abc-123')
   })
 })

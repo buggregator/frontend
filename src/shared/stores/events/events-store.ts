@@ -35,12 +35,15 @@ type TListLoad = {
   pins: Record<EventId, boolean>
 }
 
-// A «Clear» whose request has not left yet (use-clear.ts): its events are off
+// A «Clear» or a «Delete» whose request has not left yet (use-clear.ts): its
+// events are off
 // the screen, and no list of the server brings them back.
 export type PendingClear = {
   type?: EventType
   project: string | undefined
   ids: Set<EventId>
+  // «Delete»: these events and no others.
+  isByIds?: boolean
   // The server's time of the click; null until it is known.
   until: number | null
   // The time of the newest event that went, for a page that is left at once.
@@ -48,7 +51,7 @@ export type PendingClear = {
   // The list as it was, to give it back.
   before: ServerEvent<unknown>[]
   question: string
-  pause: { keptIds: EventId[] | null, keptFor: string, storedWhilePaused: number }
+  pause?: { keptIds: EventId[] | null, keptFor: string, storedWhilePaused: number }
 }
 
 // The selection that shows every project. Not a project of the server:
@@ -235,6 +238,21 @@ export const useEventsStore = defineStore("eventsStore", {
 
       return clear;
     },
+    beginDelete(ids: EventId[]): PendingClear {
+      const clear = markRaw<PendingClear>({
+        project: this.activeProjectKey,
+        ids: new Set(ids),
+        isByIds: true,
+        until: null,
+        newest: undefined,
+        before: [...this.events],
+        question: this.listQuestion(),
+      });
+      this.clears.push(clear);
+      this.removeByIds(ids);
+
+      return clear;
+    },
     endClear(clear: PendingClear) {
       this.clears = this.clears.filter((c) => c !== clear);
     },
@@ -251,14 +269,14 @@ export const useEventsStore = defineStore("eventsStore", {
         .map((e) => now.get(e.uuid) ?? e);
       this.events = [...this.events.filter(({ uuid }) => !before.has(uuid)), ...back].slice(0, MAX_EVENTS_COUNT);
       this.rebuildCountsMap();
-      if (clear.pause.keptIds) Object.assign(this, clear.pause);
+      if (clear.pause?.keptIds) Object.assign(this, clear.pause);
     },
     isCleared({ uuid, type, project, timestamp }: ServerEvent<unknown>): boolean {
       if (!this.clears.length || this.lockedIds.includes(uuid)) return false;
 
       // Later than the click: updated in place since, the server keeps it.
       return this.clears.some((c) => (c.ids.has(uuid) && !(c.until !== null && timestamp > c.until)) || (
-        c.until !== null && timestamp <= c.until && (!c.type || c.type === type) && (!c.project || c.project === project)
+        !c.isByIds && c.until !== null && timestamp <= c.until && (!c.type || c.type === type) && (!c.project || c.project === project)
       ));
     },
     // events

@@ -11,8 +11,8 @@ import { RouteName } from '@/shared/types'
 import EventStream from '../event-stream/event-stream.vue'
 import LayoutPreviewEvents from './layout-preview-events.vue'
 
-const del = vi.fn((_: string[]) => Promise.resolve(true as unknown))
-vi.mock('@/shared/lib/use-api-transport', () => ({ useApiTransport: () => new Proxy({}, { get: (_, k) => k === 'deleteEventsList' ? del : vi.fn(() => Promise.resolve(true)) }) }))
+const del = vi.fn((_: string[]) => Promise.resolve({ data: { code: 200 } } as unknown))
+vi.mock('@/shared/lib/use-api-transport', () => ({ useApiTransport: () => new Proxy({}, { get: (_, k) => k === 'deleteEventsList' ? del : vi.fn(() => Promise.resolve(k === 'getServerTime' ? 2000 : true)) }) }))
 vi.mock('../event-card-mapper', () => ({ EventCardMapper: { template: '<div class="card"/>' } }))
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', name: 'home', component: { template: '<div/>' } }, { path: '/:type/:id', name: RouteName.EventPage, component: { template: '<div/>' } }, { path: '/:p(.*)*', component: { template: '<div/>' } }] })
 enableAutoUnmount(afterEach)
@@ -42,7 +42,7 @@ for (const [name, C] of [['cards', LayoutPreviewEvents], ['stream', EventStream]
     s.searchQuery = 'r' // three, four
     await wait(800)
     press('x'); await flushPromises()
-    expect(del).not.toHaveBeenCalled()
+    expect(s.events).toHaveLength(4)
   })
 }
 it('desk: the open favorite is hidden by a search, X again', async () => {
@@ -52,13 +52,17 @@ it('desk: the open favorite is hidden by a search, X again', async () => {
   press('x'); await wait(600)
   s.searchQuery = 'r'; await wait(800)
   press('x'); await flushPromises()
-  expect(del).not.toHaveBeenCalled()
+  expect(s.events).toHaveLength(4)
 })
-it('the server refuses, X again', async () => {
+it('X twice at once takes one event, a third X the next one', async () => {
   const s = useEventsStore(); s.events = ['one', 'two', 'three'].map((u) => ev(u)) as never; s.setListState('ready')
+  const ids = () => s.events.map(({ uuid }) => uuid)
   await show(LayoutPreviewEvents)
-  del.mockImplementationOnce(() => Promise.reject(new Error('no')))
-  press('j'); press('j'); press('x'); await wait(600)
+  press('j'); press('j'); press('x'); press('x'); await flushPromises()
+  expect(ids()).toEqual(['one', 'three'])
+  await wait(600)
   press('x'); await flushPromises()
-  expect(del.mock.calls).toEqual([[['two']], [['two']]])
+  expect(ids()).toEqual(['one'])
+  // «Undo» is for the last one only: the first is on its way.
+  expect(del.mock.calls.map(([sent]) => sent)).toEqual([['two']])
 })
