@@ -18,7 +18,7 @@ import {
   getStoredLockedIds,
   setStoredLockedIds,
   setStoredProject, removeStoredProject, getStoredProject,
-  getStoredPeriod, setStoredPeriod
+  getStoredPeriod, setStoredPeriod, getStoredSearch
 } from "./local-storage-actions";
 
 const MAX_EVENTS_COUNT = 500;
@@ -85,7 +85,7 @@ const feedFilter = () => {
 export const useEventsStore = defineStore("eventsStore", {
   state: () => ({
     events: [] as ServerEvent<unknown>[],
-    searchQuery: '' as string,
+    searchQuery: getStoredSearch(),
     countsMap: new Map<string, number>(),
     // The one pause of the app (#11898): the events on screen when it began;
     // null: live. An empty list can be paused too. Not kept over a reload.

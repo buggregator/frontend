@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SHORTCUTS, capsOf, mountedStreams } from '@/shared/lib/shortcuts'
+import { allShortcuts, capsOf, mountedStreams } from '@/shared/lib/shortcuts'
 import { useSettingsStore } from '@/shared/stores'
 import KeyboardShortcutsOverlay from './keyboard-shortcuts-overlay.vue'
 
@@ -65,10 +65,10 @@ describe('KeyboardShortcutsOverlay', () => {
       label: row.querySelector('.shortcuts-row__desc')?.textContent?.trim(),
     }))
 
-    for (const s of SHORTCUTS) {
+    for (const s of allShortcuts()) {
       expect(rows).toContainEqual({ keys: capsOf(s), label: s.label })
     }
-    expect(rows).toHaveLength(SHORTCUTS.length)
+    expect(rows).toHaveLength(allShortcuts().length)
     wrapper.unmount()
     mountedStreams.value = 0
   })

@@ -31,6 +31,14 @@ export const setStoredProject = (project: string | null) => {
   }
 }
 
+// The search lasts as long as the browser tab: a reload keeps the same list.
+export const getStoredSearch = (): string => sessionStorage?.getItem(SessionStorageKeys.Search) ?? '';
+
+export const setStoredSearch = (text: string) => {
+  if (text) sessionStorage?.setItem(SessionStorageKeys.Search, text);
+  else sessionStorage?.removeItem(SessionStorageKeys.Search);
+}
+
 // The period lives in localStorage rather than sessionStorage (where the
 // project is kept): the chosen window is a user habit, not tab state.
 export const getStoredPeriod = (): string | null =>
