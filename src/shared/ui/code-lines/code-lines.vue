@@ -67,6 +67,10 @@ const leave = (event: MouseEvent) => {
 .code-lines {
   @apply overflow-x-auto font-mono;
 
+  // Every line is as wide as the longest: the mark of the active one goes on
+  // to the end when the code is scrolled aside.
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr);
   padding: 8px 0;
   background: var(--code-bg);
   color: var(--code-text);
@@ -76,7 +80,7 @@ const leave = (event: MouseEvent) => {
 }
 
 .code-lines__line {
-  @apply flex min-w-max;
+  @apply flex;
 
   padding-right: 14px;
 }

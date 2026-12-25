@@ -20,19 +20,29 @@ export const topFrame = (exception?: SentryException): SentryFrame | undefined =
   )
 }
 
+// The place of an error and the frames of the app that led to it, newest first.
+export const ownFrames = (exception: SentryException | undefined, max = 3): SentryFrame[] => {
+  const place = topFrame(exception)
+  if (!place) return []
+  const frames = exception?.stacktrace?.frames ?? []
+  const callers = frames.slice(0, frames.indexOf(place)).filter((f) => f.in_app !== false)
+  return [place, ...callers.reverse()].slice(0, max)
+}
+
 const list = (lines: unknown): string[] => (Array.isArray(lines) ? lines.map((l) => l ?? '') : [])
 
 export type FrameSnippet = { lines: CodeLine[]; active: number; language: string }
 
-// The line that broke with a little code around it; nothing when the SDK sent none.
+// The line that broke with the code around it: an SDK sends five lines on each
+// side by default. Nothing when it sent none.
 export const frameSnippet = (
   frame: SentryFrame | undefined,
-  before = 2,
-  after = 1
+  before = 5,
+  after = 5
 ): FrameSnippet | null => {
   if (!frame?.context_line) return null
   const active = frame.lineno ?? 0
-  const pre = list(frame.pre_context).slice(-before)
+  const pre = before ? list(frame.pre_context).slice(-before) : []
   const texts = [...pre, frame.context_line, ...list(frame.post_context).slice(0, after)]
   return {
     lines: texts.map((text, i) => ({ number: active - pre.length + i, text })),

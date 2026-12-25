@@ -190,3 +190,47 @@ describe('Sentry PreviewCard: an error nobody opened yet', () => {
     expect(w.attributes('data-hot')).toBe('false')
   })
 })
+
+describe('Sentry PreviewCard: the code around the error', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"known":[]}'))))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const mountFrames = (frames: object[]) => {
+    const event = eventWith()
+    event.payload.exception = { values: [{ type: 'E', value: 'x', stacktrace: { frames } }] } as Sentry['exception']
+    return mount(PreviewCard, { props: { event }, global: { stubs } })
+  }
+  const caller = { filename: 'src/Cart.php', lineno: 7, function: 'pay', in_app: true, context_line: 'b' }
+  const place = { filename: 'src/Client.php', lineno: 64, function: 'charge', in_app: true, context_line: 'throw' }
+  const numbers = (w: ReturnType<typeof mountFrames>) => w.findAll('.code-lines__number').map((n) => Number(n.text()))
+  const rows = (w: ReturnType<typeof mountFrames>) => w.findAll('.card-frames li').map((r) => r.text().replace(/\s+/g, ' '))
+
+  it('five lines on each side, the broken one marked, no frames', () => {
+    const five = ['1', '2', '3', '4', '5']
+    const w = mountFrames([caller, { ...place, pre_context: five, post_context: five }])
+    expect(numbers(w)).toEqual([59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69])
+    expect(w.get('.code-lines__line--active').text()).toContain('throw')
+    expect(rows(w)).toEqual([])
+  })
+
+  it('one line only: the frames of the app that led to it', () => {
+    const w = mountFrames([{ filename: 'vendor/a.php', in_app: false }, caller, place])
+    expect(numbers(w)).toEqual([64])
+    expect(rows(w)).toEqual(['src/Client.php:64 in charge', 'src/Cart.php:7 in pay'])
+  })
+
+  it('no code at all: the frames', () => {
+    const w = mountFrames([{ ...caller, context_line: undefined }, { ...place, context_line: undefined }])
+    expect(numbers(w)).toEqual([])
+    expect(rows(w)).toHaveLength(2)
+  })
+
+  it('one frame with one line: nothing more to show', () => {
+    const w = mountFrames([place])
+    expect(numbers(w)).toEqual([64])
+    expect(rows(w)).toEqual([])
+  })
+})
