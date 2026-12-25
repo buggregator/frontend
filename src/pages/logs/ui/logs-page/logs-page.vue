@@ -13,6 +13,7 @@ import {
 } from '@/widgets/ui'
 import { formatDate } from '@/shared/lib/formats'
 import { withDays } from '@/shared/lib/formats/day-label'
+import { useToday } from '@/shared/lib/formats/use-today'
 import { useNavVariant, usePageSide } from '@/shared/lib/shell'
 import { useListWalk } from '@/shared/lib/use-keyboard-nav'
 import { useRowKeys } from '@/shared/lib/use-row-keys'
@@ -215,7 +216,8 @@ const bars = computed(() => toLogBars(histogram.value, filters.value.window, dat
 const rowKey = (line: LogLine) => `log-${line.source}-${line.id}`
 const keys = computed(() => rows.value.map(rowKey))
 // A line shows only the clock.
-const lines = computed(() => withDays(rows.value, rowKey, ({ timestamp }) => new Date(timestamp)))
+const today = useToday()
+const lines = computed(() => withDays(rows.value, rowKey, ({ timestamp }) => new Date(timestamp), today.value))
 const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(
   computed(() => lines.value.map(({ key }) => key)),
   { estimate: 30, firstPage: 60 }

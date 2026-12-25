@@ -19,6 +19,7 @@ import {
 } from '@/entities/broadcast'
 import { PAGES_SETTINGS } from '@/shared/constants'
 import { withDays } from '@/shared/lib/formats/day-label'
+import { useToday } from '@/shared/lib/formats/use-today'
 import { usePageSide } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
@@ -139,8 +140,9 @@ const pick = (id: string | null) => {
   select(id)
 }
 
+const today = useToday()
 const rows = computed(() =>
-  withDays(stream.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN))
+  withDays(stream.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN), today.value)
 )
 
 // ---- the stream ---------------------------------------------------------------
