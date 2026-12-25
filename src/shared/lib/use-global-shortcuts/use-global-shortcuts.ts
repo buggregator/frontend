@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useConnectionStore, useEventsStore, useSettingsStore } from '../../stores'
 import { RouteName } from '../../types'
 import { isCommandPaletteOpen } from '../command-palette'
-import { NAV_TYPES, shortcutFor } from '../shortcuts'
+import { navTargetOf, shortcutFor } from '../shortcuts'
 import { runToastAction, toastAction } from '../toast'
 import { hasCommandModifier, isModalOpen, isTextFieldFocused, showToast } from '../use-keyboard-nav'
 
@@ -90,11 +90,11 @@ export function useGlobalShortcuts() {
       return
     }
 
-    // go-<type>: the digit keys, in NAV_TYPES order
-    const type = NAV_TYPES.find((t) => id === `go-${t}`)
-    if (type && settingsStore.availableEvents.includes(type)) {
+    // The digit keys: the menu of the look, or the event types.
+    const target = navTargetOf(id)
+    if (target && (!target.type || settingsStore.availableEvents.includes(target.type))) {
       e.preventDefault()
-      router.push({ name: RouteName.EventList, params: { type } })
+      router.push(target.to)
     }
   }
 
