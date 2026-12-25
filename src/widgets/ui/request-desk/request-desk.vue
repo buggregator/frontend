@@ -337,14 +337,18 @@ const extra = computed<EventSection[]>(() => {
   overflow-y: auto;
 }
 
-// A phone: a line of its own under the name and the buttons.
+// A narrow pane: a line of its own under the name and the buttons.
+.desk-sheet__head--narrow .request-desk__facts {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  order: 1;
+  width: 100%;
+  padding-bottom: 8px;
+}
+
 @media (max-width: 700px) {
-  .request-desk__facts {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    order: 1;
-    width: 100%;
+  .desk-sheet__head--narrow .request-desk__facts {
     padding: 0 8px 8px;
   }
 

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { computed, inject } from 'vue'
+import { useElementSize } from '@vueuse/core'
+import { computed, inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePane } from '@/shared/lib/shell'
 import { APP_HEADER_TOOLBAR_ID, HeaderCount, IconSvg } from '@/shared/ui'
@@ -15,13 +16,18 @@ const route = useRoute()
 const pane = usePane()
 const desk = inject(DESK)
 const isDetail = computed(() => pane?.name === 'detail')
+// By the pane, not the window: the list beside it can be pulled wide. Not a
+// container query: floating-ui takes a query container for the origin of menus.
+const headEl = ref<HTMLElement | null>(null)
+const { width } = useElementSize(headEl, undefined, { box: 'border-box' })
+const isNarrow = computed(() => isDetail.value && (!!desk?.isPhone.value || (width.value > 0 && width.value < 640)))
 // A page whose h1 is its own says so with an empty heading.
 const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
 </script>
 
 <template>
   <div class="desk-sheet" :class="{ 'desk-sheet--full': !isDetail }">
-    <header v-if="!headless" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--detail': isDetail }">
+    <header v-if="!headless" ref="headEl" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--narrow': isNarrow }">
       <button
         v-if="isDetail && desk?.isPhone.value"
         type="button"
@@ -174,15 +180,25 @@ const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
     flex: 1;
   }
 
-  // Beside its buttons a name would keep three letters: a line of its own.
-  .desk-sheet__head--detail .desk-sheet__title {
-    flex: 0 0 100%;
-    order: 1;
-    padding: 0 8px 4px;
-  }
-
   .desk-sheet__line {
     padding: 0 10px 8px;
+  }
+}
+
+// Beside its buttons a name would keep three letters: a line of its own.
+.desk-sheet__head--narrow {
+  flex-wrap: wrap;
+
+  .desk-sheet__title {
+    flex: 0 0 100%;
+    order: 1;
+    padding-bottom: 4px;
+  }
+}
+
+@media (max-width: 700px) {
+  .desk-sheet__head--narrow .desk-sheet__title {
+    padding: 0 8px 4px;
   }
 }
 </style>
