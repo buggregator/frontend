@@ -1,4 +1,5 @@
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
+import type { PageSides } from '@/shared/lib/shell'
 
 // What the root of Desk gives the frame of each page.
 export type Desk = {
@@ -13,6 +14,8 @@ export type Desk = {
   // Something is shown beside the list; it has the h1.
   hasDetail: ComputedRef<boolean>
   step: (by: 1 | -1) => void
+  // The places beside a page of the whole width; its frame draws them.
+  sides: PageSides
   // The one width of what stands on the left, whatever page is open.
   edge: { width: Ref<number>; min: number; max: Ref<number>; first: Ref<number> }
   back: () => void

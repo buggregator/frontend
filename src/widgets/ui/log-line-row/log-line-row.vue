@@ -56,7 +56,7 @@ const spanInTrace = computed(
   <ExpandableRow
     v-model:expanded="expanded"
     class="log-row"
-    :class="{ 'log-row--error': isErrorLevel(line.level) }"
+    :class="{ 'log-row--error': isErrorLevel(line.level), 'log-row--picked': isBeside && expanded }"
     :data-level="line.level"
     :data-source="line.source"
   >
@@ -140,6 +140,23 @@ const spanInTrace = computed(
 
 .log-row--error {
   @apply border-l-red-500;
+}
+
+// Opened beside the list: the row is the only mark of it.
+.log-row--picked,
+.log-row--picked:hover {
+  background: var(--chosen);
+  color: var(--on-chosen);
+
+  .log-row__time,
+  .log-row__level,
+  .log-row__source,
+  .log-row__origin,
+  .log-row__message,
+  .log-row__summary,
+  .log-row__trace-link {
+    color: inherit;
+  }
 }
 
 .log-row__line {

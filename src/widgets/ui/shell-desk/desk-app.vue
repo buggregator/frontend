@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
-import { type Pane, type PaneList, type PaneName } from '@/shared/lib/shell'
+import { type Pane, type PaneList, type PaneName, providePageSides, type PageSides } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { useStreamPrefs } from '../event-stream/use-stream-prefs'
@@ -172,9 +172,18 @@ const toggleWide = async () => {
   if (inDetail) keys.focusList(id)
 }
 const edge = useListEdge()
+const hasRoom = useMediaQuery('(min-width: 1024px)')
+// Given here, above the pages: a page asks for them outside its own frame.
+const sides: PageSides = {
+  isOn: computed(() => place.value === 'full' && hasRoom.value),
+  places: { list: shallowRef(null), detail: shallowRef(null) },
+  used: { list: ref(0), detail: ref(0) }
+}
+providePageSides(sides)
 const { width: listWidth, min, max, first } = edge
 provide(DESK, {
   edge,
+  sides,
   isPhone, isHeadless, isAlone, isWide, toggleWide, hasDetail: computed(() => !!detail.value), step: keys.step, back })
 
 // A filter or a search of the list keeps the event that is open.

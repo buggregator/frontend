@@ -226,14 +226,17 @@ const { focusedId, select } = useKeyboardNav(keys, {
 })
 watch(focusedId, (key) => {
   const line = key && rows.value.find((row) => rowKey(row) === key)
-  if (line) picked.value = line
+  // The newest is open by itself: it is not picked by being marked.
+  if (line && line !== opened.value) picked.value = line
 })
+// The keys go on from the line that is open.
+watch(opened, (line) => line && select(rowKey(line)), { immediate: true })
 // Another question is another list.
-watch(filters, () => ((picked.value = undefined), select(null)))
-const pick = (line: LogLine) => {
-  picked.value = line
-  select(rowKey(line))
-}
+watch(filters, () => {
+  picked.value = undefined
+  select(null)
+})
+const pick = (line: LogLine) => (picked.value = line)
 const isExpanded = (line: LogLine) =>
   opened.value ? logKey(line) === logKey(opened.value) : expanded.value.has(logKey(line))
 const setExpanded = (line: LogLine, open: boolean) => {
