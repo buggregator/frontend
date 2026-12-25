@@ -20,7 +20,7 @@ import { SentryBar } from '../sentry-bar'
 usePaneTitle('Sentry | Buggregator')
 
 const HEADINGS: Partial<Record<string, string>> = {
-  [RouteName.SentryExceptions]: 'Sentry exceptions',
+  [RouteName.SentryExceptions]: 'Errors',
   [RouteName.SentryTraces]: 'Sentry traces',
   [RouteName.SentryLogs]: 'Sentry logs',
   [RouteName.SentryMetrics]: 'Sentry metrics',
@@ -134,7 +134,7 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
       <FeedControls
         v-if="tab === 'exceptions'"
         :type="EventTypes.Sentry"
-        title="Error"
+        title="Errors"
         without-help
       />
       <SetupHelpButton

@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
 })
 
-const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
+const crumbs = [{ label: 'HTTP', to: '/http-dump' }]
 </script>
 
 <template>

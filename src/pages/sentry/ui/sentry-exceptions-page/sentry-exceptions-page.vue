@@ -16,7 +16,7 @@ import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
-usePaneTitle('Sentry Exceptions | Buggregator')
+usePaneTitle('Errors | Buggregator')
 
 const emit = defineEmits<{ count: [{ shown: number; total: number } | null] }>()
 
@@ -80,8 +80,12 @@ const eventsStore = useEventsStore()
 const { activeProjectKey, period, clears } = storeToRefs(eventsStore)
 
 // Cleared, with «Undo» still on offer: the server has the groups until then.
-const isCleared = computed(() => clears.value.some((c) => !c.type || c.type === EventTypes.Sentry))
-const shownGroups = computed(() => (isCleared.value ? [] : groupedItems.value))
+// A clear of another project, or of one of all that are shown, is not of these.
+const isCleared = computed(() =>
+  clears.value.some(
+    (c) => (!c.type || c.type === EventTypes.Sentry) && (!c.project || c.project === activeProjectKey.value)
+  )
+)
 watch(isCleared, (is) => {
   if (!is && grouped.value) fetchList()
 })
@@ -133,12 +137,19 @@ onSentryEvent(() => {
         @action="fetchList"
       />
 
+      <StatusPanel
+        v-else-if="isCleared"
+        title="Errors cleared"
+        text="Favorites and new errors show here once «Undo» is over."
+        data-test="grouped-cleared"
+      />
+
       <ul
-        v-else-if="shownGroups.length > 0"
+        v-else-if="groupedItems.length > 0"
         class="sentry-exceptions-page__groups"
       >
         <li
-          v-for="group in shownGroups"
+          v-for="group in groupedItems"
           :key="group.fingerprint"
         >
           <SentryExceptionGroupCard :group="group" />
@@ -204,7 +215,7 @@ onSentryEvent(() => {
     <EventFeed
       v-else
       :type="EventTypes.Sentry"
-      title="Sentry Exceptions"
+      title="Errors"
       :filter="levelFilter"
       :filter-empty="{
         title: `No ${sentryFilters.exceptionsLevel} exceptions`,
