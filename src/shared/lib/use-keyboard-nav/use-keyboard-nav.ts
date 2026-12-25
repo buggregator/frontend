@@ -1,5 +1,5 @@
 import { storeToRefs } from 'pinia'
-import { ref, onMounted, onBeforeUnmount, type Ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount, watch, type Ref } from 'vue'
 import { useSettingsStore } from '../../stores'
 import type { EventId } from '../../types'
 import { shortcutFor } from '../shortcuts'
@@ -8,7 +8,7 @@ import { hasCommandModifier, isControlFocused, isModalOpen, isTextFieldFocused }
 
 export type KeyboardNavCallbacks = {
   onOpen?: (id: EventId) => void
-  onDelete?: (id: EventId) => void
+  onDelete?: (id: EventId) => unknown
   onLock?: (id: EventId) => void
   onSticky?: (id: EventId) => void
   onCopyPayload?: (id: EventId) => void
@@ -22,6 +22,9 @@ export type KeyboardNavCallbacks = {
 
 // Shared state for screenshot mode — cards hide controls when their id is here
 export const screenshotingEventId = ref<string | null>(null)
+
+// As long as a card folds away.
+const NEXT_AFTER_MS = 400
 
 const ACTION_IDS = new Set(['list-delete', 'list-pin', 'list-sticky', 'list-copy', 'list-screenshot'])
 
@@ -59,7 +62,9 @@ export function useKeyboardNav(
   // From where the selected event is now: new ones may have come above it.
   const step = (by: 1 | -1) => {
     const at = focusedId.value ? eventIds.value.indexOf(focusedId.value) : -1
-    updateFocus((at < 0 ? focusedIndex.value : at) + by)
+    if (at >= 0) updateFocus(at + by)
+    // It has left the list: the next one stands in its place already.
+    else updateFocus(focusedIndex.value + (by > 0 && focusedIndex.value >= 0 ? 0 : by))
   }
 
   const updateFocus = (index: number) => {
@@ -70,6 +75,36 @@ export function useKeyboardNav(
     focusedId.value = ids[focusedIndex.value]
     scrollToFocused()
   }
+
+  // The next one is marked once the event has left the list: a favorite stays,
+  // and so does one the server did not delete. Not at once, so that a second X
+  // does not take the next one too.
+  let deleting: EventId | null = null
+  watch(
+    eventIds,
+    (ids, before) => {
+      const id = deleting
+      if (!id || ids.includes(id)) return
+      deleting = null
+      const place = Math.min(before.indexOf(id), ids.length - 1)
+      if (focusedId.value !== id) return
+      if (place < 0) {
+        select(null)
+        return
+      }
+      // Its own place, not cut to the shorter list: K goes to the one above it.
+      focusedIndex.value = before.indexOf(id)
+      const next = ids[place]
+      setTimeout(() => {
+        if (focusedId.value !== id) return
+        const to = eventIds.value.includes(next) ? next : eventIds.value[place]
+        // The person has begun to type: the field keeps the focus.
+        if (isTextFieldFocused()) select(to ?? null)
+        else if (to) focusOn(to)
+      }, NEXT_AFTER_MS)
+    },
+    { flush: 'sync' }
+  )
 
   const handleKeydown = (e: KeyboardEvent) => {
     if (!isSingleKeyShortcutsEnabled.value) return
@@ -115,18 +150,14 @@ export function useKeyboardNav(
       switch (id) {
         case 'list-delete':
           if (options.onDelete) {
-            // Gone already while its deletion is shown: the place it had.
-            const at = ids.indexOf(focusedId.value)
-            const deletedIndex = at < 0 ? focusedIndex.value : at
-            focusedIndex.value = deletedIndex
-            options.onDelete(focusedId.value)
-            if (ids.length > 1) {
-              const nextIndex = deletedIndex < ids.length - 1 ? deletedIndex : deletedIndex - 1
-              setTimeout(() => updateFocus(nextIndex), 400)
-            } else {
-              focusedIndex.value = -1
-              focusedId.value = null
-            }
+            // Gone already, the next one is not marked yet.
+            if (!ids.includes(focusedId.value)) return
+            const asked = focusedId.value
+            deleting = asked
+            // Nothing was deleted: it may leave the list later for another reason.
+            Promise.resolve(options.onDelete(asked)).finally(() => {
+              if (deleting === asked) deleting = null
+            })
           }
           break
         case 'list-pin':
