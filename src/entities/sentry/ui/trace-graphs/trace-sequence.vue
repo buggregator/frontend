@@ -33,7 +33,7 @@ const load = async () => {
 watch(() => props.traceId, load, { immediate: true })
 
 // The diagram has its own width (a lane every LANE px), the view zooms and pans
-// over it like the Call graph and fits it on open (seq-zoom, #6533).
+// over it like the view «Services» and fits it on open (seq-zoom, #6533).
 const MIN_WIDTH = 640
 const LANE = 240
 const SIDE = 90
@@ -129,7 +129,7 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
         class="trace-seq__state"
       >
         <template v-if="(sequence?.services.length ?? 0) > 1">
-          No outgoing calls were recorded. «Call graph» shows how the {{ sequence?.services.length }} services are tied.
+          No outgoing calls were recorded. «Services» shows how the {{ sequence?.services.length }} services are tied.
         </template>
         <template v-else>
           This trace made no calls to other services.

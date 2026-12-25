@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ServerEvent } from '@/shared/types'
 import type { SmtpRule } from '../types'
 import { emptyRule } from './smtp-rule'
-import { recentReplies, ruleHits, smtpRulesOn, useSmtpRules } from './use-smtp-rules'
+import { smtpRulesOn } from './smtp-rules-on'
+import { recentReplies, ruleHits, useSmtpRules } from './use-smtp-rules'
 
 const rule = (id: string, readOnly = false, enabled = true): SmtpRule => ({
   ...emptyRule(),

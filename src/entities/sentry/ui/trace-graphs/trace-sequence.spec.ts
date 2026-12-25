@@ -71,7 +71,7 @@ describe('TraceSequence zoom (#6533 seq-zoom)', () => {
       return w.get('.trace-seq__state').text()
     }
     expect(await saidOf(['checkout', 'payments', 'mailer'])).toBe(
-      'No outgoing calls were recorded. «Call graph» shows how the 3 services are tied.'
+      'No outgoing calls were recorded. «Services» shows how the 3 services are tied.'
     )
     expect(await saidOf(['checkout'])).toBe('This trace made no calls to other services.')
     current = seq

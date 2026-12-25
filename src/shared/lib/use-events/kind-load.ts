@@ -96,9 +96,10 @@ export const applyKindLoad = (store: Store, seq: number, { events, limit, from }
 
   const isTypeCleared = store.clears.some((c) =>
     !c.isByIds && (!c.type || c.type === kind.type) && (!c.project || c.project === store.activeProjectKey))
-  kind.isWhole = isTypeCleared || events.length < Math.min(load.limit, limit) || (load.isOlder && !fresh.length)
   const inTurn = events.filter((e) => !e.is_pinned && e.timestamp).map((e) => e.timestamp)
   kind.end = inTurn.length ? Math.min(...inTurn) : load.to
+  // All known, but the end went down: a server with a low limit, there are more below.
+  kind.isWhole = isTypeCleared || events.length < Math.min(load.limit, limit) || (load.isOlder && !fresh.length && kind.end === load.to)
   if (load.isOlder) {
     kind.depth = Math.min(MAX_KIND, Math.max(kind.depth, store.kindEvents.length + fresh.length))
     store.setExtra([...kind.extra, ...fresh])

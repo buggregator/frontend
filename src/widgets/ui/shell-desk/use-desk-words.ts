@@ -1,6 +1,6 @@
 import { computed, type InjectionKey } from 'vue'
-import { menuEntry, type MenuEntryId, type useMenu } from '../menu'
-import { DESK_WORDS, hasData, type DeskWord } from './desk-layout'
+import { entryOfRoute, menuEntry, type MenuEntryId, type useMenu } from '../menu'
+import { DESK_WORDS, deskName, hasData, type DeskWord } from './desk-layout'
 import { useDataKinds } from './use-data-kinds'
 
 export const ENTRY_IS_THERE: InjectionKey<(id: MenuEntryId) => boolean> = Symbol('entry-is-there')
@@ -10,6 +10,14 @@ export type ShownWord = Pick<DeskWord, 'id' | 'label' | 'group'> & {
   icon: string
   fresh: number
   isActive: boolean
+}
+
+/** The word of the open page; one without a word has its name of the menu. */
+export const pageNameOf = (words: ShownWord[], route: Parameters<typeof entryOfRoute>[0]) => {
+  const active = words.find((word) => word.isActive)
+  if (active) return active.label
+  const entry = entryOfRoute(route)
+  return entry && deskName(entry.id as MenuEntryId)
 }
 
 // The words of the menu: of this server, not hidden in Settings, with data.

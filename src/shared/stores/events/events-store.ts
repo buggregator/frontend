@@ -343,7 +343,7 @@ export const useEventsStore = defineStore("eventsStore", {
 
       // Past the limit the oldest go, never the open one. Not while older ones are
       // on their way: they go on from the end there is now.
-      const room = this.kindLoad?.isOlder ? extra.length : Math.max(0, kind.depth - (this.countsMap.get(kind.type) ?? 0));
+      const room = this.kindLoad ? extra.length : Math.max(0, kind.depth - (this.countsMap.get(kind.type) ?? 0));
       const rest = extra.splice(room);
       if (rest.length) {
         kind.isWhole = false;

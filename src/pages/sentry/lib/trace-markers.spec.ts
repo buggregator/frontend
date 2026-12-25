@@ -32,6 +32,12 @@ describe('traceMarkers', () => {
     })
   })
 
+  // #12641: it stood among the dumps too, «Dumps 2» for one dump.
+  it('an error the server names twice is one moment', () => {
+    const error = { id: 'sentry-1', exception_type: 'Oops', exception_value: '', message: '', received_at: START } as never
+    expect(traceMarkers(START, [event('sentry', {}, 5)], [error], []).map(({ lane }) => lane)).toEqual(['events'])
+  })
+
   it('places a mail and an HTTP dump by the time they were received', () => {
     const [mail, dump] = traceMarkers(
       START,

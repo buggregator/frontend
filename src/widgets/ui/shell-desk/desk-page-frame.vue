@@ -28,6 +28,12 @@ const isTight = computed(() => isDetail.value && width.value > 0 && width.value 
 // A page whose h1 is its own says so with an empty heading.
 const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
 
+// On a phone the line over it says «Logs» already: once is enough for the eye.
+const isNamedAbove = computed(() => {
+  const name = desk?.pageName.value
+  return !isDetail.value && !!desk?.isPhone.value && !!name && `${props.title} `.startsWith(`${name} `)
+})
+
 // The page's own list stands on the ground at the left, what it opens at the
 // right (`PageSide`). A detail beside a list has no such places.
 const sides = desk?.sides
@@ -55,7 +61,9 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
         class="desk-side"
         :style="{ width: `${desk?.edge.width.value}px` }"
         :aria-label="`${title}: list`"
-      />
+      >
+        <div v-if="hasList" class="desk-list__tabs desk-side__tabs"><DeskTabs :key="String(route.name)" /></div>
+      </aside>
       <DeskSplit
         v-if="hasList && desk"
         v-model="desk.edge.width.value"
@@ -77,10 +85,11 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
         >
           <IconSvg name="arrow-left" />
         </button>
-        <component :is="tag" class="desk-sheet__title" :title="titleHint">{{ title }}</component>
+        <!-- At the left, where a list has them: from one to the other the hand stays. -->
+        <DeskTabs v-if="!isDetail && !(hasRoom && hasList)" :key="String(route.name)" />
+        <component :is="tag" class="desk-sheet__title" :class="{ 'sr-only': isNamedAbove }" :title="titleHint">{{ title }}</component>
         <HeaderCount v-if="count" :shown="count.shown" :total="count.total" />
         <slot name="title" />
-        <DeskTabs v-if="!isDetail" :key="String(route.name)" />
         <div class="desk-sheet__actions">
           <PauseButton v-if="!isDetail" />
           <slot name="controls" />
@@ -126,6 +135,10 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
   font-size: 13px;
   scrollbar-color: var(--line) transparent;
   scrollbar-width: thin;
+}
+
+.desk-side__tabs {
+  padding-top: 0;
 }
 
 .desk-side--detail {

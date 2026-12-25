@@ -1,23 +1,14 @@
 import { ApiError } from '@/shared/lib/api-request'
-import { REST_API_URL } from '@/shared/lib/io'
-import { createRulesOn, useRuleApi, useRuleList, type RuleListState } from '@/shared/lib/rules'
+import { useRuleList, type RuleListState } from '@/shared/lib/rules'
 import type { ServerEvent } from '@/shared/types'
 import type { SMTP, SmtpRule, SmtpRuleInput } from '../types'
 import { cleanRule, toInput } from './smtp-rule'
+import { smtpRulesOn, useSmtpRulesApi } from './smtp-rules-on'
 
 // SMTP mock rules (#531) over /api/smtp/rules (server modules/smtp/rules_api.go):
 // list, create, update, delete, order. Config rules come first, read-only.
 
-const BASE = `${REST_API_URL}/api/smtp/rules`
-
 export { ApiError as SmtpRuleApiError }
-
-export const useSmtpRulesApi = () => useRuleApi<SmtpRule, SmtpRuleInput>(BASE)
-
-// The enabled rules, for the «Rules · 3 on» tab of the SMTP section.
-const rulesOn = createRulesOn(() => useSmtpRulesApi().list())
-export const smtpRulesOn = rulesOn.on
-export const loadSmtpRulesOn = rulesOn.load
 
 export type SmtpRulesState = RuleListState
 

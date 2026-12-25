@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { computed, toRef, useId } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, toRef, useId, watch } from 'vue'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { RequestTimeline, spansWithRoot } from '@/entities/sentry'
 import { eventLink } from '@/shared/lib/event-link'
 import { usePane, type OpenedEventProps } from '@/shared/lib/shell'
@@ -29,7 +29,7 @@ import MomentList from './moment-list.vue'
 import { markersOf, momentsOf } from './moments'
 import MomentsCard from './moments-card.vue'
 import RequestEvent from './request-event.vue'
-import { sectionOfType, spansOf, type DeskSection, type SpanSectionId } from './request-parts'
+import { sectionOfType, sectionOfView, spansOf, type DeskSection, type SpanSectionId } from './request-parts'
 import RequestTrace from './request-trace.vue'
 import SpanList from './span-list.vue'
 import { useOpenedRequest } from './use-opened-request'
@@ -37,7 +37,8 @@ import { useSectionKeys } from './use-section-keys'
 
 // What Desk shows on the right (design #12460): the request of the opened event
 // and, in sections, all it did. The address names the event and so its section;
-// one that has no event of its own stands in `?section=`.
+// one that has no event of its own stands in `?section=`. The address of a trace
+// opens the same request, at Overview.
 const props = defineProps<OpenedEventProps>()
 defineSlots<{ default(): unknown }>()
 
@@ -45,8 +46,8 @@ const route = useRoute()
 const router = useRouter()
 const pane = usePane()
 
-const request = useOpenedRequest(toRef(props, 'eventId'))
-const { items, detail, traceError, traceIds, isRequest, isKnown, sections } = request
+const request = useOpenedRequest(toRef(props, 'eventId'), toRef(props, 'traceId'))
+const { items, detail, traceError, isTraceMissing, error: eventsError, traceIds, isRequest, isKnown, sections } = request
 
 // ---- the head ----
 const now = useSeconds((at) => isRequest.value && (!detail.value || detail.value.has_root === false) && isWaiting({ lastAt: lastAtOf(items.value) }, at), items)
@@ -67,6 +68,8 @@ const ownSection = computed(() => sectionOfType(opened.value?.type ?? props.even
 const current = computed(() => {
   const has = (id: unknown) => sections.value.some((section) => section.id === id)
   if (has(route.query.section)) return String(route.query.section)
+  const ofView = sectionOfView(route.query.view)
+  if (has(ofView)) return String(ofView)
   return has(ownSection.value) ? ownSection.value : (sections.value[0]?.id ?? '')
 })
 const section = computed(() => sections.value.find(({ id }) => id === current.value))
@@ -81,10 +84,18 @@ const targetOf = ({ id, events }: DeskSection) => {
 }
 // Not a step in the history: Back leads out of the request. Shown by itself
 // beside the list, the event has no address yet.
+const go = (to: RouteLocationRaw) => router[pane && !pane.isAddressed.value ? 'push' : 'replace'](to)
 const open = (id: string) => {
   const next = sections.value.find((s) => s.id === id)
-  if (next) router[pane && !pane.isAddressed.value ? 'push' : 'replace'](targetOf(next))
+  if (next) go(targetOf(next))
 }
+const openView = (view: string) => go({ path: route.path, query: { section: 'trace', view } })
+// A list of traces marks the request by its trace, whichever part of it is open.
+watch(
+  [items, traceIds],
+  ([own, [trace]]) => trace && pane?.belong?.(own.flatMap(({ id, type }) => (type ? [id] : [])), trace),
+  { immediate: true }
+)
 useSectionKeys(pane?.name)
 
 const PANEL = `request-${useId()}`
@@ -97,7 +108,7 @@ const spans = computed(() => (detail.value ? spansOf(detail.value) : undefined))
 const spanIds = computed(() => new Set(detail.value ? spansWithRoot(detail.value).map((s) => s.span_id) : []))
 const others = computed(() => {
   const events = section.value?.events ?? []
-  if (current.value === 'logs' || events.length < 2) return []
+  if (current.value === 'logs' || events.length < (isEventOpen.value ? 2 : 1)) return []
   const ids = new Set(events.map(({ id }) => id))
   return moments.value.filter(({ event }) => event && ids.has(event.id))
 })
@@ -125,7 +136,7 @@ const extra = computed<EventSection[]>(() => {
 <template>
   <PageFrame
     :title="name"
-    :title-hint="isRequest ? head.fullName : eventId"
+    :title-hint="isRequest ? head.fullName : (traceId ?? eventId)"
     :toolbar="isRequest || hasEventTabs(event?.type)"
   >
     <template #title>
@@ -161,7 +172,7 @@ const extra = computed<EventSection[]>(() => {
       </div>
     </template>
     <template
-      v-if="!isMissing"
+      v-if="!isMissing && (isRequest || !traceId)"
       #controls
     >
       <EventControls
@@ -172,7 +183,7 @@ const extra = computed<EventSection[]>(() => {
     </template>
 
     <SkeletonLoader
-      v-if="!isKnown && (event || isRequest)"
+      v-if="!isKnown && (event || isRequest || traceId)"
       variant="event-detail"
     />
 
@@ -205,6 +216,18 @@ const extra = computed<EventSection[]>(() => {
           action-label="Try again"
           @action="request.reload"
         />
+        <!-- Or a failed request would read as one without an error. -->
+        <StatusPanel
+          v-else-if="eventsError"
+          class="request-desk__part"
+          tone="error"
+          compact
+          title="Could not load the errors, logs and other events of this request"
+          :text="eventsError"
+          action-label="Try again"
+          data-test="desk-events-error"
+          @action="request.reload"
+        />
 
         <div
           v-if="current === 'overview'"
@@ -233,7 +256,9 @@ const extra = computed<EventSection[]>(() => {
         >
           <RequestTrace
             :detail="detail"
+            :view="String(route.query.view ?? '')"
             @section="open"
+            @view="openView"
           />
         </div>
         <div
@@ -282,6 +307,23 @@ const extra = computed<EventSection[]>(() => {
       </div>
     </template>
 
+    <StatusPanel
+      v-else-if="isTraceMissing"
+      title="Trace not found"
+      text="This trace is not stored: it may have been deleted, or the link is wrong."
+      action-label="Back to the list"
+      action-icon="arrow-left"
+      :action-to="list"
+      data-test="trace-not-found"
+    />
+    <StatusPanel
+      v-else-if="traceId"
+      tone="error"
+      title="Could not load the trace"
+      :text="traceError"
+      action-label="Try again"
+      @action="request.reload"
+    />
     <EventPageMapper
       v-else-if="event"
       :event="event"

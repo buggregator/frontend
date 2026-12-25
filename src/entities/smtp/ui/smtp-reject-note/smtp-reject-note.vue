@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import type { SmtpRejectInfo } from '../../lib/smtp-reject'
-import { stageInfo } from '../../lib/smtp-rule'
+import { stageInfo } from '../../lib/smtp-stages'
 
 // The feed card's line under a mail an SMTP rule answered (#531): what
 // happened, the refused addresses, the reply the server sent and the rule.

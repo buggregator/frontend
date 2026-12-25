@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { smtpRulesOn } from '../../lib/use-smtp-rules'
+import { smtpRulesOn } from '../../lib/smtp-rules-on'
 import SmtpSectionTabs from './smtp-section-tabs.vue'
 
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)', component: { template: '<div/>' } }] })

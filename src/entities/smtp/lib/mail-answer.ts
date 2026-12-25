@@ -1,6 +1,6 @@
 import type { SMTP } from '../types'
 import { type SmtpRejectInfo, smtpRejectInfo, smtpTalk } from './smtp-reject'
-import { stageInfo } from './smtp-rule'
+import { stageInfo } from './smtp-stages'
 
 // What an SMTP rule did to a mail, in words for its page (#531).
 export const answerTitle = (info: SmtpRejectInfo): string => {

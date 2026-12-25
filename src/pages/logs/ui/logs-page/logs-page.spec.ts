@@ -119,6 +119,16 @@ describe('LogsPage', () => {
     wrapper.unmount()
   })
 
+  it('says the day where it changes, between the lines', async () => {
+    const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+    reply = { list: [logLine('a', { timestamp: at(0) }), logLine('b', { timestamp: at(1) }), logLine('c', { timestamp: at(1) })] }
+    const { wrapper } = await render('/logs?window=all')
+    const days = wrapper.findAll('[data-test="day-line"]')
+    expect(days.map((d) => d.text())).toEqual([expect.stringMatching(/^Yesterday, /)])
+    expect(days[0].element.nextElementSibling?.id).toBe('log-monolog-b')
+    wrapper.unmount()
+  })
+
   it('the source control, a level chip and the channel / service pick go into the URL', async () => {
     reply = {
       list: [logLine('a')],

@@ -1,5 +1,5 @@
 import type { SMTP, SmtpRejection, SmtpStage } from '../types'
-import { STAGE_SHORT } from './smtp-rule'
+import { STAGE_SHORT } from './smtp-stages'
 
 // What an SMTP mock rule did to a stored mail (#531), from the payload the
 // server stores (rejected / attempt / rejected_recipients).

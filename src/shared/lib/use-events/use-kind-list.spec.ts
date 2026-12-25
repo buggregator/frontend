@@ -483,5 +483,35 @@ describe('useKindList', () => {
       many('http-dump', 50, 9000).forEach((e) => store().addList([e]))
       expect(items.value).toHaveLength(depth)
     })
+
+    it.each([1000, 500])('one deleted, older ones loaded, «Undo», a server that gives %i at most', async (cap) => {
+      stored = [...many('http-dump', 3300, 1000), ...many('sms', 520, 5000)]
+      server.getEventsOfKind.mockImplementation(async (ask) => {
+        const limit = Math.min(cap, ask.limit)
+        return { events: find({ ...ask, limit }), limit }
+      })
+      const { items, hasOlder, loadOlder } = await open()
+      const clear = store().beginDelete([items.value[3].uuid])
+      for (let i = 0; i < 3; i++) await loadOlder()
+      store().undoClear(clear)
+      await settle()
+      expect(await seen(items, hasOlder, loadOlder)).toBe(3300)
+      server.getEventsOfKind.mockImplementation(async (ask) => ({ events: find(ask), limit: ask.limit }))
+    })
+    it('700 live events of the kind while its first list is on its way', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      let answer = () => {}
+      server.getEventsOfKind.mockImplementationOnce((ask) => {
+        const events = find(ask)
+        return new Promise((done) => (answer = () => done({ events, limit: ask.limit })))
+      })
+      const { items, hasOlder, loadOlder } = await open()
+      const live = many('http-dump', 700, 8000)
+      stored.push(...live)
+      live.forEach((e) => store().addList([e]))
+      answer()
+      await settle()
+      expect(await seen(items, hasOlder, loadOlder)).toBe(2000)
+    })
   })
 })

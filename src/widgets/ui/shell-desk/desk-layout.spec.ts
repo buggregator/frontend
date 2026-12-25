@@ -64,6 +64,14 @@ describe('the tabs over a list', () => {
     expect(section?.current).toBe(RouteName.SmtpRules)
   })
 
+  it('List and Map are tabs of both pages', () => {
+    for (const query of [{}, { view: 'map' }]) {
+      const section = deskTabs(at(RouteName.Traces, {}, query), all)
+      expect(section?.tabs.map(({ label }) => label)).toEqual(['List', 'Map'])
+      expect(section?.current).toBe(query.view ?? RouteName.Traces)
+    }
+  })
+
   it('leaves out a kind without data, and a single tab', () => {
     const onlyRay = (id: MenuEntryId) => id === 'ray'
     expect(deskTabs(at(RouteName.EventList, { type: 'ray' }), onlyRay)).toBeUndefined()

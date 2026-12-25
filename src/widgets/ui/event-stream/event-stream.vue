@@ -122,7 +122,7 @@ const isOnScreen = (id: string) => {
 // A row shows only the clock: where the day changes, a line says it.
 const today = useToday()
 const days = computed(() => {
-  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today.value)
+  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today())
   return new Map(groups.value.map(({ key }, i) => [key, labels[i]]))
 })
 
@@ -184,7 +184,7 @@ useStreamKeys({ nextError, showNew })
 // ---- beside the open event ----
 const isLoading = computed(() => load.value.state === 'loading')
 const isReady = computed(() => load.value.state === 'ready')
-const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
+const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, isLoading, held: () => held.value.length, focusedId, select, step })
 
 // Older than the list goes, by a link or after a reload.
 watch(
