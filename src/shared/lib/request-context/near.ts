@@ -30,7 +30,9 @@ export const nearOnly = (
   const moments = items.length ? items.flatMap(momentsOf) : [0]
   const own = new Set(items.map(({ id }) => hostOf(eventOf(id))).filter(Boolean))
   return nearby.filter((item) => {
-    const isClose = moments.some((at) => Math.abs(item.offset_ms - at) <= NEARBY_SECONDS * 1000)
+    // A request that still ran then is close, however long ago it began.
+    const [from, to] = momentsOf(item)
+    const isClose = moments.some((at) => at >= from - NEARBY_SECONDS * 1000 && at <= to + NEARBY_SECONDS * 1000)
     const host = isClose && own.size ? hostOf(eventOf(item.id)) : undefined
     return isClose && (!host || own.has(host))
   })
