@@ -22,11 +22,14 @@ type Props = {
   title?: string
   // A line under the title: who to whom, what the error says.
   subtitle?: string
+  // What a folded card says, for a type without a title of its own.
+  summary?: string
   // Nobody has opened it yet.
   hot?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { title: '', subtitle: '', hot: false })
+const props = withDefaults(defineProps<Props>(), { title: '', subtitle: '', summary: '', hot: false })
+const foldedText = computed(() => props.title || props.subtitle || props.summary)
 
 const isCollapsed = computed({
   get: () => collapsedCardIds.value.has(props.event.id),
@@ -181,7 +184,7 @@ const copyCode = () => {
           :event-id="event.id"
           :labels="event.labels"
           :event-date="event.date"
-          :summary="title || subtitle"
+          :summary="foldedText"
           :is-open="!isCollapsed"
           :is-locked="isLocked"
           :is-sticky="isSticky"
@@ -199,10 +202,10 @@ const copyCode = () => {
 
         <!-- On a narrow card the head has no room for it. -->
         <p
-          v-if="isCollapsed && (title || subtitle)"
+          v-if="isCollapsed && foldedText"
           class="preview-card__folded"
         >
-          {{ title || subtitle }}
+          {{ foldedText }}
         </p>
 
         <div

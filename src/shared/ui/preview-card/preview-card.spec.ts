@@ -49,6 +49,9 @@ describe('PreviewCard', () => {
     expect(wrapper.find('.preview-card__folded').exists()).toBe(false)
     await wrapper.get('.toggle').trigger('click')
     expect(wrapper.get('.preview-card__folded').text()).toBe('Order 1024 paid')
+    // Ray and SMS have no title of their own.
+    await wrapper.setProps({ title: '', summary: 'Order::find(1024)' } as never)
+    expect(wrapper.get('.preview-card__folded').text()).toBe('Order::find(1024)')
     collapsedCardIds.value.clear()
   })
 

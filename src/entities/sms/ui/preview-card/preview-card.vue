@@ -4,6 +4,7 @@ import { previewText } from '@/shared/lib/formats'
 import type { NormalizedEvent } from '@/shared/types'
 import { HighlightText, IconSvg, PreviewCard } from '@/shared/ui'
 import { senderName } from '../../lib/phone'
+import { smsSummary } from '../../lib/sms-summary'
 import type { SmsPayload } from '../../types'
 
 type Props = {
@@ -18,7 +19,10 @@ const text = computed(() => previewText(props.event.payload.message, 320))
 </script>
 
 <template>
-  <PreviewCard :event="event">
+  <PreviewCard
+    :event="event"
+    :summary="smsSummary(event.payload).title"
+  >
     <template #subtitle>
       <HighlightText :text="from" />
       <IconSvg
