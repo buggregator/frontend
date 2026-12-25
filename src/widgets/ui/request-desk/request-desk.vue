@@ -5,6 +5,7 @@ import { RequestTimeline, spansWithRoot } from '@/entities/sentry'
 import { eventKind } from '@/shared/constants'
 import { eventLink } from '@/shared/lib/event-link'
 import { usePane, type OpenedEventProps } from '@/shared/lib/shell'
+import { useEventsStore } from '@/shared/stores'
 import {
   EventTag,
   HeaderToolbarPortal,
@@ -50,7 +51,14 @@ const { items, detail, traceError, traceIds, isRequest, isKnown, sections } = re
 
 // ---- the head ----
 const now = useSeconds((at) => isRequest.value && !detail.value && isWaiting({ lastAt: lastAtOf(items.value) }, at), items)
-const head = computed(() => deskTitleOf({ items: items.value, detail: detail.value, event: props.event }, now.value))
+// Any of its events may tell the name, whichever is open.
+const store = useEventsStore()
+const events = computed(() => {
+  const ids = new Set(items.value.map(({ id }) => id))
+  const own = store.events.filter(({ uuid }) => ids.has(uuid))
+  return props.event && !own.some(({ uuid }) => uuid === props.eventId) ? [...own, props.event] : own
+})
+const head = computed(() => deskTitleOf({ items: items.value, detail: detail.value, events: events.value }, now.value))
 const kind = computed(() => (props.event ? eventKind(props.event.type) : props.title || 'Event'))
 const name = computed(() => (isRequest.value ? `${head.value.verb} ${head.value.name}`.trim() : kind.value))
 const startedAt = computed(() => (isRequest.value ? head.value.startedAt : (props.event?.timestamp ?? 0)))
@@ -288,10 +296,10 @@ const extra = computed<EventSection[]>(() => {
 <style lang="scss" scoped>
 .request-desk__facts {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: 12px;
-  min-width: 0;
+  max-width: 60%;
   overflow: hidden;
   color: var(--text-2);
   font-size: 12.5px;
@@ -303,6 +311,10 @@ const extra = computed<EventSection[]>(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.request-desk__facts > :not(.request-desk__services) {
+  flex: none;
 }
 
 .request-desk__services {
@@ -323,6 +335,8 @@ const extra = computed<EventSection[]>(() => {
 }
 
 .request-desk__others {
+  // Holds the hidden words of the rows: outside they would stretch the page.
+  position: relative;
   max-height: 260px;
   overflow-y: auto;
 }
@@ -332,6 +346,7 @@ const extra = computed<EventSection[]>(() => {
   .request-desk__facts {
     order: 1;
     width: 100%;
+    max-width: none;
     padding: 0 8px 8px;
   }
 

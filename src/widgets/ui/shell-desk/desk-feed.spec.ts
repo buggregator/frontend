@@ -20,3 +20,20 @@ describe('a part of Desk that loads later', () => {
     expect(load).toHaveBeenCalledTimes(2)
   })
 })
+
+it('«Try again» asks anew for a stylesheet that failed, and waits for it', async () => {
+  const dead = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/part.css' })
+  Object.defineProperty(dead, 'sheet', { value: null })
+  document.head.append(dead)
+  const load = vi.fn().mockRejectedValueOnce(new Error('css')).mockResolvedValue({ default: { template: '<p class="part" />' } })
+  const w = mount(later(load, { template: '<i />' }, 'Could not load the list'))
+  await flushPromises()
+  await w.get('button').trigger('click')
+  const link = document.querySelector<HTMLLinkElement>('link[href="/part.css"]')!
+  expect(link).not.toBe(dead)
+  expect(load).toHaveBeenCalledTimes(1)
+  link.onload!(new Event('load'))
+  await flushPromises()
+  expect(w.find('.part').exists()).toBe(true)
+  link.remove()
+})

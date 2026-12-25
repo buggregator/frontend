@@ -6,14 +6,14 @@ import { groupHead } from '../event-stream/group-head'
 
 const secondsOf = (time: string) => Date.parse(time) / 1000
 
-type Known = { items: RelatedItem[]; detail: SentryTraceDetail | null; event: ServerEvent<unknown> | null }
+type Known = { items: RelatedItem[]; detail: SentryTraceDetail | null; events: ServerEvent<unknown>[] }
 
 /** When something happened in the request last, in seconds. */
 export const lastAtOf = (items: RelatedItem[]) =>
   Math.max(0, ...items.map((item) => secondsOf(item.time) || 0))
 
 /** The head of a request, in the words of its group in the stream. */
-export const deskTitleOf = ({ items, detail, event }: Known, now: number) => {
+export const deskTitleOf = ({ items, detail, events }: Known, now: number) => {
   const startedAt = Math.min(...items.map((item) => secondsOf(item.time) || Infinity))
   const spans = detail ? spansWithRoot(detail) : []
   const trace = detail && {
@@ -29,7 +29,7 @@ export const deskTitleOf = ({ items, detail, event }: Known, now: number) => {
     key: '',
     project: null,
     lines: [],
-    events: event ? [event] : [],
+    events,
     startedAt,
     lastAt: lastAtOf(items)
   }
