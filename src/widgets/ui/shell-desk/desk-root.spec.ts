@@ -303,6 +303,23 @@ describe('Desk', () => {
     expect(router.currentRoute.value.path).toBe('/settings')
   })
 
+  it('«Undo» opens an older event of the kind, not among the newest of all', async () => {
+    const store = useEventsStore()
+    store.openKind(EventTypes.Smtp)
+    store.events = [{ uuid: 'a', type: 'smtp' }] as never
+    store.kind!.extra = ['b', 'c'].map((uuid) => ({ uuid, type: 'smtp' })) as never
+    await open('/smtp')
+    await page.find('#b').trigger('click')
+    await flushPromises()
+    const clear = store.beginDelete(['b'] as never)
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/smtp/c')
+    store.undoClear(clear)
+    await flushPromises()
+    expect(store.has('b' as never)).toBe(true)
+    expect(router.currentRoute.value.path).toBe('/smtp/b')
+  })
+
   it('the way back to the list changes nothing in it', async () => {
     await open('/')
     await page.find('#b').trigger('click')

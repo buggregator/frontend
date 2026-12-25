@@ -99,7 +99,8 @@ export const useClear = () => {
     })
     // Deleted a moment ago, and this would clear them too.
     const coversGathered = store.clears.some(
-      ({ isByIds, ids, before }) => isByIds && before.some((e) => ids.has(e.uuid) && (!type || e.type === type))
+      ({ isByIds, ids, before, kind }) =>
+        isByIds && [...before, ...(kind?.extra ?? [])].some((e) => ids.has(e.uuid) && (!type || e.type === type))
     )
     const pending = store.beginClear(type)
     startClear(pending, { message, failure: 'Could not clear the events', coversGathered }, (bounds) => {
