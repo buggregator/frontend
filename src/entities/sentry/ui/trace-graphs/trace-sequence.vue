@@ -437,6 +437,12 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
   border-radius: 8px;
   background: var(--card);
   cursor: default;
+
+  // Not over the names of the services.
+  @media (max-width: 700px) {
+    top: auto;
+    bottom: 8px;
+  }
 }
 
 .trace-seq__zoom-value {
