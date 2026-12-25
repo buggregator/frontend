@@ -6,6 +6,7 @@ import type { SentryTrace } from '@/entities/sentry/types'
 import { eventLink } from '@/shared/lib/event-link'
 import type { ServerEvent } from '@/shared/types'
 import { AppButton, EventRow, EventTag, IconSvg } from '@/shared/ui'
+import { DayLine } from '@/shared/ui/day-line'
 import { clock, clockHint } from './clock'
 import { unopenedError } from './fold-lines'
 import { groupHead, hasHead } from './group-head'
@@ -24,6 +25,8 @@ type Props = {
   // Came while the page was open, nobody has looked at them.
   fresh: Set<string>
   favorites: Set<string>
+  // The day begins with it: «Yesterday, 24 December».
+  day?: string
   // The page of one type: a row names its request itself.
   isFlat?: boolean
 }
@@ -63,6 +66,7 @@ const rows = computed(() =>
     :class="{ 'stream-group--solo': !isGroup }"
     :aria-label="isGroup && head ? `${head.verb} ${head.name}`.trim() : undefined"
   >
+    <DayLine :day="day" />
     <header
       v-if="isGroup && head"
       class="stream-group__head"
@@ -91,7 +95,9 @@ const rows = computed(() =>
       </EventTag>
       <EventTag
         v-else-if="head.state"
+        class="stream-group__state"
         :tone="head.state.tone"
+        :title="head.state.text"
       >
         {{ head.state.text }}
       </EventTag>
@@ -202,6 +208,12 @@ a.stream-group__name:hover {
   flex: none;
   align-items: center;
   gap: 4px;
+}
+
+// In a narrow list its words go first, the address keeps the room.
+.stream-group__state {
+  flex: 0 1000 auto;
+  min-width: 34px;
 }
 
 .stream-group__star {

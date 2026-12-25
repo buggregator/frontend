@@ -6,6 +6,7 @@ import { useOpenedErrors } from '@/entities/sentry'
 import { PAGE_TYPES } from '@/shared/constants'
 import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { dayLabels } from '@/shared/lib/formats/day-label'
 import { usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
@@ -95,6 +96,12 @@ const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(keys,
 const rendered = computed(() => groups.value.slice(range.value.start, range.value.end))
 watch(scroller, (el) => {
   if (!el) isScrolled.value = hasFocus.value = false
+})
+
+// A row shows only the clock: where the day changes, a line says it.
+const days = computed(() => {
+  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)))
+  return new Map(groups.value.map(({ key }, i) => [key, labels[i]]))
 })
 
 const favorites = computed(() => new Set(lockedIds.items.value))
@@ -259,6 +266,7 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, o
           data-virtual-item
           :group="group"
           :trace="headOf(group)"
+          :day="days.get(group.key)"
           :now="timeFor(group)"
           :open-id="openId"
           :focused-id="focusedId"
@@ -275,7 +283,7 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, o
       v-bind="props"
       :search="debouncedSearch"
       :has-sticky="stickyGroups.length > 0"
-      skeleton="text"
+      skeleton="rows"
       @clear-filter="emit('clear-filter')"
     >
       <template

@@ -110,6 +110,15 @@ describe('EventStream', () => {
     ])
   })
 
+  it('a line says the day where it changes', async () => {
+    const dayOf = (days: number) => mailEvent(600 - days * 86_400, undefined, `Mail of ${days}`)
+    await open([dayOf(0), dayOf(1), dayOf(1), dayOf(7)])
+    const lines = wrapper.findAll('[data-test="day-line"]').map((d) => d.text())
+    expect(lines).toEqual([expect.stringMatching(/^Yesterday, /), expect.stringMatching(/^\w+day, \d+ \w+/)])
+    // Over the first row of its day, inside what the list measures.
+    expect(wrapper.get('[data-test="day-line"]').element.parentElement!.textContent).toContain('Mail of 1')
+  })
+
   it('on the page of one type there are no groups, a row names its request', async () => {
     await open(streamEvents(), { type: 'smtp' })
     expect(heads()).toEqual([])

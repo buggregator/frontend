@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 type Props = {
-  variant?: 'event-detail' | 'card' | 'text'
-  // Cards of a list that is loading.
+  variant?: 'event-detail' | 'card' | 'rows' | 'text'
+  // Cards or rows of a list that is loading.
   rows?: number
 }
 
@@ -76,6 +76,33 @@ withDefaults(defineProps<Props>(), {
     >
       <div class="skeleton__bone skeleton__bone--card-header" />
       <div class="skeleton__bone skeleton__bone--card-body" />
+    </div>
+  </div>
+
+  <!-- Rows of a dense list: the tile, two lines, the time -->
+  <div
+    v-else-if="variant === 'rows'"
+    class="skeleton skeleton--rows"
+    role="status"
+    data-test="skeleton-rows"
+  >
+    <div
+      v-for="n in rows"
+      :key="n"
+      class="skeleton__line"
+    >
+      <span class="skeleton__bone skeleton__bone--tile" />
+      <span class="skeleton__lines">
+        <span
+          class="skeleton__bone skeleton__bone--line"
+          :style="{ width: `${45 + ((n * 17) % 40)}%` }"
+        />
+        <span
+          class="skeleton__bone skeleton__bone--line"
+          :style="{ width: `${30 + ((n * 23) % 35)}%` }"
+        />
+      </span>
+      <span class="skeleton__bone skeleton__bone--clock" />
     </div>
   </div>
 
@@ -231,6 +258,44 @@ withDefaults(defineProps<Props>(), {
 .skeleton__bone--card-body {
   @apply h-12;
   width: 100%;
+}
+
+/* Rows skeleton: as tall as the rows that come in its place */
+.skeleton--rows {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 0 4px 0 8px;
+}
+
+.skeleton__line {
+  display: flex;
+  gap: 9px;
+  padding: 9px 8px;
+  border-top: 1px solid var(--edge);
+}
+
+.skeleton__lines {
+  display: grid;
+  flex: 1;
+  gap: 7px;
+}
+
+.skeleton__bone--tile {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+.skeleton__bone--line {
+  height: 11px;
+}
+
+.skeleton__bone--clock {
+  flex: none;
+  width: 54px;
+  height: 11px;
 }
 
 /* Text skeleton */

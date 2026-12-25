@@ -250,7 +250,7 @@ const skip = () => (document.getElementById('main-content') ?? listEl.value)?.fo
           <div v-if="detail" ref="detailEl" class="desk__detail" @click.capture="touchedId = openId">
             <DeskPane :route="detail" :pane="detailPane" />
           </div>
-          <DeskEmpty v-else-if="!isPhone && !paneList?.isLoading" />
+          <DeskEmpty v-else-if="!isPhone" :is-loading="!!paneList?.isLoading" />
         </template>
       </template>
       <RouterView v-else-if="place === 'full'" />
