@@ -175,7 +175,7 @@ onSentryEvent(() => {
       <StatusPanel
         v-else-if="isCleared"
         :title="isTypeCleared ? 'Errors cleared' : 'Error deleted'"
-        :text="isTypeCleared ? 'Favorites and new errors show here once «Undo» is over.' : 'It was the only one in this list.'"
+        :text="isTypeCleared ? 'Favorites and new errors show here once «Undo» is over.' : 'Nothing else is in this list.'"
         data-test="grouped-cleared"
       />
 
