@@ -8,9 +8,11 @@ type Props = {
   item: SentryFeedback
   // The Feedback tab links each entry to its error; the error page does not.
   showError?: boolean
+  // What that error is called, when the page knows it.
+  error?: { title: string; text: string }
 }
 
-const props = withDefaults(defineProps<Props>(), { showError: false })
+const props = withDefaults(defineProps<Props>(), { showError: false, error: undefined })
 
 const whenText = computed(() => fromNow(props.item.received_at))
 const whenTitle = computed(() => formatDate(props.item.received_at))
@@ -93,7 +95,15 @@ const errorLink = computed(() =>
           type="sentry"
           size="s"
         />
-        <span>Open the error behind it</span>
+        <span
+          v-if="error"
+          class="feedback-item__cause"
+        >
+          <span class="sr-only">The error behind it: </span>
+          <b>{{ error.title }}</b>
+          <span>{{ error.text }}</span>
+        </span>
+        <span v-else>Open the error behind it</span>
         <IconSvg
           name="chevron-right"
           size="sm"
@@ -185,6 +195,22 @@ const errorLink = computed(() =>
 .feedback-item__standalone {
   padding: 9px 18px;
   border-top: 1px solid var(--edge);
+}
+
+// Its name over what it says, as in a list of errors.
+.feedback-item__cause {
+  display: grid;
+  min-width: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+
+  > b {
+    font-weight: 600;
+  }
+
+  > :last-child {
+    color: var(--text-2);
+  }
 }
 
 .feedback-item__standalone {

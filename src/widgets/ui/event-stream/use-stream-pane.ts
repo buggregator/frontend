@@ -16,6 +16,8 @@ type Options = {
   // of its events.
   headKey: Ref<string | undefined>
   isLoading: Ref<boolean>
+  // How many new events wait outside the list.
+  held?: () => number
   // The row the keys stand on, and what moves them.
   focusedId: Ref<string | null>
   select: (id: string | null) => void
@@ -27,7 +29,7 @@ type Options = {
  * The stream beside the event that is open: what the shell may open from it,
  * and which row stands for the open one. Without a pane it is alone.
  */
-export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, focusedId, select, focusOn, step }: Options) => {
+export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, held, focusedId, select, focusOn, step }: Options) => {
   const router = useRouter()
   const pane = usePane()
   const openId = computed(() => pane?.openId.value)
@@ -95,6 +97,7 @@ export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, focused
   usePaneList(() => ({
     offers: offers.value,
     isLoading: isLoading.value,
+    held: held?.() ?? 0,
     canBeWide: true,
     canFollow: true,
     marked: () => {

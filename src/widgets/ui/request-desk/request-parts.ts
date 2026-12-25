@@ -49,6 +49,12 @@ const LABELS: [string, string][] = [
   ['functions', 'Functions']
 ]
 
+// A link to a view of the page a trace has in the other looks.
+const SECTION_OF_VIEW: Partial<Record<string, string>> = {
+  request: 'overview', waterfall: 'trace', flame: 'trace', graph: 'trace', sequence: 'trace', errors: 'error', logs: 'logs'
+}
+export const sectionOfView = (view: unknown) => SECTION_OF_VIEW[String(view)]
+
 export const sectionOfType = (type: string) => SECTION_OF[type] ?? type
 
 /** The spans a section is made of. A job is a run of it, not the moment it was sent. */

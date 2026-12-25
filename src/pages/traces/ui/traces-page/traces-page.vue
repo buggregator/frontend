@@ -12,7 +12,7 @@ import {
 } from '@/widgets/ui'
 import { onSentryEvent, ServiceMap, traceRows, TraceTable, useSentryTraces } from '@/entities/sentry'
 import type { SentryTrace } from '@/entities/sentry/types'
-import { useNavVariant, usePane, usePaneTitle, useRowList } from '@/shared/lib/shell'
+import { useNavVariant, usePane, usePaneTitle, useRowList, useShell } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { LocalStorageKeys } from '@/shared/types'
 import {
@@ -99,7 +99,7 @@ onMounted(refresh)
 const router = useRouter()
 const VIEWS: SegmentedOption<string>[] = [
   { value: 'list', label: 'List', icon: 'view-list' },
-  { value: 'map', label: 'Service map', icon: 'view-map' }
+  { value: 'map', label: 'Map', icon: 'view-map' }
 ]
 const pageView = computed({
   get: () => (isMap.value ? 'map' : 'list'),
@@ -194,6 +194,7 @@ const clearFilters = () => {
 // the person elsewhere; without it a row opens the trace page.
 // In a pane the trace opens in the other one, and the shell has the two views.
 const isInPane = !!usePane()
+const shell = useShell()
 const hasRoom = useMediaQuery('(min-width: 1280px)')
 const isWide = computed(() => hasRoom.value && !isInPane)
 const previewOn = useLocalStorage(LocalStorageKeys.TracesPreview, false)
@@ -250,7 +251,7 @@ const count = computed(() =>
 
     <template #controls>
       <SegmentedControl
-        v-if="!isInPane"
+        v-if="!isInPane && !shell?.hasViewTabs"
         v-model="pageView"
         :options="VIEWS"
         label="Traces view"

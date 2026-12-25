@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { type Pane, type PaneList, type PaneName, providePageSides, type PageSides } from '@/shared/lib/shell'
@@ -18,7 +18,7 @@ import DeskSplit from './desk-split.vue'
 import DeskTop from './desk-top.vue'
 import { useDeskKeys } from './use-desk-keys'
 import { useDeskPlaces } from './use-desk-places'
-import { ENTRY_IS_THERE, useDeskWords } from './use-desk-words'
+import { ENTRY_IS_THERE, pageNameOf, useDeskWords } from './use-desk-words'
 import { useListEdge } from './use-list-edge'
 import { useOpenAgain } from './use-open-again'
 import { useWordKeys } from './use-word-keys'
@@ -59,7 +59,15 @@ const isWide = computed(
 const isBeside = computed(() => !isPhone.value && !isWide.value)
 const isPassive = computed(() => place.value === 'list' && !!passive.value && isBeside.value)
 const detail = computed(() => (place.value === 'detail' ? route.value : isPassive.value ? passive.value : undefined))
-const openId = computed(() => detail.value && idOf(detail.value))
+const pageId = computed(() => detail.value && idOf(detail.value))
+// The row of the list that stands for it: a trace, while a part of it is open.
+const traceOf = shallowReactive(new Map<string, string>())
+const openId = computed(() => {
+  const id = pageId.value
+  const trace = id && traceOf.get(id)
+  const has = (one: string) => !!paneList.value?.offers.some((offer) => offer.id === one)
+  return trace && !has(id) && has(trace) ? trace : id
+})
 
 // What takes the place of a deleted one: the next of the list, else the one before.
 const nextOf = (offers: PaneList['offers'], id: string, isThere: (id: string) => boolean) => {
@@ -147,11 +155,16 @@ const isAddressed = (name: PaneName) => (place.value === 'list') === (name === '
 watch(listEl, (el) => {
   if (el && place.value === 'detail' && openId.value) keys.reveal(openId.value)
 })
+// After a reload the trace of an opened part is known later than the part.
+watch([openId, pageId], ([row, id], [, before]) => {
+  if (row && row !== id && id === before) keys.reveal(row)
+})
 const paneOf = (name: PaneName): Pane => ({
   name,
   width: useElementSize(name === 'list' ? listEl : detailEl, { width: 400, height: 0 }).width,
   openId,
   isWhole: computed(() => detail.value?.query.section === 'overview'),
+  belong: (events, traceId) => events.forEach((id) => traceOf.set(id, traceId)),
   isBeside,
   list: paneList,
   isAddressed: computed(() => isAddressed(name)),
@@ -191,6 +204,7 @@ const { width: listWidth, min, max, first } = edge
 provide(DESK, {
   edge,
   sides,
+  pageName: computed(() => pageNameOf(words.value, route.value)),
   isPhone, isHeadless, isAlone, isWide, toggleWide, hasDetail: computed(() => !!detail.value), step: keys.step, back })
 
 // A filter or a search of the list keeps the event that is open.
@@ -203,23 +217,25 @@ const onListMove = (to: RouteLocationResolved) => {
 // The open event was deleted, here or elsewhere: the next one takes its place.
 useEventsStore().$onAction(({ name, args, store, after }) => {
   if (name !== 'removeByIds' && name !== 'removeAll') return
-  const id = openId.value
+  const id = pageId.value
   if (place.value !== 'detail' || !id) return
+  // A part of an opened trace went: the trace itself is still there.
+  const row = openId.value !== id ? paneList.value?.offers.find((offer) => offer.id === openId.value) : undefined
   const wasThere = store.events.some(({ uuid }) => uuid === id)
   const offers = paneList.value?.offers ?? []
   after(() => {
     const there = new Set(store.events.map(({ uuid }) => uuid))
     const isAsked = name === 'removeByIds' && (args[0] as string[]).includes(id)
     if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id)) return
-    const next = nextOf(offers, id, (other) => there.has(other as never))
+    const next = row ?? nextOf(offers, id, (other) => there.has(other as never))
     router.replace(next && !isPhone.value ? next.to : (list.value?.fullPath ?? '/'))
   })
 })
 
 useOpenAgain({
   opened: () =>
-    openId.value && detail.value
-      ? { id: openId.value, at: { page: detail.value, isPassive: isPassive.value, list: list.value?.path } }
+    pageId.value && detail.value
+      ? { id: pageId.value, at: { page: detail.value, isPassive: isPassive.value, list: list.value?.path } }
       : undefined,
   open: (id, at) => {
     // The person is somewhere else by now.

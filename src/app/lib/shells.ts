@@ -27,6 +27,7 @@ const desk = (): Promise<Shell> =>
     root: m.DeskRoot,
     feed: m.DeskFeed,
     event: m.DeskEvent,
+    hasViewTabs: true,
     // The line of words over the head of the page.
     above: 32,
     navVariant: 'a',
