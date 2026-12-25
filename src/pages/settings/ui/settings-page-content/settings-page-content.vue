@@ -12,14 +12,15 @@ import {
   SETTINGS_SECTIONS
 } from '@/shared/constants'
 import { pathToIDEFilePath } from '@/shared/lib/helpers/pathToIDEFilePath'
-import { useShell } from '@/shared/lib/shell'
+import { usePageSide, useShell } from '@/shared/lib/shell'
 import { STICKY_LIMIT_MAX } from '@/shared/lib/sticky-events'
 import { isShortcutsOverlayOpen } from '@/shared/lib/use-global-shortcuts'
-import { type NavVariant, useSettingsStore } from '@/shared/stores'
-import type { FilePathMapping } from '@/shared/types'
+import { type NavVariant, useProfileStore, useSettingsStore } from '@/shared/stores'
+import { type FilePathMapping, RouteName } from '@/shared/types'
 import {
   AppButton,
   HeaderToolbarPortal,
+  PageSide,
   SearchField,
   SegmentedControl,
   type SegmentedOption,
@@ -115,6 +116,10 @@ const sections = computed(() =>
 const search = useSettingsSearch(() => sections.value)
 provide(SETTINGS_SEARCH, search)
 const { query, matches } = search
+
+// The sections stand beside the page, in a shell that has the place.
+const { isOn: isSideOn } = usePageSide('list')
+const { isAdmin } = storeToRefs(useProfileStore())
 
 const isSearching = computed(() => query.value.trim() !== '')
 const sectionMatches = (id: string) =>
@@ -221,26 +226,40 @@ useTitle('Settings | Buggregator')
         label="Search settings"
       />
     </HeaderToolbarPortal>
-    <div class="settings">
-      <nav
-        class="settings__nav"
-        aria-label="Settings sections"
-      >
-        <a
-          v-for="section in sections"
-          :key="section.id"
-          :href="`#${section.id}`"
-          class="settings__nav-link"
-          :class="{
-            'settings__nav-link--active': activeSection === section.id,
-            'settings__nav-link--dim': isSearching && !sectionMatches(section.id)
-          }"
-          :aria-current="activeSection === section.id ? 'true' : undefined"
-          @click.prevent="goToSection(section.id)"
+    <div
+      class="settings"
+      :class="{ 'settings--alone': isSideOn }"
+    >
+      <PageSide>
+        <nav
+          class="settings__nav"
+          aria-label="Settings sections"
         >
-          {{ section.title }}
-        </a>
-      </nav>
+          <a
+            v-for="section in sections"
+            :key="section.id"
+            :href="`#${section.id}`"
+            class="settings__nav-link"
+            :class="{
+              'settings__nav-link--active': activeSection === section.id,
+              'settings__nav-link--dim': isSearching && !sectionMatches(section.id)
+            }"
+            :aria-current="activeSection === section.id ? 'true' : undefined"
+            @click.prevent="goToSection(section.id)"
+          >
+            {{ section.title }}
+          </a>
+          <!-- A page of its own; the design has it among the sections. -->
+          <RouterLink
+            v-if="isSideOn && isAdmin"
+            class="settings__nav-link"
+            :to="{ name: RouteName.Audit }"
+            data-test="settings-audit"
+          >
+            Audit log
+          </RouterLink>
+        </nav>
+      </PageSide>
 
       <div
         ref="main"
@@ -612,6 +631,16 @@ useTitle('Settings | Buggregator')
   grid-template-columns: 170px minmax(0, 720px);
   justify-content: center;
   gap: 24px;
+}
+
+.settings--alone {
+  grid-template-columns: minmax(0, 860px);
+  justify-content: start;
+}
+
+.desk-side .settings__nav {
+  align-self: stretch;
+  padding: 8px 4px 8px 12px;
 }
 
 .settings__nav {

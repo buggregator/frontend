@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { setShell } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import type { SentryServiceMap } from '../../types'
@@ -272,5 +273,20 @@ describe('ServiceMap (#6533, design #12459)', () => {
     getServiceMap.mockRejectedValueOnce(new Error('Request failed: 500'))
     const failed = await render()
     expect(failed.text()).toContain('Could not load the service map')
+  })
+
+  it('is lower in a shell that has more above the page', async () => {
+    const heightOf = async () => {
+      const w = await render()
+      const height = Number.parseFloat(w.get<HTMLElement>('.svc-map__scroller').element.style.maxHeight)
+      w.unmount()
+      return height
+    }
+    vi.stubGlobal('innerHeight', 1000)
+    const usual = await heightOf()
+    setShell({ component: {}, above: 32 })
+    expect(await heightOf()).toBe(usual - 32)
+    setShell(null)
+    vi.unstubAllGlobals()
   })
 })

@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 import { useElementSize } from '@vueuse/core'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePane } from '@/shared/lib/shell'
 import { APP_HEADER_TOOLBAR_ID, HeaderCount, IconSvg } from '@/shared/ui'
 import { PauseButton } from '@/shared/ui/pause-button'
 import type { PageFrameProps } from '../page-frame'
 import { DESK } from './desk-context'
+import DeskSplit from './desk-split.vue'
 import DeskTabs from './desk-tabs.vue'
 
 // The sheet on the right: what is opened from the list, or a page of the whole
@@ -23,47 +24,118 @@ const { width } = useElementSize(headEl, undefined, { box: 'border-box' })
 const isNarrow = computed(() => isDetail.value && (!!desk?.isPhone.value || (width.value > 0 && width.value < 640)))
 // A page whose h1 is its own says so with an empty heading.
 const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
+
+// The page's own list stands on the ground at the left, what it opens at the
+// right (`PageSide`). A detail beside a list has no such places.
+const sides = desk?.sides
+const listSide = shallowRef<HTMLElement | null>(null)
+const detailSide = shallowRef<HTMLElement | null>(null)
+if (sides && !isDetail.value) {
+  watch(listSide, (el) => (sides.places.list.value = el))
+  watch(detailSide, (el) => (sides.places.detail.value = el))
+  // The watchers are gone before the elements are: the next page must not
+  // draw into the places of this one.
+  onBeforeUnmount(() => (sides.places.list.value = sides.places.detail.value = null))
+}
+const hasRoom = computed(() => !!sides?.isOn.value)
+const hasList = computed(() => !!sides?.used.list.value)
+const hasDetail = computed(() => !!sides?.used.detail.value)
 </script>
 
 <template>
-  <div class="desk-sheet" :class="{ 'desk-sheet--full': !isDetail }">
-    <header v-if="!headless" ref="headEl" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--narrow': isNarrow }">
-      <button
-        v-if="isDetail && desk?.isPhone.value"
-        type="button"
-        class="desk-icon"
-        title="Back to the list"
-        aria-label="Back to the list"
-        data-test="desk-back"
-        @click="desk.back()"
-      >
-        <IconSvg name="arrow-left" />
-      </button>
-      <component :is="tag" class="desk-sheet__title" :title="titleHint">{{ title }}</component>
-      <HeaderCount v-if="count" :shown="count.shown" :total="count.total" />
-      <slot name="title" />
-      <DeskTabs v-if="!isDetail" :key="String(route.name)" />
-      <div class="desk-sheet__actions">
-        <PauseButton v-if="!isDetail" />
-        <slot name="controls" />
-        <template v-if="isDetail">
-          <button type="button" class="desk-icon" title="Previous (K)" aria-label="Previous in the list" @click="desk?.step(-1)">
-            <IconSvg class="desk-sheet__up" name="chevron-down" />
-          </button>
-          <button type="button" class="desk-icon" title="Next (J)" aria-label="Next in the list" @click="desk?.step(1)">
-            <IconSvg name="chevron-down" />
-          </button>
-        </template>
-      </div>
-    </header>
-    <!-- Filled by the page's parts (HeaderToolbarPortal). -->
-    <div v-if="toolbar" :id="APP_HEADER_TOOLBAR_ID" class="desk-sheet__line" data-test="app-header-toolbar" />
-    <main id="main-content" class="desk-sheet__main" tabindex="-1"><slot /></main>
+  <div class="desk-sides">
+    <template v-if="!isDetail && hasRoom">
+      <aside
+        v-show="hasList"
+        id="desk-list"
+        ref="listSide"
+        class="desk-side"
+        :style="{ width: `${desk?.edge.width.value}px` }"
+        :aria-label="`${title}: list`"
+      />
+      <DeskSplit
+        v-if="hasList && desk"
+        v-model="desk.edge.width.value"
+        :min="desk.edge.min"
+        :max="desk.edge.max.value"
+        :first="desk.edge.first.value"
+      />
+    </template>
+    <div class="desk-sheet" :class="{ 'desk-sheet--full': !isDetail && !(hasRoom && hasList) }">
+      <header v-if="!headless" ref="headEl" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--narrow': isNarrow }">
+        <button
+          v-if="isDetail && desk?.isPhone.value"
+          type="button"
+          class="desk-icon"
+          title="Back to the list"
+          aria-label="Back to the list"
+          data-test="desk-back"
+          @click="desk.back()"
+        >
+          <IconSvg name="arrow-left" />
+        </button>
+        <component :is="tag" class="desk-sheet__title" :title="titleHint">{{ title }}</component>
+        <HeaderCount v-if="count" :shown="count.shown" :total="count.total" />
+        <slot name="title" />
+        <DeskTabs v-if="!isDetail" :key="String(route.name)" />
+        <div class="desk-sheet__actions">
+          <PauseButton v-if="!isDetail" />
+          <slot name="controls" />
+          <template v-if="isDetail">
+            <button type="button" class="desk-icon" title="Previous (K)" aria-label="Previous in the list" @click="desk?.step(-1)">
+              <IconSvg class="desk-sheet__up" name="chevron-down" />
+            </button>
+            <button type="button" class="desk-icon" title="Next (J)" aria-label="Next in the list" @click="desk?.step(1)">
+              <IconSvg name="chevron-down" />
+            </button>
+          </template>
+        </div>
+      </header>
+      <!-- Filled by the page's parts (HeaderToolbarPortal). -->
+      <div v-if="toolbar" :id="APP_HEADER_TOOLBAR_ID" class="desk-sheet__line" data-test="app-header-toolbar" />
+      <main id="main-content" class="desk-sheet__main" tabindex="-1"><slot /></main>
+    </div>
+    <aside
+      v-if="!isDetail && hasRoom"
+      v-show="hasDetail"
+      ref="detailSide"
+      class="desk-side desk-side--detail"
+      :aria-label="`${title}: opened`"
+    />
   </div>
 </template>
 
 <style lang="scss">
+.desk-sides {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+}
+
+.desk-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--text);
+  font-size: 13px;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+.desk-side--detail {
+  --page: var(--desk-sheet);
+
+  width: clamp(300px, 27%, 420px);
+  border-left: 1px solid var(--edge);
+  background: var(--desk-sheet);
+}
+
 .desk-sheet {
+  --page: var(--desk-sheet);
+
   display: flex;
   flex: 1;
   height: 100%;

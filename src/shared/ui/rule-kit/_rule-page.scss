@@ -34,6 +34,13 @@
   }
 }
 
+// Beside the page the shell gives the width and scrolls.
+.desk-side .rules-page__left {
+  flex: 1 0 auto;
+  width: 100%;
+  border-right: 0;
+}
+
 .rules-page__right {
   display: flex;
   flex: 1;

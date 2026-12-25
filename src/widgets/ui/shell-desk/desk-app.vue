@@ -1,13 +1,12 @@
 <script lang="ts" setup>
-import { useElementSize, useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core'
+import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
-import { type Pane, type PaneList, type PaneName } from '@/shared/lib/shell'
+import { type Pane, type PaneList, type PaneName, providePageSides, type PageSides } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
-import { LocalStorageKeys } from '@/shared/types'
 import { useStreamPrefs } from '../event-stream/use-stream-prefs'
 import { useMenu } from '../menu'
 import { ShellOverlays, useShellFeed } from '../shell-parts'
@@ -20,6 +19,7 @@ import DeskTop from './desk-top.vue'
 import { useDeskKeys } from './use-desk-keys'
 import { useDeskPlaces } from './use-desk-places'
 import { ENTRY_IS_THERE, useDeskWords } from './use-desk-words'
+import { useListEdge } from './use-list-edge'
 import { useWordKeys } from './use-word-keys'
 
 // «Desk» (design #12460): one line of words on top, the list on the left, what
@@ -172,7 +172,20 @@ const toggleWide = async () => {
   await nextTick()
   if (inDetail) keys.focusList(id)
 }
-provide(DESK, { isPhone, isHeadless, isAlone, isWide, toggleWide, hasDetail: computed(() => !!detail.value), step: keys.step, back })
+const edge = useListEdge()
+const hasRoom = useMediaQuery('(min-width: 1024px)')
+// Given here, above the pages: a page asks for them outside its own frame.
+const sides: PageSides = {
+  isOn: computed(() => place.value === 'full' && hasRoom.value),
+  places: { list: shallowRef(null), detail: shallowRef(null) },
+  used: { list: ref(0), detail: ref(0) }
+}
+providePageSides(sides)
+const { width: listWidth, min, max, first } = edge
+provide(DESK, {
+  edge,
+  sides,
+  isPhone, isHeadless, isAlone, isWide, toggleWide, hasDetail: computed(() => !!detail.value), step: keys.step, back })
 
 // A filter or a search of the list keeps the event that is open.
 const onListMove = (to: RouteLocationResolved) => {
@@ -204,21 +217,6 @@ watch(place, async (to, from) => {
   keys.focusDetail()
 })
 
-// ---- the movable edge ----
-const FIRST = 400
-const MIN = 300
-const { width: windowWidth } = useWindowSize()
-// Before the edge was moved: 400 px, 340 px in a narrow window.
-const first = computed(() => (windowWidth.value <= 1080 ? 340 : FIRST))
-const max = computed(() => Math.max(MIN, Math.min(620, windowWidth.value - 480)))
-const kept = useLocalStorage<number | null>(LocalStorageKeys.DeskListWidth, null, {
-  serializer: { read: (v) => Number(v) || null, write: String }
-})
-const listWidth = computed({
-  get: () => Math.max(MIN, Math.min(max.value, kept.value ?? first.value)),
-  set: (value) => (kept.value = value === first.value ? null : value)
-})
-
 const isBehind = computed(() => isPhone.value && place.value === 'detail')
 const skip = () => (document.getElementById('main-content') ?? listEl.value)?.focus()
 </script>
@@ -248,7 +246,7 @@ const skip = () => (document.getElementById('main-content') ?? listEl.value)?.fo
           <DeskPane :route="list" :pane="listPane" :on-own-move="onListMove" />
         </section>
         <template v-if="!isAlone">
-          <DeskSplit v-if="!isPhone" v-model="listWidth" :min="MIN" :max="max" :first="first" />
+          <DeskSplit v-if="!isPhone" v-model="listWidth" :min="min" :max="max" :first="first" />
           <div v-if="detail" ref="detailEl" class="desk__detail" @click.capture="touchedId = openId">
             <DeskPane :route="detail" :pane="detailPane" />
           </div>

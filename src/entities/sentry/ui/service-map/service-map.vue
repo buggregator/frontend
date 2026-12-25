@@ -3,6 +3,7 @@ import { useElementSize, useMediaQuery, useScroll, useThrottleFn, useWindowSize 
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { describeLoadError } from '@/shared/lib/io'
+import { useShell } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { AppButton, IconSvg, SectionCard, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import {
@@ -116,7 +117,10 @@ const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const scroller = ref<HTMLElement>()
 const { width: room } = useElementSize(scroller)
 const { height: windowHeight } = useWindowSize()
-const maxHeight = computed(() => Math.max(360, windowHeight.value - 220 - hot.value.length * 38))
+const shell = useShell()
+const maxHeight = computed(() =>
+  Math.max(360, windowHeight.value - 220 - (shell.value?.above ?? 0) - hot.value.length * 38)
+)
 const scale = computed(() =>
   model.value && room.value
     ? Math.max(0.7, Math.min(1, room.value / model.value.width, (maxHeight.value - 2) / model.value.height))

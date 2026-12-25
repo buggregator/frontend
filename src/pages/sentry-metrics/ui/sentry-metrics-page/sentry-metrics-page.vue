@@ -1,11 +1,14 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
+import { useEventListener, useTitle } from '@vueuse/core'
 import { computed, nextTick, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import { useSentryShown } from '@/entities/sentry'
-import { StatusPanel } from '@/shared/ui'
+import { usePageSide } from '@/shared/lib/shell'
+import { isModalOpen, useListWalk } from '@/shared/lib/use-keyboard-nav'
+import { PageSide, StatusPanel } from '@/shared/ui'
 import { provideChartHover } from '@/shared/ui/time-chart'
 import { useMetricsPage, type MetricsView } from '../../lib'
+import { MetricNames } from '../metric-names'
 import { MetricPanel } from '../metric-panel'
 import { MetricWall } from '../metric-wall'
 import { MetricsToolbar } from '../metrics-toolbar'
@@ -38,6 +41,20 @@ const {
   openNext
 } = useMetricsPage()
 const { items, state, error } = catalog
+// The names stand beside the wall only where the shell has a place for them.
+const { isOn: hasNames } = usePageSide('list')
+// There the opened metric takes the place of the wall, and J K go by the names.
+useListWalk(
+  computed(() => shown.value.map(({ id }) => id)),
+  { isOn: hasNames, openId: computed(() => openItem.value?.id), open }
+)
+
+// The card that opened it is hidden with the wall, and a link focuses nothing:
+// Esc closes the metric from the bare page too.
+useEventListener(document, 'keydown', (e: KeyboardEvent) => {
+  if (e.key !== 'Escape' || !hasNames.value || !openItem.value) return
+  if (document.activeElement === document.body && !isModalOpen()) close()
+})
 
 const view = computed({
   get: () => query.value.view,
@@ -53,11 +70,14 @@ useSentryShown('metrics', () =>
 watch(openItem, async (now, before) => {
   if (now || !before) return
   await nextTick()
+  // «All metrics» was pressed: it has the focus already.
+  if (hasNames.value && document.activeElement !== document.body) return
   const cards = [...document.querySelectorAll<HTMLElement>('[data-metric]')]
   cards
     .find((card) => card.dataset.metric === before.id)
     ?.querySelector('button')
-    ?.focus({ preventScroll: true })
+    // The wall was hidden and is at its top again: the card comes into sight.
+    ?.focus({ preventScroll: !hasNames.value })
 })
 </script>
 
@@ -71,8 +91,19 @@ watch(openItem, async (now, before) => {
       :filters="query"
       @change="setState"
     />
+    <PageSide v-if="hasNames && state === 'ready'">
+      <MetricNames
+        :items="shown"
+        :selected-id="openItem?.id ?? ''"
+        @open="open($event)"
+        @all="close"
+      />
+    </PageSide>
     <div>
-      <div class="metrics-page__main">
+      <div
+        v-show="!(hasNames && openItem)"
+        class="metrics-page__main"
+      >
         <div
           v-if="state === 'loading'"
           class="metrics-page__skeletons"
@@ -137,6 +168,7 @@ watch(openItem, async (now, before) => {
       <MetricPanel
         v-if="openItem"
         :item="openItem"
+        :in-place="hasNames"
         :choice="choices.choiceOf(openItem)"
         :range="range"
         :version="version"

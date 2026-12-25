@@ -29,7 +29,7 @@ import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
-import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel, SwitchField, useCopyCode } from '@/shared/ui'
+import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel, SwitchField, useCopyCode } from '@/shared/ui'
 import { FilterBar } from '@/shared/ui/fields/filter-bar'
 import { useRequestFilter } from '../../lib/use-request-filter'
 
@@ -478,115 +478,117 @@ onBeforeUnmount(() => {
           :data-show="mobilePane"
         >
           <!-- Rules ------------------------------------------------------- -->
-          <section
-            class="rules-page__left"
-            aria-labelledby="mock-rules-title"
-            :aria-busy="loading"
-          >
-            <div class="rules-page__ph">
-              <h2 id="mock-rules-title">
-                Rules <span class="rules-page__count">{{ rules.length }}</span>
-              </h2>
-              <span class="rules-page__muted">first match wins <IconSvg
-                name="arrow-down"
-                size="xs"
-              /></span>
-            </div>
-            <div class="rules-page__scroll">
-              <SkeletonLoader
-                v-if="rulesState.state.value === 'loading'"
-                variant="card"
-                :rows="6"
-                aria-label="Loading rules"
-              />
-              <template v-else>
-                <template v-if="configRules.length">
-                  <div class="rules-page__grp">
-                    buggregator.yaml <span class="rules-page__yaml">read only</span>
+          <PageSide>
+            <section
+              class="rules-page__left"
+              aria-labelledby="mock-rules-title"
+              :aria-busy="loading"
+            >
+              <div class="rules-page__ph">
+                <h2 id="mock-rules-title">
+                  Rules <span class="rules-page__count">{{ rules.length }}</span>
+                </h2>
+                <span class="rules-page__muted">first match wins <IconSvg
+                  name="arrow-down"
+                  size="xs"
+                /></span>
+              </div>
+              <div class="rules-page__scroll">
+                <SkeletonLoader
+                  v-if="rulesState.state.value === 'loading'"
+                  variant="card"
+                  :rows="6"
+                  aria-label="Loading rules"
+                />
+                <template v-else>
+                  <template v-if="configRules.length">
+                    <div class="rules-page__grp">
+                      buggregator.yaml <span class="rules-page__yaml">read only</span>
+                    </div>
+                    <template
+                      v-for="(rule, i) in configRules"
+                      :key="rule.id"
+                    >
+                      <div
+                        v-if="groupHeaderAt(configRules, i)"
+                        class="mock-page__group"
+                      >
+                        <code :title="rule.group">{{ rule.group }}</code>
+                      </div>
+                      <MockRuleRow
+                        :rule="rule"
+                        :order="i + 1"
+                        :hits="hitsByRule.get(rule.id)"
+                        :selected="selectedRuleId === rule.id"
+                        :answered="answeredRuleId === rule.id"
+                        :near="nearRuleIds.has(rule.id)"
+                        @select="selectRule"
+                        @edit="editRule"
+                      />
+                    </template>
+                  </template>
+                  <div
+                    v-if="configRules.length"
+                    class="rules-page__grp"
+                  >
+                    Your rules
                   </div>
                   <template
-                    v-for="(rule, i) in configRules"
+                    v-for="(rule, i) in ownRules"
                     :key="rule.id"
                   >
                     <div
-                      v-if="groupHeaderAt(configRules, i)"
+                      v-if="groupHeaderAt(ownRules, i)"
                       class="mock-page__group"
                     >
                       <code :title="rule.group">{{ rule.group }}</code>
+                      <span class="rules-page__muted">{{ groupSizes.get(rule.group || '') }}</span>
+                      <span class="rules-page__spacer" />
+                      <AppButton
+                        icon="trash-bin"
+                        icon-only
+                        :label="`Delete group ${rule.group}`"
+                        @click="removeGroup(rule.group || '')"
+                      />
                     </div>
                     <MockRuleRow
                       :rule="rule"
-                      :order="i + 1"
+                      :order="configRules.length + i + 1"
                       :hits="hitsByRule.get(rule.id)"
                       :selected="selectedRuleId === rule.id"
                       :answered="answeredRuleId === rule.id"
                       :near="nearRuleIds.has(rule.id)"
+                      :can-move-up="i > 0"
+                      :can-move-down="i < ownRules.length - 1"
                       @select="selectRule"
                       @edit="editRule"
+                      @toggle="(r) => runAction(() => rulesState.toggle(r))"
+                      @move="(r, d) => runAction(() => rulesState.move(r.id, d))"
                     />
                   </template>
-                </template>
-                <div
-                  v-if="configRules.length"
-                  class="rules-page__grp"
-                >
-                  Your rules
-                </div>
-                <template
-                  v-for="(rule, i) in ownRules"
-                  :key="rule.id"
-                >
-                  <div
-                    v-if="groupHeaderAt(ownRules, i)"
-                    class="mock-page__group"
+                  <p
+                    v-if="!rules.length"
+                    class="rules-page__muted rules-page__pad"
                   >
-                    <code :title="rule.group">{{ rule.group }}</code>
-                    <span class="rules-page__muted">{{ groupSizes.get(rule.group || '') }}</span>
-                    <span class="rules-page__spacer" />
+                    No rules yet. Every request gets a 404 until one matches.
+                  </p>
+                  <div class="rules-page__pad mock-page__row">
                     <AppButton
-                      icon="trash-bin"
-                      icon-only
-                      :label="`Delete group ${rule.group}`"
-                      @click="removeGroup(rule.group || '')"
-                    />
+                      icon="plus"
+                      @click="newRule"
+                    >
+                      New rule
+                    </AppButton>
+                    <AppButton
+                      @click="openImport"
+                    >
+                      Import OpenAPI
+                    </AppButton>
                   </div>
-                  <MockRuleRow
-                    :rule="rule"
-                    :order="configRules.length + i + 1"
-                    :hits="hitsByRule.get(rule.id)"
-                    :selected="selectedRuleId === rule.id"
-                    :answered="answeredRuleId === rule.id"
-                    :near="nearRuleIds.has(rule.id)"
-                    :can-move-up="i > 0"
-                    :can-move-down="i < ownRules.length - 1"
-                    @select="selectRule"
-                    @edit="editRule"
-                    @toggle="(r) => runAction(() => rulesState.toggle(r))"
-                    @move="(r, d) => runAction(() => rulesState.move(r.id, d))"
-                  />
                 </template>
-                <p
-                  v-if="!rules.length"
-                  class="rules-page__muted rules-page__pad"
-                >
-                  No rules yet. Every request gets a 404 until one matches.
-                </p>
-                <div class="rules-page__pad mock-page__row">
-                  <AppButton
-                    icon="plus"
-                    @click="newRule"
-                  >
-                    New rule
-                  </AppButton>
-                  <AppButton
-                    @click="openImport"
-                  >
-                    Import OpenAPI
-                  </AppButton>
-                </div>
-              </template>
-            </div>
-          </section>
+              </div>
+            </section>
+          </PageSide>
 
           <!-- Right pane ------------------------------------------------ -->
           <section

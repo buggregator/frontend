@@ -25,6 +25,9 @@ export type Shell = {
   // Settings that do nothing in this shell, by their id in SETTINGS_ITEMS. The
   // page does not show them; their values stay for the look that has them.
   hiddenSettings?: string[]
+  // How much more it has above a page than the other shells do, px: for a part
+  // that is as tall as the window leaves.
+  above?: number
   // What its menu calls a page, by the entry's id; without it, the entry's label.
   pageName?: (id: string) => string | undefined
 }

@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { providePageSides } from '@/shared/lib/shell'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { logLine, logsServer, monologEvent, type LogsReply } from '../../lib/test-utils'
@@ -13,6 +15,7 @@ beforeAll(() => import('@/shared/ui/fields/field-list.vue'))
 vi.mock('@/widgets/ui', async () => ({
   // The real row: the page's specs read its lines.
   LogLineRow: (await import('@/widgets/ui/log-line-row/log-line-row.vue')).default,
+  LogLineDetails: (await import('@/widgets/ui/log-line-row/log-line-details.vue')).default,
   PageFrame: (await import('@/widgets/ui/page-frame')).PageFrame,
   SetupGuide: { props: ['sectionId'], template: '<div :data-section="sectionId" />' },
   ObservabilityTabs: { props: { block: Boolean }, template: `<nav data-test="obs-tabs" :data-block="block ? 'yes' : 'no'" />` },
@@ -50,7 +53,8 @@ describe('LogsPage', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  const render = async (path = '/logs') => {
+  // `beside`: the place of a shell that shows the opened line there.
+  const render = async (path = '/logs', beside?: HTMLElement) => {
     const page = { template: '<div/>' }
     const router = createRouter({
       history: createMemoryHistory(),
@@ -61,7 +65,19 @@ describe('LogsPage', () => {
       ]
     })
     await router.push(path)
-    const wrapper = mount(LogsPage, { global: { plugins: [router] }, attachTo: document.body })
+    const Page = defineComponent({
+      components: { LogsPage },
+      setup() {
+        if (beside)
+          providePageSides({
+            isOn: ref(true),
+            places: { list: shallowRef(null), detail: shallowRef(beside) },
+            used: { list: ref(0), detail: ref(0) }
+          })
+      },
+      template: '<LogsPage />'
+    })
+    const wrapper = mount(Page, { global: { plugins: [router] }, attachTo: document.body })
     await flushPromises()
     return { wrapper, router }
   }
@@ -297,5 +313,68 @@ describe('LogsPage', () => {
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ window: 'all' })
     wrapper.unmount()
+  })
+
+  describe('with a place beside the page', () => {
+    const press = async (key: string) => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      await flushPromises()
+    }
+    const openPage = async () => {
+      Element.prototype.scrollIntoView = vi.fn()
+      reply = { list: ['a', 'b', 'c'].map((id) => logLine(id, { body: `line ${id}` })), facets: {} }
+      const beside = document.body.appendChild(document.createElement('aside'))
+      const { wrapper } = await render('/logs', beside)
+      return { wrapper, opened: () => beside.querySelector('[data-test="log-details"]')?.textContent ?? '' }
+    }
+
+    it('the newest line is open there, J goes on from it, a click picks another', async () => {
+      const { wrapper, opened } = await openPage()
+      expect(opened()).toContain('line a')
+      expect(wrapper.findAll('[role="listitem"] [data-test="log-details"]')).toHaveLength(0)
+      await press('j')
+      expect(opened()).toContain('line b')
+      await wrapper.findAll('[data-test="expandable-row-toggle"]')[2].trigger('click')
+      expect(opened()).toContain('line c')
+      await press('k')
+      expect(opened()).toContain('line b')
+      wrapper.unmount()
+    })
+
+    it('the focus goes along with J, so Enter stays on the opened line', async () => {
+      const { wrapper, opened } = await openPage()
+      const rows = wrapper.findAll<HTMLElement>('[data-test="expandable-row-toggle"]')
+      rows[0].element.focus()
+      await press('j')
+      expect(document.activeElement).toBe(rows[1].element)
+      await rows[1].trigger('keydown', { key: 'Enter' })
+      expect(opened()).toContain('line b')
+      wrapper.unmount()
+    })
+
+    it('a picked line does not stay when another project is chosen', async () => {
+      const { wrapper, opened } = await openPage()
+      await press('j')
+      expect(opened()).toContain('line b')
+      reply = { list: [logLine('z', { body: 'line z' })], facets: {} }
+      useEventsStore().setActiveProjectKey('other')
+      await flushPromises()
+      expect(opened()).toContain('line z')
+      wrapper.unmount()
+    })
+
+    it('a new line takes the place of the newest, not of a picked one', async () => {
+      const { wrapper, opened } = await openPage()
+      const store = useEventsStore()
+      store.addList([monologEvent('n1', {}, { timestamp: 1795352460 })])
+      await flushPromises()
+      expect(opened()).toContain('line n1')
+      await press('j')
+      expect(opened()).toContain('line a')
+      store.addList([monologEvent('n2', {}, { timestamp: 1795352520 })])
+      await flushPromises()
+      expect(opened()).toContain('line a')
+      wrapper.unmount()
+    })
   })
 })
