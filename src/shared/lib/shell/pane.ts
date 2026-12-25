@@ -41,6 +41,9 @@ export type Pane = {
   width: Ref<number>
   // The event, trace, job… in the detail; the list marks it.
   openId: ComputedRef<string | undefined>
+  // These events are parts of one trace: a list of traces marks it while any of
+  // them is open.
+  belong?: (events: string[], traceId: string) => void
   // The address is of this pane's page: it names the browser tab.
   isAddressed: ComputedRef<boolean>
   // The person chose what is in the pane, or acted in it: the shell alone did not.
