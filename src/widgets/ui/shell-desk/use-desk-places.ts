@@ -34,7 +34,9 @@ export const useDeskPlaces = () => {
     route,
     async (to, from) => {
       if (place.value === 'list') {
-        list.value = to
+        // The same address in a new object would be a new filter to the page,
+        // and it would load its list again.
+        if (list.value?.fullPath !== to.fullPath) list.value = to
         keepList(to.fullPath)
       }
       if (place.value !== 'detail') return

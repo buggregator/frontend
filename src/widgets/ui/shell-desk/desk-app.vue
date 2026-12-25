@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core'
+import { useElementSize, useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
@@ -84,8 +84,11 @@ watch(
       passive.value = undefined
       return
     }
-    const loaded = await load(router.resolve(first.to).fullPath)
-    if (pick === lastPick) passive.value = loaded
+    const loaded = await load(router.resolve(first.to).fullPath).catch(() => undefined)
+    if (pick !== lastPick) return
+    passive.value = loaded
+    // Its page did not load: the next change of the list tries again.
+    if (!loaded) held = undefined
   },
   { immediate: true }
 )
@@ -130,12 +133,21 @@ const keys = useDeskKeys({
   passive: computed(() => (isPassive.value ? passive.value?.fullPath : undefined)),
   back
 })
+// The event shown by itself in which the person has pressed something.
+const touchedId = ref<string>()
+const isAddressed = (name: PaneName) => (place.value === 'list') === (name === 'list')
+// Opened by a link, or after a reload: the list comes after the event.
+watch(listEl, (el) => {
+  if (el && place.value === 'detail' && openId.value) keys.reveal(openId.value)
+})
 const paneOf = (name: PaneName): Pane => ({
   name,
+  width: useElementSize(name === 'list' ? listEl : detailEl, { width: 400, height: 0 }).width,
   openId,
   isBeside,
   list: paneList,
-  isAddressed: computed(() => (place.value === 'list') === (name === 'list')),
+  isAddressed: computed(() => isAddressed(name)),
+  isPicked: computed(() => isAddressed(name) || (!!openId.value && touchedId.value === openId.value)),
   ownsKey: name === 'list' ? keys.listOwns : keys.detailOwns
 })
 const listPane = paneOf('list')
@@ -234,7 +246,7 @@ const skip = () => (document.getElementById('main-content') ?? listEl.value)?.fo
         </section>
         <template v-if="!isAlone">
           <DeskSplit v-if="!isPhone" v-model="listWidth" :min="MIN" :max="max" :first="first" />
-          <div v-if="detail" ref="detailEl" class="desk__detail">
+          <div v-if="detail" ref="detailEl" class="desk__detail" @click.capture="touchedId = openId">
             <DeskPane :route="detail" :pane="detailPane" />
           </div>
           <DeskEmpty v-else-if="!isPhone && !paneList?.isLoading" />

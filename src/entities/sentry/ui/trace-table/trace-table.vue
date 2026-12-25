@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed, ref } from 'vue'
+import { daysBetween, formatDate, fromNow, toDate } from '@/shared/lib/formats/date-time'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
 import { EventTag } from '@/shared/ui'
@@ -51,8 +51,8 @@ const onListKeydown = (e: KeyboardEvent) => {
 
 // The clock for today, the date before it for another day.
 const timeOf = (ts: string) => {
-  const at = moment(ts)
-  return at.format(at.isSame(moment(), 'day') ? 'HH:mm:ss' : 'DD.MM HH:mm:ss')
+  const isToday = daysBetween(toDate(ts), new Date()) === 0
+  return formatDate(ts, isToday ? 'HH:mm:ss' : 'DD.MM HH:mm:ss')
 }
 
 const failedOf = (trace: SentryTrace) => {
@@ -80,7 +80,7 @@ const rows = computed(() =>
       duration: formatDuration(trace.duration_ms ?? 0, { unit: 'ms', style: 'compact' }),
       barPct: Math.max(2, Math.round(((trace.duration_ms ?? 0) / maxMs.value) * 100)),
       time: timeOf(trace.received_at),
-      age: moment(trace.received_at).fromNow()
+      age: fromNow(trace.received_at)
     }
   })
 )

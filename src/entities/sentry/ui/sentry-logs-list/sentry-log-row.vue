@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed, ref } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { RouteName } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
 import { ExpandableRow } from '@/shared/ui/expandable-row'
@@ -34,7 +34,7 @@ const levelClass = computed(() => {
 
 const formattedTime = computed(() => {
   if (!props.log.log_ts) return ''
-  return moment(props.log.log_ts).format('HH:mm:ss.SSS')
+  return formatDate(props.log.log_ts, 'HH:mm:ss.SSS')
 })
 
 const truncate = (text: string, max: number) => {
@@ -251,10 +251,9 @@ const hasDetails = computed(
   @apply grid gap-2;
 }
 
-@media (min-width: 768px) {
-  .log-row__details--split {
-    @apply grid-cols-2;
-  }
+// Two columns where the list has room for both.
+.log-row__details--split {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
 }
 
 .log-row__side {

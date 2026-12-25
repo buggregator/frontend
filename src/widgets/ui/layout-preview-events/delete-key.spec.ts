@@ -28,7 +28,7 @@ beforeEach(() => {
 const openId = ref<string | undefined>()
 const show = async (C: unknown, withPane = false) => {
   const w = mount(defineComponent({ setup() {
-    if (withPane) providePane({ name: 'list', openId: computed(() => openId.value), isAddressed: computed(() => false), isBeside: computed(() => true), list: shallowRef(), ownsKey: () => true })
+    if (withPane) providePane({ name: 'list', openId: computed(() => openId.value), isAddressed: computed(() => false), width: ref(400), isPicked: computed(() => true), isBeside: computed(() => true), list: shallowRef(), ownsKey: () => true })
     return () => h('div', [h('input', { id: 'search' }), h(C as never, { type: ALL_EVENT_TYPES, title: '' })])
   } }), { attachTo: document.body, global: { plugins: [router] } })
   await wait(200); await flushPromises(); return w
@@ -48,7 +48,7 @@ for (const [name, C] of [['cards', LayoutPreviewEvents], ['stream', EventStream]
 it('desk: the open favorite is hidden by a search, X again', async () => {
   const s = useEventsStore(); s.events = ['one', 'two', 'three', 'four'].map((u) => ev(u)) as never; s.lockedIds = ['two']; s.setListState('ready')
   openId.value = 'two'
-  await show(LayoutPreviewEvents, true)
+  await show(EventStream, true)
   press('x'); await wait(600)
   s.searchQuery = 'r'; await wait(800)
   press('x'); await flushPromises()

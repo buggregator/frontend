@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { RouteName, type NormalizedEvent } from '@/shared/types'
 import { AppButton, EventNote, EventTag, EventView, FactLine } from '@/shared/ui'
 import { profileFacts, profileTitle } from '../../lib/profile-facts'
@@ -26,7 +26,7 @@ const traceId = computed(() => payload.value.trace_id)
 const sections = useProfilerSections(() => props.event)
 
 const tags = computed(() => props.event.labels.map((label) => (typeof label === 'string' ? label : 'text' in label ? label.text : label.value)))
-const time = computed(() => (props.event.date ? moment(props.event.date).format('DD.MM.YYYY HH:mm:ss') : ''))
+const time = computed(() => (props.event.date ? formatDate(props.event.date) : ''))
 
 const router = useRouter()
 const { compareBase, compareTarget, pickOther } = useProfilerCompare()

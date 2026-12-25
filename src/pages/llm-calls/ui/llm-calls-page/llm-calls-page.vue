@@ -13,7 +13,7 @@ import {
   useGenAIApi,
   type GenAIChat
 } from '@/entities/genai'
-import { usePane, usePaneList, usePaneTitle } from '@/shared/lib/shell'
+import { usePane, usePaneList, usePaneTitle, useRoomFor } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
@@ -60,6 +60,9 @@ const layout = computed(() => {
   if (isPhone.value || width.value < 640) return 'phone'
   return width.value < 1000 ? 'narrow' : 'full'
 })
+
+// The table of models has no room in a pane as narrow as a phone.
+const hasModels = useRoomFor({ pane: 640, window: 768 })
 
 // ---- to a chat and back -------------------------------------------------------
 const scroller = () => body.value?.closest('main, [data-scroller]')
@@ -201,7 +204,7 @@ const count = computed(() =>
             :total="totals.total"
           >
             <button
-              v-if="!isPhone"
+              v-if="hasModels"
               type="button"
               class="llm-calls__by-model"
               :aria-expanded="isByModel"
@@ -212,7 +215,7 @@ const count = computed(() =>
             </button>
           </TotalsStrip>
           <ModelTable
-            v-if="totals && isByModel && !isPhone"
+            v-if="totals && isByModel && hasModels"
             :models="totals.models"
             @pick="setFilters({ model: $event })"
           />
