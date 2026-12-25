@@ -1,4 +1,5 @@
 import { computed, nextTick, ref, watch, type Ref } from 'vue'
+import { useTypedKeys } from '../../lib/lazy-window'
 import { optionLabel, type FieldOption } from './types'
 
 // The keys of a field's list: ↑ ↓ (round), Home and End, a first letter,
@@ -14,7 +15,7 @@ type Settings = {
 }
 
 export const useFieldList = (root: Ref<HTMLElement | null>, settings: Settings) => {
-  const query = ref('')
+  const query = ref(settings.searchable() ? useTypedKeys() : '')
   const active = ref(0)
 
   const typed = computed(() => {
@@ -55,6 +56,7 @@ export const useFieldList = (root: Ref<HTMLElement | null>, settings: Settings) 
     else active.value = Math.min(active.value, Math.max(0, list.length - 1))
   })
   const start = () => {
+    if (query.value) return goToTyped()
     const at = shown.value.findIndex((o) => settings.picked().includes(o.value))
     goTo(Math.max(0, at))
   }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { HINT_BARS, SHORTCUTS, hintsOf, mountedSearchBoxes, shortcutById } from './shortcuts'
+import { HINT_BARS, allShortcuts, hintsOf, menuTargets, mountedSearchBoxes, shortcutById, shortcutsIn } from './shortcuts'
 
 describe('shortcut registry', () => {
   it('has unique ids', () => {
-    const ids = SHORTCUTS.map((s) => s.id)
+    const ids = allShortcuts().map((s) => s.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
 
@@ -25,5 +25,19 @@ describe('shortcut registry', () => {
       { caps: ['j', 'k'], label: 'events' },
       { caps: ['Enter'], label: 'open' },
     ])
+  })
+
+  it('the digits are the menu of the look, and the list of keys says so', () => {
+    const digits = () =>
+      shortcutsIn('everywhere').filter((s) => /^[1-9]$/.test(s.keys[0])).map((s) => `${s.keys[0]} ${s.label}`)
+    expect(digits()).toHaveLength(9)
+    expect(digits()[0]).toBe('1 Errors')
+    menuTargets.value = ['Stream', 'Errors', 'Traces'].map((label) => ({ id: label, label, to: '/' }))
+    expect(digits()).toEqual(['1 Errors', '2 Traces'])
+    expect(shortcutById('go-home')?.label).toBe('Stream')
+    expect(hintsOf('event-page')).toContainEqual({ caps: ['1–9'], label: 'pages' })
+    menuTargets.value = null
+    expect(digits()).toHaveLength(9)
+    expect(hintsOf('event-page')).toContainEqual({ caps: ['1–9'], label: 'event types' })
   })
 })

@@ -193,7 +193,7 @@ describe('useClear', () => {
       expect(ids()).toEqual(['d', 'old'])
 
       await vi.advanceTimersByTimeAsync(UNDO_MS)
-      expect(transport.deleteEventsList).toHaveBeenCalledExactlyOnceWith(['b'], { keepPinned: true, until: 100, leaving: false })
+      expect(transport.deleteEventsList).toHaveBeenCalledExactlyOnceWith(['b'], { keepPinned: true, project: 'default', until: 100, leaving: false })
       expect(store.clears).toEqual([])
     })
 
@@ -219,6 +219,13 @@ describe('useClear', () => {
       expect(ids()).toEqual(['c', 'b', 'a'])
     })
 
+    it('names the project it was asked in, also when another one is on screen by then', async () => {
+      useClear().remove(['b'])
+      useEventsStore().setActiveProjectKey('mobile')
+      await vi.advanceTimersByTimeAsync(UNDO_MS)
+      expect(transport.deleteEventsList).toHaveBeenCalledExactlyOnceWith(['b'], expect.objectContaining({ project: 'default' }))
+    })
+
     it('leaves favorites alone', () => {
       expect(useClear().remove(['a'])).toBe(false)
       expect(toastAction.value).toBeNull()
@@ -238,7 +245,7 @@ describe('useClear', () => {
       useClear().remove(['b'])
       await flushPromises()
       window.dispatchEvent(new Event('pagehide'))
-      expect(transport.deleteEventsList).toHaveBeenCalledExactlyOnceWith(['b'], { keepPinned: true, until: undefined, leaving: true })
+      expect(transport.deleteEventsList).toHaveBeenCalledExactlyOnceWith(['b'], { keepPinned: true, project: 'default', until: undefined, leaving: true })
     })
   })
 })

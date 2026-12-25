@@ -64,6 +64,11 @@ describe('useApiTransport: delete over WebSocket', () => {
     expect(init).toMatchObject({ method: 'DELETE', keepalive: true, body: JSON.stringify({ uuids: ['b'], project: 'default', keep_pinned: true }) })
   })
 
+  it('a delete by name of every project does not name the one on screen', async () => {
+    await useApiTransport().deleteEventsList(['a'], { keepPinned: true, project: undefined })
+    expect(rpc).toHaveBeenCalledWith('delete:api/events', { token: '', uuids: ['a'], keep_pinned: true })
+  })
+
   it('undefined as the project means every project, not the one on screen', async () => {
     await useApiTransport().deleteEventsAll({ keepPinned: true, project: undefined })
 
@@ -82,13 +87,17 @@ describe('useApiTransport: delete over WebSocket', () => {
   // `DELETE /api/sentry/all` without a project wipes every project's traces,
   // logs and metrics.
   it('clears the Sentry tables of the current project only, keeping pinned errors', async () => {
-    await useApiTransport().deleteEventsByType(EventTypes.Sentry)
     await useApiTransport().deleteEventsAll()
 
-    expect(sentryClearCalls()).toEqual([
-      'DELETE /api/sentry/all?project=default&keep_pinned=1',
-      'DELETE /api/sentry/all?project=default&keep_pinned=1',
-    ])
+    expect(sentryClearCalls()).toEqual(['DELETE /api/sentry/all?project=default&keep_pinned=1'])
+  })
+
+  // They hold the traces, logs, metrics and feedback too.
+  it('a clear of the errors leaves the Sentry tables alone', async () => {
+    await useApiTransport().deleteEventsByType(EventTypes.Sentry)
+
+    expect(sentryClearCalls()).toEqual([])
+    expect(rpc).toHaveBeenCalledWith('delete:api/events', expect.objectContaining({ type: 'sentry', project: 'default' }))
   })
 
   // Without `type` the server clears every event of the project.

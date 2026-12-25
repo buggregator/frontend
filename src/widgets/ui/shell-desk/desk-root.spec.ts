@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createMemoryHistory, createRouter, useRoute, useRouter, type Router } from 'vue-router'
 import { setShell, usePane, usePaneTitle } from '@/shared/lib/shell'
+import { menuTargets, shortcutsIn } from '@/shared/lib/shortcuts'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
 import { useStreamPrefs } from '../event-stream'
@@ -299,6 +300,16 @@ describe('Desk', () => {
     await press('w')
     expect(page.find('.desk__list--alone').exists()).toBe(false)
     expect(page.find('[data-test="desk-wide"]').exists()).toBe(false)
+  })
+
+  it('the digits go by the words of the line, and the list of keys says the same', async () => {
+    await open('/')
+    const words = page.findAll('.desk-word[data-word]').map((word) => word.text())
+    const keys = shortcutsIn('everywhere').filter(({ keys: [key] }) => /^[1-9]$/.test(key))
+    expect(keys.map(({ label }) => label)).toEqual(words.slice(1, 10))
+    page.unmount()
+    expect(menuTargets.value).toBeNull()
+    await open('/')
   })
 
   it('other pages have the whole width, sign-in has no menu', async () => {

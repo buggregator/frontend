@@ -207,7 +207,7 @@ describe('SmtpPage: server reply and rule from mail', () => {
     expect(open.attributes('href')).toBe('/smtp/rules?rule=rule-flaky')
   })
 
-  it('«Make rule from this mail» opens the Rules tab with the mail’s sender and recipient', async () => {
+  it('«Make a rule» opens the Rules tab with the mail’s sender and recipient', async () => {
     const wrapper = await mountPage(smtpRejectedDataMock)
     const href = wrapper.get('[data-test="smtp-rule-from-mail"]').attributes('href')!
     const url = new URL(href, 'http://x')
@@ -220,7 +220,7 @@ describe('SmtpPage: server reply and rule from mail', () => {
   it('an ordinary mail: no reply block, the rule link sits in the head', async () => {
     const wrapper = await mountPage(smtpWelcomeMock)
     expect(wrapper.find('[data-test="smtp-server-reply"]').exists()).toBe(false)
-    expect(wrapper.get('[data-test="smtp-rule-from-mail"]').text()).toBe('Make rule from this mail')
+    expect(wrapper.get('[data-test="smtp-rule-from-mail"]').text()).toBe('Make a rule')
   })
 
   it('an attempt without a body: no relay button, the subject says so', async () => {

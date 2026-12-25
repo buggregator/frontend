@@ -67,6 +67,17 @@ describe('useMockTraffic', () => {
     expect(t.requests.value.map((e) => e.uuid)).toEqual(['b'])
   })
 
+  it('«Undo» gives them back to a page opened while they waited', async () => {
+    served = [{ ...mockEvent('a', 'r1'), timestamp: 2 }, mockEvent('b', null)]
+    const store = useEventsStore()
+    const pending = store.beginDelete(['a'])
+    const t = useMockTraffic()
+    await t.load()
+    store.undoClear(pending)
+    await flushPromises()
+    expect(t.requests.value.map((e) => e.uuid)).toEqual(['a', 'b'])
+  })
+
   it('adds live mock requests of the active project on top, once', async () => {
     const t = useMockTraffic()
     await t.load()

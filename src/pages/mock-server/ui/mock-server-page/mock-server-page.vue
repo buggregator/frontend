@@ -635,7 +635,7 @@ onBeforeUnmount(() => {
                         No requests yet. Send one to <code>{{ baseUrl }}</code>.
                       </template>
                       <template v-else>
-                        Click a rule on the left to see only its requests. Every request is also an
+                        Pick a rule to see only its requests. Every request is also an
                         HTTP dump in Events.
                       </template>
                     </p>

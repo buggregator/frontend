@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { defineAsyncComponent } from 'vue'
 import { isCommandPaletteOpen } from '@/shared/lib/command-palette'
+import { lazyWindow } from '@/shared/lib/lazy-window'
 import {
   holdToast,
   releaseToast,
@@ -13,12 +13,13 @@ import { useGlobalShortcuts } from '@/shared/lib/use-global-shortcuts'
 // What opens over the page in every look: the list of shortcuts, «Go to…»,
 // short notices. The keys that work everywhere come with it.
 const { isShortcutsOverlayOpen } = useGlobalShortcuts()
-// Ctrl/⌘+K: loaded on first open, its styles stay out of the first load.
-const CommandPalette = defineAsyncComponent(() =>
+// Ctrl/⌘+K: loaded on first open, its styles stay out of the first load. What
+// is typed meanwhile goes to its field, not to the list behind.
+const CommandPalette = lazyWindow(() =>
   import('../command-palette').then((m) => m.CommandPalette)
 )
 // The same for the list of shortcuts (?).
-const KeyboardShortcutsOverlay = defineAsyncComponent(() =>
+const KeyboardShortcutsOverlay = lazyWindow(() =>
   import('../keyboard-shortcuts-overlay').then((m) => m.KeyboardShortcutsOverlay)
 )
 </script>

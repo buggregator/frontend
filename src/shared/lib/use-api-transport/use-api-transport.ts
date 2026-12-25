@@ -144,7 +144,9 @@ export const useApiTransport = () => {
   const clearEvents = (type: EventType | undefined, given: DeleteOptions = {}) => {
     const options = { project: project.value, ...given }
 
-    return withSentryClear(!type || type === 'sentry', options, () => {
+    // Errors go with their events. The tables hold the traces, logs, metrics and
+    // feedback too: only a clear of everything takes those.
+    return withSentryClear(!type, options, () => {
       if (getWSConnection() && !options.leaving) {
         return centrifuge.rpc(`delete:api/events`, {
           token: token.value,
@@ -158,9 +160,10 @@ export const useApiTransport = () => {
 
   const deleteEventsAll = (options?: DeleteOptions) => clearEvents(undefined, options)
 
-  const deleteEventsList = (uuids: EventId[], options: DeleteOptions = {}) => {
+  const deleteEventsList = (uuids: EventId[], given: DeleteOptions = {}) => {
+    const options = { project: project.value, ...given }
     if (getWSConnection() && !options.leaving) {
-      return centrifuge.rpc(`delete:api/events`, { ...createPayload({ uuids }), ...clearPayload(options) })
+      return centrifuge.rpc(`delete:api/events`, { token: token.value, uuids, ...clearPayload(options) })
     }
 
     return deleteList(uuids, options);

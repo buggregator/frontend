@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { AppButton, CodeSnippet } from '@/shared/ui'
 import { fillCode, fillText } from './fill'
+import { SetupHelpPanel } from './lazy-help-panel'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
 import { useSetupStack } from './use-setup-prefs'
@@ -32,7 +33,6 @@ const sample = computed(() => {
 })
 const code = computed(() => fillCode(sample.value?.code ?? '', values.value))
 
-const SetupHelpPanel = defineAsyncComponent(() => import('./setup-help-panel.vue'))
 const isOpen = ref(false)
 </script>
 

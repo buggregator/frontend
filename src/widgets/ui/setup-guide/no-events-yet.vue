@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
 import { StatusPanel } from '@/shared/ui'
+import { SetupHelpPanel } from './lazy-help-panel'
 
 // A section that has received nothing yet: what will be here, and the way to
 // its setup help. `#mark`: the tile of the type.
@@ -15,7 +16,6 @@ withDefaults(defineProps<Props>(), {
   text: 'They show up here by themselves, the moment your app sends one.'
 })
 
-const SetupHelpPanel = defineAsyncComponent(() => import('./setup-help-panel.vue'))
 const isOpen = ref(false)
 </script>
 

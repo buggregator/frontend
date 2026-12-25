@@ -5,7 +5,7 @@ import PreviewCardFooter from './preview-card-footer.vue'
 import PreviewCard from './preview-card.vue'
 
 vi.mock('../../lib/use-events', () => ({
-  useEvents: () => ({ events: { removeById: vi.fn(), getItem: vi.fn() }, lockedIds: { items: ref([]) } }),
+  useEvents: () => ({ events: { removeList: vi.fn(), getItem: vi.fn() }, lockedIds: { items: ref([]) } }),
 }))
 
 const event = { id: 'ev1', type: 'smtp', labels: [], date: null, origin: null, serverName: '', payload: {} }
