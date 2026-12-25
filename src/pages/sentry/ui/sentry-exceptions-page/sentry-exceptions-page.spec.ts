@@ -1,4 +1,4 @@
-import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -46,6 +46,9 @@ const memoryStorage = () => {
     clear: () => items.clear(),
   }
 }
+
+// A page left behind would follow the filters of the next test.
+enableAutoUnmount(afterEach)
 
 describe('SentryExceptionsPage', () => {
   beforeEach(() => {
@@ -127,7 +130,6 @@ describe('SentryExceptionsPage', () => {
     expect(fetchList).toHaveBeenCalledTimes(1)
     expect(wrapper.findAll('.group')).toHaveLength(1)
     groupedItems.value = []
-    wrapper.unmount()
   })
 
   it('says how many its timeline has, and nothing of the groups', async () => {
