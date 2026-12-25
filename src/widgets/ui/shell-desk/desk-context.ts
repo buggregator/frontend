@@ -4,6 +4,8 @@ import type { PageSides } from '@/shared/lib/shell'
 // What the root of Desk gives the frame of each page.
 export type Desk = {
   isPhone: Ref<boolean>
+  // What the line of words calls the open page: on a phone it stands right over it.
+  pageName: ComputedRef<string | undefined>
   // The page of the list says it has nothing to list (the first start).
   isHeadless: Ref<boolean>
   // The list takes the whole width: there is nothing to open from it.

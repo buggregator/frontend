@@ -18,6 +18,7 @@ describe('useSentryFilters', () => {
     expect({ ...useSentryFilters() }).toEqual({
       exceptionsView: 'timeline',
       exceptionsLevel: '',
+      exceptionsSort: 'recent',
       tracesView: 'list',
       logsLevel: '',
       source: ''

@@ -3,12 +3,14 @@ import type { BarFilter, FilterState } from '@/shared/ui/fields/filter-bar'
 
 // What each Sentry tab shows, set from the filter bar above the tab's page and
 // read by the page (#5980). One state for the whole app, kept in this browser.
-// The view keys are set by the view tabs (#6543), not the bar.
+// The view keys and the order are set beside the bar's filters (#6543), not by them.
 export type SentryTab = 'exceptions' | 'traces' | 'logs' | 'metrics' | 'feedback' | 'crons' | 'queues'
 
 export type SentryFilterState = {
   exceptionsView: string
   exceptionsLevel: string
+  // Of the groups; the timeline is the feed.
+  exceptionsSort: string
   tracesView: string
   logsLevel: string
   // Traces and logs: Sentry SDK, OpenTelemetry or both (#6523). One choice for both tabs.
@@ -19,6 +21,7 @@ type Key = keyof SentryFilterState
 const DEFAULTS: SentryFilterState = {
   exceptionsView: 'timeline',
   exceptionsLevel: '',
+  exceptionsSort: 'recent',
   tracesView: 'list',
   logsLevel: '',
   source: ''
@@ -28,6 +31,7 @@ const DEFAULTS: SentryFilterState = {
 const STORAGE: Record<Key, string> = {
   exceptionsView: 'sentry_exceptions_view_mode',
   exceptionsLevel: 'sentry_exceptions_level',
+  exceptionsSort: 'sentry_exceptions_sort',
   tracesView: 'sentry_traces_view_mode',
   logsLevel: 'sentry_logs_level',
   source: 'sentry_source'
@@ -35,6 +39,7 @@ const STORAGE: Record<Key, string> = {
 
 const ALLOWED: Partial<Record<Key, string[]>> = {
   exceptionsView: ['timeline', 'grouped'],
+  exceptionsSort: ['recent', 'count'],
   tracesView: ['list', 'map'],
   source: ['', 'sentry', 'otel']
 }

@@ -103,10 +103,21 @@ watch(waitingIds, async (now, before) => {
   if (grouped.value && [...before].some((id) => !now.has(id))) await fetchList()
   deletedIds.value = waitingIds.value
 })
+const inOrder = computed(() =>
+  sentryFilters.exceptionsSort === 'count'
+    ? groupedItems.value
+    : [...groupedItems.value].sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen))
+)
 const groups = computed(() =>
-  groupedItems.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
+  inOrder.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
 )
 const shownTotal = computed(() => total.value - (groupedItems.value.length - groups.value.length))
+// The server gives the most frequent ones only: a new error may not be among them.
+const countText = computed(() =>
+  total.value > groupedItems.value.length
+    ? `The ${groups.value.length} most frequent of ${shownTotal.value} groups`
+    : `${shownTotal.value} group${shownTotal.value !== 1 ? 's' : ''}`
+)
 const isCleared = computed(
   () => isTypeCleared.value || (groupedItems.value.length > 0 && !groups.value.length)
 )
@@ -243,7 +254,7 @@ onSentryEvent(() => {
         v-if="!isInitialLoading && !isCleared && shownTotal > 0"
         class="sentry-exceptions-page__footer"
       >
-        {{ shownTotal }} group{{ shownTotal !== 1 ? 's' : '' }}{{
+        {{ countText }}{{
           groupedItems.length > 0
             ? asRows ? '. Orange: you have not opened the error this row leads to.' : '. An orange bar: you have not opened the error this row leads to.'
             : ''

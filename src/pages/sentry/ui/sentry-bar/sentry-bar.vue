@@ -10,7 +10,7 @@ import {
   type SentryTab
 } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
-import { PeriodSelect } from '@/shared/ui'
+import { PeriodSelect, SelectField } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
@@ -40,6 +40,11 @@ const filters = computed(() => [
 const hasLink = computed(
   () => values.value.service.length > 0 || facets.value.some((f) => f.value.length + (f.not?.length ?? 0))
 )
+
+const GROUP_ORDERS = [
+  { value: 'recent', label: 'Newest first' },
+  { value: 'count', label: 'Most frequent first' }
+]
 
 const isFacet = (id: string) => facets.value.some((f) => f.id === id)
 // Only the timeline can be searched: it is the event feed.
@@ -77,6 +82,13 @@ const apply = ({ search: text, filters: changed }: BarPatch) => {
       <SentryListViews
         :tab="tab"
         :icons="icons"
+      />
+      <SelectField
+        v-if="tab === 'exceptions' && !isFeed"
+        v-model="state.exceptionsSort"
+        label="Sort"
+        :options="GROUP_ORDERS"
+        data-test="exceptions-sort"
       />
     </template>
     <template #end>

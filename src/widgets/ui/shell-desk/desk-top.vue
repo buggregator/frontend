@@ -8,9 +8,8 @@ import { lazyWindow } from '@/shared/lib/lazy-window'
 import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar } from '@/shared/ui'
-import { entryOfRoute, menuEntry, ProjectMenu, UserMenu, type MenuEntryId, type useMenu } from '../menu'
-import { deskName } from './desk-layout'
-import type { ShownWord } from './use-desk-words'
+import { menuEntry, ProjectMenu, UserMenu, type useMenu } from '../menu'
+import { pageNameOf, type ShownWord } from './use-desk-words'
 import { useFitting } from './use-fitting'
 
 // Comes when it is opened: the first load does without it.
@@ -45,12 +44,7 @@ watch(() => route.fullPath, () => (open.value = ''))
 const anchors: Partial<Record<Open, HTMLElement>> = {}
 const anchor = (what: Open) => (el: unknown) => (anchors[what] = (el as HTMLElement | null) ?? undefined)
 
-const pageName = computed(() => {
-  const active = props.words.find((w) => w.isActive)
-  if (active) return active.label
-  const entry = entryOfRoute(route)
-  return entry ? deskName(entry.id as MenuEntryId) : 'Menu'
-})
+const pageName = computed(() => pageNameOf(props.words, route) || 'Menu')
 // On a phone the words are behind the name of the page, and so are these two.
 const allWords = computed<ShownWord[]>(() => [
   ...props.words,

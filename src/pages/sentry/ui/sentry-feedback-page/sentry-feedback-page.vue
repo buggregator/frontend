@@ -6,7 +6,7 @@ import { SetupGuide } from '@/widgets/ui'
 import {
   feedbackRow,
   onSentryEvent,
-  SentryFeedbackItem,
+  SentryFeedbackDetail,
   SentryFeedbackList,
   useSentryFeedbackList
 } from '@/entities/sentry'
@@ -67,10 +67,9 @@ onSentryEvent(() => {
       v-else-if="isDetail"
       class="sentry-feedback-page__one"
     >
-      <SentryFeedbackItem
+      <SentryFeedbackDetail
         v-if="picked"
         :item="picked"
-        show-error
       />
       <StatusPanel
         v-else

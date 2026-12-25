@@ -18,7 +18,7 @@ import DeskSplit from './desk-split.vue'
 import DeskTop from './desk-top.vue'
 import { useDeskKeys } from './use-desk-keys'
 import { useDeskPlaces } from './use-desk-places'
-import { ENTRY_IS_THERE, useDeskWords } from './use-desk-words'
+import { ENTRY_IS_THERE, pageNameOf, useDeskWords } from './use-desk-words'
 import { useListEdge } from './use-list-edge'
 import { useWordKeys } from './use-word-keys'
 
@@ -189,6 +189,7 @@ const { width: listWidth, min, max, first } = edge
 provide(DESK, {
   edge,
   sides,
+  pageName: computed(() => pageNameOf(words.value, route.value)),
   isPhone, isHeadless, isAlone, isWide, toggleWide, hasDetail: computed(() => !!detail.value), step: keys.step, back })
 
 // A filter or a search of the list keeps the event that is open.

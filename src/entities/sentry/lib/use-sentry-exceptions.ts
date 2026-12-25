@@ -3,6 +3,10 @@ import type { SentryExceptionItem, SentryErrorGroup, SentryExceptionDetail } fro
 import { useSentryPagedList } from './use-sentry-paged-list'
 import { useSentryRequests } from './use-sentry-requests'
 
+// The server gives the most frequent groups first, whatever order is shown: a
+// new error stands at the end of them.
+const GROUPS_LIMIT = 200
+
 export const useSentryExceptions = () => {
   const { getExceptions, getExceptionsGrouped, getExceptionDetail } = useSentryRequests()
 
@@ -21,7 +25,7 @@ export const useSentryExceptions = () => {
       if (filters.handled !== null) params.handled = filters.handled
       // The answer is put into the list of the mode it was asked for.
       return grouped.value
-        ? { grouped: true as const, ...(await getExceptionsGrouped(params)) }
+        ? { grouped: true as const, ...(await getExceptionsGrouped({ ...params, limit: String(GROUPS_LIMIT) })) }
         : { grouped: false as const, ...(await getExceptions(params)) }
     },
     (res) => {
