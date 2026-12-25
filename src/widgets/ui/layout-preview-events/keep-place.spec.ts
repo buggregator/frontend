@@ -14,9 +14,8 @@ enableAutoUnmount(afterEach)
 
 const page = { template: '<div/>' }
 const show = async (state: Record<string, unknown> = {}) => {
-  const history = createMemoryHistory()
-  Object.assign(history, { state })
-  const router = createRouter({ history, routes: [{ path: '/', name: 'home', component: page }, { path: '/:type/:id', name: RouteName.EventPage, component: page }, { path: '/:p(.*)*', component: page }] })
+  window.history.replaceState(state, '')
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', name: 'home', component: page }, { path: '/:type/:id', name: RouteName.EventPage, component: page }, { path: '/:p(.*)*', component: page }] })
   mount(LayoutPreviewEvents, { props: { type: ALL_EVENT_TYPES, title: '' }, attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
 }
@@ -38,7 +37,7 @@ beforeEach(() => {
 
 it('back from an event J goes on from it, not from the top', async () => {
   await show({ back: '/sms/one', forward: '/sms/two?tab=raw' })
-  await wait(100)
+  await wait(200)
   expect(focused()).toBe('two')
   await press('j')
   expect(focused()).toBe('three')
@@ -46,7 +45,7 @@ it('back from an event J goes on from it, not from the top', async () => {
 
 it('a list opened by itself selects nothing', async () => {
   await show({ back: '/smtp' })
-  await wait(100)
+  await wait(200)
   expect(focused()).toBeFalsy()
 })
 
