@@ -181,6 +181,18 @@ describe('Metrics page', () => {
     page.unmount()
   })
 
+  it('in place of the wall Esc closes the metric while nothing has the focus', async () => {
+    const names = document.body.appendChild(document.createElement('aside'))
+    const { page, router } = await open({ metric: 'checkout/checkout.requests' }, names)
+    expect(panelOf(page).exists()).toBe(true)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle()
+    expect(panelOf(page).exists()).toBe(false)
+    expect(router.currentRoute.value.query.metric).toBeUndefined()
+    page.unmount()
+  })
+
   it('Back closes the window, the focus goes to the card', async () => {
     const { page, router } = await open()
     await page.find('.metric-card__name').trigger('click')

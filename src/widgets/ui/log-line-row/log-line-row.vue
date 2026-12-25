@@ -143,8 +143,9 @@ const spanInTrace = computed(
 }
 
 // Opened beside the list: the row is the only mark of it.
-.log-row--picked,
-.log-row--picked:hover {
+// By more classes than the row's own ground and words have in the dark theme.
+.log-row.expandable-row--expanded.log-row--picked,
+.log-row.expandable-row--expanded.log-row--picked:hover {
   background: var(--chosen);
   color: var(--on-chosen);
 

@@ -639,6 +639,7 @@ useTitle('Settings | Buggregator')
 }
 
 .desk-side .settings__nav {
+  align-self: stretch;
   padding: 8px 4px 8px 12px;
 }
 

@@ -221,8 +221,8 @@ const expanded = ref(new Set<string>())
 const { isOn: isBeside } = usePageSide('detail')
 const picked = shallowRef<LogLine>()
 const opened = computed(() => (isBeside.value ? (picked.value ?? rows.value[0]) : undefined))
-// Another question is another list.
-watch(filters, () => (picked.value = undefined))
+// Another question or project is another list.
+watch([filters, activeProjectKey], () => (picked.value = undefined))
 const pick = (line?: LogLine) => (picked.value = line)
 // Without that place the keys take the focus from row to row.
 useRowKeys(computed(() => (isBeside.value ? null : scroller.value)), '.expandable-row__toggle')
@@ -230,7 +230,11 @@ useListWalk(keys, {
   isOn: isBeside,
   openId: computed(() => opened.value && rowKey(opened.value)),
   open: (key) => pick(rows.value.find((row) => rowKey(row) === key)),
-  scrollToId: (key) => scrollToKey(key, 'auto')
+  // The focus goes along: Enter on the row left behind would open that one again.
+  scrollToId: async (key) => {
+    await scrollToKey(key, 'auto')
+    document.getElementById(key)?.querySelector<HTMLElement>('.expandable-row__toggle')?.focus({ preventScroll: true })
+  }
 })
 const isExpanded = (line: LogLine) =>
   opened.value ? logKey(line) === logKey(opened.value) : expanded.value.has(logKey(line))

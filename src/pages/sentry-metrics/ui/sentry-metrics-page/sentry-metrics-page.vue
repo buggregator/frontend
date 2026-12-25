@@ -1,10 +1,10 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
+import { useEventListener, useTitle } from '@vueuse/core'
 import { computed, nextTick, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import { useSentryShown } from '@/entities/sentry'
 import { usePageSide } from '@/shared/lib/shell'
-import { useListWalk } from '@/shared/lib/use-keyboard-nav'
+import { isModalOpen, useListWalk } from '@/shared/lib/use-keyboard-nav'
 import { PageSide, StatusPanel } from '@/shared/ui'
 import { provideChartHover } from '@/shared/ui/time-chart'
 import { useMetricsPage, type MetricsView } from '../../lib'
@@ -49,6 +49,13 @@ useListWalk(
   { isOn: hasNames, openId: computed(() => openItem.value?.id), open }
 )
 
+// The card that opened it is hidden with the wall, and a link focuses nothing:
+// Esc closes the metric from the bare page too.
+useEventListener(document, 'keydown', (e: KeyboardEvent) => {
+  if (e.key !== 'Escape' || !hasNames.value || !openItem.value) return
+  if (document.activeElement === document.body && !isModalOpen()) close()
+})
+
 const view = computed({
   get: () => query.value.view,
   set: (value: MetricsView) => setState({ view: value })
@@ -69,7 +76,8 @@ watch(openItem, async (now, before) => {
   cards
     .find((card) => card.dataset.metric === before.id)
     ?.querySelector('button')
-    ?.focus({ preventScroll: true })
+    // The wall was hidden and is at its top again: the card comes into sight.
+    ?.focus({ preventScroll: !hasNames.value })
 })
 </script>
 

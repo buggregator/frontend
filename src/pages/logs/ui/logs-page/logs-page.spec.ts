@@ -341,6 +341,28 @@ describe('LogsPage', () => {
       wrapper.unmount()
     })
 
+    it('the focus goes along with J, so Enter stays on the opened line', async () => {
+      const { wrapper, opened } = await openPage()
+      const rows = wrapper.findAll<HTMLElement>('[data-test="expandable-row-toggle"]')
+      rows[0].element.focus()
+      await press('j')
+      expect(document.activeElement).toBe(rows[1].element)
+      await rows[1].trigger('keydown', { key: 'Enter' })
+      expect(opened()).toContain('line b')
+      wrapper.unmount()
+    })
+
+    it('a picked line does not stay when another project is chosen', async () => {
+      const { wrapper, opened } = await openPage()
+      await press('j')
+      expect(opened()).toContain('line b')
+      reply = { list: [logLine('z', { body: 'line z' })], facets: {} }
+      useEventsStore().setActiveProjectKey('other')
+      await flushPromises()
+      expect(opened()).toContain('line z')
+      wrapper.unmount()
+    })
+
     it('a new line takes the place of the newest, not of a picked one', async () => {
       const { wrapper, opened } = await openPage()
       const store = useEventsStore()
