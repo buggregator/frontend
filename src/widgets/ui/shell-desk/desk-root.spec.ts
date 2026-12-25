@@ -80,6 +80,7 @@ const LinksPage = {
     <RouterLink v-for="id in ['1', '2']" :id="'link' + id" :key="id" :to="'/sentry/queues/' + id">{{ id }}</RouterLink>
   </PageFrame>`
 }
+const Rules = { components: { PageFrame }, template: '<PageFrame title="Rules" />' }
 const Plain = { components: { PageFrame }, template: '<PageFrame title="Settings"><p class="plain" /></PageFrame>' }
 
 // A page of the whole width that has a list of its own.
@@ -95,7 +96,7 @@ const routes = [
   // The menu links to all of them.
   ...Object.values(RouteName)
     .filter((name) => !OWN.includes(name))
-    .map((name) => ({ path: `/page/of/${name}`, name, component: Plain })),
+    .map((name) => ({ path: `/page/of/${name}`, name, component: name === RouteName.SmtpRules ? Rules : Plain })),
   { path: '/', name: RouteName.Home, component: ListPage },
   { path: '/login', name: RouteName.Login, component: { template: '<p class="login" />' } },
   { path: '/sentry/queues', name: RouteName.SentryQueues, component: LinksPage },
@@ -231,6 +232,15 @@ describe('Desk', () => {
     expect(router.currentRoute.value.path).toBe('/smtp/a')
     await press('Escape')
     expect(document.activeElement?.id).toBe('a')
+  })
+
+  it('Esc from a part the list does not have goes to the row it was opened from', async () => {
+    await open('/smtp/b')
+    await router.push('/smtp/elsewhere')
+    await flushPromises()
+    page.find<HTMLElement>('#main-content').element.focus()
+    await press('Escape')
+    expect(document.activeElement?.id).toBe('b')
   })
 
   it('goes through a list of links the same way', async () => {
@@ -440,6 +450,13 @@ describe('Desk', () => {
     isPhone.value = false
     await flushPromises()
     expect(page.get('.desk-sheet__title').classes()).not.toContain('sr-only')
+  })
+
+  it('on a phone the tab that is open says the name of its page', async () => {
+    isPhone.value = true
+    await open(`/page/of/${RouteName.SmtpRules}`)
+    expect(page.get('.desk-tabs [aria-current]').text()).toBe('Rules')
+    expect(page.get('.desk-sheet__title').classes()).toContain('sr-only')
   })
 
   it('on a phone shows one at a time, with a way back', async () => {

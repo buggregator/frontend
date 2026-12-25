@@ -7,8 +7,10 @@ import { APP_HEADER_TOOLBAR_ID, HeaderCount, IconSvg } from '@/shared/ui'
 import { PauseButton } from '@/shared/ui/pause-button'
 import type { PageFrameProps } from '../page-frame'
 import { DESK } from './desk-context'
+import { deskTabs } from './desk-layout'
 import DeskSplit from './desk-split.vue'
 import DeskTabs from './desk-tabs.vue'
+import { ENTRY_IS_THERE } from './use-desk-words'
 
 // The sheet on the right: what is opened from the list, or a page of the whole
 // width. Its title and actions, the page's own second line, the page.
@@ -28,10 +30,15 @@ const isTight = computed(() => isDetail.value && width.value > 0 && width.value 
 // A page whose h1 is its own says so with an empty heading.
 const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
 
-// On a phone the line over it says «Logs» already: once is enough for the eye.
+// On a phone the line over it says «Logs» already, or the open tab beside it
+// «Rules»: once is enough for the eye.
+const isThere = inject(ENTRY_IS_THERE, () => true)
 const isNamedAbove = computed(() => {
-  const name = desk?.pageName.value
-  return !isDetail.value && !!desk?.isPhone.value && !!name && `${props.title} `.startsWith(`${name} `)
+  if (isDetail.value || !desk?.isPhone.value) return false
+  const name = desk.pageName.value
+  if (name && `${props.title} `.startsWith(`${name} `)) return true
+  const section = deskTabs(route, isThere)
+  return !!section?.tabs.some(({ id, label }) => id === section.current && label === props.title)
 })
 
 // The page's own list stands on the ground at the left, what it opens at the
@@ -275,6 +282,14 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
 
 .desk-sheet__head--tight .header-word {
   display: none;
+}
+
+// Six buttons and the way back are 6 px wider than the smallest phone: without
+// this they take a line of their own.
+@media (max-width: 339px) {
+  .desk-sheet__actions {
+    gap: 0;
+  }
 }
 
 // Beside its buttons a name would keep three letters: a line of its own.

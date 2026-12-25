@@ -34,9 +34,14 @@ const BASE = `${REST_API_URL}/api/sentry`
 // unified endpoints; /api/sentry/traces* answer the same and stay for older clients.
 const TRACES = `${REST_API_URL}/api/traces`
 
+// The trace that was asked for last, one per app.
+const SAME_MOMENT_MS = 3000
+const lastTrace = new WeakMap<object, { traceId: string; at: number; answer: Promise<SentryTraceDetail> }>()
+
 export const useSentryRequests = () => {
   const { token } = storeToRefs(useProfileStore())
-  const { activeProjectKey, period } = storeToRefs(useEventsStore())
+  const store = useEventsStore()
+  const { activeProjectKey, period } = storeToRefs(store)
   const headers = () => ({ 'X-Auth-Token': token.value })
 
   // Every Sentry list takes the selected project and the period (the server
@@ -92,8 +97,19 @@ export const useSentryRequests = () => {
 
   // No project: a trace can span several projects, and with ?project the
   // server answers 404 when the trace has no transaction in that project.
-  const getTraceDetail = (traceId: string) =>
-    fetchJSON<SentryTraceDetail>(`${TRACES}/${traceId}`)
+  const getTraceDetail = (traceId: string) => {
+    const answer = fetchJSON<SentryTraceDetail>(`${TRACES}/${traceId}`)
+    const asked = { traceId, at: Date.now(), answer }
+    lastTrace.set(store, asked)
+    answer.catch(() => lastTrace.get(store) === asked && lastTrace.delete(store))
+    return answer
+  }
+  // For the first look: the page of an error and the request around it want the
+  // same trace at the same moment.
+  const getTraceDetailOnce = (traceId: string) => {
+    const last = lastTrace.get(store)
+    return last?.traceId === traceId && Date.now() - last.at < SAME_MOMENT_MS ? last.answer : getTraceDetail(traceId)
+  }
 
   // A trace's exceptions and logs (server#541), in the selected project. An
   // older server has no such route: the SPA answers it with HTML, read as
@@ -258,6 +274,7 @@ export const useSentryRequests = () => {
     getTracesByIds,
     getKnownTraces,
     getTraceDetail,
+    getTraceDetailOnce,
     getTraceRelated,
     getLogs,
     getTraceLogs,

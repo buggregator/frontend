@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
+import { useSentryRequests } from '@/entities/sentry'
+import { useEventsStore } from '@/shared/stores'
 import { answer, detail, ITEMS } from './request-mocks'
 import { useOpenedRequest, type OpenedRequest } from './use-opened-request'
 
@@ -42,6 +44,24 @@ describe('useOpenedRequest', () => {
     await request.reload()
     await flushPromises()
     expect(request.isRequest.value).toBe(true)
+  })
+
+  it('asks for the request and its trace once; what comes later asks again', async () => {
+    vi.useFakeTimers()
+    related = () => json(answer(ITEMS))
+    const store = useEventsStore()
+    const asked = () => vi.mocked(fetch).mock.calls.filter(([url]) => /traces\/t1|related/.test(String(url))).length
+    const error = { uuid: 'err', type: 'sentry', payload: { contexts: { trace: { trace_id: 't1' } } } }
+    store.events = [error] as never
+    await open('err')
+    // The page of the error wants the same trace.
+    await useSentryRequests().getTraceDetailOnce('t1')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(asked()).toBe(2)
+    store.events = [{ ...error, uuid: 'new' }, error] as never
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(asked()).toBe(4)
+    vi.useRealTimers()
   })
 
   it('has the trace when the limit of the answer left its root out', async () => {
