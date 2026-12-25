@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
 })
 
-const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
+const crumbs = [{ label: 'HTTP', to: '/http-dump' }]
 </script>
 
 <template>
@@ -282,7 +282,7 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
                     v-if="ownRules.length"
                     class="rules-page__grp"
                   >
-                    Your rules <span class="rules-page__muted">Alt+↑/↓ to reorder</span>
+                    Your rules <span class="rules-page__muted rules-page__keys">Alt+↑/↓ to reorder</span>
                   </div>
                 </template>
                 <ProxyRuleRow

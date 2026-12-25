@@ -74,7 +74,7 @@ describe('SentryCronsPage', () => {
     const w = await render()
     const guide = w.get('[data-test="crons-empty"]')
     expect(guide.attributes('data-section')).toBe('crons')
-    expect(guide.attributes('data-kicker')).toBe('Sentry · Crons')
+    expect(guide.attributes('data-kicker')).toBe('Crons')
   })
 
   it('error: what failed and a retry', async () => {

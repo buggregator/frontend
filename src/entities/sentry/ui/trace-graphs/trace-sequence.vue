@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, useId, watch } from 'vue'
+import { describeLoadError } from '@/shared/lib/io'
 import { usePanZoom } from '@/shared/lib/use-pan-zoom'
 import { AppButton } from '@/shared/ui'
 import { useSentryRequests } from '../../lib'
@@ -24,7 +25,7 @@ const load = async () => {
     sequence.value = await getTraceSequence(props.traceId)
   } catch (e) {
     sequence.value = null
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = describeLoadError(e)
   } finally {
     loading.value = false
   }

@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { EventControls, KeyHintBar, PageFrame } from '@/widgets/ui'
 import { EventPageMapper, hasEventTabs } from '@/widgets/ui/event-page-mapper'
-import { PAGES_SETTINGS } from '@/shared/constants'
+import { PAGES_SETTINGS, eventKind } from '@/shared/constants'
 import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -107,7 +107,7 @@ watch(
     class="events-list-page"
     :title="eventId.substring(0, 8)"
     :title-hint="eventId"
-    :heading="`${title || 'Event'} event`"
+    :heading="resolvedType ? `${eventKind(resolvedType)} event` : 'Event'"
     :crumbs="[{ label: title, to: listPath }]"
     :toolbar="withTabs"
   >
