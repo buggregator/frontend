@@ -290,25 +290,17 @@ const runAction = async (fn: () => Promise<unknown>) => {
 }
 
 // Like the main Clear: events in favorites stay.
-const clearRequests = async () => {
+const clearRequests = () => {
   const favorites = new Set(lockedIds.value)
   const uuids = requests.value.map((e) => e.uuid).filter((id) => !favorites.has(id))
   if (!uuids.length) return
   const kept = requests.value.length - uuids.length
-  const note = kept ? ` ${kept} ${kept === 1 ? 'request in favorites stays' : 'requests in favorites stay'}.` : ''
-  if (
-    !window.confirm(
-      `Delete ${uuids.length} captured mock requests? They are HTTP dumps and leave the Events list too.${note}`
-    )
-  )
-    return
-  await runAction(async () => {
-    // A refused delete keeps the requests: the server still has them.
-    if (await events.removeList(uuids)) {
-      traffic.forget(uuids)
-    }
-    showTraffic()
+  const giveBack = traffic.forget(uuids)
+  events.removeList(uuids, {
+    message: `${uuids.length} mock ${uuids.length === 1 ? 'request' : 'requests'} deleted${kept ? ', favorites stay' : ''}`,
+    onBack: giveBack
   })
+  showTraffic()
 }
 
 // ---- header ------------------------------------------------------------------

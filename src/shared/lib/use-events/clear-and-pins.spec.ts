@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(async () => { await vi.runAllTimersAsync(); vi.clearAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals() })
 
 it('1: a favorite of the click is not taken by a clear that waits', async () => {
-  useClear()()
+  useClear().clear()
   await flushPromises()
   await useEvents().lockedIds.remove('a')
   await vi.runAllTimersAsync()
@@ -40,13 +40,13 @@ it('1: a favorite of the click is not taken by a clear that waits', async () => 
 it('4: no clear without a bound when the clock failed and the page is left', async () => {
   useEventsStore().initializeEvents([])
   t.getServerTime.mockRejectedValueOnce(new Error('offline'))
-  useClear()()
+  useClear().clear()
   await vi.advanceTimersByTimeAsync(5000)
   window.dispatchEvent(new Event('pagehide'))
   expect(t.deleteEventsAll).not.toHaveBeenCalled()
 })
 it('5: a page that comes back does not offer «Undo» for what was sent', async () => {
-  useClear()()
+  useClear().clear()
   await flushPromises()
   window.dispatchEvent(new Event('pagehide'))
   expect(toastAction.value).toBeNull()

@@ -5,7 +5,6 @@ import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { REST_API_URL } from '@/shared/lib/io'
 import { usePane } from '@/shared/lib/shell'
 import { useEventActions } from '@/shared/lib/use-event-actions'
-import { useEvents } from '@/shared/lib/use-events'
 import type { Uuid } from '@/shared/types'
 import { AppButton } from '@/shared/ui'
 
@@ -13,24 +12,17 @@ import { AppButton } from '@/shared/ui'
 // `list`: the page to go to once the event is deleted.
 const props = defineProps<{ eventId: Uuid; list: string }>()
 
-const { events } = useEvents()
-const { isFavorite, toggleFavorite } = useEventActions()
+const { isFavorite, remove, toggleFavorite } = useEventActions()
 const starred = computed(() => isFavorite(props.eventId))
 const router = useRouter()
 // Of the pane the event is in: beside a list the address may be the list's.
 const route = useRoute()
 const pane = usePane()
 
-const onDelete = async () => {
-  if (!window.confirm('Delete this event? This cannot be undone.')) {
-    return
-  }
-
-  // Stay on the event when the server refused: it still exists.
-  // Beside a list the shell shows the next event.
-  if ((await events.removeById(props.eventId)) && !pane) {
-    router.push(props.list)
-  }
+// Without a question: «Undo» is offered. Beside a list the shell shows the
+// next event.
+const onDelete = () => {
+  if (remove([props.eventId]) && !pane) router.push(props.list)
 }
 
 const eventUrl = computed(() => `${REST_API_URL}/api/event/${props.eventId}`)
