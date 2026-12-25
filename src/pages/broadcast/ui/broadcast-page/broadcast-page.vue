@@ -18,6 +18,7 @@ import {
   type BroadcastEvent
 } from '@/entities/broadcast'
 import { PAGES_SETTINGS } from '@/shared/constants'
+import { withDays } from '@/shared/lib/formats/day-label'
 import { usePageSide } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
@@ -29,6 +30,7 @@ import {
   StatusPanel,
   type SegmentedOption
 } from '@/shared/ui'
+import { DayLine } from '@/shared/ui/day-line'
 
 // The broadcast type's page: the channel console (#6614, design #6598 B).
 // Channels on the left, the events of the picked one on the right; an event
@@ -136,6 +138,10 @@ const pick = (id: string | null) => {
   missingEvent.value = ''
   select(id)
 }
+
+const rows = computed(() =>
+  withDays(stream.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN))
+)
 
 // ---- the stream ---------------------------------------------------------------
 const streamTitle = computed(() => (isAll.value ? 'All channels' : (selected.value?.id ?? '')))
@@ -295,17 +301,23 @@ const count = computed(() =>
                   <span>Time</span><span>Event</span><span>Channel</span><span>Data</span><span>Size</span>
                 </div>
                 <template
-                  v-for="e in stream"
-                  :key="e.uuid"
+                  v-for="{ key, item: e, day } in rows"
+                  :key="key"
                 >
+                  <DayLine
+                    v-if="!e"
+                    class="bc-page__day"
+                    :day="day"
+                  />
                   <BroadcastEventRow
+                    v-else
                     :event="e"
                     :expanded="expandedId === e.uuid"
                     :controls="detailId(e.uuid)"
                     @toggle="toggle(e.uuid)"
                   />
                   <BroadcastEventDetail
-                    v-if="expandedId === e.uuid"
+                    v-if="e && expandedId === e.uuid"
                     :id="detailId(e.uuid)"
                     :event="e"
                     :previous="previousOf(e)"
@@ -406,6 +418,10 @@ const count = computed(() =>
   position: relative;
   min-height: 0;
   overflow-y: auto;
+}
+
+.bc-page__day {
+  padding-inline: 14px;
 }
 
 .bc-page__row-head {

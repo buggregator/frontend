@@ -12,6 +12,7 @@ import {
   SetupGuide
 } from '@/widgets/ui'
 import { formatDate } from '@/shared/lib/formats'
+import { withDays } from '@/shared/lib/formats/day-label'
 import { useNavVariant, usePageSide } from '@/shared/lib/shell'
 import { useListWalk } from '@/shared/lib/use-keyboard-nav'
 import { useRowKeys } from '@/shared/lib/use-row-keys'
@@ -19,6 +20,7 @@ import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
 import { AppButton, PageSide, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { BarHistogram } from '@/shared/ui/bar-histogram'
+import { DayLine } from '@/shared/ui/day-line'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import {
   LOG_LEVELS,
@@ -212,8 +214,13 @@ const bars = computed(() => toLogBars(histogram.value, filters.value.window, dat
 // ---- rows ---------------------------------------------------------------------
 const rowKey = (line: LogLine) => `log-${line.source}-${line.id}`
 const keys = computed(() => rows.value.map(rowKey))
-const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(keys, { estimate: 30, firstPage: 60 })
-const rendered = computed(() => rows.value.slice(range.value.start, range.value.end))
+// A line shows only the clock.
+const lines = computed(() => withDays(rows.value, rowKey, ({ timestamp }) => new Date(timestamp)))
+const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(
+  computed(() => lines.value.map(({ key }) => key)),
+  { estimate: 30, firstPage: 60 }
+)
+const rendered = computed(() => lines.value.slice(range.value.start, range.value.end))
 
 const expanded = ref(new Set<string>())
 // In a shell with a place beside the page (Desk) one line is open there, the
@@ -333,18 +340,31 @@ const setExpanded = (line: LogLine, open: boolean) => {
           data-test="logs-list"
         >
           <div :style="{ paddingTop: `${padTop}px`, paddingBottom: `${padBottom}px` }">
-            <LogLineRow
-              v-for="line in rendered"
-              :id="rowKey(line)"
-              :key="logKey(line)"
-              role="listitem"
-              data-virtual-item
-              :line="line"
-              :terms="words"
-              :expanded="isExpanded(line)"
-              :is-beside="isBeside"
-              @update:expanded="setExpanded(line, $event)"
-            />
+            <template
+              v-for="{ key, item: line, day } in rendered"
+              :key="key"
+            >
+              <LogLineRow
+                v-if="line"
+                :id="key"
+                role="listitem"
+                data-virtual-item
+                :line="line"
+                :terms="words"
+                :expanded="isExpanded(line)"
+                :is-beside="isBeside"
+                @update:expanded="setExpanded(line, $event)"
+              />
+              <!-- A list holds its items only. -->
+              <DayLine
+                v-else
+                :id="key"
+                class="logs-page__day"
+                :day="day"
+                role="presentation"
+                data-virtual-item
+              />
+            </template>
           </div>
           <div
             v-if="hasMore"
@@ -401,6 +421,10 @@ const setExpanded = (line: LogLine, open: boolean) => {
   @apply flex-1 min-h-0 overflow-y-auto;
   // useVirtualFeed keeps the first visible line in place itself.
   overflow-anchor: none;
+}
+
+.logs-page__day {
+  padding-inline: 14px;
 }
 
 .logs-page__opened {

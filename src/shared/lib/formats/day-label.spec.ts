@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, dayLabels } from './day-label'
+import { dayLabel, dayLabels, withDays } from './day-label'
 
 const at = (day: number, hour = 12, month = 11, year = 2026) => new Date(year, month, day, hour, 6)
 const now = at(25, 0)
@@ -28,5 +28,12 @@ describe('the day over the rows of a list', () => {
 
   it('a row without a time belongs to the day around it', () => {
     expect(dayLabels([at(24), new Date(NaN), at(24, 9)], now)).toEqual(['Yesterday, 24 December', '', ''])
+  })
+
+  it('is a row of its own, with a key of its own also when a day comes twice', () => {
+    const ago = (days: number) => ({ id: `${days}`, at: new Date(Date.now() - days * 86_400_000) })
+    const rows = withDays([ago(0), ago(3), { ...ago(0), id: 'late' }, { ...ago(3), id: 'again' }], ({ id }) => id, ({ at }) => at)
+    expect(rows.map(({ key }) => key)).toEqual(['0', 'day-3', '3', 'day-late', 'late', 'day-again', 'again'])
+    expect(rows[1].day).toBe(rows[5].day)
   })
 })
