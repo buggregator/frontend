@@ -192,6 +192,20 @@ describe('EventStream', () => {
     }
   })
 
+  it('a new event right after midnight: the rows of yesterday say so before the clock ticks', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      vi.setSystemTime(new Date(2026, 11, 25, 23, 59, 50))
+      const store = await open([{ ...mailEvent(0, undefined, 'Old'), timestamp: Date.now() / 1000 }])
+      vi.setSystemTime(new Date(2026, 11, 26, 0, 0, 2))
+      store.addList([{ ...mailEvent(1, undefined, 'New'), timestamp: Date.now() / 1000 }])
+      await flushPromises()
+      expect(wrapper.findAll('[data-test="day-line"]').map((l) => l.text())).toEqual(['Yesterday, 25 December'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('on the page of one type there are no groups, a row names its request', async () => {
     await open(streamEvents(), { type: 'smtp' })
     expect(heads()).toEqual([])
