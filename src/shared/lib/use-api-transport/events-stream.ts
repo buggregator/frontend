@@ -8,6 +8,9 @@ type Emitter = {
   removeListener<E extends keyof ClientEvents>(event: E, listener: ClientEvents[E]): unknown
 }
 
+// With a time bound only: the bound, and what else narrowed the clear.
+export type ClearNotice = { until: number; uuids?: EventId[]; type?: string; keep_pinned?: boolean }
+
 export type EventsStreamOptions = {
   centrifuge: Emitter
   // Whether the list shows this project now; asked at the moment it matters.
@@ -17,6 +20,8 @@ export type EventsStreamOptions = {
   onReceived?: (event: ServerEvent<unknown>) => void
   addEvents: (events: ServerEvent<unknown>[]) => void
   dropEvents: (uuids: EventId[]) => void
+  // A clear in a project on screen that says which events went.
+  dropCleared?: (project: string | undefined, notice: ClearNotice) => void
   // A delete or a clear in a project that is not on screen.
   onDeletedElsewhere?: (uuid: EventId) => void
   onClearedElsewhere?: (project: string) => void
@@ -36,8 +41,8 @@ const isErrorOnly = (kinds: unknown) =>
 // - new events are batched (flushInterval) and only those of the
 //   project on screen are added, also when the project changed while they waited;
 // - a delete or a clear made elsewhere (another tab, the API) reaches this
-//   list: `event.deleted` drops the event, `events.cleared` carries no detail,
-//   so the list is fetched again;
+//   list: `event.deleted` drops the event, `events.cleared` those it names, and
+//   the list is fetched again;
 // - after a reconnect the list is fetched again: events that came during the
 //   drop were never pushed. While disconnected it is polled over REST.
 export const startEventsStream = (options: EventsStreamOptions) => {
@@ -48,6 +53,7 @@ export const startEventsStream = (options: EventsStreamOptions) => {
     onReceived,
     addEvents,
     dropEvents,
+    dropCleared,
     onDeletedElsewhere,
     onClearedElsewhere,
     onStored,
@@ -160,6 +166,8 @@ export const startEventsStream = (options: EventsStreamOptions) => {
       const project = ctx.channel?.replace(/^events\.project\./, '')
 
       if (!project || isOnScreen(project)) {
+        // At once: an open event of these must not stay for a list to come.
+        if (data?.until) dropCleared?.(project, data)
         scheduleResync()
       } else if (data?.uuids) {
         data.uuids.forEach((uuid: EventId) => onDeletedElsewhere?.(uuid))

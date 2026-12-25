@@ -54,4 +54,29 @@ describe('PageSide', () => {
     expect(place.querySelector('.part')).toBeNull()
     expect(wrapper.find('.page .part').exists()).toBe(true)
   })
+
+  it('is moved, not drawn anew, when the window gets narrow and wide again: the focus has where to return', async () => {
+    const sides = sidesOf()
+    const draw = () => (sides.places.list.value = document.body.appendChild(document.createElement('aside')))
+    const wrapper = mount(page(sides), { attachTo: document.body })
+    draw()
+    await nextTick()
+    const part = document.querySelector('.part')
+    expect(part).not.toBeNull()
+
+    // The shell takes its place off the page, and draws another one later.
+    sides.isOn.value = false
+    sides.places.list.value!.remove()
+    sides.places.list.value = null
+    await nextTick()
+    expect(document.querySelector('.page .part')).toBe(part)
+
+    sides.isOn.value = true
+    await nextTick()
+    const place = draw()
+    await nextTick()
+    expect(place.querySelector('.part')).toBe(part)
+    wrapper.unmount()
+    expect(document.querySelector('.part')).toBeNull()
+  })
 })

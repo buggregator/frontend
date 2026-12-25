@@ -85,6 +85,7 @@ export const useApiTransport = () => {
       },
       addEvents: (events) => eventsStore.addList(events),
       dropEvents: (uuids) => eventsStore.dropByIds(uuids),
+      dropCleared: (project, notice) => eventsStore.dropCleared(project, notice),
       onDeletedElsewhere: (uuid) => eventsStore.forgetNewEvent(uuid),
       onStored: (project) => eventsStore.noteStored(project),
       onClearedElsewhere: (key) => eventsStore.forgetNew(key),

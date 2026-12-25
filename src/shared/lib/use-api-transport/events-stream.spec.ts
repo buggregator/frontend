@@ -245,6 +245,20 @@ describe('startEventsStream', () => {
     expect(dropEvents).not.toHaveBeenCalled()
   })
 
+  it('a clear that says what went drops it at once, before the list is fetched', () => {
+    stop()
+    const dropCleared = vi.fn()
+    stop = startEventsStream({ centrifuge: centrifuge as never, isOnScreen: (key) => key === 'p1', setConnected, addEvents, dropEvents, dropCleared, resync })
+    const notice = { until: 100, uuids: ['b'], keep_pinned: true }
+    centrifuge.publish('events.cleared', notice)
+    expect(dropCleared).toHaveBeenCalledExactlyOnceWith('p1', notice)
+    expect(resync).not.toHaveBeenCalled()
+    centrifuge.publish('events.cleared', null)
+    vi.advanceTimersByTime(300)
+    expect(dropCleared).toHaveBeenCalledTimes(1)
+    expect(resync).toHaveBeenCalledTimes(1)
+  })
+
   it('a delete by name elsewhere is about these events, not the whole project', () => {
     stop()
     const onDeletedElsewhere = vi.fn()
