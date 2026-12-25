@@ -1,5 +1,5 @@
-import { dropToast, showToast, showToastAfterAction } from '../toast'
-import { waitingClears } from '../waiting-clears'
+import { dropOffer, showOffer, showToast, type ToastOffer } from '../toast'
+import { waitingClears, type WaitingClear } from '../waiting-clears'
 
 // How long «Undo» is offered.
 export const UNDO_MS = 8000
@@ -14,58 +14,105 @@ type Step = {
   leave: () => void
   // The server has it, or nobody is left to wait for it.
   done: () => void
-  giveBack: () => unknown
+  giveBack: () => void
+  // After it: the list as the server has it.
+  reload: () => unknown
+  // It takes only what it names (waiting-clears.ts).
+  isByIds?: boolean
+  // Steps of one kind, one soon after the other, stand in one line with one
+  // «Undo»: how many things this one took, what the line says of all, and what
+  // is said when the server refused some.
+  gather?: { count: number; say: (count: number) => string; refused: string }
+}
+
+type Line = { steps: Step[]; offer: ToastOffer }
+
+let lastId = 0
+// The line that takes further steps.
+let gathering: Line | null = null
+
+const sendStep = async (step: Step): Promise<boolean> => {
+  let ok = false
+  try {
+    ok = await step.send()
+  } catch (e) {
+    console.error(e)
+  }
+  if (ok) step.done()
+  return ok
+}
+
+const giveBackAll = (steps: Step[]) => {
+  // The last one first: each knows the list as it was before it.
+  [...steps].reverse().forEach((step) => step.giveBack())
+  return steps[0]?.reload()
+}
+
+const startLine = (first: Step): Line => {
+  const steps = [first]
+
+  const close = () => {
+    dropOffer(offer)
+    if (gathering === line) gathering = null
+  }
+
+  const sendAll = async () => {
+    close()
+    const answers = await Promise.all(steps.map(sendStep))
+    waitingClears.delete(waiting)
+    const refused = steps.filter((_, i) => !answers[i])
+    if (!refused.length) return
+    showToast((refused.length > 1 && refused[0].gather?.refused) || refused[0].failure, 4000)
+    await giveBackAll(refused)
+  }
+
+  let sent: Promise<void> | null = null
+  const send = () => (sent ??= sendAll())
+
+  const waiting: WaitingClear = {
+    isByIds: first.isByIds,
+    send,
+    leave: () => {
+      waitingClears.delete(waiting)
+      if (sent) return
+      close()
+      steps.forEach((step) => {
+        step.done()
+        step.leave()
+      })
+    }
+  }
+  const offer: ToastOffer = {
+    id: ++lastId,
+    message: first.message,
+    label: 'Undo',
+    run: () => {
+      waitingClears.delete(waiting)
+      close()
+      giveBackAll(steps)
+    },
+    onGone: send
+  }
+  const line = { steps, offer }
+
+  waitingClears.add(waiting)
+  return line
 }
 
 /**
  * A step without a question: it is seen at once, and the server hears of it
- * when the «Undo» line goes, by time, another notice, a sign-out or the end of
- * the page. The caller has taken things off the screen already.
+ * when the «Undo» line goes, by time, a sign-out or the end of the page. The
+ * caller has taken things off the screen already.
  */
-export const offerUndo = ({ message, failure, send: ask, leave: askAndLeave, done, giveBack }: Step) => {
-  const sendNow = async () => {
-    let ok = false
-    try {
-      ok = await ask()
-    } catch (e) {
-      console.error(e)
-    }
-    waitingClears.delete(waiting)
-    if (ok) {
-      done()
-      return
-    }
-    showToastAfterAction(failure, 4000)
-    await giveBack()
+export const offerUndo = (step: Step) => {
+  if (step.gather && gathering) {
+    const { steps, offer } = gathering
+    steps.push(step)
+    offer.message = step.gather.say(steps.reduce((sum, s) => sum + (s.gather?.count ?? 0), 0))
+    showOffer(offer, UNDO_MS)
+    return
   }
-
-  let sent: Promise<void> | null = null
-  const send = () => {
-    if (!sent) {
-      sent = sendNow()
-      dropToast(undo)
-    }
-    return sent
-  }
-
-  const leave = () => {
-    waitingClears.delete(waiting)
-    if (sent) return
-    dropToast(undo)
-    done()
-    askAndLeave()
-  }
-
-  const waiting = { send, leave }
-  const undo = {
-    label: 'Undo',
-    run: () => {
-      waitingClears.delete(waiting)
-      giveBack()
-    },
-    onGone: send
-  }
-
-  waitingClears.add(waiting)
-  showToast(message, UNDO_MS, undo)
+  const line = startLine(step)
+  if (step.gather) gathering = line
+  showOffer(line.offer, UNDO_MS)
 }

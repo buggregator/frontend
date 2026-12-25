@@ -20,6 +20,8 @@ const watchPage = (reload: () => void) => {
 
 const deletedText = (n: number) => (n === 1 ? 'Event deleted' : `${n} events deleted`)
 
+const NOT_DELETED = 'Could not delete the events'
+
 type RemoveOptions = {
   message?: string
   // «Undo», or the server refused: for a page with a list of its own.
@@ -46,7 +48,7 @@ export const useClear = () => {
   }
 
   type Request = (options: { until?: number; leaving: boolean }) => Promise<unknown>
-  type Texts = { message: string; failure: string }
+  type Texts = Pick<Parameters<typeof offerUndo>[0], 'message' | 'failure' | 'gather'>
 
   const startClear = (clear: PendingClear, texts: Texts, request: Request, onBack?: () => void) => {
     watchPage(reload)
@@ -67,6 +69,7 @@ export const useClear = () => {
 
     offerUndo({
       ...texts,
+      isByIds: clear.isByIds,
       send: async () => {
         await timeOfClick
         return isRequestOk(await request({ until: clear.until ?? undefined, leaving: false }))
@@ -81,8 +84,8 @@ export const useClear = () => {
       giveBack: () => {
         store.undoClear(clear)
         onBack?.()
-        return reload()
-      }
+      },
+      reload
     })
   }
 
@@ -110,7 +113,8 @@ export const useClear = () => {
       pending,
       {
         message: message ?? deletedText(own.length),
-        failure: own.length === 1 ? 'Could not delete the event' : 'Could not delete the events'
+        failure: own.length === 1 ? 'Could not delete the event' : NOT_DELETED,
+        gather: message ? undefined : { count: own.length, say: deletedText, refused: NOT_DELETED }
       },
       (bounds) => deleteEventsList(own, { keepPinned: true, project: pending.project, ...bounds }),
       onBack
