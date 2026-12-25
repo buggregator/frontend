@@ -112,7 +112,7 @@ watch(scroller, (el) => {
 // A row shows only the clock: where the day changes, a line says it.
 const today = useToday()
 const days = computed(() => {
-  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today.value)
+  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today())
   return new Map(groups.value.map(({ key }, i) => [key, labels[i]]))
 })
 

@@ -19,3 +19,16 @@ export const dayLabels = (times: Date[], now = new Date()): string[] => {
     return dayLabel(at, now)
   })
 }
+
+/** A row of a list, or the day that begins under it. */
+export type DayRow<T> = { key: string; item: T; day?: undefined } | { key: string; day: string; item?: undefined }
+
+/** The items with the days between them, each a row of its own: a list that draws only a part measures both. */
+export const withDays = <T>(items: T[], keyOf: (item: T) => string, timeOf: (item: T) => Date, now = new Date()): DayRow<T>[] => {
+  const days = dayLabels(items.map(timeOf), now)
+  return items.flatMap((item, i): DayRow<T>[] => {
+    const key = keyOf(item)
+    // By its first row: a list in another order may come to one day twice.
+    return days[i] ? [{ key: `day-${key}`, day: days[i] }, { key, item }] : [{ key, item }]
+  })
+}

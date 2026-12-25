@@ -278,3 +278,32 @@ describe('LayoutPreviewEvents: sticky events', () => {
     expect(toastMessage.value).toBe(UNFAVORITED_STICKY)
   })
 })
+
+describe('the days between the cards', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    localStorage.clear()
+    reloadStickyEvents()
+    setActivePinia(createPinia())
+    useEventsStore().setListState('ready')
+    pinned.value = []
+  })
+  const ago = (uuid: string, days: number) => ({ ...event(uuid), timestamp: Date.now() / 1000 - days * 86_400 })
+  const list = (wrapper: Awaited<ReturnType<typeof render>>) =>
+    wrapper.findAll('.card, [data-test="day-line"]').map((el) => (el.classes('card') ? el.attributes('id') : el.text().split(',')[0]))
+
+  it('a line stands where the day changes, none over the cards of today', async () => {
+    items.value = [ago('a', 0), ago('b', 0), ago('c', 1), ago('d', 1)]
+    const wrapper = await render()
+    expect(list(wrapper)).toEqual(['a', 'b', 'Yesterday', 'c', 'd'])
+    // The place among the events, not among what the list draws.
+    expect(wrapper.findAll('.card').map((c) => c.attributes('aria-posinset'))).toEqual(['1', '2', '3', '4'])
+  })
+
+  it('events kept on top stand outside the days', async () => {
+    localStorage.setItem('sticky_events', JSON.stringify(['old']))
+    reloadStickyEvents()
+    items.value = [ago('a', 0), ago('old', 1)]
+    expect(list(await render())).toEqual(['old', 'a'])
+  })
+})

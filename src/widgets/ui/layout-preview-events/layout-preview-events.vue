@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import { copyBlobToClipboard } from '@/shared/lib/clipboard'
 import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { withDays } from '@/shared/lib/formats/day-label'
+import { useToday } from '@/shared/lib/formats/use-today'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
@@ -15,6 +17,7 @@ import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/us
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { StatusPanel } from '@/shared/ui'
+import { DayLine } from '@/shared/ui/day-line'
 import { EventCardMapper } from '../event-card-mapper'
 import { KeyHintBar } from '../key-hint-bar'
 import FeedEmpty from './feed-empty.vue'
@@ -82,14 +85,20 @@ watch(
 const router = useRouter()
 const eventUuids = computed(() => visibleEvents.value.map((e) => e.uuid))
 
+// A card shows only the clock: where the day changes, a line says it.
+const today = useToday()
+const rows = computed(() =>
+  withDays(visibleEvents.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN), today())
+)
+const positions = computed(() => new Map(eventUuids.value.map((id, i) => [id, i + 1])))
+
 // Only the cards near the screen are in the DOM (audit 2.3: 500 cards made
 // ~37 000 nodes and a 1 s first render).
-const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(eventUuids, { gap: 8 })
-const renderedEvents = computed(() =>
-  visibleEvents.value
-    .slice(range.value.start, range.value.end)
-    .map((event, i) => ({ event, position: range.value.start + i + 1 }))
+const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(
+  computed(() => rows.value.map(({ key }) => key)),
+  { gap: 8 }
 )
+const renderedRows = computed(() => rows.value.slice(range.value.start, range.value.end))
 
 // j/k walk the sticky block first, then the feed.
 const navIds = computed(() => [...stickyEvents.value.map(({ uuid }) => uuid), ...eventUuids.value])
@@ -206,22 +215,34 @@ usePaneTitle(pageTitle)
         class="layout-preview-events__list"
         :style="{ '--above': `${padTop}px`, '--below': `${padBottom}px` }"
       >
-        <EventCardMapper
-          v-for="{ event, position } in renderedEvents"
-          :id="event.uuid"
-          :key="event.uuid"
-          :event="event"
-          role="article"
-          :aria-posinset="position"
-          :aria-setsize="visibleEvents.length"
-          tabindex="-1"
-          data-virtual-item
-          class="layout-preview-events__event"
-          :class="{
-            'layout-preview-events__event--focused': focusedId === event.uuid,
-            'layout-preview-events__event--animate': recentEventIds.has(event.uuid)
-          }"
-        />
+        <template
+          v-for="{ key, item, day } in renderedRows"
+          :key="key"
+        >
+          <EventCardMapper
+            v-if="item"
+            :id="key"
+            :event="item"
+            role="article"
+            :aria-posinset="positions.get(key)"
+            :aria-setsize="visibleEvents.length"
+            tabindex="-1"
+            data-virtual-item
+            class="layout-preview-events__event"
+            :class="{
+              'layout-preview-events__event--focused': focusedId === key,
+              'layout-preview-events__event--animate': recentEventIds.has(key)
+            }"
+          />
+          <!-- A feed holds articles only. -->
+          <DayLine
+            v-else
+            :id="key"
+            :day="day"
+            role="presentation"
+            data-virtual-item
+          />
+        </template>
       </div>
       <!-- Room for the key hint bar, so it does not cover the last card. -->
       <div
