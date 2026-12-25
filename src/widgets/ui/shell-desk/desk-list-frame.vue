@@ -1,9 +1,8 @@
 <script lang="ts" setup>
-import { inject, watch } from 'vue'
+import { defineAsyncComponent, inject, watch } from 'vue'
 import { usePane } from '@/shared/lib/shell'
-import { AppButton, SwitchField } from '@/shared/ui'
+import { AppButton } from '@/shared/ui'
 import { provideHeaderToolbarId } from '@/shared/ui/app-header'
-import { useStreamPrefs } from '../event-stream/use-stream-prefs'
 import type { PageFrameProps } from '../page-frame'
 import { DESK, LIST_TOOLBAR_ID } from './desk-context'
 import DeskLive from './desk-live.vue'
@@ -12,9 +11,10 @@ import DeskTabs from './desk-tabs.vue'
 // A page in the left pane: the tabs of its word, its filters and rows, and at
 // the bottom the live control with the actions of the list.
 const props = defineProps<PageFrameProps>()
+// Not a part of the first load: only a stream has it.
+const FollowSwitch = defineAsyncComponent(() => import('../event-stream/follow-switch.vue'))
 const desk = inject(DESK)
 const list = usePane()?.list
-const { follow } = useStreamPrefs()
 provideHeaderToolbarId(LIST_TOOLBAR_ID)
 watch(
   () => !!props.headless,
@@ -37,13 +37,9 @@ watch(
     ><slot /></div>
     <div v-if="!headless" class="desk-list__foot">
       <DeskLive />
-      <SwitchField
+      <FollowSwitch
         v-if="list?.canBeWide"
-        v-model="follow"
         class="desk-list__follow"
-        small
-        label="Follow the newest"
-        title="Each new request opens by itself"
       />
       <span v-if="!desk?.isPhone.value" class="desk-list__keys" aria-hidden="true">
         <kbd>J</kbd> <kbd>K</kbd> next
