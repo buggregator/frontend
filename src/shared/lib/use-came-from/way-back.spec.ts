@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const loadedAt = (path: string) =>
-  vi.stubGlobal('performance', { getEntriesByType: () => [{ name: `${window.location.origin}${path}` }] })
+  Object.assign(performance, { getEntriesByType: () => [{ name: `${window.location.origin}${path}` }] })
 
 beforeEach(() => {
   vi.resetModules()
   window.history.replaceState({ forward: '/sms/a', back: null }, '', '/sms')
 })
 afterEach(() => {
-  vi.unstubAllGlobals()
+  Object.assign(performance, { getEntriesByType: undefined })
   window.history.replaceState(null, '', '/')
 })
 
