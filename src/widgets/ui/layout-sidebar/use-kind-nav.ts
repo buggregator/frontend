@@ -2,8 +2,7 @@ import { storeToRefs } from 'pinia'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
-import { useEvents } from '@/shared/lib/use-events'
-import { useSettingsStore } from '@/shared/stores'
+import { useKindTotals, useSettingsStore } from '@/shared/stores'
 import { kindNav } from './kind-nav'
 
 // The menu variant B model on this server (#9246): what it takes, what
@@ -13,7 +12,7 @@ import { kindNav } from './kind-nav'
 export const useKindNav = (enabled: MaybeRefOrGetter<boolean>) => {
   const { availableEvents, hiddenMenuItems, isMockServerAvailable } = storeToRefs(useSettingsStore())
   const { counts } = useKindCounts(enabled)
-  const { getItemsCount } = useEvents()
+  const { countOf } = useKindTotals()
   const xdebugEnabled = useXdebugEnabled()
 
   const groups = computed(() =>
@@ -22,7 +21,7 @@ export const useKindNav = (enabled: MaybeRefOrGetter<boolean>) => {
           available: availableEvents.value,
           isShown: (id) => !hiddenMenuItems.value.includes(id),
           counts: counts.value,
-          feedCount: (type) => getItemsCount.value(type),
+          feedCount: countOf,
           mockServer: isMockServerAvailable.value,
           xdebug: xdebugEnabled.value
         })

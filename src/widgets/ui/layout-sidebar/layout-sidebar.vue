@@ -8,9 +8,8 @@ import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
 import { GENAI_MODULE, MENU_EVENT_GROUPS, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { isCommandPaletteOpen, paletteKeyCaption } from '@/shared/lib/command-palette'
-import { useEvents } from '@/shared/lib/use-events'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
-import { useSettingsStore, useProfileStore, useEventsStore } from '@/shared/stores'
+import { useSettingsStore, useProfileStore, useEventsStore, useKindTotals } from '@/shared/stores'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
 import { MENU_ENTRIES, ProjectMenu, UserMenu } from '../menu'
@@ -29,7 +28,7 @@ const { isMultipleProjects, activeProject, hasNewElsewhere, lockedIds } = storeT
 const profileStore = useProfileStore()
 const { profile } = storeToRefs(profileStore)
 
-const { getItemsCount } = useEvents()
+const { countOf } = useKindTotals()
 const xdebugEnabled = useXdebugEnabled()
 
 const route = useRoute()
@@ -289,7 +288,7 @@ const newBadge = (type: EventType) => {
 }
 
 const typeCount = (type: EventType) =>
-  getItemsCount.value(type) +
+  countOf(type) +
   (type === EventTypes.Sentry && stored.value ? stored.value.traces + stored.value.logs : 0)
 const hasEvents = (type: EventType) => typeCount(type) > 0
 const linkLabel = (type: EventType) =>

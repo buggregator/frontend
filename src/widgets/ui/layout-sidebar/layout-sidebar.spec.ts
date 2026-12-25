@@ -1,7 +1,7 @@
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { availableStatus, restartingStatus, upToDateStatus } from '@/entities/server-update/mocks'
@@ -12,8 +12,9 @@ import { useSidebarDrawer } from './use-sidebar-drawer'
 
 const totals = ref<Record<string, number>>({})
 const fresh = ref<Record<string, number>>({})
-vi.mock('@/shared/lib/use-events', () => ({
-  useEvents: () => ({ getItemsCount: computed(() => (type: string) => totals.value[type] ?? 0) }),
+vi.mock('@/shared/stores', async (original) => ({
+  ...(await original<object>()),
+  useKindTotals: () => ({ countOf: (type: string) => totals.value[type] ?? 0 })
 }))
 vi.mock('@/shared/lib/use-seen-events', () => ({
   useSeenEvents: () => ({ newCount: (type: string) => fresh.value[type] ?? 0 }),

@@ -67,6 +67,18 @@ describe('buildTraceCalls (#12557)', () => {
     expect(nodes.filter((n) => n.longest).map((n) => n.label)).toEqual(['payments.example'])
   })
 
+  it('names a host though its call has spans under it: of its own service, of a call to another host', () => {
+    const http = (id: string, parent: string, host: string) => span(id, parent, 'a', 0, 10, { op: 'http.client', peer_address: host })
+    const hosts = (all: SentrySpan[]) =>
+      buildTraceCalls([span('root', null, 'a', 0, 100), ...all]).nodes.filter((n) => n.external).map((n) => [n.label, n.calls])
+    expect(hosts([http('c', 'root', 'x.example'), span('dns', 'c', 'a', 1, 2, { op: 'dns' })])).toEqual([['x.example', 1]])
+    expect(hosts([http('c', 'root', 'x.example'), http('d', 'c', 'y.example')])).toEqual([['x.example', 1], ['y.example', 1]])
+    // Two libraries tell of one call.
+    expect(hosts([http('c', 'root', 'x.example'), http('d', 'c', 'x.example')])).toEqual([['x.example', 1]])
+    // The host answered itself: it has a box of its own.
+    expect(hosts([http('c', 'root', 'b:80'), span('mid', 'c', 'a', 1, 8, { op: 'middleware' }), span('b', 'mid', 'b', 2, 5)])).toEqual([])
+  })
+
   it('calls of one service to another are one line with their count', () => {
     const twice = buildTraceCalls([
       span('root', null, 'a', 0, 100),
