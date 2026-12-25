@@ -23,10 +23,10 @@ vi.mock('@/shared/lib/use-events', async (original) => {
   const real = await original<typeof import('@/shared/lib/use-events')>()
   return { ...real, useEvents: () => ({ ...real.useEvents(), events: { ...real.useEvents().events, removeList } }) }
 })
-const getTraces = vi.fn()
+const getTracesByIds = vi.fn()
 vi.mock('@/entities/sentry', async (original) => ({
   ...(await original<object>()),
-  useSentryRequests: () => ({ getTraces }),
+  useSentryRequests: () => ({ getTracesByIds }),
   onSentryEvent: () => {}
 }))
 
@@ -80,7 +80,7 @@ describe('EventStream', () => {
     Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
     setActivePinia(createPinia())
-    getTraces.mockReset().mockResolvedValue({ data: streamTraces })
+    getTracesByIds.mockReset().mockResolvedValue({ data: streamTraces })
     follow.value = false
   })
   afterEach(() => {
@@ -110,12 +110,21 @@ describe('EventStream', () => {
     ])
   })
 
+  it('a line says the day where it changes', async () => {
+    const dayOf = (days: number) => mailEvent(600 - days * 86_400, undefined, `Mail of ${days}`)
+    await open([dayOf(0), dayOf(1), dayOf(1), dayOf(7)])
+    const lines = wrapper.findAll('[data-test="day-line"]').map((d) => d.text())
+    expect(lines).toEqual([expect.stringMatching(/^Yesterday, /), expect.stringMatching(/^\w+day, \d+ \w+/)])
+    // Over the first row of its day, inside what the list measures.
+    expect(wrapper.get('[data-test="day-line"]').element.parentElement!.textContent).toContain('Mail of 1')
+  })
+
   it.each([1, 2])('%s event(s) and a stored part of their trace: runs, then the clock stops', async (n) => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
     try {
       const at = Date.now() / 1000
       const events = Array.from({ length: n }, () => ({ ...errorEvent(0, 'part', 'E', 'boom'), timestamp: at }))
-      getTraces.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
+      getTracesByIds.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
       await open(events)
       expect(heads()[0]).toContain('running')
       const ticking = vi.getTimerCount()
@@ -124,6 +133,19 @@ describe('EventStream', () => {
       await vi.advanceTimersByTimeAsync(25_000)
       expect(heads()[0]).not.toContain('running')
       expect(vi.getTimerCount()).toBe(ticking - 1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the page stays open past midnight: the day is said without a new event', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      await open([{ ...mailEvent(0, undefined, 'Mail'), timestamp: Date.now() / 1000 }])
+      expect(wrapper.findAll('[data-test="day-line"]')).toHaveLength(0)
+      vi.setSystemTime(Date.now() + 86_400_000)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(wrapper.get('[data-test="day-line"]').text()).toMatch(/^Yesterday, /)
     } finally {
       vi.useRealTimers()
     }

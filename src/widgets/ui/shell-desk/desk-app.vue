@@ -79,6 +79,7 @@ const nextOf = (offers: PaneList['offers'], id: string, isThere: (id: string) =>
 let lastPick = 0
 // The one picked last, its page may still be loading.
 let held: string | undefined
+const isOpening = ref(false)
 watch(
   [paneList, place, () => list.value?.path, isWide],
   async ([shown, , path], [oldShown, , oldPath]) => {
@@ -91,11 +92,14 @@ watch(
     const pick = ++lastPick
     held = first?.id
     if (!first) {
+      isOpening.value = false
       passive.value = undefined
       return
     }
+    isOpening.value = true
     const loaded = await load(router.resolve(first.to).fullPath).catch(() => undefined)
     if (pick !== lastPick) return
+    isOpening.value = false
     passive.value = loaded
     // Its page did not load: the next change of the list tries again.
     if (!loaded) held = undefined
@@ -261,7 +265,7 @@ const skip = () => (document.getElementById('main-content') ?? listEl.value)?.fo
           <div v-if="detail" ref="detailEl" class="desk__detail" @click.capture="touchedId = openId">
             <DeskPane :route="detail" :pane="detailPane" />
           </div>
-          <DeskEmpty v-else-if="!isPhone && !paneList?.isLoading" />
+          <DeskEmpty v-else-if="!isPhone" :is-loading="isOpening || !!paneList?.isLoading" />
         </template>
       </template>
       <RouterView v-else-if="place === 'full'" />

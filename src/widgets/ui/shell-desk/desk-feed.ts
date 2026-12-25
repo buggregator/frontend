@@ -5,7 +5,7 @@ import { later, SkeletonLoader } from '@/shared/ui'
 // Says to the shell that a list is on the way, or it would show an empty right side.
 const FeedLoading = defineComponent(() => {
   usePaneList(() => ({ offers: [], isLoading: true, step: () => {} }))
-  return () => h(SkeletonLoader, { variant: 'text', rows: 12, 'aria-label': 'Loading events' })
+  return () => h(SkeletonLoader, { variant: 'rows', rows: 12, 'aria-label': 'Loading events' })
 })
 
 // The events of a page as rows, grouped by their request.

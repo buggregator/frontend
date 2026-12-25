@@ -6,6 +6,8 @@ import { useOpenedErrors } from '@/entities/sentry'
 import { PAGE_TYPES } from '@/shared/constants'
 import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { dayLabels } from '@/shared/lib/formats/day-label'
+import { useToday } from '@/shared/lib/formats/use-today'
 import { usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
@@ -78,8 +80,13 @@ watch(follow, (on) => on && release())
 
 // ---- groups ----
 const isFlat = computed(() => props.type !== PAGE_TYPES.ALL_EVENT_TYPES)
-const since = new Map<string, number>()
-const groups = computed(() => groupEvents(shown.value, { byTrace: !isFlat.value, since }))
+// Another project, period or filter is another list: a request begins there with
+// the first of its events that list has.
+const since = computed(() => {
+  void listFor.value
+  return new Map<string, number>()
+})
+const groups = computed(() => groupEvents(shown.value, { byTrace: !isFlat.value, since: since.value }))
 const stickyGroups = computed(() => groupEvents(stickyEvents.value, { byTrace: false, isOrdered: true }))
 const heads = useTraceHeads(groups)
 const headOf = ({ traceId }: Group) => (traceId ? heads.get(traceId) : undefined)
@@ -100,6 +107,13 @@ const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(keys,
 const rendered = computed(() => groups.value.slice(range.value.start, range.value.end))
 watch(scroller, (el) => {
   if (!el) isScrolled.value = hasFocus.value = false
+})
+
+// A row shows only the clock: where the day changes, a line says it.
+const today = useToday()
+const days = computed(() => {
+  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today.value)
+  return new Map(groups.value.map(({ key }, i) => [key, labels[i]]))
 })
 
 const favorites = computed(() => new Set(lockedIds.items.value))
@@ -264,6 +278,7 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, o
           data-virtual-item
           :group="group"
           :trace="headOf(group)"
+          :day="days.get(group.key)"
           :now="timeFor(group)"
           :open-id="openId"
           :focused-id="focusedId"
@@ -280,7 +295,7 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, o
       v-bind="props"
       :search="debouncedSearch"
       :has-sticky="stickyGroups.length > 0"
-      skeleton="text"
+      skeleton="rows"
       @clear-filter="emit('clear-filter')"
     >
       <template

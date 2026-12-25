@@ -10,6 +10,7 @@ import { EventTypes, RouteName } from '@/shared/types'
 import { PageSide } from '@/shared/ui'
 import { useStreamPrefs } from '../event-stream'
 import { PageFrame } from '../page-frame'
+import DeskEmpty from './desk-empty.vue'
 import DeskRoot from './desk-root.vue'
 import ShellDesk from './shell-desk.vue'
 
@@ -396,5 +397,13 @@ describe('Desk', () => {
     expect(router.currentRoute.value.path).toBe('/smtp')
     expect(document.activeElement?.id).toBe('b')
     expect(mounted).toHaveBeenCalledTimes(1)
+  })
+
+  it('the right side is an empty sheet while the list loads, and says so only after', async () => {
+    const side = mount(DeskEmpty, { props: { isLoading: true } })
+    expect(side.classes()).toContain('desk-sheet')
+    expect(side.text()).toBe('')
+    await side.setProps({ isLoading: false })
+    expect(side.text()).toContain('Nothing is open')
   })
 })

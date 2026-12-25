@@ -45,6 +45,12 @@ describe('RayPage', () => {
     expect(text).toContain('41.352 s')
   })
 
+  // #12641: only the first one was there.
+  it('a log shows every value it was given', () => {
+    const w = page(rayTableMock, { payloads: [{ type: 'log', content: { values: ['cart total', 84.5, null, false, ''] } }] })
+    expect(w.findAll('.ray-log > *').map((box) => box.text().replace(/^Copy/, ''))).toEqual(['cart total', '84.5', 'null', 'false', 'empty string'])
+  })
+
   it('a dump without a payload or an origin still opens', () => {
     const w = page(rayTableMock, { payloads: [], meta: undefined })
     expect(w.get('h2').text()).toBe('Ray')

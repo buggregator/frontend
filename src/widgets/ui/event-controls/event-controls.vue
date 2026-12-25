@@ -49,7 +49,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 
 <template>
   <AppButton
-    icon="copy"
+    :icon="isLinkCopied ? 'check' : 'copy'"
     title="Copy link to this event"
     aria-label="Copy link to this event"
     @click="copyLink"

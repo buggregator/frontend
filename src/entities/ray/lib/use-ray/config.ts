@@ -47,7 +47,7 @@ export const COMPONENT_TYPE_MAP: Record<RayEventTypes, {
   [RayEventTypes.Log]: {
     view: RayLog,
     getProps: (payload: RayPayload) => ({
-      log: (payload.content as RayContentLog).values[0],
+      values: (payload.content as RayContentLog).values,
     }),
   },
   [RayEventTypes.Custom]: {
