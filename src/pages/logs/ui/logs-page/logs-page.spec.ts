@@ -370,6 +370,29 @@ describe('LogsPage', () => {
       wrapper.unmount()
     })
 
+    it('a picked line folded by hand stays folded, until it is picked again', async () => {
+      const { wrapper, isWide } = await openPage()
+      const unfolded = () => wrapper.findAll('[role="listitem"] [data-test="log-details"]').length
+      const resize = async (wide: boolean) => {
+        isWide.value = wide
+        await flushPromises()
+      }
+      const toggle = () => wrapper.findAll('[data-test="expandable-row-toggle"]')[1].trigger('click')
+      await press('j')
+      await resize(false)
+      expect(unfolded()).toBe(1)
+      await toggle()
+      expect(unfolded()).toBe(0)
+      await resize(true)
+      await resize(false)
+      expect(unfolded()).toBe(0)
+      await resize(true)
+      await toggle()
+      await resize(false)
+      expect(unfolded()).toBe(1)
+      wrapper.unmount()
+    })
+
     it('the focus goes along with J, so Enter stays on the opened line', async () => {
       const { wrapper, opened } = await openPage()
       const rows = wrapper.findAll<HTMLElement>('[data-test="expandable-row-toggle"]')

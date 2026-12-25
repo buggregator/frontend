@@ -22,7 +22,8 @@ export type PaneName = 'list' | 'detail'
 // What a list tells the shell: what may be opened from it, in its order, and
 // how to go to the next one. A list that tells nothing is read by its links.
 export type PaneList = {
-  offers: { id: string; to: RouteLocationRaw }[]
+  // `row`: the id of its row on the page, when that is another one.
+  offers: { id: string; to: RouteLocationRaw; row?: string }[]
   isLoading: boolean
   // Without it the shell goes from link to link.
   step?: (by: 1 | -1) => void

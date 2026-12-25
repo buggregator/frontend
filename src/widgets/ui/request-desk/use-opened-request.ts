@@ -23,7 +23,7 @@ export const useOpenedRequest = (eventId: Ref<string>, givenTrace: Ref<string | 
   })
 
   // ---- its trace, when one is stored ----
-  const { getTraceDetail } = useSentryRequests()
+  const { getTraceDetail, getTraceDetailOnce } = useSentryRequests()
   const detail = shallowRef(knownRequest(start.value).detail)
   const traceError = ref('')
   const isTraceLoading = ref(false)
@@ -38,7 +38,7 @@ export const useOpenedRequest = (eventId: Ref<string>, givenTrace: Ref<string | 
       (counts.value.transaction ? traceIds.value[0] : undefined)
   )
   let asked = 0
-  const loadTrace = async () => {
+  const loadTrace = async (ask = getTraceDetail) => {
     const id = traceId.value
     const mine = ++asked
     traceError.value = ''
@@ -47,7 +47,7 @@ export const useOpenedRequest = (eventId: Ref<string>, givenTrace: Ref<string | 
     isTraceLoading.value = !!id
     if (!id) return
     try {
-      const loaded = await getTraceDetail(id)
+      const loaded = await ask(id)
       if (mine === asked) detail.value = loaded
     } catch (error) {
       if (mine !== asked) return
@@ -59,7 +59,7 @@ export const useOpenedRequest = (eventId: Ref<string>, givenTrace: Ref<string | 
       if (mine === asked) isTraceLoading.value = false
     }
   }
-  watch(traceId, loadTrace, { immediate: true, flush: 'sync' })
+  watch(traceId, () => loadTrace(getTraceDetailOnce), { immediate: true, flush: 'sync' })
 
   // ---- it may still be going on ----
   const reload = async () => {
@@ -72,10 +72,14 @@ export const useOpenedRequest = (eventId: Ref<string>, givenTrace: Ref<string | 
   const inFeed = computed(() => {
     // «Trace not found» too: its first event may still come.
     const own = new Set(givenTrace.value ? [givenTrace.value, ...traceIds.value] : traceIds.value)
-    return own.size ? store.events.filter((event) => own.has(traceIdOf(event) ?? '')).length : 0
+    return new Set(own.size ? store.events.filter((event) => own.has(traceIdOf(event) ?? '')).map(({ uuid }) => String(uuid)) : [])
   })
+  // What the answer has already is no news, when the list comes after it.
   watch([inFeed, start], ([now, from], [before, old]) => {
-    if (from === old && now !== before) refresh()
+    if (from !== old) return
+    const known = new Set(items.value.map(({ id }) => id))
+    const hasNew = [...now].some((id) => !before.has(id) && !known.has(id))
+    if (hasNew || [...before].some((id) => !now.has(id))) refresh()
   })
   onSentryEvent(() => (givenTrace.value || traceIds.value.length) && refresh(), ['trace', 'log'])
 
