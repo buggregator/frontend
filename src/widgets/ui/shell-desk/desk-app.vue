@@ -1,0 +1,218 @@
+<script lang="ts" setup>
+import { useLocalStorage, useMediaQuery, useWindowSize } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
+import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowRef, watch } from 'vue'
+import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
+import { useServerUpdateStore } from '@/entities/server-update/lib'
+import { type Pane, type PaneList, type PaneName } from '@/shared/lib/shell'
+import { useEventsStore } from '@/shared/stores'
+import { useConnectionStore } from '@/shared/stores/connections'
+import { LocalStorageKeys } from '@/shared/types'
+import { useMenu } from '../menu'
+import { ShellOverlays, useShellFeed } from '../shell-parts'
+import { DESK } from './desk-context'
+import DeskEmpty from './desk-empty.vue'
+import { idOf, placeOf } from './desk-layout'
+import DeskPane from './desk-pane.vue'
+import DeskSplit from './desk-split.vue'
+import DeskTop from './desk-top.vue'
+import { useDeskKeys } from './use-desk-keys'
+import { useDeskPlaces } from './use-desk-places'
+import { ENTRY_IS_THERE, useDeskWords } from './use-desk-words'
+
+// «Desk» (design #12460): one line of words on top, the list on the left, what
+// is opened from it on the right. The list stays while the right side changes.
+useShellFeed()
+const router = useRouter()
+const { route, place, list, load, setList } = useDeskPlaces()
+
+// The word of the list stays marked whatever is opened from it.
+const marked = computed(() => (place.value === 'detail' && list.value ? list.value : route.value))
+const menu = useMenu(
+  reactive({ name: computed(() => marked.value.name), params: computed(() => marked.value.params) })
+)
+const { words, waiting, isThere } = useDeskWords(menu)
+provide(ENTRY_IS_THERE, isThere)
+
+const { isLostWS } = storeToRefs(useConnectionStore())
+const update = useServerUpdateStore()
+const UpdateRestartStrip = defineAsyncComponent(() =>
+  import('../update-progress').then((m) => m.UpdateRestartStrip)
+)
+
+const isPhone = useMediaQuery('(max-width: 700px)')
+const hasList = computed(() => !!list.value && (place.value === 'list' || place.value === 'detail'))
+
+// ---- the right side: the address, or the first of the list by itself ----
+const paneList = shallowRef<PaneList>()
+const isHeadless = ref(false)
+const passive = shallowRef<RouteLocationNormalizedLoaded>()
+const isPassive = computed(() => place.value === 'list' && !!passive.value && !isPhone.value)
+const detail = computed(() => (place.value === 'detail' ? route.value : isPassive.value ? passive.value : undefined))
+const openId = computed(() => detail.value && idOf(detail.value))
+
+// What takes the place of a deleted one: the next of the list, else the one before.
+const nextOf = (offers: PaneList['offers'], id: string, isThere: (id: string) => boolean) => {
+  const at = offers.findIndex((offer) => offer.id === id)
+  if (at < 0) return undefined
+  return [...offers.slice(at + 1), ...offers.slice(0, at).reverse()].find((offer) => isThere(offer.id))
+}
+
+// It stays while it is in the list: a new event does not push it away.
+let lastPick = 0
+// The one picked last, its page may still be loading.
+let held: string | undefined
+watch(
+  [paneList, place, () => list.value?.path],
+  async ([shown, , path], [oldShown, , oldPath]) => {
+    if (place.value !== 'list') return
+    const offers = shown?.offers ?? []
+    const isIn = (id: string) => offers.some((offer) => offer.id === id)
+    if (path === oldPath && held && isIn(held)) return
+    const next = path === oldPath && held ? nextOf(oldShown?.offers ?? [], held, isIn) : undefined
+    const first = next ?? offers[0]
+    const pick = ++lastPick
+    held = first?.id
+    if (!first) {
+      passive.value = undefined
+      return
+    }
+    const loaded = await load(router.resolve(first.to).fullPath)
+    if (pick === lastPick) passive.value = loaded
+  },
+  { immediate: true }
+)
+
+// Nothing can be opened: the list says so over the whole width.
+const isAlone = computed(
+  () =>
+    place.value === 'list' &&
+    (isHeadless.value || (!!paneList.value && !paneList.value.isLoading && !paneList.value.offers.length))
+)
+watch(hasList, (has) => {
+  if (!has) isHeadless.value = false
+})
+
+// ---- the two panes ----
+const listEl = ref<HTMLElement>()
+const detailEl = ref<HTMLElement>()
+const back = async () => {
+  const id = openId.value
+  const to = list.value?.fullPath ?? '/'
+  // The entry before is the list: no second one, so Back does not return here.
+  if (window.history.state?.back === to) {
+    const isThere = new Promise<void>((done) => {
+      const stop = router.afterEach(() => (stop(), done()))
+    })
+    router.back()
+    await isThere
+  } else await router.push(to)
+  await nextTick()
+  keys.focusList(id)
+}
+const keys = useDeskKeys({
+  listEl,
+  detailEl,
+  list: paneList,
+  openId,
+  isPhone,
+  passive: computed(() => (isPassive.value ? passive.value?.fullPath : undefined)),
+  back
+})
+const paneOf = (name: PaneName): Pane => ({
+  name,
+  openId,
+  list: paneList,
+  isAddressed: computed(() => (place.value === 'list') === (name === 'list')),
+  ownsKey: name === 'list' ? keys.listOwns : keys.detailOwns
+})
+const listPane = paneOf('list')
+const detailPane = paneOf('detail')
+provide(DESK, { isPhone, isHeadless, isAlone, hasDetail: computed(() => !!detail.value), step: keys.step, back })
+
+// A filter or a search of the list keeps the event that is open.
+const onListMove = (to: RouteLocationResolved) => {
+  if (place.value !== 'detail' || placeOf(to) !== 'list' || to.path !== list.value?.path) return false
+  setList(to as unknown as RouteLocationNormalizedLoaded)
+  return true
+}
+
+// The open event was deleted, here or elsewhere: the next one takes its place.
+useEventsStore().$onAction(({ name, args, store, after }) => {
+  if (name !== 'removeByIds' && name !== 'removeAll') return
+  const id = openId.value
+  if (place.value !== 'detail' || !id) return
+  const wasThere = store.events.some(({ uuid }) => uuid === id)
+  const offers = paneList.value?.offers ?? []
+  after(() => {
+    const there = new Set(store.events.map(({ uuid }) => uuid))
+    const isAsked = name === 'removeByIds' && (args[0] as string[]).includes(id)
+    if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id)) return
+    const next = nextOf(offers, id, (other) => there.has(other as never))
+    router.replace(next && !isPhone.value ? next.to : (list.value?.fullPath ?? '/'))
+  })
+})
+
+// On a phone one of them is seen: the focus goes along.
+watch(place, async (to, from) => {
+  if (!isPhone.value || to !== 'detail' || from !== 'list') return
+  await nextTick()
+  keys.focusDetail()
+})
+
+// ---- the movable edge ----
+const FIRST = 400
+const MIN = 300
+const { width: windowWidth } = useWindowSize()
+// Before the edge was moved: 400 px, 340 px in a narrow window.
+const first = computed(() => (windowWidth.value <= 1080 ? 340 : FIRST))
+const max = computed(() => Math.max(MIN, Math.min(620, windowWidth.value - 480)))
+const kept = useLocalStorage<number | null>(LocalStorageKeys.DeskListWidth, null, {
+  serializer: { read: (v) => Number(v) || null, write: String }
+})
+const listWidth = computed({
+  get: () => Math.max(MIN, Math.min(max.value, kept.value ?? first.value)),
+  set: (value) => (kept.value = value === first.value ? null : value)
+})
+
+const isBehind = computed(() => isPhone.value && place.value === 'detail')
+const skip = () => (document.getElementById('main-content') ?? listEl.value)?.focus()
+</script>
+
+<template>
+  <div class="desk">
+    <a href="#main-content" class="desk__skip" @click.prevent="skip">Skip to content</a>
+    <DeskTop v-show="!isBehind" :words="words" :waiting="waiting" :menu="menu" />
+    <UpdateRestartStrip v-if="update.phase === 'restarting'" />
+    <p v-else-if="isLostWS" class="desk__lost" role="alert">
+      No connection to the server. New events will show when it is back; it is tried again by itself.
+    </p>
+
+    <div class="desk__body">
+      <template v-if="hasList && list">
+        <section
+          id="desk-list"
+          ref="listEl"
+          class="desk__list"
+          :class="{ 'desk__list--alone': isAlone }"
+          :style="isAlone || isPhone ? undefined : { width: `${listWidth}px` }"
+          :role="isAlone || isPhone ? 'main' : undefined"
+          aria-label="List"
+          :inert="isBehind"
+          tabindex="-1"
+        >
+          <DeskPane :route="list" :pane="listPane" :on-own-move="onListMove" />
+        </section>
+        <template v-if="!isAlone">
+          <DeskSplit v-if="!isPhone" v-model="listWidth" :min="MIN" :max="max" :first="first" />
+          <div v-if="detail" ref="detailEl" class="desk__detail">
+            <DeskPane :route="detail" :pane="detailPane" />
+          </div>
+          <DeskEmpty v-else-if="!isPhone && !paneList?.isLoading" />
+        </template>
+      </template>
+      <RouterView v-else-if="place === 'full'" />
+    </div>
+    <ShellOverlays />
+  </div>
+</template>

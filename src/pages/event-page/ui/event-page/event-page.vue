@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { EventControls, KeyHintBar, PageFrame } from '@/widgets/ui'
@@ -7,6 +6,7 @@ import { EventPageMapper, hasEventTabs } from '@/widgets/ui/event-page-mapper'
 import { PAGES_SETTINGS } from '@/shared/constants'
 import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
+import { usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { useEventUpdates, useEvents } from '@/shared/lib/use-events'
 import { type EventId, type PageEventTypes, type ServerEvent, isEventType } from '@/shared/types'
@@ -38,7 +38,7 @@ const title = computed(
   () => (resolvedType.value ? PAGES_SETTINGS[resolvedType.value]?.title : '') || ''
 )
 // The type of /event/:id is known only after the event loads.
-useTitle(computed(() => `${title.value || 'Event'} > ${eventId.value} | Buggregator`))
+usePaneTitle(computed(() => `${title.value || 'Event'} > ${eventId.value} | Buggregator`))
 
 // Row 1: crumbs and actions; row 2: the event's tabs, which the event's own
 // page puts there (design #6737 A). Shown with the event, so it never waits

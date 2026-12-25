@@ -1,0 +1,100 @@
+// On the root: the lists of the menu open in <body>.
+:root {
+  --desk-ground: #e9eef8;
+  --desk-sheet: #fff;
+  --desk-hover: #dee6f4;
+  --desk-pick: #d3e2ff;
+  --desk-pick-text: #0c1a3a;
+
+  &.dark {
+    --desk-ground: #0c0e14;
+    --desk-sheet: #141a26;
+    --desk-hover: #19202e;
+    --desk-pick: #1b3160;
+    --desk-pick-text: #fff;
+  }
+}
+
+.desk {
+  // Pages measure the height above them by these (as in layout-base).
+  --hdr-row: 48px;
+  --hdr-bar: 0px;
+  --page: var(--desk-ground);
+
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--desk-ground);
+  color: var(--text);
+}
+
+.desk__body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.desk__list {
+  display: flex;
+  flex: none;
+  min-width: 0;
+
+  &:focus {
+    outline: none;
+  }
+
+  &--alone {
+    flex: 1;
+  }
+}
+
+.desk__detail {
+  --page: var(--desk-sheet);
+
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.desk__skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: var(--z-skip);
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+
+  &:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
+
+.desk__lost {
+  flex: none;
+  padding: 9px 16px;
+  background: var(--err-bg);
+  color: var(--err);
+  font-size: 13px;
+}
+
+// One at a time: the opened event lies over the list, which keeps its place.
+@media (max-width: 700px) {
+  .desk__list {
+    flex: 1;
+  }
+
+  .desk__detail {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: var(--desk-sheet);
+  }
+}

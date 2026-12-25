@@ -38,3 +38,10 @@ it('X held down never deletes an event above the chosen one', () => {
   vi.advanceTimersByTime(1000)
   expect(deleted.filter((id) => 'abc'.includes(id))).toEqual([])
 })
+it('two X after new events came above', () => {
+  press('j'); press('j'); press('j'); press('j')
+  ids.value = ['1', '2', '3', '4', '5', ...ids.value]
+  press('x'); vi.advanceTimersByTime(150); press('x'); vi.advanceTimersByTime(1000)
+  expect(deleted).toEqual(['d'])
+  expect(focused.value).toBe('e')
+})

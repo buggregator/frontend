@@ -1,6 +1,6 @@
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
 import { useEvents } from '@/shared/lib/use-events'
@@ -11,8 +11,10 @@ import { entryOfRoute, isEntryActive, MENU_ENTRIES, menuEntry, type MenuEntryId 
 
 // The registry on this server: what is there, what Settings › Menu hides, how
 // much arrived and how much of it is new. A shell only draws it.
-export const useMenu = () => {
-  const route = useRoute()
+// `at`: the page the menu marks, when it is not the address (a list with an
+// event opened beside it).
+export const useMenu = (at?: Pick<RouteLocationNormalizedLoaded, 'name' | 'params'>) => {
+  const route = at ?? useRoute()
   const { availableEvents, hiddenMenuItems } = storeToRefs(useSettingsStore())
   const { lockedIds } = storeToRefs(useEventsStore())
   const { getItemsCount } = useEvents()

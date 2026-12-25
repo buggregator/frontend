@@ -1,0 +1,224 @@
+.desk-top {
+  position: relative;
+  z-index: var(--z-header);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 10px 0 14px;
+
+  :is(a, button):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  // The kit's icons take the size of their place.
+  .desk-top__chevron {
+    width: 12px;
+    height: 12px;
+    color: var(--text-3);
+  }
+}
+
+.desk-top__logo {
+  flex: none;
+  padding: 4px 2px;
+  border-radius: 6px;
+  color: var(--text);
+
+  > * {
+    width: 34px;
+    height: 24px;
+  }
+}
+
+.desk-top__project,
+.desk-top__page,
+.desk-word {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--desk-hover);
+    color: var(--text);
+  }
+
+  &[aria-current] {
+    background: var(--desk-pick);
+    color: var(--desk-pick-text);
+  }
+}
+
+.desk-top__project {
+  margin-right: 8px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.desk-top__project-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desk-top__dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--link);
+}
+
+.desk-top__page.desk-top__page {
+  display: none;
+}
+
+.desk-top__words {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  // Nothing sticks out while the words are measured; room for the focus ring.
+  margin: -4px;
+  padding: 4px;
+  overflow: hidden;
+}
+
+.desk-word--apart {
+  margin-left: 13px;
+}
+
+.desk-word__new {
+  color: var(--link);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  [aria-current] > & {
+    color: inherit;
+  }
+}
+
+.desk-icon {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--text-2);
+
+  &:hover {
+    background: var(--desk-hover);
+    color: var(--text);
+  }
+
+  &[aria-current] {
+    background: var(--desk-pick);
+    color: var(--desk-pick-text);
+  }
+
+  .icon-svg,
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.desk-top__go {
+  padding: 0 6px;
+}
+
+.desk-top__key {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--field);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.desk-top__user {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--desk-pick);
+  color: var(--desk-pick-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 1240px) {
+  .desk-word {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+
+  .desk-word--apart {
+    margin-left: 6px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .desk-top__key,
+  .desk-top__project-name {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .desk-top {
+    height: 52px;
+    padding: 0 8px 0 6px;
+  }
+
+  .desk-top__logo,
+  .desk-top__words,
+  .desk-top__wide.desk-top__wide {
+    display: none;
+  }
+
+  .desk-top__page.desk-top__page {
+    display: flex;
+    flex: 1;
+    order: -1;
+    height: 40px;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .desk-top__project,
+  .desk-top .desk-icon {
+    min-width: 40px;
+    height: 40px;
+    margin: 0;
+  }
+
+  .desk-top__user {
+    width: 36px;
+    height: 36px;
+  }
+}

@@ -16,6 +16,8 @@ export type KeyboardNavCallbacks = {
   // Brings the focused event into view. Default: scroll its element, which a
   // virtual list may not have rendered. Keyboard focus moves to the card after it.
   scrollToId?: (id: EventId) => void | Promise<void>
+  // Two pages on screen: whether a key is for this list (shared/lib/shell).
+  ownsKey?: (e: KeyboardEvent) => boolean
 }
 
 // Shared state for screenshot mode — cards hide controls when their id is here
@@ -77,7 +79,7 @@ export function useKeyboardNav(
     if (ids.length === 0) return
 
     const id = shortcutFor('event-list', e.key)
-    if (!id) return
+    if (!id || options.ownsKey?.(e) === false) return
 
     // Navigation (works without focus)
     switch (id) {
@@ -116,6 +118,7 @@ export function useKeyboardNav(
             // Gone already while its deletion is shown: the place it had.
             const at = ids.indexOf(focusedId.value)
             const deletedIndex = at < 0 ? focusedIndex.value : at
+            focusedIndex.value = deletedIndex
             options.onDelete(focusedId.value)
             if (ids.length > 1) {
               const nextIndex = deletedIndex < ids.length - 1 ? deletedIndex : deletedIndex - 1

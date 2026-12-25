@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
+import { usePane } from '../../../lib/shell'
 import { shortcutFor } from '../../../lib/shortcuts'
 import { hasCommandModifier, isModalOpen, isTextFieldFocused } from '../../../lib/use-keyboard-nav'
 import { useSettingsStore } from '../../../stores'
@@ -11,12 +12,13 @@ export const useFilterKeys = (
   actions: { reset: () => void; clear: (id: string) => void }
 ) => {
   const settings = useSettingsStore()
+  const pane = usePane()
   const controls = () =>
     Array.from(line.value?.querySelectorAll<HTMLElement>('[data-filter] button:not([disabled])') ?? [])
 
   const onPageKey = (e: KeyboardEvent) => {
     if (!settings.isSingleKeyShortcutsEnabled || !e.shiftKey || hasCommandModifier(e)) return
-    if (isTextFieldFocused() || isModalOpen()) return
+    if (isTextFieldFocused() || isModalOpen() || pane?.ownsKey(e) === false) return
     const id = shortcutFor('filters', e.key)
     if (id === 'filters-first') controls()[0]?.focus()
     else if (id === 'filters-reset') actions.reset()

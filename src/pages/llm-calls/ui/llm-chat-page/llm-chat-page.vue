@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useEventListener, useMediaQuery, useTitle } from '@vueuse/core'
+import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
@@ -13,6 +13,7 @@ import {
   type GenAICall
 } from '@/entities/genai'
 import { isCommandPaletteOpen } from '@/shared/lib/command-palette'
+import { usePane, usePaneTitle } from '@/shared/lib/shell'
 import { isTextFieldFocused } from '@/shared/lib/use-keyboard-nav'
 import { RouteName } from '@/shared/types'
 import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -37,7 +38,7 @@ const title = computed(() => {
   if (chat.value) return chat.value.prompt || 'Prompt not recorded'
   return state.value === 'error' ? 'Chat' : 'Loading…'
 })
-useTitle(computed(() => `${title.value} | LLM calls | Buggregator`))
+usePaneTitle(computed(() => `${title.value} | LLM calls | Buggregator`))
 
 // ---- the open call --------------------------------------------------------------
 const isWide = useMediaQuery('(min-width: 1280px)')
@@ -177,12 +178,14 @@ const goToChat = (id: string) => {
 }
 onBeforeRouteLeave((to) => updateVisit({ isReturning: to.name === RouteName.LlmCalls }))
 
+const pane = usePane()
 // The panel and the drawer have their own Escape when the focus is in them.
 useEventListener(document, 'keydown', (e: KeyboardEvent) => {
   if (e.key !== 'Escape' || e.defaultPrevented || isTextFieldFocused() || isCommandPaletteOpen.value) return
   if (document.documentElement.classList.contains('sidebar-overlay')) return
   if (callId.value || isDrawerOpen.value) closeCall()
-  else toList()
+  // Beside its list there is no way back to go.
+  else if (!pane) toList()
 })
 </script>
 

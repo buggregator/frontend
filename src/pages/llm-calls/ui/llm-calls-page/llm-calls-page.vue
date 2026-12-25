@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useElementSize, useMediaQuery, useTitle } from '@vueuse/core'
+import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -13,6 +13,7 @@ import {
   useGenAIApi,
   type GenAIChat
 } from '@/entities/genai'
+import { usePane, usePaneList, usePaneTitle } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
@@ -23,7 +24,7 @@ import LlmCallsControls from './llm-calls-controls.vue'
 
 // Chats with language models (#11947, design #11945): a table with totals; a
 // row opens the whole chat on its page. The filters are in the URL.
-useTitle('LLM calls | Buggregator')
+usePaneTitle('LLM calls | Buggregator')
 
 const router = useRouter()
 const { activeProjectKey } = storeToRefs(useEventsStore())
@@ -61,7 +62,7 @@ const layout = computed(() => {
 })
 
 // ---- to a chat and back -------------------------------------------------------
-const scroller = () => body.value?.closest('main')
+const scroller = () => body.value?.closest('main, [data-scroller]')
 
 const openChat = (chat: GenAIChat) => {
   listVisit.value = {
@@ -71,22 +72,39 @@ const openChat = (chat: GenAIChat) => {
     scrollTop: scroller()?.scrollTop ?? 0,
     isReturning: false
   }
-  router.push({
-    name: RouteName.LlmChat,
-    params: { chatId: chat.id },
-    query: toLlmQuery(filters.value)
-  })
+  router.push(chatRoute(chat.id))
 }
+// Beside the open chat (Desk): what J and K go through.
+const pane = usePane()
+const chatRoute = (id: string) => ({
+  name: RouteName.LlmChat,
+  params: { chatId: id },
+  query: toLlmQuery(filters.value)
+})
+const rowButton = (id: string) =>
+  Array.from(body.value?.querySelectorAll<HTMLElement>('[data-chat-id]') ?? [])
+    .find((el) => el.dataset.chatId === id)
+    ?.querySelector('button')
+usePaneList(() => ({
+  offers: rows.value.map(({ id }) => ({ id, to: chatRoute(id) })),
+  isLoading: state.value === 'loading',
+  step: (by) => {
+    const at = rows.value.findIndex(({ id }) => id === pane?.openId.value)
+    const next = rows.value[Math.max(0, Math.min(rows.value.length - 1, at + by))]
+    if (!next) return
+    const button = rowButton(next.id)
+    button?.scrollIntoView({ block: 'nearest' })
+    button?.focus({ preventScroll: true })
+    if (next.id !== pane?.openId.value) openChat(next)
+  }
+}))
 if (visit) {
   const stop = watch(state, async () => {
     if (state.value === 'loading') return
     stop()
     await nextTick()
     scroller()?.scrollTo({ top: visit.scrollTop })
-    Array.from(body.value?.querySelectorAll<HTMLElement>('[data-chat-id]') ?? [])
-      .find((el) => el.dataset.chatId === visit.chatId)
-      ?.querySelector('button')
-      ?.focus({ preventScroll: true })
+    rowButton(visit.chatId)?.focus({ preventScroll: true })
   })
 }
 
@@ -217,6 +235,7 @@ const count = computed(() =>
             :chats="rows"
             :layout="layout"
             :marks="marks"
+            :open-id="pane?.openId.value"
             @select="openChat"
           />
           <p class="llm-calls__footer">

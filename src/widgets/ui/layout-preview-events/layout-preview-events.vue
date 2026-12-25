@@ -1,10 +1,11 @@
 <script lang="ts" setup>
-import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { copyBlobToClipboard } from '@/shared/lib/clipboard'
+import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { usePane, usePaneList, usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
 import { useEventActions } from '@/shared/lib/use-event-actions'
@@ -12,7 +13,6 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
-import { RouteName } from '@/shared/types'
 import { StatusPanel } from '@/shared/ui'
 import { EventCardMapper } from '../event-card-mapper'
 import { KeyHintBar } from '../key-hint-bar'
@@ -36,13 +36,13 @@ const props = withDefaults(defineProps<FeedProps>(), {
 // the page's filter.
 const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: number] }>()
 
-const { events, lockedIds } = useEvents()
+const { events } = useEvents()
 const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
 const { listState, listError, keptIds, filters: feedFilters } = storeToRefs(eventsStore)
 
 const { remove, toggleFavorite, toggleSticky, copyPayload } = useEventActions()
-const { allEvents, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
+const { pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
 
 // Feed filters (frontend#225) are mirrored in the page address.
 useFeedFiltersRoute()
@@ -95,7 +95,11 @@ const navIds = computed(() => [...stickyEvents.value.map(({ uuid }) => uuid), ..
 const findEvent = (id: string) =>
   stickyEvents.value.find((e) => e.uuid === id) ?? visibleEvents.value.find((e) => e.uuid === id)
 
-const { focusedId } = useKeyboardNav(navIds, {
+// Beside the list a shell may show the open event (Desk).
+const pane = usePane()
+
+const { focusedId, select, step } = useKeyboardNav(navIds, {
+  ownsKey: pane?.ownsKey,
   scrollToId: (id) => {
     if (stickyIdSet.value.has(id)) {
       document.getElementById(id)?.scrollIntoView({ block: 'nearest' })
@@ -105,12 +109,7 @@ const { focusedId } = useKeyboardNav(navIds, {
   },
   onOpen: (id) => {
     const event = findEvent(id)
-    if (event) {
-      router.push({
-        name: RouteName.EventPage,
-        params: { type: event.type, id: event.uuid }
-      })
-    }
+    if (event) router.push(eventLink(event))
   },
   onDelete: (id) => remove([id]),
   onLock: toggleFavorite,
@@ -139,18 +138,36 @@ const { focusedId } = useKeyboardNav(navIds, {
   }
 })
 
-// Favorites count the pinned events, not the whole feed.
-// The same number as the page header: every pinned event, search or not.
-const titleCount = computed(() => {
-  if (!props.favoritesOnly) {
-    return allEvents.value.length
+if (pane?.name === 'list') {
+  watch(pane.openId, (id) => select(id ?? null), { immediate: true })
+  // Opened by a link, or after a reload: its row is in sight.
+  const stop = watch(
+    [scroller, eventUuids],
+    async () => {
+      const id = pane.openId.value
+      if (!scroller.value) return
+      await nextTick()
+      stop()
+      if (id && pane.isAddressed.value === false) await scrollToKey(id, 'auto')
+    },
+    { flush: 'post' }
+  )
+}
+// Events kept on top come last: the newest one is offered first.
+usePaneList(() => ({
+  offers: [...visibleEvents.value, ...stickyEvents.value].map((event) => ({
+    id: event.uuid,
+    to: eventLink(event)
+  })),
+  isLoading: listState.value === 'loading',
+  step: (by) => {
+    step(by)
+    const event = focusedId.value && findEvent(focusedId.value)
+    if (event && event.uuid !== pane?.openId.value) router.push(eventLink(event))
   }
-  const pinnedIds = new Set(lockedIds.items.value)
-  return events.items.value.filter(({ uuid }) => pinnedIds.has(uuid)).length
-})
+}))
 
-// One title source; it gives the page's own title back on unmount.
-useTitle(computed(() => `${props.title || 'Events'}: ${titleCount.value} | Buggregator`))
+usePaneTitle(pageTitle)
 </script>
 
 <template>

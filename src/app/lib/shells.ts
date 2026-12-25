@@ -17,11 +17,19 @@ const calm = (): Promise<Shell> =>
     pageName: (id) => m.calmName(id as Parameters<typeof m.calmName>[0]).name
   }))
 
+const desk = (): Promise<Shell> =>
+  import('@/widgets/ui/shell-desk').then((m) => ({
+    component: m.ShellDesk,
+    root: m.DeskRoot,
+    navVariant: 'a',
+    hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id],
+    pageName: (id) => m.deskName(id as Parameters<typeof m.deskName>[0])
+  }))
+
 const SHELLS: Record<Look, () => Promise<Shell>> = {
   today,
   a: calm,
-  // Until its own shell is built (step 11).
-  b: today
+  b: desk
 }
 
 // The last look asked for wins, however long its shell takes.

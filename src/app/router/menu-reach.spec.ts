@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-rout
 import { LayoutSidebar } from '@/widgets/ui/layout-sidebar'
 import { entryOfRoute, isEntryActive, MENU_ENTRIES, PAGES_WITHOUT_ENTRY, type MenuEntry } from '@/widgets/ui/menu'
 import { ShellCalm } from '@/widgets/ui/shell-calm'
+import { DeskRoot } from '@/widgets/ui/shell-desk'
 import { useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { routes } from './routes'
@@ -62,6 +63,8 @@ describe('the menu reaches every page', () => {
 
   it.each([
     ['Calm', ShellCalm, 'a', []],
+    // The tabs over the list: Logs, Dumps and Profiles are one word each.
+    ['Desk', DeskRoot, 'a', ['var-dump', 'html', 'monolog', 'xdebug-trace']],
     // Today's menu opens these by the tabs of a page it links to: Sentry's
     // own; in B also the sources of Dumps and Logs; in C «Observability».
     ['today, Navigation A', LayoutSidebar, 'a', ['metrics', 'crons']],
