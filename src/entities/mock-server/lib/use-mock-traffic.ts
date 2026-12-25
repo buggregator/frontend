@@ -23,6 +23,8 @@ export const useMockTraffic = () => {
   const freshIds = ref<Set<string>>(new Set())
   const state = ref<LoadState>('loading')
   const known = new Set<string>()
+  // Left out of the list: a clear or a delete with «Undo» has them.
+  let waiting: MockRequestEvent[] = []
 
   const add = (incoming: MockRequestEvent[]) => {
     const fresh = incoming.filter((e) => eventsStore.isOnScreen(e.project) && !known.has(e.uuid))
@@ -42,7 +44,9 @@ export const useMockTraffic = () => {
     known.clear()
     pending.value = []
     try {
-      const list = await getRequests()
+      const all = await getRequests()
+      const list = all.filter((e) => !eventsStore.isCleared(e))
+      waiting = all.filter((e) => eventsStore.isCleared(e))
       list.forEach((e) => known.add(e.uuid))
       requests.value = list
       state.value = 'ready'
@@ -51,7 +55,16 @@ export const useMockTraffic = () => {
     }
   }
 
+  const putBack = (events: MockRequestEvent[]) => {
+    const here = new Set(requests.value.map((e) => e.uuid))
+    const back = events.filter((e) => !here.has(e.uuid) && eventsStore.isOnScreen(e.project) && !eventsStore.isCleared(e))
+    if (!back.length) return
+    back.forEach((e) => known.add(e.uuid))
+    requests.value = [...requests.value, ...back].sort((a, b) => b.timestamp - a.timestamp)
+  }
+
   eventsStore.$onAction(({ name, args, after }) => {
+    if (name === 'undoClear') after(() => putBack(waiting))
     if (name !== 'addList') return
     const list = (args[0] as ServerEvent<unknown>[]).filter(isMockRequest)
     after(() => add(list))
@@ -65,9 +78,12 @@ export const useMockTraffic = () => {
   }
   watch(isPaused, (paused) => !paused && showPending())
 
+  // Returns the way back: in their order, those of the project on screen.
   const forget = (uuids: string[]) => {
     const drop = new Set(uuids)
+    const gone = requests.value.filter((e) => drop.has(e.uuid))
     requests.value = requests.value.filter((e) => !drop.has(e.uuid))
+    return () => putBack(gone)
   }
 
   const noMatchCount = computed(() => requests.value.filter((e) => !e.payload.mock.matched).length)

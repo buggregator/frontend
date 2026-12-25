@@ -244,4 +244,15 @@ describe('startEventsStream', () => {
     expect(onClearedElsewhere).toHaveBeenCalledWith('p2')
     expect(dropEvents).not.toHaveBeenCalled()
   })
+
+  it('a delete by name elsewhere is about these events, not the whole project', () => {
+    stop()
+    const onDeletedElsewhere = vi.fn()
+    const onClearedElsewhere = vi.fn()
+    stop = startEventsStream({ centrifuge: centrifuge as never, isOnScreen: (key) => key === 'p1', setConnected, addEvents, dropEvents, onDeletedElsewhere, onClearedElsewhere, resync })
+    centrifuge.publish('events.cleared', { until: 100, uuids: ['b'], keep_pinned: true }, 'events.project.p2')
+
+    expect(onClearedElsewhere).not.toHaveBeenCalled()
+    expect(onDeletedElsewhere).toHaveBeenCalledExactlyOnceWith('b')
+  })
 })

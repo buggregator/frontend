@@ -1,13 +1,11 @@
 import { useEventsStore } from '../../stores'
-import type { EventType } from '../../types'
+import type { PendingClear } from '../../stores/events'
+import type { EventId, EventType } from '../../types'
 import { isRequestOk } from '../io/request-result'
-import { dropToast, showToast, showToastAfterAction } from '../toast'
+import { offerUndo } from '../undo'
 import { useApiTransport } from '../use-api-transport'
 import { waitingClears } from '../waiting-clears'
 import { clearedText } from './cleared-text'
-
-// How long «Undo» is offered.
-export const UNDO_MS = 8000
 
 let isWatchingPage = false
 const watchPage = (reload: () => void) => {
@@ -20,13 +18,22 @@ const watchPage = (reload: () => void) => {
   })
 }
 
-// «Clear» without a question. The server cannot give events back, so they go
-// from the screen at once and the request leaves when the «Undo» line does,
-// bounded by the server's time of the click: what comes meanwhile stays.
-// An older server knows no bound and deletes what came meanwhile too.
+const deletedText = (n: number) => (n === 1 ? 'Event deleted' : `${n} events deleted`)
+
+type RemoveOptions = {
+  message?: string
+  // «Undo», or the server refused: for a page with a list of its own.
+  onBack?: () => void
+}
+
+// «Clear» and «Delete» without a question. The server cannot give events back,
+// so they go from the screen at once and the request leaves when the «Undo»
+// line does, bounded by the server's time of the click: what comes meanwhile,
+// or was updated since, stays.
 export const useClear = () => {
   const store = useEventsStore()
-  const { deleteEventsAll, deleteEventsByType, getServerTime, getEventsAll } = useApiTransport()
+  const { deleteEventsAll, deleteEventsByType, deleteEventsList, getServerTime, getEventsAll } =
+    useApiTransport()
 
   const reload = async () => {
     const load = store.startListLoad()
@@ -38,83 +45,78 @@ export const useClear = () => {
     }
   }
 
-  // `title`: of the type, for the line, «SMTP».
-  return (type?: EventType, title = '') => {
+  type Request = (options: { until?: number; leaving: boolean }) => Promise<unknown>
+  type Texts = { message: string; failure: string }
+
+  const startClear = (clear: PendingClear, texts: Texts, request: Request, onBack?: () => void) => {
     watchPage(reload)
+    // The server has no clock to ask: an old one, which knows no bound either.
+    // Events named one by one need no bound to be the right ones.
+    let isUnbounded = !!clear.isByIds
+    const timeOfClick = getServerTime().then(
+      (time) => {
+        clear.until = time
+        if (time === null) isUnbounded = true
+      },
+      (e) => {
+        if (!clear.isByIds) throw e
+      }
+    )
+    // Read again in `send`; here only so that it is never «unhandled».
+    timeOfClick.catch(() => {})
+
+    offerUndo({
+      ...texts,
+      send: async () => {
+        await timeOfClick
+        return isRequestOk(await request({ until: clear.until ?? undefined, leaving: false }))
+      },
+      // Without any bound a clear is not sent: it would take what came after
+      // the click.
+      leave: () => {
+        const until = clear.until ?? (clear.isByIds ? undefined : clear.newest)
+        if (until || isUnbounded) request({ until, leaving: true }).catch(() => {})
+      },
+      done: () => store.endClear(clear),
+      giveBack: () => {
+        store.undoClear(clear)
+        onBack?.()
+        return reload()
+      }
+    })
+  }
+
+  // `title`: of the type, for the line, «SMTP».
+  const clear = (type?: EventType, title = '') => {
     const message = clearedText({
       what: title,
       everyProject: store.isMultipleProjects && !store.activeProjectKey,
       isNarrowed: store.isNarrowed,
       favoritesStay: store.lockedIds.length > 0
     })
-    const clear = store.beginClear(type)
-    // The server has no clock to ask: an old one, which knows no bound either.
-    let isUnbounded = false
-    const timeOfClick = getServerTime().then((time) => {
-      clear.until = time
-      isUnbounded = time === null
-    })
-    // Read again in `send`; here only so that it is never «unhandled».
-    timeOfClick.catch(() => {})
-
-    const request = (until: number | undefined, leaving: boolean) => {
-      const options = { keepPinned: true, project: clear.project, until, leaving }
+    const pending = store.beginClear(type)
+    startClear(pending, { message, failure: 'Could not clear the events' }, (bounds) => {
+      const options = { keepPinned: true, project: pending.project, ...bounds }
       return type ? deleteEventsByType(type, options) : deleteEventsAll(options)
-    }
-
-    const giveBack = () => {
-      store.undoClear(clear)
-      return reload()
-    }
-
-    const sendNow = async () => {
-      let ok = false
-      try {
-        await timeOfClick
-        ok = isRequestOk(await request(clear.until ?? undefined, false))
-      } catch (e) {
-        console.error(e)
-      }
-      waitingClears.delete(waiting)
-      if (ok) {
-        store.endClear(clear)
-        return
-      }
-      showToastAfterAction('Could not clear the events', 4000)
-      await giveBack()
-    }
-
-    let sent: Promise<void> | null = null
-    const send = () => {
-      if (!sent) {
-        sent = sendNow()
-        dropToast(undo)
-      }
-      return sent
-    }
-
-    // Nobody is left to wait for an answer. Without any bound it is not sent:
-    // it would take what came after the click.
-    const leave = () => {
-      waitingClears.delete(waiting)
-      if (sent) return
-      dropToast(undo)
-      store.endClear(clear)
-      const until = clear.until ?? clear.newest
-      if (until || isUnbounded) request(until, true).catch(() => {})
-    }
-
-    const waiting = { send, leave }
-    const undo = {
-      label: 'Undo',
-      run: () => {
-        waitingClears.delete(waiting)
-        giveBack()
-      },
-      onGone: send
-    }
-
-    waitingClears.add(waiting)
-    showToast(message, UNDO_MS, undo)
+    })
   }
+
+  // Favorites are not deleted. False: nothing was.
+  const remove = (ids: EventId[], { message, onBack }: RemoveOptions = {}): boolean => {
+    const own = ids.filter((id) => !store.lockedIds.includes(id))
+    if (!own.length) return false
+    const pending = store.beginDelete(own)
+    startClear(
+      pending,
+      {
+        message: message ?? deletedText(own.length),
+        failure: own.length === 1 ? 'Could not delete the event' : 'Could not delete the events'
+      },
+      (bounds) => deleteEventsList(own, { keepPinned: true, project: pending.project, ...bounds }),
+      onBack
+    )
+    return true
+  }
+
+  return { clear, remove }
 }
