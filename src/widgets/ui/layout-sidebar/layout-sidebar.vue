@@ -1015,7 +1015,8 @@ const kindNewBadge = (item: KindNavItem) => {
   .layout-sidebar--collapsed & {
     @apply absolute m-0 px-1 min-w-[16px] text-center;
     top: 2px;
-    right: calc(50% - 22px);
+    // Beside a scrollbar the entry is narrower: whole, with its ring.
+    right: max(2px, calc(50% - 22px));
     box-shadow: 0 0 0 2px theme('colors.gray.100');
 
     .dark & {
