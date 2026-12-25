@@ -3,10 +3,11 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createMemoryHistory, createRouter, useRoute, useRouter, type Router } from 'vue-router'
-import { setShell, usePane, usePaneTitle } from '@/shared/lib/shell'
+import { setShell, usePageSide, usePane, usePaneTitle } from '@/shared/lib/shell'
 import { menuTargets, shortcutsIn } from '@/shared/lib/shortcuts'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { EventTypes, RouteName } from '@/shared/types'
+import { PageSide } from '@/shared/ui'
 import { useStreamPrefs } from '../event-stream'
 import { PageFrame } from '../page-frame'
 import DeskRoot from './desk-root.vue'
@@ -76,7 +77,15 @@ const LinksPage = {
 }
 const Plain = { components: { PageFrame }, template: '<PageFrame title="Settings"><p class="plain" /></PageFrame>' }
 
-const OWN: string[] = [RouteName.Home, RouteName.Login, RouteName.Settings, RouteName.EventList, RouteName.EventPage, RouteName.SentryQueues, RouteName.SentryQueueJob]
+// A page of the whole width that has a list of its own.
+const RulesPage = {
+  components: { PageFrame, PageSide },
+  setup: () => ({ side: usePageSide('list') }),
+  template: `<PageFrame title="Rules"><p class="rules" :data-beside="side.isOn.value" />
+    <PageSide><p class="names" /></PageSide></PageFrame>`
+}
+
+const OWN: string[] = [RouteName.MockServer, RouteName.Home, RouteName.Login, RouteName.Settings, RouteName.EventList, RouteName.EventPage, RouteName.SentryQueues, RouteName.SentryQueueJob]
 const routes = [
   // The menu links to all of them.
   ...Object.values(RouteName)
@@ -87,6 +96,7 @@ const routes = [
   { path: '/sentry/queues', name: RouteName.SentryQueues, component: LinksPage },
   { path: '/sentry/queues/:id', name: RouteName.SentryQueueJob, component: EventPage },
   { path: '/settings', name: RouteName.Settings, component: Plain },
+  { path: '/mock-server', name: RouteName.MockServer, component: RulesPage },
   { path: '/:type', name: RouteName.EventList, component: ListPage },
   { path: '/:type/:id', name: RouteName.EventPage, component: () => Promise.resolve(EventPage) }
 ]
@@ -107,19 +117,20 @@ const press = async (key: string) => {
   await flushPromises()
 }
 const isPhone = ref(false)
+const isNarrow = ref(false)
 
 describe('Desk', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: isPhone.value && query.includes('700px'),
+      matches: query.includes('min-width: 1024px') ? !isNarrow.value : isPhone.value && query.includes('700px'),
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn()
     }))
     window.history.replaceState(null, '')
     HTMLElement.prototype.scrollIntoView = vi.fn()
-    isPhone.value = false
+    isPhone.value = isNarrow.value = false
     offers.value = ['a', 'b', 'c']
     canBeWide.value = wide.value = false
     mounted.mockClear()
@@ -320,6 +331,27 @@ describe('Desk', () => {
     await flushPromises()
     expect(page.find('.login').exists()).toBe(true)
     expect(page.find('.desk-top').exists()).toBe(false)
+  })
+
+  it('a page of the whole width has its own list at the left, the next page has none of it', async () => {
+    await open('/mock-server')
+    expect(page.find('.rules').attributes('data-beside')).toBe('true')
+    expect(page.find('#desk-list.desk-side .names').exists()).toBe(true)
+    expect(page.find('.desk-sheet .names').exists()).toBe(false)
+    await router.push('/settings')
+    await flushPromises()
+    expect(page.find('.names').exists()).toBe(false)
+    expect(page.find('#desk-list').isVisible()).toBe(false)
+    await router.push('/mock-server')
+    await flushPromises()
+    expect(page.find('#desk-list .names').exists()).toBe(true)
+  })
+
+  it('in a narrow window the list stays in the page', async () => {
+    isNarrow.value = true
+    await open('/mock-server')
+    expect(page.find('#desk-list').exists()).toBe(false)
+    expect(page.find('.desk-sheet .names').exists()).toBe(true)
   })
 
   it('on a phone shows one at a time, with a way back', async () => {

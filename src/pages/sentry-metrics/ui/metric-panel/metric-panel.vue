@@ -11,10 +11,11 @@ import {
 import { MetricTypeTag } from '../metric-card'
 import MetricChartDetails from './metric-chart-details.vue'
 import MetricNumbers from './metric-numbers.vue'
+import MetricPlace from './metric-place.vue'
 import MetricTraces from './metric-traces.vue'
 import MetricValueTable from './metric-value-table.vue'
 
-// One metric in a window over the wall: the large chart, then its numbers, the
+// One metric in a window over the wall, or in its place (`inPlace`): the large chart, then its numbers, the
 // traces of the picked step and the single values.
 type Props = {
   item: MetricItem
@@ -27,6 +28,7 @@ type Props = {
   picked: { time: number; step: number } | null
   hasPrevious: boolean
   hasNext: boolean
+  inPlace?: boolean
 }
 
 const props = defineProps<Props>()
@@ -37,8 +39,13 @@ const emit = defineEmits<{
   pick: [picked: { time: number; step: number } | null]
 }>()
 
-const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
-onMounted(() => dialog.value?.open(undefined, '.app-dialog__head button'))
+const box = ref<InstanceType<typeof AppDialog> | InstanceType<typeof MetricPlace> | null>(null)
+const openWindow = () => {
+  if (box.value && 'open' in box.value) box.value.open(undefined, '.app-dialog__head button')
+}
+onMounted(openWindow)
+// The window got narrow or wide: the other box takes over.
+watch(() => props.inPlace, openWindow, { flush: 'post' })
 
 const {
   values, total, loading, error, traces, tracesTotal, tracesError, tracesLoading, hasMore, load, loadMore
@@ -110,20 +117,20 @@ const pickNumber = async (time: number, step: number) => {
   pickStep(time, step)
   await nextTick()
   if (part.value !== 'numbers') {
-    dialog.value?.el
-      ?.querySelector<HTMLElement>(`[data-test="metric-part-${part.value}"]`)
+    document
+      .querySelector<HTMLElement>(`[data-test="metric-part-${part.value}"]`)
       ?.focus({ preventScroll: true })
   }
 }
 </script>
 
 <template>
-  <AppDialog
-    ref="dialog"
+  <component
+    :is="inPlace ? MetricPlace : AppDialog"
+    ref="box"
     class="metric-panel"
     :title="item.name"
-    width="lg"
-    light
+    v-bind="inPlace ? {} : { width: 'lg', light: true }"
     data-test="metric-panel"
     @closed="emit('close')"
   >
@@ -272,7 +279,7 @@ const pickNumber = async (time: number, step: number) => {
         </template>
       </div>
     </MetricChartDetails>
-  </AppDialog>
+  </component>
 </template>
 
 <style lang="scss" scoped>

@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { SentryMetricName } from '@/entities/sentry/types'
+import { providePageSides } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { metricChart, metricName } from '../../mocks'
@@ -25,7 +27,8 @@ vi.mock('@/entities/sentry', async (importOriginal) => ({
 vi.mock('@/widgets/ui', () => ({ SetupGuide: { props: ['sectionId'], template: '<div :data-section="sectionId" />' } }))
 
 const Stub = { template: '<i />' }
-const open = async (query = {}) => {
+// `names`: the place of a shell that has the names beside the page.
+const open = async (query = {}, names?: HTMLElement) => {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -34,7 +37,19 @@ const open = async (query = {}) => {
     ]
   })
   await router.push({ path: '/', query })
-  const page = mount(SentryMetricsPage, { global: { plugins: [router] }, attachTo: document.body })
+  const Page = defineComponent({
+    components: { SentryMetricsPage },
+    setup() {
+      if (names)
+        providePageSides({
+          isOn: ref(true),
+          places: { list: shallowRef(names), detail: shallowRef(null) },
+          used: { list: ref(0), detail: ref(0) }
+        })
+    },
+    template: '<SentryMetricsPage />'
+  })
+  const page = mount(Page, { global: { plugins: [router] }, attachTo: document.body })
   await settle()
   return { page, router }
 }
@@ -133,6 +148,36 @@ describe('Metrics page', () => {
     expect(panelOf(page).exists()).toBe(false)
     expect(router.currentRoute.value.query.metric).toBeUndefined()
     expect(document.activeElement?.className).toContain('metric-card__name')
+    page.unmount()
+  })
+
+  it('beside its names a metric opens in place of the wall, J K go by the names, Esc closes', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    const names = document.body.appendChild(document.createElement('aside'))
+    const { page, router } = await open({}, names)
+    const press = async (key: string) => {
+      const at = document.activeElement ?? document.body
+      at.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      await settle()
+    }
+    const marked = () => names.querySelector('[aria-current]')?.getAttribute('title')
+    names.querySelector<HTMLElement>('button[title="checkout.requests"]')!.click()
+    await settle()
+    expect(page.find('dialog').exists()).toBe(false)
+    expect(panelOf(page).get('h2').text()).toBe('checkout.requests')
+    expect(page.get('.metrics-page__main').isVisible()).toBe(false)
+    expect(marked()).toBe('checkout.requests')
+
+    await press('j')
+    expect(router.currentRoute.value.query.metric).toBe('payments/orders.open')
+    expect(marked()).toBe('orders.open')
+    expect(document.activeElement?.getAttribute('title')).toBe('orders.open')
+    await press('k')
+    expect(marked()).toBe('checkout.requests')
+
+    await press('Escape')
+    expect(panelOf(page).exists()).toBe(false)
+    expect(page.get('.metrics-page__main').isVisible()).toBe(true)
     page.unmount()
   })
 

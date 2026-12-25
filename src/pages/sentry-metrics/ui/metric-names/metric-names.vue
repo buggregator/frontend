@@ -15,6 +15,7 @@ const groups = computed(() => groupByService(props.items))
   <nav
     class="metric-names"
     aria-label="Metrics"
+    @keydown.esc="selectedId && emit('all')"
   >
     <button
       type="button"
@@ -35,6 +36,7 @@ const groups = computed(() => groupByService(props.items))
       </h2>
       <button
         v-for="item in group.items"
+        :id="item.id"
         :key="item.id"
         type="button"
         class="metric-names__row"

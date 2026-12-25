@@ -13,7 +13,7 @@ import {
 } from '@/widgets/ui'
 import { formatDate } from '@/shared/lib/formats'
 import { useNavVariant, usePageSide } from '@/shared/lib/shell'
-import { useKeyboardNav } from '@/shared/lib/use-keyboard-nav'
+import { useListWalk } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
 import { AppButton, PageSide, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -220,23 +220,15 @@ const expanded = ref(new Set<string>())
 const { isOn: isBeside } = usePageSide('detail')
 const picked = shallowRef<LogLine>()
 const opened = computed(() => (isBeside.value ? (picked.value ?? rows.value[0]) : undefined))
-const { focusedId, select } = useKeyboardNav(keys, {
-  ownsKey: (e) => isBeside.value && !['Enter', 'Escape'].includes(e.key),
+// Another question is another list.
+watch(filters, () => (picked.value = undefined))
+const pick = (line?: LogLine) => (picked.value = line)
+useListWalk(keys, {
+  isOn: isBeside,
+  openId: computed(() => opened.value && rowKey(opened.value)),
+  open: (key) => pick(rows.value.find((row) => rowKey(row) === key)),
   scrollToId: (key) => scrollToKey(key, 'auto')
 })
-watch(focusedId, (key) => {
-  const line = key && rows.value.find((row) => rowKey(row) === key)
-  // The newest is open by itself: it is not picked by being marked.
-  if (line && line !== opened.value) picked.value = line
-})
-// The keys go on from the line that is open.
-watch(opened, (line) => line && select(rowKey(line)), { immediate: true })
-// Another question is another list.
-watch(filters, () => {
-  picked.value = undefined
-  select(null)
-})
-const pick = (line: LogLine) => (picked.value = line)
 const isExpanded = (line: LogLine) =>
   opened.value ? logKey(line) === logKey(opened.value) : expanded.value.has(logKey(line))
 const setExpanded = (line: LogLine, open: boolean) => {
