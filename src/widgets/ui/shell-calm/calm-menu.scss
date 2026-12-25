@@ -88,6 +88,11 @@
     padding: 0 6px;
     font-size: 12.5px;
   }
+
+  // The numbers stand closer to the word here.
+  .calm-item__word {
+    margin-right: -3px;
+  }
 }
 
 .calm-menu__foot {
@@ -150,18 +155,25 @@
   text-overflow: ellipsis;
 }
 
-.calm-item__count {
-  margin-left: auto;
-  color: var(--text-3);
-  font: 500 11px/1 theme('fontFamily.mono');
+// As wide as the total at least, so the name gives way last.
+.calm-item__counts {
+  display: flex;
+  flex: 1 0 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 3px;
+  min-width: min-content;
+  height: 14px;
+  overflow: hidden;
 }
 
-.calm-item__count--new {
-  color: var(--link);
+.calm-item__count {
+  color: var(--text-3);
+  font: 500 11px/14px theme('fontFamily.mono');
+}
 
-  .calm-item__count + & {
-    margin-left: -3px;
-  }
+.calm-item__counts--new .calm-item__count {
+  color: var(--link);
 }
 
 .calm-item--none {

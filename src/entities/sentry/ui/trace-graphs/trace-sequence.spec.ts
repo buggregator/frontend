@@ -69,6 +69,20 @@ describe('TraceSequence zoom (#6533 seq-zoom)', () => {
     expect(w.get('[data-test="seq-outgoing"]').text()).toContain('Only outgoing calls are shown')
   })
 
+  it('no calls: does not say so of a trace with several services', async () => {
+    const saidOf = async (services: string[]) => {
+      current = { trace_id: 't1', services, calls: [] }
+      const w = mount(TraceSequence, { props: { traceId: 't1' } })
+      await flushPromises()
+      return w.get('.trace-seq__state').text()
+    }
+    expect(await saidOf(['checkout', 'payments', 'mailer'])).toBe(
+      'No outgoing calls were recorded. «Call graph» shows how the 3 services are tied.'
+    )
+    expect(await saidOf(['checkout'])).toBe('This trace made no calls to other services.')
+    current = seq
+  })
+
   it('#6549: a huge trace draws the first 300 calls and says so', async () => {
     current = {
       ...seq,

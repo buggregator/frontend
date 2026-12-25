@@ -17,7 +17,8 @@ export const waterfallScale = (spans: SpanTiming[], totalMs: number): number =>
 // How long the whole trace is, from its first start to its last end. Its root
 // may be the first of many requests: 88 ms of 1 min 43 s (#12609).
 export const traceMs = (spans: SpanTiming[], rootMs: number): number =>
-  waterfallScale(spans, rootMs) - Math.min(0, ...spans.map((s) => num(s.start_offset_ms)))
+  Math.max(num(rootMs), 0, ...spans.map((s) => num(s.start_offset_ms) + Math.max(0, num(s.duration_ms)))) -
+  Math.min(0, ...spans.map((s) => num(s.start_offset_ms)))
 
 // A bar's place on the track in percent, always inside [0, 100] and at least
 // 1 % wide: a short span at the very end starts at 99 % to stay visible.

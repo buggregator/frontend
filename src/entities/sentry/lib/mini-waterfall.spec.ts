@@ -31,6 +31,8 @@ describe('traceMs', () => {
 
   it('begins with what started before the root', () => {
     expect(traceMs([span(-50, 20), span(10, 30)], 100)).toBe(150)
+    expect(traceMs([span(-5000, 5000), span(10, 30)], 100)).toBe(5100)
+    expect(traceMs([span(-1000, 1200)], 100)).toBe(1200)
   })
 
   it('is the root when no span leaves it', () => {
