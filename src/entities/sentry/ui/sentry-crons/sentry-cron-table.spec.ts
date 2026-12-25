@@ -33,34 +33,40 @@ const render = (monitors: CronMonitor[]) =>
   })
 
 describe('SentryCronTable', () => {
-  it('problems first, under their own heading', () => {
+  it('one table, problems first, the reason under the name', () => {
     const w = render([
       monitor('horizon-snapshot'),
       monitor('orders-sync', { last_status: 'error', recent: [{ status: 'error', started_at: ago(2) }] })
     ])
 
-    expect(w.get('[data-test="cron-group-attention"]').text()).toContain('Needs attention · 1')
-    expect(w.get('[data-test="cron-group-attention"]').text()).toContain('orders-sync')
-    expect(w.get('[data-test="cron-group-rest"]').text()).toContain('Running and OK · 1')
     expect(w.findAll('[data-test="cron-row"]').map((r) => r.get('a').text())).toEqual(['orders-sync', 'horizon-snapshot'])
+    expect(w.findAll('.cron-table__why').map((r) => r.text())).toEqual(['reported a failure'])
   })
 
-  it('no group heading when nothing needs attention', () => {
-    const w = render([monitor('a'), monitor('b')])
-    expect(w.find('.cron-table__group').exists()).toBe(false)
+  it('late, running and never run say what is known; an OK job says nothing more', () => {
+    const about = (over: Partial<CronMonitor>) =>
+      render([monitor('job', over)]).findAll('.cron-table__why').map((r) => r.text())
+    expect(about({ next_expected_at: ago(4) })).toEqual(['no check-in, due 4 min ago'])
+    expect(about({ last_status: 'in_progress', recent: [{ status: 'in_progress', started_at: ago(2) }] })).toEqual(['max 30 min'])
+    expect(about({ last_status: '', recent: [] })).toEqual(['waiting for the first check-in'])
+    expect(about({})).toEqual([])
   })
 
-  it('a row: status in words, schedule, last and next run, the strip, the source', () => {
+  it('a plan without words of its own is shown as written', () => {
+    const plan = render([monitor('job', { schedule: { type: 'crontab', value: '7 3-9/2 * 2 1' } })]).get('.cron-table__plan')
+    expect(plan.text()).toBe('7 3-9/2 * 2 1')
+  })
+
+  it('a row: status in words, schedule, last and next run, the strip', () => {
     const row = render([monitor('cleanup-tmp', { source: 'ping' })]).get('[data-test="cron-row"]')
     const text = row.text()
     expect(row.get('[data-status]').attributes('data-status')).toBe('ok')
     expect(text).toContain('OK')
     expect(text).toContain('Every 5 minutes')
-    expect(text).toContain('*/5 * * * *')
+    expect(row.get('.cron-table__plan').attributes('title')).toBe('*/5 * * * *')
     expect(text).toContain('2 min ago')
     expect(text).toContain('in 3 min')
-    expect(text).toContain('1 run, OK')
-    expect(text).toContain('ping URL')
+    expect(row.get('[role="img"]').attributes('aria-label')).toBe('Recent runs: 1 run, OK')
   })
 
   it('the job name is a link to its page, with the project (Tab + Enter open it)', () => {
@@ -71,7 +77,7 @@ describe('SentryCronTable', () => {
   it('a click anywhere on the row opens the job', async () => {
     push.mockClear()
     const w = render([monitor('backup')])
-    await w.get('.cron-table__schedule').trigger('click')
+    await w.get('.cron-table__plan').trigger('click')
     expect(push).toHaveBeenCalledWith({ name: 'sentry-cron-job', params: { slug: 'backup' }, query: { project: 'shop' } })
   })
 
@@ -84,7 +90,7 @@ describe('SentryCronTable', () => {
     push.mockClear()
     const openTab = vi.spyOn(window, 'open').mockReturnValue(null)
     const w = render([monitor('backup')])
-    await w.get('.cron-table__schedule').trigger(type, init)
+    await w.get('.cron-table__plan').trigger(type, init)
     expect(push).not.toHaveBeenCalled()
     expect(openTab).toHaveBeenCalledWith('/sentry/crons/backup?project=shop', '_blank', 'noopener')
     openTab.mockRestore()
@@ -93,7 +99,7 @@ describe('SentryCronTable', () => {
   it('the right button does nothing', async () => {
     push.mockClear()
     const w = render([monitor('backup')])
-    await w.get('.cron-table__schedule').trigger('auxclick', { button: 2 })
+    await w.get('.cron-table__plan').trigger('auxclick', { button: 2 })
     expect(push).not.toHaveBeenCalled()
   })
 })

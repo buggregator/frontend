@@ -15,9 +15,9 @@ import type { CronMonitor } from '../../types'
 import CronHistoryStrip from './cron-history-strip.vue'
 import CronStatusBadge from './cron-status-badge.vue'
 
-// The Crons tab (#6617, design #6600 A): one row per monitor, problems
-// first. The job name is the row's link, so rows are reachable with Tab and
-// open with Enter; a click anywhere on the row opens it too.
+// Cron jobs in one table (#6617, design #12459): a row per job, problems
+// first, the state a label. The job name is the row's link, so rows are
+// reachable with Tab and open with Enter; a click on the row opens it too.
 const props = defineProps<{ monitors: CronMonitor[]; now: number }>()
 
 type CronRow = {
@@ -28,9 +28,19 @@ type CronRow = {
   last: ReturnType<typeof lastRun>
   next: ReturnType<typeof nextRun>
   strip: ReturnType<typeof historyStrip>
+  plan: string
+  about: string
 }
 
-const row = (m: CronMonitor): CronRow => ({
+// What the state does not say itself; nothing for a run that just finished.
+const aboutOf = (r: Pick<CronRow, 'status' | 'last' | 'next'>) => {
+  if (r.last.bad) return r.last.note
+  if (r.status === 'late') return `no check-in, ${r.next.text}`
+  return r.status === 'ok' ? '' : r.last.note
+}
+const planOf = ({ words, expr }: CronRow['schedule']) => (words === 'Custom schedule' ? expr : words)
+
+const facts = (m: CronMonitor) => ({
   m,
   to: { name: RouteName.SentryCronJob, params: { slug: m.slug }, query: { project: m.project } },
   status: monitorStatus(m, props.now),
@@ -39,13 +49,14 @@ const row = (m: CronMonitor): CronRow => ({
   next: nextRun(m, props.now),
   strip: historyStrip(m, props.now)
 })
+const row = (m: CronMonitor): CronRow => {
+  const r = facts(m)
+  return { ...r, plan: planOf(r.schedule), about: aboutOf(r) }
+}
 
-const groups = computed(() => {
+const rows = computed(() => {
   const { attention, rest } = groupMonitors(props.monitors, props.now)
-  return [
-    { id: 'attention', title: 'Needs attention', rows: attention.map(row) },
-    { id: 'rest', title: attention.length ? 'Running and OK' : '', rows: rest.map(row) }
-  ].filter((g) => g.rows.length)
+  return [...attention, ...rest].map(row)
 })
 
 const open = useRowLink()
@@ -54,7 +65,7 @@ const open = useRowLink()
 <template>
   <div class="cron-table">
     <table class="cron-table__table">
-      <caption class="cron-table__caption">
+      <caption class="sr-only">
         Cron jobs
       </caption>
       <thead>
@@ -63,93 +74,74 @@ const open = useRowLink()
             Job
           </th>
           <th scope="col">
-            Schedule
+            Now
+          </th>
+          <th scope="col">
+            Plan
           </th>
           <th scope="col">
             Last run
           </th>
-          <th
-            scope="col"
-            class="cron-table__col-next"
-          >
+          <th scope="col">
             Next
           </th>
           <th scope="col">
-            Recent runs
-          </th>
-          <th
-            scope="col"
-            class="cron-table__col-src"
-          >
-            Source
+            Runs
           </th>
         </tr>
       </thead>
-      <tbody
-        v-for="group in groups"
-        :key="group.id"
-        :data-test="`cron-group-${group.id}`"
-      >
+      <tbody>
         <tr
-          v-if="group.title"
-          class="cron-table__group"
-        >
-          <th
-            colspan="6"
-            scope="colgroup"
-          >
-            {{ group.title }} · {{ group.rows.length }}
-          </th>
-        </tr>
-        <tr
-          v-for="r in group.rows"
+          v-for="r in rows"
           :key="`${r.m.project}/${r.m.slug}`"
           class="cron-table__row"
           data-test="cron-row"
           @click="open($event, r.to)"
           @auxclick="open($event, r.to)"
         >
-          <td>
-            <div class="cron-table__job">
-              <RouterLink
-                :to="r.to"
-                class="cron-table__name"
-                :title="r.m.slug"
-              >
-                {{ r.m.slug }}
-              </RouterLink>
-              <CronStatusBadge :status="r.status" />
-            </div>
-          </td>
-          <td class="cron-table__schedule">
-            <span>{{ r.schedule.words }}</span>
+          <td class="cron-table__job">
+            <RouterLink
+              :to="r.to"
+              class="cron-table__name"
+              :title="r.m.slug"
+            >
+              {{ r.m.slug }}
+            </RouterLink>
             <span
-              v-if="r.schedule.expr"
-              class="cron-table__mono"
-            >{{ r.schedule.expr }}</span>
+              v-if="r.about"
+              class="cron-table__why"
+              :class="{
+                'cron-table__why--warn': r.status === 'missed' || r.status === 'late',
+                'cron-table__why--quiet': !r.last.bad && r.status !== 'late'
+              }"
+            >{{ r.about }}</span>
           </td>
-          <td class="cron-table__last">
-            <span>{{ r.last.when }}</span>
-            <span
-              class="cron-table__sub"
-              :class="{ 'cron-table__sub--bad': r.last.bad }"
-            >{{ r.last.note }}</span>
+          <td class="cron-table__now">
+            <CronStatusBadge :status="r.status" />
           </td>
           <td
-            class="cron-table__col-next"
-            :title="r.next.clock"
+            class="cron-table__plan"
+            :title="r.schedule.expr || undefined"
+          >
+            {{ r.plan }}
+          </td>
+          <td
+            class="cron-table__last"
+            :title="r.last.note"
+          >
+            {{ r.last.when }}
+          </td>
+          <td
+            class="cron-table__next"
+            :title="r.next.clock || undefined"
           >
             {{ r.next.text }}
           </td>
-          <td class="cron-table__hist">
+          <td class="cron-table__runs">
             <CronHistoryStrip
               :cells="r.strip.cells"
               :summary="r.strip.summary"
-              :bad="r.strip.bad"
             />
-          </td>
-          <td class="cron-table__col-src">
-            <span class="cron-table__src">{{ r.m.source === 'ping' ? 'ping URL' : 'Sentry SDK' }}</span>
           </td>
         </tr>
       </tbody>
@@ -158,207 +150,138 @@ const open = useRowLink()
 </template>
 
 <style lang="scss" scoped>
-@use 'src/entities/sentry/ui/sentry-crons/cron-tokens' as cr;
-
 .cron-table {
-  @include cr.tokens;
-  @apply bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700;
-
-  border-radius: 6px;
-  overflow-x: auto;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
+  color: var(--text);
+  container-type: inline-size;
 }
 
 .cron-table__table {
   width: 100%;
-  border-collapse: collapse;
   font-size: 13px;
-}
-
-.cron-table__caption {
-  @include cr.visually-hidden;
 }
 
 th,
 td {
-  @apply border-b border-gray-200 dark:border-gray-700;
-
+  padding: 7px 14px;
   text-align: left;
-  vertical-align: top;
 }
 
-thead th {
-  @apply text-gray-500 dark:text-gray-400;
-
-  padding: 8px 12px;
+th {
+  color: var(--text-3);
   font-size: 12px;
   font-weight: 500;
-  white-space: nowrap;
 }
 
 td {
-  @apply text-gray-800 dark:text-gray-200;
-
-  padding: 10px 12px;
-}
-
-tbody:last-child tr:last-child td {
-  border-bottom: 0;
-}
-
-.cron-table__group th {
-  @apply bg-gray-50 dark:bg-gray-900 text-gray-500 dark:text-gray-400;
-
-  padding: 6px 12px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  border-top: 1px solid var(--edge);
 }
 
 .cron-table__row {
   cursor: pointer;
 
-  &:hover td {
-    @apply bg-gray-50 dark:bg-gray-700/40;
+  &:hover {
+    background: var(--field);
   }
 }
 
 .cron-table__job {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
+  width: 34%;
+  max-width: 0;
 }
 
 .cron-table__name {
-  @include cr.focus-ring;
-  @apply text-gray-900 dark:text-gray-100;
+  @apply font-mono;
 
   display: block;
-  max-width: 340px;
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
-  font-variant-ligatures: none;
-  font-weight: 600;
-  text-decoration: none;
 
   &:hover {
     text-decoration: underline;
-    text-underline-offset: 2px;
+  }
+
+  &:focus-visible {
+    border-radius: 3px;
+    outline: 2px solid var(--focus);
+    outline-offset: -1px;
   }
 }
 
-.cron-table__schedule,
-.cron-table__last {
-  white-space: nowrap;
-
-  > span {
-    display: block;
-  }
+.cron-table__why {
+  display: block;
+  color: var(--err);
+  font-size: 12.5px;
 }
 
-.cron-table__mono {
-  @apply text-gray-500 dark:text-gray-400;
-
-  margin-top: 2px;
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
-  font-variant-ligatures: none;
-  font-size: 11px;
+.cron-table__why--warn {
+  color: var(--warn);
 }
 
-.cron-table__sub {
-  @apply text-gray-500 dark:text-gray-400;
-
-  margin-top: 2px;
-  font-size: 12px;
+.cron-table__why--quiet {
+  color: var(--text-2);
 }
 
-.cron-table__sub--bad {
-  color: var(--cr-err);
+.cron-table__plan,
+.cron-table__last,
+.cron-table__next {
+  color: var(--text-2);
 }
 
-.cron-table__col-next {
+.cron-table__last,
+.cron-table__next,
+.cron-table__now {
   white-space: nowrap;
 }
 
-.cron-table__src {
-  @apply text-gray-500 dark:text-gray-400 border border-gray-300 dark:border-gray-600;
-
-  padding: 0 6px;
-  border-radius: 3px;
-  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
-  font-size: 11px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
-// Phone: each monitor is a small card; Next and Source drop out.
-@media (max-width: 639px) {
-  .cron-table {
-    overflow: visible;
-  }
-
+// Narrow: a job is three lines, its name and state, the plan and the last
+// run, the runs. The next one is on its page.
+@container (max-width: 760px) {
   .cron-table__table,
-  .cron-table__table tbody {
+  tbody {
     display: block;
   }
 
-  .cron-table__table thead {
+  thead,
+  .cron-table__next {
     display: none;
   }
 
   .cron-table__row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 12px;
+    gap: 4px 12px;
+    align-items: start;
+    padding: 10px 12px;
 
-    @apply border-b border-gray-200 dark:border-gray-700;
-
-    td {
-      display: block;
-      padding: 0;
-      border: 0;
+    & + & {
+      border-top: 1px solid var(--edge);
     }
   }
 
-  tbody:last-child .cron-table__row:last-child {
-    border-bottom: 0;
+  td {
+    padding: 0;
+    border: 0;
   }
 
-  .cron-table__group {
-    display: block;
-
-    th {
-      display: block;
-    }
+  .cron-table__job {
+    width: auto;
+    max-width: none;
   }
 
-  .cron-table__name {
-    max-width: 100%;
+  // In line with the time under it, whatever its length.
+  .cron-table__now {
+    justify-self: end;
   }
 
-  .cron-table__schedule {
-    grid-row: 2;
-    grid-column: 1 / 3;
-    white-space: normal;
-  }
-
-  .cron-table__last {
-    text-align: right;
-  }
-
-  .cron-table__hist {
-    grid-column: 1 / 3;
+  .cron-table__runs {
+    grid-column: 1 / -1;
     overflow: hidden;
-  }
-
-  .cron-table__col-next,
-  .cron-table__col-src {
-    display: none !important;
   }
 }
 </style>

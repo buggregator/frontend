@@ -161,7 +161,8 @@ onBeforeUnmount(destroy)
           </button>
         </template>
         <template v-else>
-          Press a bar to see what it is. Ctrl and the wheel zoom.
+          Press a bar to see what it is.
+          <span class="trace-flame__wheel">Ctrl and the wheel zoom.</span>
         </template>
       </p>
     </section>
@@ -209,6 +210,13 @@ onBeforeUnmount(destroy)
     color: var(--text);
     font-size: 12px;
     font-weight: 600;
+  }
+}
+
+// A finger has neither.
+@media (hover: none) {
+  .trace-flame__wheel {
+    display: none;
   }
 }
 
