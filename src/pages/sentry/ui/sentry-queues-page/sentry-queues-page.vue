@@ -3,15 +3,16 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import {
+  queueRows,
   SentryQueueTable,
   useCronClock,
   useQueueJobs,
   useQueueSummary,
   useSentryShown
 } from '@/entities/sentry'
-import { usePaneTitle } from '@/shared/lib/shell'
+import { usePaneTitle, useRowList } from '@/shared/lib/shell'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
-import { PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { PeriodSelect, RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
@@ -87,6 +88,8 @@ const barFilters = computed<BarFilter[]>(() => [
 const apply = ({ filters }: BarPatch) =>
   setValues(Object.fromEntries(Object.entries(filters).map(([id, state]) => [id, state.value.slice(-1)])))
 const clearFilter = () => setValues({ queue: [], status: [] })
+const rows = computed(() => queueRows(jobs.value, now.value))
+const asRows = useRowList(() => rows.value, () => isInitialLoading.value)
 const retry = () => {
   fetchSummary()
   refresh()
@@ -149,7 +152,11 @@ const showAllTime = () => eventsStore.setPeriod('all')
       @action="showAllTime"
     />
 
-    <div v-else class="queues-page__body">
+    <div
+      v-else
+      class="queues-page__body"
+      :class="{ 'queues-page__body--rows': asRows && jobs.length }"
+    >
       <StatusPanel
         v-if="error"
         tone="error"
@@ -165,6 +172,11 @@ const showAllTime = () => eventsStore.setPeriod('all')
         variant="card"
         :rows="6"
         aria-label="Loading queue jobs"
+      />
+      <RowList
+        v-else-if="asRows && jobs.length"
+        label="Queue jobs"
+        :rows="rows"
       />
       <SentryQueueTable
         v-else-if="jobs.length"
@@ -221,6 +233,15 @@ const showAllTime = () => eventsStore.setPeriod('all')
   gap: 12px;
   padding: 16px;
   min-width: 0;
+}
+
+.queues-page__body--rows {
+  padding: 0;
+
+  .queues-page__faint,
+  .queues-page__more {
+    padding: 0 16px 16px;
+  }
 }
 
 .queues-page__more-btn {

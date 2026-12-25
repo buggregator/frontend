@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import {
+  cronRows,
   SentryCronTable,
   monitorStatus,
   needsAttention,
@@ -11,8 +12,8 @@ import {
   useSentryShown
 } from '@/entities/sentry'
 import type { CronMonitor } from '@/entities/sentry/types'
-import { usePaneTitle } from '@/shared/lib/shell'
-import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { usePaneTitle, useRowList } from '@/shared/lib/shell'
+import { RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
 
@@ -62,6 +63,8 @@ const shown = computed(() => {
 useSentryShown('crons', () =>
   query.value.trim() || show.value.length ? shown.value.length : undefined
 )
+const rows = computed(() => cronRows(shown.value, now.value))
+const asRows = useRowList(() => rows.value, () => isInitialLoading.value)
 const clearFilter = () => apply({ search: '', filters: { show: { value: [], not: [] } } })
 </script>
 
@@ -114,6 +117,7 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
     <div
       v-else
       class="crons-page__body"
+      :class="{ 'crons-page__body--rows': asRows && shown.length }"
     >
       <StatusPanel
         v-if="error"
@@ -125,8 +129,13 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
         @action="fetchMonitors"
       />
 
+      <RowList
+        v-if="asRows && shown.length"
+        label="Cron jobs"
+        :rows="rows"
+      />
       <SentryCronTable
-        v-if="shown.length"
+        v-else-if="shown.length"
         :monitors="shown"
         :now="now"
       />
@@ -164,6 +173,14 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
   gap: 12px;
   padding: 16px;
   min-width: 0;
+}
+
+.crons-page__body--rows {
+  padding: 0;
+
+  .crons-page__faint {
+    padding: 0 16px 16px;
+  }
 }
 
 .crons-page__faint {

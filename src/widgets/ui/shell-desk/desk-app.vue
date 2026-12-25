@@ -160,7 +160,7 @@ const toggleWide = async () => {
   if (isPhone.value) return
   if (isWide.value) {
     wide.value = false
-    const marked = paneList.value?.marked?.()
+    const marked = paneList.value?.marked ? paneList.value.marked() : keys.markedLink()
     if (marked) await router.push(marked)
     return
   }

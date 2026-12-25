@@ -31,6 +31,7 @@ vi.mock('@/entities/sentry/lib', async () => ({
     fetchList: vi.fn(),
   }),
   onSentryEvent: vi.fn(),
+  useOpenedErrors: () => ({ isOpened: () => false }),
   useSentryCounts: () => ({ counts: sentryCounts, loaded: countsLoaded }),
 }))
 

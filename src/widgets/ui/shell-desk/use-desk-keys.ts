@@ -52,19 +52,27 @@ export const useDeskKeys = (o: Options) => {
   const detailOwns = (e: KeyboardEvent) => !e.defaultPrevented && isIn(o.detailEl)
 
   // A list that says nothing of itself: its links to what it opens.
-  const stepByLinks = (by: 1 | -1) => {
-    const links = Array.from(o.listEl.value?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
+  const linksOfList = () =>
+    Array.from(o.listEl.value?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
       .map((el) => ({ el, to: router.resolve(el.getAttribute('href')!) }))
       .filter(({ to }) => placeOf(to) === 'detail')
-      .filter(({ to }, i, all) => all.findIndex((other) => other.to.path === to.path) === i)
+      .filter(({ to }, i, all) => all.findIndex((other) => idOf(other.to) === idOf(to)) === i)
+  const markedLink = () => linksOfList().find(({ el }) => el === document.activeElement)?.to.fullPath
+  const stepByLinks = (by: 1 | -1) => {
+    const links = linksOfList()
     if (!links.length) return
-    const at = links.findIndex(({ to }) => idOf(to) === o.openId.value)
+    // With nothing beside it the list is only walked: Enter follows the link.
+    const isWalk = o.isWide.value || o.isPhone.value
+    const at = links.findIndex(({ el, to }) =>
+      isWalk ? el === document.activeElement : idOf(to) === o.openId.value
+    )
     const next = links[Math.max(0, Math.min(links.length - 1, at < 0 ? 0 : at + by))]
-    next.el.scrollIntoView({ block: 'nearest' })
+    // The link is the title: its whole row comes in sight.
+    ;(next.el.closest('.event-row, li, tr') ?? next.el).scrollIntoView({ block: 'nearest' })
     next.el.focus({ preventScroll: true })
-    if (idOf(next.to) !== o.openId.value) router.push(next.to.fullPath)
+    if (!isWalk && idOf(next.to) !== o.openId.value) router.push(next.to.fullPath)
   }
-  const step = (by: 1 | -1) => (o.list.value ? o.list.value.step(by) : stepByLinks(by))
+  const step = (by: 1 | -1) => (o.list.value?.step ?? stepByLinks)(by)
 
   const focusDetail = () =>
     o.detailEl.value?.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true })
@@ -75,7 +83,8 @@ export const useDeskKeys = (o: Options) => {
     if (card && el?.contains(card)) return card
     // A row may stand for several events: it is the one that is marked.
     const marked = id === o.openId.value && el?.querySelector<HTMLElement>('.event-row--selected')
-    if (marked) return marked
+    // A row that takes no focus itself has it on its link.
+    if (marked) return marked.hasAttribute('tabindex') ? marked : (marked.querySelector<HTMLElement>('a[href]') ?? marked)
     return (
       Array.from(el?.querySelectorAll<HTMLElement>('[data-chat-id]') ?? [])
         .find((row) => row.dataset.chatId === id)
@@ -96,7 +105,7 @@ export const useDeskKeys = (o: Options) => {
     if (!el) return
     const show = () => {
       const row = rowOf(id)
-      row?.scrollIntoView({ block: 'nearest' })
+      ;(row?.closest('.event-row, li, tr') ?? row)?.scrollIntoView({ block: 'nearest' })
       return !!row
     }
     let timer = setTimeout(() => stopReveal(), 5000)
@@ -156,5 +165,5 @@ export const useDeskKeys = (o: Options) => {
     }
   })
 
-  return { listOwns, detailOwns, step, focusDetail, focusList, reveal }
+  return { markedLink, listOwns, detailOwns, step, focusDetail, focusList, reveal }
 }

@@ -19,7 +19,7 @@ export type DeskPlace = 'list' | 'detail' | 'full' | 'bare'
 const LISTS: unknown[] = [
   RouteName.Home, RouteName.EventList, RouteName.Favorites, RouteName.SentryExceptions,
   RouteName.Traces, RouteName.SentryTraces, RouteName.SentryCrons, RouteName.SentryQueues,
-  RouteName.LlmCalls
+  RouteName.LlmCalls, RouteName.SentryFeedback
 ]
 
 // The list a page is opened from, when it comes by a link.
@@ -29,6 +29,7 @@ const DETAILS: Partial<Record<string, (route: RouteLike) => RouteLocationRaw>> =
   [RouteName.SentryTraceDetail]: () => ({ name: RouteName.Traces }),
   [RouteName.SentryCronJob]: () => ({ name: RouteName.SentryCrons }),
   [RouteName.SentryQueueJob]: () => ({ name: RouteName.SentryQueues }),
+  [RouteName.SentryFeedback]: () => ({ name: RouteName.SentryFeedback }),
   [RouteName.LlmChat]: () => ({ name: RouteName.LlmCalls })
 }
 
@@ -37,6 +38,8 @@ export const placeOf = (route: RouteLike): DeskPlace => {
   if (route.name === RouteName.Login) return 'bare'
   // The service map is a page of its own.
   if (route.name === RouteName.Traces && route.query?.view === 'map') return 'full'
+  // One feedback has no address of its own but in the query.
+  if (route.name === RouteName.SentryFeedback && route.query?.id) return 'detail'
   if (LISTS.includes(route.name)) return 'list'
   return DETAILS[String(route.name)] ? 'detail' : 'full'
 }
@@ -46,6 +49,7 @@ export const listOf = (route: RouteLike) => DETAILS[String(route.name)]?.(route)
 // The thing on a detail page: the last part of its address.
 const ID_PARAMS = ['id', 'traceId', 'slug', 'chatId']
 export const idOf = (route: RouteLike) => {
+  if (route.name === RouteName.SentryFeedback) return route.query?.id ? String(route.query.id) : undefined
   const param = ID_PARAMS.find((name) => typeof route.params[name] === 'string')
   return param ? String(route.params[param]) : undefined
 }
@@ -111,8 +115,10 @@ type DeskTabs = { label: string; current: string; tabs: (TabItem & { entry?: Men
 const page = (name: RouteName, label: string) => ({ id: name, label, to: { name } })
 const type = (id: MenuEntryId, label: string) => ({ id, label, entry: id, to: menuEntry(id).to })
 
+const errors = (view: string, label: string) => ({ id: view, label, to: { name: RouteName.SentryExceptions, query: { view } } })
+
 const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
-  { label: 'Errors', tabs: [page(RouteName.SentryExceptions, 'Errors'), page(RouteName.SentryFeedback, 'Feedback')] },
+  { label: 'Errors', tabs: [errors('timeline', 'Each'), errors('grouped', 'Grouped'), page(RouteName.SentryFeedback, 'Feedback')] },
   { label: 'Traces', tabs: [page(RouteName.Traces, 'List'), { id: 'map', label: 'Map', to: { name: RouteName.Traces, query: { view: 'map' } } }] },
   { label: 'Logs', tabs: [page(RouteName.Logs, 'All logs'), type('monolog', 'Monolog')] },
   { label: 'Mail', tabs: [type('smtp', 'Inbox'), page(RouteName.SmtpRules, 'Rules')] },
@@ -126,6 +132,7 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
 const tabIdOfRoute = (route: RouteLike) => {
   if (route.name === RouteName.EventList) return String(route.params.type)
   if (route.name === RouteName.Traces && route.query?.view === 'map') return 'map'
+  if (route.name === RouteName.SentryExceptions) return route.query?.view === 'grouped' ? 'grouped' : 'timeline'
   return String(route.name)
 }
 

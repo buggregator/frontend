@@ -3,6 +3,8 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { EventFeed, NoEventsYet } from '@/widgets/ui'
 import {
+  errorGroupRow,
+  useOpenedErrors,
   useSentryExceptions,
   onSentryEvent,
   SentryExceptionGroupCard,
@@ -11,10 +13,10 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
-import { usePaneTitle } from '@/shared/lib/shell'
+import { usePaneTitle, useRowList } from '@/shared/lib/shell'
 import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
-import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 usePaneTitle('Sentry Exceptions | Buggregator')
 
@@ -86,6 +88,13 @@ watch([activeProjectKey, period], () => {
 const { counts, loaded: countsLoaded } = useSentryCounts()
 const otherTelemetry = computed(() => (counts.value.traces ?? 0) + (counts.value.logs ?? 0) > 0)
 
+// An error sent without an id has no page: as a row it would open nothing.
+const { isOpened } = useOpenedErrors()
+const rows = computed(() =>
+  groupedItems.value.filter((group) => group.sample_event_id).map((group) => errorGroupRow(group, isOpened))
+)
+const asRows = useRowList(() => rows.value, () => isInitialLoading.value, () => (grouped.value ? {} : undefined))
+
 onMounted(() => {
   if (grouped.value) fetchList()
 })
@@ -121,6 +130,11 @@ onSentryEvent(() => {
         @action="fetchList"
       />
 
+      <RowList
+        v-else-if="asRows && rows.length > 0"
+        label="Errors, equal ones together"
+        :rows="rows"
+      />
       <ul
         v-else-if="groupedItems.length > 0"
         class="sentry-exceptions-page__groups"
@@ -182,7 +196,7 @@ onSentryEvent(() => {
       >
         {{ total }} group{{ total !== 1 ? 's' : '' }}{{
           groupedItems.length > 0
-            ? '. An orange bar: you have not opened the error this row leads to.'
+            ? asRows ? '. Orange: you have not opened the error this row leads to.' : '. An orange bar: you have not opened the error this row leads to.'
             : ''
         }}
       </div>

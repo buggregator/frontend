@@ -11,7 +11,7 @@ import {
   type FrameLink
 } from '@/widgets/ui'
 import { SentrySubNav, type SentryTab } from '@/entities/sentry'
-import { useNavVariant, usePaneTitle } from '@/shared/lib/shell'
+import { useNavVariant, usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { EventTypes, RouteName } from '@/shared/types'
 import { SentryBar } from '../sentry-bar'
@@ -88,7 +88,9 @@ const BAR_ROUTES: Partial<Record<string, SentryTab>> = {
   [RouteName.SentryLogs]: 'logs',
   [RouteName.SentryFeedback]: 'feedback'
 }
-const barTab = computed(() => BAR_ROUTES[String(route.name)])
+// What is opened from a list has no filters of its own.
+const isDetail = usePane()?.name === 'detail'
+const barTab = computed(() => isDetail ? undefined : BAR_ROUTES[String(route.name)])
 
 // «How to connect» on every Sentry tab once Sentry has events (#5941).
 const { getItemsCount } = useEvents()

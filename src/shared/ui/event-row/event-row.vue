@@ -99,8 +99,10 @@ const about = computed(() =>
         v-if="withCode && summary.code"
         class="event-row__code"
       ><HighlightText :text="summary.code" /></code>
+      <slot name="under" />
     </div>
 
+    <slot name="tag" />
     <time
       v-if="time"
       class="event-row__time"

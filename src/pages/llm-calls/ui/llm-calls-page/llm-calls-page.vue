@@ -5,6 +5,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { PageFrame, SetupGuide } from '@/widgets/ui'
 import {
+  chatListRow,
   ChatTable,
   countOf,
   ModelTable,
@@ -13,11 +14,11 @@ import {
   useGenAIApi,
   type GenAIChat
 } from '@/entities/genai'
-import { usePane, usePaneList, usePaneTitle, useRoomFor } from '@/shared/lib/shell'
+import { usePaneTitle, useRoomFor, useRowList } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { listVisit, NO_FILTERS, takeVisit, toLlmQuery, useLlmChats, useLlmQuery } from '../../lib'
 import LlmCallsBar from './llm-calls-bar.vue'
 import LlmCallsControls from './llm-calls-controls.vue'
@@ -78,7 +79,6 @@ const openChat = (chat: GenAIChat) => {
   router.push(chatRoute(chat.id))
 }
 // Beside the open chat (Desk): what J and K go through.
-const pane = usePane()
 const chatRoute = (id: string) => ({
   name: RouteName.LlmChat,
   params: { chatId: id },
@@ -88,19 +88,33 @@ const rowButton = (id: string) =>
   Array.from(body.value?.querySelectorAll<HTMLElement>('[data-chat-id]') ?? [])
     .find((el) => el.dataset.chatId === id)
     ?.querySelector('button')
-usePaneList(() => ({
-  offers: rows.value.map(({ id }) => ({ id, to: chatRoute(id) })),
-  isLoading: state.value === 'loading',
-  step: (by) => {
-    const at = rows.value.findIndex(({ id }) => id === pane?.openId.value)
-    const next = rows.value[Math.max(0, Math.min(rows.value.length - 1, at + by))]
-    if (!next) return
-    const button = rowButton(next.id)
-    button?.scrollIntoView({ block: 'nearest' })
-    button?.focus({ preventScroll: true })
-    if (next.id !== pane?.openId.value) openChat(next)
-  }
-}))
+const chatRows = computed(() =>
+  rows.value.map((chat) => chatListRow(chat, chatRoute(chat.id), marks.value[chat.id]))
+)
+// The wide table has buttons, no links: the keys walk them.
+const focusedChat = () =>
+  document.activeElement?.closest<HTMLElement>('[data-chat-id]')?.dataset.chatId
+const walkTable = (by: 1 | -1) => {
+  const at = rows.value.findIndex(({ id }) => id === focusedChat())
+  const next = rows.value[Math.max(0, Math.min(rows.value.length - 1, at + by))]
+  const button = next && rowButton(next.id)
+  button?.closest('tr')?.scrollIntoView({ block: 'nearest' })
+  button?.focus({ preventScroll: true })
+}
+const asRows = useRowList(
+  () => chatRows.value,
+  () => state.value === 'loading',
+  (isRows) =>
+    isRows
+      ? {}
+      : {
+          step: walkTable,
+          marked: () => {
+            const id = focusedChat()
+            return id && chatRoute(id)
+          }
+        }
+)
 if (visit) {
   const stop = watch(state, async () => {
     if (state.value === 'loading') return
@@ -169,6 +183,7 @@ const count = computed(() =>
       <div
         ref="body"
         class="llm-calls__main"
+        :class="{ 'llm-calls__main--rows': asRows && state === 'ready' }"
       >
         <SkeletonLoader
           v-if="state === 'loading'"
@@ -199,8 +214,9 @@ const count = computed(() =>
         />
 
         <template v-else>
+          <!-- In a list as narrow as this the totals would take half a screen: W. -->
           <TotalsStrip
-            v-if="totals"
+            v-if="totals && !asRows"
             :total="totals.total"
           >
             <button
@@ -234,11 +250,17 @@ const count = computed(() =>
               {{ countOf(pendingCount, 'chat') }} with new calls
             </AppButton>
           </div>
+          <RowList
+            v-if="asRows"
+            class="llm-calls__rows"
+            label="Chats, the last active first"
+            :rows="chatRows"
+          />
           <ChatTable
+            v-else
             :chats="rows"
             :layout="layout"
             :marks="marks"
-            :open-id="pane?.openId.value"
             @select="openChat"
           />
           <p class="llm-calls__footer">
@@ -287,6 +309,15 @@ const count = computed(() =>
     > .status-panel {
       width: calc(100% - 24px);
     }
+  }
+}
+
+.llm-calls__main--rows {
+  gap: 0;
+  padding: 0 0 12px;
+
+  .llm-calls__pending {
+    margin-block: 0;
   }
 }
 

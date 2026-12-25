@@ -18,6 +18,7 @@ export * from './app-header';
 export * from './event-detail-layout';
 export * from './event-tabs';
 export * from './event-row';
+export * from './row-list';
 export * from './event-view';
 export * from './event-note';
 export * from './copy-button';

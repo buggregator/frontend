@@ -203,13 +203,13 @@ describe('EventStream', () => {
   it('a step opens the next row; in a wide list it only marks it', async () => {
     const [a, b, c] = [1, 2, 3].map((at) => mailEvent(at, undefined, `Mail ${at}`))
     const { list, openId, isBeside } = await openInPane([c, b, a], c.uuid)
-    list.value!.step(1)
+    list.value!.step!(1)
     expect(router.push).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ params: { type: 'smtp', id: b.uuid } }))
 
     openId.value = undefined
     isBeside.value = false
     await nextTick()
-    list.value!.step(1)
+    list.value!.step!(1)
     expect(router.push).toHaveBeenCalledOnce()
     expect(list.value!.marked!()).toMatchObject({ params: { id: a.uuid } })
   })

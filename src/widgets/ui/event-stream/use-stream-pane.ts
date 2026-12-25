@@ -80,6 +80,7 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
     offers: offers.value,
     isLoading: isLoading.value,
     canBeWide: true,
+    canFollow: true,
     marked: () => {
       const line = focused()
       return line && eventLink(opens(line))

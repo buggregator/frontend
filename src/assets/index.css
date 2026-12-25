@@ -111,6 +111,11 @@
   --type-csp: #f43f5e;
   --type-smtp: #f59e0b;
   --type-sms: #d946ef;
+  --type-trace: var(--type-profiler);
+  --type-cron: var(--type-inspector);
+  --type-queue: var(--type-inspector);
+  --type-chat: var(--type-sms);
+  --type-feedback: var(--type-monolog);
   --type-http-dump: #22c55e;
   --type-ray: #06b6d4;
   --type-var-dump: #0ea5e9;
