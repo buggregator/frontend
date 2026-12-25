@@ -1,4 +1,5 @@
 import { useEventsStore, type PendingClear } from '@/shared/stores/events'
+import type { EventId } from '@/shared/types'
 
 type Options<T> = {
   // The event in the detail and where it stands; nothing while none is open.
@@ -25,7 +26,7 @@ export const useOpenAgain = <T>({ opened, open }: Options<T>) => {
       const was = closed.get(clear)
       after(() => {
         // Not there: another project or filter is on screen by now.
-        if (was && store.events.some(({ uuid }) => uuid === was.id)) open(was.id, was.at)
+        if (was && store.has(was.id as EventId)) open(was.id, was.at)
       })
     }
   })
