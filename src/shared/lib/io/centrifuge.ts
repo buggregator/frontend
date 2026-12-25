@@ -1,61 +1,32 @@
-import { Centrifuge } from "centrifuge";
 import { useProfileStore } from "../../stores";
 import { createGetToken, followToken } from "./connection-token";
 import { WS_URL } from "./constants";
 import { guardHandler } from "./guard-handler";
+import { createLiveClient, type LiveClient } from "./live-client";
 import { logger } from "./logger";
 
-type TUseCentrifuge = () => {
-  centrifuge: Centrifuge
-}
+const LOGGED = ['connected', 'publication', 'disconnected', 'error'] as const
 
-class WSConnection {
-  private readonly centrifuge: Centrifuge;
+// One connection per page load.
+let live: LiveClient | undefined
 
-  private static instance: WSConnection;
-
-  private constructor() {
-    // With auth on the server refuses a connect without the token.
-    // Created after the router's auth check, so a stored token is loaded.
-    const profileStore = useProfileStore();
-    this.centrifuge = new Centrifuge(WS_URL, {
+const open = (): LiveClient => {
+  // With auth on the server refuses a connect without the token.
+  // Created after the router's auth check, so a stored token is loaded.
+  const profileStore = useProfileStore();
+  const client = createLiveClient(async () => {
+    const { Centrifuge } = await import("centrifuge");
+    const centrifuge = new Centrifuge(WS_URL, {
       getToken: createGetToken(() => profileStore.token),
     });
-    followToken(this.centrifuge, () => profileStore.token);
+    followToken(centrifuge, () => profileStore.token);
+    return centrifuge;
+  });
 
-    // Every handler is guarded: an exception in one would stop the client
-    // for good (centrifuge-js 5.8).
-    this.centrifuge.on('connected', guardHandler('connected', (ctx) => {
-      logger(['connected', ctx]);
-    }));
-
-    this.centrifuge.on('publication', guardHandler('publication', (ctx) => {
-      logger(['publication', ctx]);
-    }));
-
-    this.centrifuge.on('disconnected', guardHandler('disconnected', (ctx) => {
-      logger(['disconnected', ctx]);
-    }));
-
-    this.centrifuge.on('error', guardHandler('error', (ctx) => {
-      logger(['error', ctx]);
-    }))
-
-    this.centrifuge.connect();
-  }
-
-  public static getInstance(): WSConnection {
-    if (!WSConnection.instance) {
-      WSConnection.instance = new WSConnection();
-    }
-
-    return WSConnection.instance;
-  }
-
-  public getCentrifuge() {
-    return this.centrifuge;
-  }
+  // Every handler is guarded: an exception in one would stop the client
+  // for good (centrifuge-js 5.8).
+  LOGGED.forEach((event) => client.on(event, guardHandler(event, (ctx: unknown) => logger([event, ctx]))));
+  return client;
 }
 
-
-export const useCentrifuge: TUseCentrifuge = () => ({centrifuge: WSConnection.getInstance().getCentrifuge()})
+export const useCentrifuge = (): { centrifuge: LiveClient } => ({ centrifuge: (live ??= open()) })
