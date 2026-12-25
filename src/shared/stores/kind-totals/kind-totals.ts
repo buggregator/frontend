@@ -21,6 +21,22 @@ export const useKindTotals = defineStore('kindTotals', () => {
   const stored = shallowRef<ReadonlyMap<string, number> | null>(null)
   const storedFor = shallowRef<string>()
 
+  // With «Undo» on offer the server still has what is gone here.
+  const withoutPending = (sums: Map<string, number>, project: string | undefined) => {
+    const own = clears.value.filter((clear) => !clear.project || clear.project === project)
+    const isCleared = (kind: string) => own.some((clear) => !clear.isByIds && (!clear.type || clear.type === kind))
+    // Only favorites stay of a clear, and the browser has all of them.
+    for (const kind of sums.keys()) if (isEventType(kind) && isCleared(kind)) sums.set(kind, eventsCounts.value(kind))
+    for (const { isByIds, ids, before, kind } of own) {
+      if (!isByIds) continue
+      for (const { uuid, type } of [...before, ...(kind?.extra ?? [])]) {
+        const count = sums.get(type)
+        if (count && ids.has(uuid) && !isCleared(type)) sums.set(type, count - 1)
+      }
+    }
+    return sums
+  }
+
   // The answer of the latest call counts (a project switch on the way).
   let lastCall = 0
   const load = async () => {
@@ -32,8 +48,7 @@ export const useKindTotals = defineStore('kindTotals', () => {
       })
       // An older server answers with the app's own page.
       const rows: unknown = res.ok ? (await res.json()).data : null
-      // With «Undo» on offer the server still has what is gone here.
-      if (call !== lastCall || (clears.value.length && stored.value)) return
+      if (call !== lastCall) return
       if (!Array.isArray(rows)) {
         stored.value = null
         return
@@ -41,7 +56,7 @@ export const useKindTotals = defineStore('kindTotals', () => {
       const sums = new Map<string, number>()
       // Every project at once: a row of each.
       for (const { kind, count } of rows as KindRow[]) sums.set(kind, (sums.get(kind) ?? 0) + count)
-      stored.value = sums
+      stored.value = withoutPending(sums, project)
       storedFor.value = project
     } catch {
       // The last numbers stay.
@@ -76,6 +91,8 @@ export const useKindTotals = defineStore('kindTotals', () => {
       // Only favorites stay, and the browser has all of them.
       after(() => change((kind, count) => (name === 'removeAll' || kind === args[0] ? eventsCounts.value(kind) : count)))
     } else if (name === 'undoClear') after(load)
+    // Deleted elsewhere: it may be older than what the browser holds.
+    else if (name === 'dropByIds') after(loadSoon)
   }, true)
 
   // The server counts all there is: of a period the browser knows better.

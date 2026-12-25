@@ -61,7 +61,10 @@ export const buildTraceCalls = (spans: SentrySpan[]): TraceCalls => {
   const byId = new Map(spans.map((s) => [s.span_id, s]))
   const children = new Map<string, SentrySpan[]>()
   for (const s of spans) {
-    if (s.parent_span_id) children.set(s.parent_span_id, [...(children.get(s.parent_span_id) ?? []), s])
+    if (!s.parent_span_id) continue
+    const own = children.get(s.parent_span_id)
+    if (own) own.push(s)
+    else children.set(s.parent_span_id, [s])
   }
   const boxes = new Map<string, Box>()
   const lines = new Map<string, Line>()

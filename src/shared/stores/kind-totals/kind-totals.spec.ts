@@ -51,6 +51,35 @@ describe('how much of a kind there is', () => {
     expect(mails()).toBe(900)
   })
 
+  it('an event deleted elsewhere that the browser does not hold: the server is asked again', async () => {
+    const { events, mails } = await start()
+    rows = [{ project: 'p1', kind: 'smtp', count: 899 }]
+    events.dropByIds(['old'] as never)
+    await vi.advanceTimersByTimeAsync(1100)
+    expect(mails()).toBe(899)
+  })
+
+  it('«Undo» of a clear while another delete is on offer gives its number back', async () => {
+    rows = [{ project: 'p1', kind: 'smtp', count: 900 }, { project: 'p1', kind: 'sms', count: 40 }]
+    const { events, mails, of } = await start()
+    events.addList([event('s', 'sms')])
+    events.beginDelete(['a'] as never)
+    const clear = events.beginClear(EventTypes.Sms)
+    expect(of(EventTypes.Sms)).toBe(0)
+    events.undoClear(clear)
+    await flushPromises()
+    expect([mails(), of(EventTypes.Sms)]).toEqual([899, 40])
+  })
+
+  it('another project while a delete is on offer: its own answer', async () => {
+    const { events, mails } = await start()
+    events.beginDelete(['a'] as never)
+    rows = [{ project: 'p2', kind: 'smtp', count: 10 }]
+    events.setActiveProjectKey('p2')
+    await flushPromises()
+    expect(mails()).toBe(10)
+  })
+
   it('a clear leaves the favorites', async () => {
     const { events, mails } = await start()
     events.addLockedIds('b' as never)
