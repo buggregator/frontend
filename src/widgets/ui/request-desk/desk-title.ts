@@ -31,7 +31,6 @@ export const deskTitleOf = ({ items, detail, events }: Known, now: number) => {
   }
   const group = {
     key: '',
-    project: null,
     lines: [],
     events,
     // As the list counts: from its first event in the feed, not from a stored part.
