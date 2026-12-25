@@ -131,3 +131,18 @@ it('the newest two of a group deleted at once: never the one that went too', asy
   await flushPromises()
   expect(router.currentRoute.value.path).toBe('/smtp/a2')
 })
+
+it('cleared elsewhere with a newer equal error in the list: that one went too', async () => {
+  const store = useEventsStore()
+  const event = (uuid: string) => ({ uuid, type: 'sentry', timestamp: 1, payload: {} })
+  store.events = [event('a4'), event('a3')] as never
+  await open('/smtp/a3')
+  store.dropCleared(undefined, { until: 5, type: 'sentry', keep_pinned: true })
+  // Nothing holds the row to the open one any more: it leads to its newest.
+  rows.value = [offer('f1', 'a4', 4)]
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/smtp/a3')
+  rows.value = []
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/smtp')
+})

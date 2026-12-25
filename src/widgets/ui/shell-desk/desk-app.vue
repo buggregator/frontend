@@ -212,6 +212,7 @@ const onListMove = (to: RouteLocationResolved) => {
 const dropped = new Set<string>()
 // A clear by type or time removes here only what this browser has loaded.
 let isByTime = false
+let isElsewhere = false
 // The one whose row is waited for: a delete is told once per project.
 let awaited: string | undefined
 // The open event was deleted, here or elsewhere: the next one takes its place.
@@ -219,7 +220,12 @@ useEventsStore().$onAction(({ name, args, store, after }) => {
   if (name === 'dropByIds') (args[0] as string[]).forEach((one) => dropped.add(one))
   if (name === 'removeByType' || (name === 'dropCleared' && !(args[1] as { uuids?: unknown }).uuids)) {
     isByTime = true
-    after(() => (isByTime = false))
+    isElsewhere = name === 'dropCleared'
+    after(() => (isByTime = isElsewhere = false))
+  }
+  // Cleared elsewhere there is no «Undo»: what went here is gone for good, starred ones stay.
+  if (name === 'removeByIds' && isElsewhere) {
+    ;(args[0] as string[]).filter((one) => !store.lockedIds.includes(one as EventId)).forEach((one) => dropped.add(one))
   }
   if (name !== 'removeByIds' && name !== 'removeAll') return
   const id = pageId.value
