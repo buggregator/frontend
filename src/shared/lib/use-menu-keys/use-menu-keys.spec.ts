@@ -39,6 +39,19 @@ describe('useMenuKeys', () => {
     wrapper.unmount()
   })
 
+  it('keeps a letter from the shortcuts of the page, but not Ctrl with a letter', () => {
+    const page = vi.fn()
+    document.addEventListener('keydown', page)
+    const wrapper = mount(Menu, { attachTo: document.body })
+    wrapper.vm.focusCurrent()
+    expect(press('x').defaultPrevented).toBe(false)
+    expect(page).not.toHaveBeenCalled()
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
+    expect(page).toHaveBeenCalledTimes(1)
+    document.removeEventListener('keydown', page)
+    wrapper.unmount()
+  })
+
   it('moves with the arrows, wraps around, and jumps with Home and End', () => {
     const wrapper = mount(Menu, { attachTo: document.body })
     wrapper.vm.focusCurrent()

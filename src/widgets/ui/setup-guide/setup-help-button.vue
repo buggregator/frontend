@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
+import { lazyWindow } from '@/shared/lib/lazy-window'
 import { AppButton } from '@/shared/ui'
 
 // «How to connect» in a section's header, when the section has events (#5941):
@@ -11,7 +12,7 @@ type Props = {
 
 defineProps<Props>()
 
-const SetupHelpPanel = defineAsyncComponent(() => import('./setup-help-panel.vue'))
+const SetupHelpPanel = lazyWindow(() => import('./setup-help-panel.vue').then((m) => m.default))
 const isOpen = ref(false)
 </script>
 
