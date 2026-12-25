@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { IconSvg } from '@/shared/ui'
 import type { NotificationState, PhoneMessage, PhoneOs } from '../../lib/phone'
 import type { SmsFacts } from '../../lib/sms-facts'
@@ -18,7 +18,7 @@ type Props = {
 const props = defineProps<Props>()
 
 const format = (pattern: string) =>
-  props.message.date ? moment(props.message.date).format(pattern) : ''
+  props.message.date ? formatDate(props.message.date, pattern) : ''
 const clock = computed(() => format('HH:mm'))
 const day = computed(() => format(props.os === 'ios' ? 'dddd D MMMM' : 'ddd, D MMM'))
 

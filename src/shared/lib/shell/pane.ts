@@ -1,5 +1,6 @@
-import { useTitle } from '@vueuse/core'
+import { useMediaQuery, useTitle } from '@vueuse/core'
 import {
+  computed,
   inject,
   onBeforeUnmount,
   provide,
@@ -32,10 +33,13 @@ export type PaneList = {
 
 export type Pane = {
   name: PaneName
+  width: Ref<number>
   // The event, trace, job… in the detail; the list marks it.
   openId: ComputedRef<string | undefined>
   // The address is of this pane's page: it names the browser tab.
   isAddressed: ComputedRef<boolean>
+  // The person chose what is in the pane, or acted in it: the shell alone did not.
+  isPicked: ComputedRef<boolean>
   // What the list opens is seen beside it; if not, it takes the list's place.
   isBeside: ComputedRef<boolean>
   // Filled by the list while it is on screen.
@@ -48,6 +52,15 @@ const PANE: InjectionKey<Pane> = Symbol('pane')
 
 export const providePane = (pane: Pane) => provide(PANE, pane)
 export const usePane = () => inject(PANE, undefined)
+
+// Whether the page has room for a wide layout: of a pane its own width decides,
+// of a page alone on screen the window's.
+export const useRoomFor = (width: { pane: number; window: number }) => {
+  const pane = usePane()
+  return pane
+    ? computed(() => pane.width.value >= width.pane)
+    : useMediaQuery(`(min-width: ${width.window}px)`)
+}
 
 // The page is a list: says to the shell what can be opened from it.
 export const usePaneList = (list: () => PaneList) => {

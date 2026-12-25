@@ -1,4 +1,4 @@
-import moment from 'moment'
+import { daysBetween, formatDate } from '@/shared/lib/formats/date-time'
 import type { PhoneMessage } from './phone'
 
 // The phone at the moment the SMS came: only what came before it.
@@ -22,20 +22,20 @@ export const threadBefore = (current: PhoneMessage, earlier: PhoneMessage[]): Ph
   earlier.filter((m) => m.from === current.from).sort((a, b) => timeOf(a) - timeOf(b))
 
 const daysBefore = (date: Date, now: Date) =>
-  moment(now).startOf('day').diff(moment(date).startOf('day'), 'days')
+  daysBetween(date, now)
 
 /** «18:21» today, «Yesterday», then the date. */
 export const rowTime = (date: Date | null, now: Date | null): string => {
   if (!date) return ''
   const days = now ? daysBefore(date, now) : 0
-  if (days === 0) return moment(date).format('HH:mm')
-  return days === 1 ? 'Yesterday' : moment(date).format('D MMM')
+  if (days === 0) return formatDate(date, 'HH:mm')
+  return days === 1 ? 'Yesterday' : formatDate(date, 'D MMM')
 }
 
 /** «Today 18:21», «Yesterday 18:21», «20 Dec 18:21». */
 export const threadTime = (date: Date | null, now: Date | null): string => {
   if (!date) return ''
   const days = now ? daysBefore(date, now) : 0
-  const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : moment(date).format('D MMM')
-  return `${day} ${moment(date).format('HH:mm')}`
+  const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : formatDate(date, 'D MMM')
+  return `${day} ${formatDate(date, 'HH:mm')}`
 }

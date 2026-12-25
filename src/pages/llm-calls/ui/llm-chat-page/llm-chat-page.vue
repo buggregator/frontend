@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useEventListener, useMediaQuery } from '@vueuse/core'
+import { useEventListener } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
@@ -13,7 +13,7 @@ import {
   type GenAICall
 } from '@/entities/genai'
 import { isCommandPaletteOpen } from '@/shared/lib/command-palette'
-import { usePane, usePaneTitle } from '@/shared/lib/shell'
+import { usePane, usePaneTitle, useRoomFor } from '@/shared/lib/shell'
 import { isTextFieldFocused } from '@/shared/lib/use-keyboard-nav'
 import { RouteName } from '@/shared/types'
 import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -41,7 +41,7 @@ const title = computed(() => {
 usePaneTitle(computed(() => `${title.value} | LLM calls | Buggregator`))
 
 // ---- the open call --------------------------------------------------------------
-const isWide = useMediaQuery('(min-width: 1280px)')
+const isWide = useRoomFor({ pane: 1000, window: 1280 })
 const isSingle = computed(() => turns.value.length === 1)
 const isDrawerOpen = ref(false)
 
@@ -239,7 +239,10 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
           </AppButton>
         </ChatSummary>
 
-        <div class="llm-chat__columns">
+        <div
+          class="llm-chat__columns"
+          :class="{ 'llm-chat__columns--wide': isWide }"
+        >
           <div
             ref="text"
             class="llm-chat__text"
@@ -350,7 +353,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 }
 
 .llm-chat__columns {
-  @media (min-width: 1280px) {
+  &--wide {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(440px, 34vw, 600px);
     align-items: start;
@@ -376,7 +379,7 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 }
 
 .llm-chat__side {
-  @media (min-width: 1280px) {
+  .llm-chat__columns--wide & {
     position: sticky;
     top: 45px;
     height: calc(100vh - var(--hdr-row, 3rem) - 45px);

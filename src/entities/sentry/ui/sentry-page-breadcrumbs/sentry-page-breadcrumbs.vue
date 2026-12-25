@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { ref, computed, nextTick, watch } from 'vue'
+import { formatDate, isValidDate, toDate } from '@/shared/lib/formats/date-time'
 import { shortcutFor } from '@/shared/lib/shortcuts'
 import { AppButton, CodeSnippet, SectionCard, SegmentedControl } from '@/shared/ui'
 import type { SentryBreadcrumb } from '../../types'
@@ -82,10 +82,10 @@ watch(
 )
 
 // Unix seconds in most SDKs, an RFC 3339 string in sentry-go (#7098).
-const formatDate = (timestamp?: number | string): string => {
+const crumbTime = (timestamp?: number | string): string => {
   if (!timestamp) return ''
-  const time = typeof timestamp === 'number' ? moment.unix(timestamp) : moment(timestamp)
-  return time.isValid() ? time.format('HH:mm:ss.SSS') : ''
+  const time = toDate(typeof timestamp === 'number' ? timestamp * 1000 : timestamp)
+  return isValidDate(time) ? formatDate(time, 'HH:mm:ss.SSS') : ''
 }
 </script>
 
@@ -137,7 +137,7 @@ const formatDate = (timestamp?: number | string): string => {
         :class="{ 'breadcrumbs__row--selected': selectedIndex === i }"
         @click="select(i)"
       >
-        <time class="breadcrumbs__time">{{ formatDate(b.timestamp) }}</time>
+        <time class="breadcrumbs__time">{{ crumbTime(b.timestamp) }}</time>
         <span
           class="breadcrumbs__kind"
           :class="`breadcrumbs__kind--${String(b.level || 'info').toLowerCase()}`"

@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import moment from 'moment'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TraceRelatedLogs } from '@/widgets/ui'
@@ -17,6 +16,7 @@ import {
   waterfallScale
 } from '@/entities/sentry'
 import type { SentryTraceDetail } from '@/entities/sentry/types'
+import { fromNow } from '@/shared/lib/formats/date-time'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { logger } from '@/shared/lib/logger'
 import { RouteName } from '@/shared/types'
@@ -45,7 +45,7 @@ const traceId = params.traceId as string
 
 useTitle(`Trace ${traceId} | Buggregator`)
 
-const formatTime = (ts: string) => (ts ? moment(ts).fromNow() : '')
+const formatTime = (ts: string) => (ts ? fromNow(ts) : '')
 
 const { fetchDetail } = useSentryTraces()
 const detail = ref<SentryTraceDetail | null>(null)
