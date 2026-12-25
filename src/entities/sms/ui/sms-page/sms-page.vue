@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventTag, EventView } from '@/shared/ui'
 import { senderName } from '../../lib/phone'
@@ -21,7 +21,7 @@ const { sections, message, facts, cuts } = useSmsSections(() => props.event)
 
 const payload = computed(() => props.event.payload)
 const date = computed(() =>
-  props.event.date ? moment(props.event.date).format('DD.MM.YYYY HH:mm:ss') : ''
+  props.event.date ? formatDate(props.event.date) : ''
 )
 </script>
 

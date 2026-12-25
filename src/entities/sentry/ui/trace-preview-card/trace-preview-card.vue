@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { fromNow } from '@/shared/lib/formats/date-time'
 import { RouteName } from '@/shared/types'
 import { SOURCE_LABEL } from '../../lib/otel'
 import { spansLabel, traceStatusTone } from '../../lib/trace-label'
@@ -23,7 +23,7 @@ const sources = computed(() => (props.trace.sources ?? []).map((s) => SOURCE_LAB
 const TONE_CLASS = { ok: 'trace-card__label--ok', error: 'trace-card__label--error', neutral: '' }
 const statusTone = computed(() => TONE_CLASS[traceStatusTone(props.trace.status)])
 
-const formattedTime = computed(() => moment(props.trace.received_at).fromNow())
+const formattedTime = computed(() => fromNow(props.trace.received_at))
 
 const navigateToDetail = () => {
   router.push({ name: RouteName.SentryTraceDetail, params: { traceId: props.trace.trace_id } })
