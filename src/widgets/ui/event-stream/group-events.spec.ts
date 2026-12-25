@@ -131,7 +131,7 @@ describe('the request is still running', () => {
 
   it('a trace without its root runs until the silence, then its time is «at least»', () => {
     const part = trace({ has_root: false })
-    expect(groupHead(group, part, 110)).toMatchObject({ isRunning: true, duration: '10 s', name: '/api/checkout' })
+    expect(groupHead(group, part, 110)).toMatchObject({ isRunning: true, duration: '10 s', name: '/checkout' })
     expect(groupHead(group, part, 134)).toMatchObject({ isRunning: false, duration: '5.1 s+' })
     expect(groupHead(group, trace({ has_root: true }), 110)).toMatchObject({ isRunning: false, duration: '5.1 s' })
   })
