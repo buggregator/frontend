@@ -42,6 +42,10 @@ jobs:
             ./screenshots \
             origin/${{ github.base_ref }}
 
+      # Needs a real layout, so it is not among the unit tests.
+      - name: Check the icons of the folded menu
+        run: node .storybook/screenshots/check-strip.mjs http://localhost:6006
+
       # Pull requests from forks get no secrets and a read-only token, so the
       # push and the comment are skipped there; the screenshots still prove
       # that Storybook builds and renders, and they are kept as an artifact.

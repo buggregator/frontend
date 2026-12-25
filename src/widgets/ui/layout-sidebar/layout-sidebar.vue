@@ -782,6 +782,11 @@ const kindNewBadge = (item: KindNavItem) => {
 .layout-sidebar__scroll {
   @apply flex flex-col flex-1 min-h-0 pb-1;
   @apply overflow-y-auto overflow-x-hidden overscroll-contain;
+
+  // The scrollbar moves no icon aside: as much room on the other side.
+  .layout-sidebar--collapsed & {
+    scrollbar-gutter: stable both-edges;
+  }
 }
 
 .layout-sidebar__scroll--more {
@@ -791,6 +796,12 @@ const kindNewBadge = (item: KindNavItem) => {
 .layout-sidebar__pinned {
   @apply flex flex-col flex-none py-1;
   border-top: 1px solid rgba(128, 128, 128, 0.08);
+
+  // The same room as in the list above: the mark of the open page in one line.
+  .layout-sidebar--collapsed & {
+    overflow: hidden;
+    scrollbar-gutter: stable both-edges;
+  }
 }
 
 .layout-sidebar__sep {
