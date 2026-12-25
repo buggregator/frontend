@@ -1,6 +1,6 @@
 import { useEventListener, useResizeObserver, useDebounceFn } from '@vueuse/core'
 import { computed, ref, watch, type Ref } from 'vue'
-import { fitContent, zoomAt, type PanZoom, type Size, type ZoomLimits } from './pan-zoom'
+import { fitContent, openContent, zoomAt, type Opening, type PanZoom, type Size, type ZoomLimits } from './pan-zoom'
 
 // Ctrl/⌘ + wheel or a pinch zooms at the pointer, a plain wheel scrolls the
 // page; drag to pan, keyboard (+ − 0 and arrows) and fit-to-view on open and
@@ -8,32 +8,43 @@ import { fitContent, zoomAt, type PanZoom, type Size, type ZoomLimits } from './
 
 const STEP = 1.2
 const PAN = 40
+const NARROW = 700
 
 export const usePanZoom = (
   box: Ref<HTMLElement | undefined>,
   content: Ref<Size | null>,
-  limits: ZoomLimits = { min: 0.2, max: 2 }
+  limits: ZoomLimits = { min: 0.2, max: 2 },
+  // Where a narrow box opens it when the whole is too small to read.
+  opening: () => Opening | null = () => null
 ) => {
   const view = ref<PanZoom>({ x: 0, y: 0, k: 1 })
-  // Moved by the person: a resize no longer refits.
-  const touched = ref(false)
+  // What a resize does: opens it again, fits it again, or nothing once the
+  // person has moved it.
+  const mode = ref<'open' | 'fit' | 'moved'>('open')
 
   const boxSize = (): Size => ({ width: box.value?.clientWidth ?? 0, height: box.value?.clientHeight ?? 0 })
 
   const fit = () => {
     if (!content.value) return
     view.value = fitContent(boxSize(), content.value, limits)
-    touched.value = false
+    mode.value = 'fit'
+  }
+  const open = () => {
+    if (!content.value) return
+    const size = boxSize()
+    const at = size.width < NARROW ? opening() : null
+    view.value = at ? openContent(size, content.value, limits, at) : fitContent(size, content.value, limits)
+    mode.value = 'open'
   }
 
   const zoomBy = (factor: number, px?: number, py?: number) => {
     const { width, height } = boxSize()
     view.value = zoomAt(view.value, factor, px ?? width / 2, py ?? height / 2, limits)
-    touched.value = true
+    mode.value = 'moved'
   }
   const panBy = (dx: number, dy: number) => {
     view.value = { ...view.value, x: view.value.x + dx, y: view.value.y + dy }
-    touched.value = true
+    mode.value = 'moved'
   }
 
   const zoomIn = () => zoomBy(STEP)
@@ -91,11 +102,12 @@ export const usePanZoom = (
   useResizeObserver(
     box,
     useDebounceFn(() => {
-      if (!touched.value) fit()
+      if (mode.value === 'open') open()
+      else if (mode.value === 'fit') fit()
     }, 60)
   )
   watch(content, (next, prev) => {
-    if (next && (!prev || next.width !== prev.width || next.height !== prev.height)) fit()
+    if (next && (!prev || next.width !== prev.width || next.height !== prev.height)) open()
   })
 
   const transform = computed(() => `translate(${view.value.x} ${view.value.y}) scale(${view.value.k})`)

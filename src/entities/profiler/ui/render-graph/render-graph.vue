@@ -30,7 +30,7 @@ const { nodes, edges } = mapToVueFlow(props.graph)
 
 const flowId = `call-graph-${useId()}`
 const arrow = `${flowId}-arrow`
-const { zoomIn, zoomOut, fitView, setCenter, viewport } = useVueFlow(flowId)
+const { zoomIn, zoomOut, fitView, setCenter, setViewport, dimensions, viewport } = useVueFlow(flowId)
 
 const onPath = computed(() => new Set(props.path))
 const pathEdges = computed(() => new Set(props.path.slice(1).map((id, i) => `e-${props.path[i]}-${id}`)))
@@ -58,6 +58,23 @@ const MAX_FIT = { maxZoom: 1, padding: 0.08 }
 const center = (id: string, zoom = 1) => {
   const node = nodes.find((n) => n.id === id)
   if (node) setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, { zoom, duration: 300 })
+}
+
+// On a phone the whole of a graph is too small to read: it opens at the start of
+// the longest path, at a size that can be read. «Fit» shows the whole.
+const READABLE = 0.8
+const NARROW = 700
+const open = async () => {
+  await fitView(MAX_FIT)
+  const { width } = dimensions.value
+  if (viewport.value.zoom >= READABLE || width >= NARROW) return
+  const first = nodes.find((n) => n.id === props.path[0]) ?? [...nodes].sort((a, b) => a.position.y - b.position.y)[0]
+  if (!first) return
+  setViewport({
+    zoom: READABLE,
+    x: width / 2 - (first.position.x + NODE_WIDTH / 2) * READABLE,
+    y: 24 - first.position.y * READABLE
+  })
 }
 
 defineExpose({
@@ -109,7 +126,7 @@ defineExpose({
       :prevent-scrolling="wheelZooms"
       :zoom-activation-key-code="['Control', 'Meta']"
       :style="{ height: `${height}px` }"
-      @nodes-initialized="fitView(MAX_FIT)"
+      @nodes-initialized="open"
     >
       <template #node-callGraphNode="{ id, data }">
         <CallGraphNodeComponent

@@ -20,6 +20,25 @@ export const fitContent = (box: Size, content: Size, limits: ZoomLimits, padding
   return { x, y, k }
 }
 
+// Where to open what would be too small to read as a whole: at `k`, with the
+// point (x, y) of the content in the corner, never past the content's end.
+export type Opening = { k: number; x: number; y: number }
+export const openContent = (
+  box: Size,
+  content: Size,
+  limits: ZoomLimits,
+  { k, x, y }: Opening,
+  padding = 16
+): PanZoom => {
+  const whole = fitContent(box, content, limits, padding)
+  if (whole.k >= k) return whole
+  const place = (room: number, size: number, at: number) =>
+    size * k <= room - padding * 2
+      ? (room - size * k) / 2
+      : Math.min(padding, Math.max(room - padding - size * k, padding - at * k))
+  return { k, x: place(box.width, content.width, x), y: place(box.height, content.height, y) }
+}
+
 // Zoom by `factor` keeping the content point under (px, py) in place.
 export const zoomAt = (t: PanZoom, factor: number, px: number, py: number, limits: ZoomLimits): PanZoom => {
   const k = clampScale(t.k * factor, limits)

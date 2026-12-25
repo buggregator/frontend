@@ -60,7 +60,13 @@ const contentSize = computed(() =>
 )
 // As tall as the calls, at most most of the window: then it pans.
 const canvasHeight = computed(() => `min(70vh, ${Math.max(220, contentSize.value?.height ?? 0)}px)`)
-const { transform, percent, dragging, zoomIn, zoomOut, fit: fitView, onKeydown } = usePanZoom(box, contentSize)
+// A phone opens at the first call, at a size that can be read.
+const opening = () => {
+  const first = layout.value?.arrows[0]
+  return first ? { k: 0.85, x: Math.min(first.fromX, first.toX) - 70, y: 0 } : null
+}
+const { transform, percent, dragging, zoomIn, zoomOut, fit: fitView, onKeydown } =
+  usePanZoom(box, contentSize, undefined, opening)
 
 const uid = useId()
 const mk = { call: `seq-${uid}-call`, err: `seq-${uid}-err`, reply: `seq-${uid}-reply`, replyErr: `seq-${uid}-reply-err` }
