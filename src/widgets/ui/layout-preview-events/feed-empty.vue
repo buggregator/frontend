@@ -11,7 +11,7 @@ import { NoEventsYet, hasSetupHelp } from '../setup-guide'
 import type { FeedProps } from './use-feed-events'
 
 // What stands in place of a list of events that has nothing to show, and why.
-const props = defineProps<FeedProps & { search: string; hasSticky?: boolean; skeleton?: 'card' | 'text' }>()
+const props = defineProps<FeedProps & { search: string; hasSticky?: boolean; skeleton?: 'card' | 'rows' }>()
 const emit = defineEmits<{ 'clear-filter': [] }>()
 
 const router = useRouter()
@@ -56,7 +56,7 @@ const emptyView = computed(() => {
   <SkeletonLoader
     v-if="emptyView === 'loading'"
     :variant="skeleton ?? 'card'"
-    :rows="6"
+    :rows="skeleton === 'rows' ? 12 : 6"
     aria-label="Loading events"
   />
 

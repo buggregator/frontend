@@ -1,11 +1,15 @@
 <script lang="ts" setup>
-// The right side while nothing is opened from the list.
+// The right side while nothing is opened from the list; an empty sheet while
+// the list is on its way.
+defineProps<{ isLoading?: boolean }>()
 </script>
 
 <template>
   <main id="main-content" class="desk-sheet desk-empty" tabindex="-1">
-    <p class="desk-empty__title">Nothing is open</p>
-    <p>Pick a row of the list, or press <kbd>J</kbd>.</p>
+    <template v-if="!isLoading">
+      <p class="desk-empty__title">Nothing is open</p>
+      <p>Pick a row of the list, or press <kbd>J</kbd>.</p>
+    </template>
   </main>
 </template>
 
