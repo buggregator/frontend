@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useShell } from '@/shared/lib/shell'
-import { LayoutPreviewEvents, type FeedProps } from '../layout-preview-events'
+import type { FeedProps } from '../layout-preview-events'
+import { CardsAlone } from './cards-alone'
 
 // The events of a page, as the shell in use lists them: cards, or its own list.
 const props = withDefaults(defineProps<FeedProps>(), {
@@ -14,7 +15,7 @@ const shell = useShell()
 
 <template>
   <component
-    :is="shell?.feed ?? LayoutPreviewEvents"
+    :is="shell?.feed ?? CardsAlone"
     v-bind="props"
     @clear-filter="emit('clear-filter')"
     @count="(shown: number, total: number) => emit('count', shown, total)"

@@ -7,11 +7,15 @@ import type { Look } from '@/shared/stores/look'
 
 // The shell of each look, a chunk of its own: only the chosen one is loaded.
 const today = (): Promise<Shell> =>
-  import('@/widgets/ui/shell-today').then((m) => ({ component: m.ShellToday }))
+  import('@/widgets/ui/shell-today').then((m) => ({
+    component: m.ShellToday,
+    feed: m.LayoutPreviewEvents
+  }))
 
 const calm = (): Promise<Shell> =>
   import('@/widgets/ui/shell-calm').then((m) => ({
     component: m.ShellCalm,
+    feed: m.LayoutPreviewEvents,
     navVariant: 'a',
     hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id],
     pageName: (id) => m.calmName(id as Parameters<typeof m.calmName>[0]).name
