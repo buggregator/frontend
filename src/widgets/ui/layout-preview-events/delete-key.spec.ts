@@ -20,6 +20,7 @@ const ev = (uuid: string, text = uuid) => ({ uuid, type: 'sms', payload: { messa
 const press = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 beforeEach(() => {
+  sessionStorage.clear()
   Element.prototype.scrollIntoView = () => {}; Element.prototype.scrollTo = (() => {}) as never
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('off'))))

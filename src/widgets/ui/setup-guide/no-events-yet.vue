@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { lazyWindow } from '@/shared/lib/lazy-window'
 import { StatusPanel } from '@/shared/ui'
+import { SetupHelpPanel } from './lazy-help-panel'
 
 // A section that has received nothing yet: what will be here, and the way to
 // its setup help. `#mark`: the tile of the type.
@@ -16,7 +16,6 @@ withDefaults(defineProps<Props>(), {
   text: 'They show up here by themselves, the moment your app sends one.'
 })
 
-const SetupHelpPanel = lazyWindow(() => import('./setup-help-panel.vue').then((m) => m.default))
 const isOpen = ref(false)
 </script>
 
