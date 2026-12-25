@@ -1,10 +1,13 @@
 <script lang="ts" setup>
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
+import { lazyWindow } from '@/shared/lib/lazy-window'
 import { AppButton } from '@/shared/ui'
 import type { CardMenuItem } from '@/shared/ui/preview-card'
 import { exportDump, type ExportFormat } from '../../lib/export/export-dump'
 
-const CardMenu = defineAsyncComponent(() => import('@/shared/ui/preview-card/card-menu.vue'))
+const CardMenu = lazyWindow(() =>
+  import('@/shared/ui/preview-card/card-menu.vue').then((m) => m.default)
+)
 
 // The captured request as a file other tools open.
 const props = defineProps<{ eventId: string }>()

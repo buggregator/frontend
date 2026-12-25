@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
+import { lazyWindow } from '@/shared/lib/lazy-window'
 import { StatusPanel } from '@/shared/ui'
 
 // A section that has received nothing yet: what will be here, and the way to
@@ -15,7 +16,7 @@ withDefaults(defineProps<Props>(), {
   text: 'They show up here by themselves, the moment your app sends one.'
 })
 
-const SetupHelpPanel = defineAsyncComponent(() => import('./setup-help-panel.vue'))
+const SetupHelpPanel = lazyWindow(() => import('./setup-help-panel.vue').then((m) => m.default))
 const isOpen = ref(false)
 </script>
 
