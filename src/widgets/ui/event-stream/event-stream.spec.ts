@@ -125,6 +125,58 @@ describe('EventStream', () => {
     expect(goes(-1)).toBe(events[0].uuid)
   })
 
+  const twoRequests = () => ['t1', 't2'].flatMap((id, i) => [mailEvent(90 - i * 40, id, `Late ${id}`), mailEvent(80 - i * 40, id, `Early ${id}`)])
+  const goesTo = (events: { uuid: string }[], list: { value?: PaneList }, by: 1 | -1) => {
+    router.push.mockClear()
+    list.value!.step!(by)
+    return events.findIndex(({ uuid }) => uuid === router.push.mock.calls[0]?.[0].params.id)
+  }
+
+  // #12650: the focus stayed on the head, and Enter opened Overview again.
+  it('J from the head takes the focus to the first row', async () => {
+    const events = twoRequests()
+    const { isWhole, list } = await openInPane(events, events[3].uuid)
+    isWhole.value = true
+    await nextTick()
+    wrapper.findAll<HTMLElement>('.stream-group__name')[1].element.focus()
+    expect(goesTo(events, list, 1)).toBe(3)
+    await flushPromises()
+    expect(document.activeElement?.id).toBe(`l:${events[3].uuid}`)
+  })
+
+  it('a part this list does not have, opened from Overview: J goes on from the request', async () => {
+    const events = twoRequests()
+    const { openId, isWhole, list } = await openInPane(events, events[3].uuid)
+    isWhole.value = true
+    await nextTick()
+    isWhole.value = false
+    openId.value = 'not-in-this-list'
+    await nextTick()
+    expect(goesTo(events, list, 1)).toBe(2)
+  })
+
+  it('K on the head of the topmost request stays on it', async () => {
+    const events = twoRequests()
+    const { isWhole, list } = await openInPane(events, events[1].uuid)
+    isWhole.value = true
+    await nextTick()
+    expect(goesTo(events, list, -1)).toBe(-1)
+  })
+
+  it('an event brought back by «Undo» while the list is read has its row, and is not new', async () => {
+    const events = [mailEvent(90, undefined, 'One'), mailEvent(80, undefined, 'Two')]
+    const { store, openId } = await openInPane(events, events[1].uuid)
+    const gone = store.beginDelete([events[0].uuid])
+    await nextTick()
+    await read()
+    store.undoClear(gone)
+    openId.value = events[0].uuid
+    await nextTick()
+    expect(bar().exists()).toBe(false)
+    expect(selected()).toEqual([expect.stringContaining('One')])
+    expect(wrapper.find('.event-row--fresh').exists()).toBe(false)
+  })
+
   it('another list starts a request at the first of its own events', async () => {
     const events = [mailEvent(90, 't1', 'Late'), mailEvent(30, 't1', 'Early')]
     const store = await open(events)

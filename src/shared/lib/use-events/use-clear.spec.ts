@@ -278,6 +278,16 @@ describe('useClear', () => {
       expect(transport.deleteEventsByType).toHaveBeenCalledOnce()
     })
 
+    it('refused both, it says that the clear failed', async () => {
+      transport.deleteEventsList.mockResolvedValueOnce(answer(500))
+      transport.deleteEventsByType.mockResolvedValueOnce(answer(500))
+      useClear().remove(['b'])
+      useClear().clear(EventTypes.Smtp, 'SMTP')
+      await vi.advanceTimersByTimeAsync(UNDO_MS)
+      expect(toastMessage.value).toBe('Could not clear the events')
+      expect(ids()).toEqual(['d', 'c', 'b', 'a'])
+    })
+
     it('a clear of another type leaves the line of a deletion alone', () => {
       useClear().remove(['b'])
       useClear().clear(EventTypes.Sentry, 'Sentry')

@@ -29,6 +29,7 @@ const start = () => {
           isLoading: ref(false),
           focusedId,
           select: (id) => (focusedId.value = id),
+          focusOn: vi.fn(),
           step: vi.fn()
         })
         return () => null

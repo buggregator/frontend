@@ -65,7 +65,9 @@ const startLine = (first: Step): Line => {
     waitingClears.delete(waiting)
     const refused = steps.filter((_, i) => !answers[i])
     if (!refused.length) return
-    showToast((refused.length > 1 && refused[0].gather?.refused) || refused[0].failure, 4000)
+    // A clear among them says more than the deletions it took along.
+    const [first] = [...refused.filter(({ gather }) => !gather), ...refused]
+    showToast((refused.length > 1 && first.gather?.refused) || first.failure, 4000)
     await giveBackAll(refused)
   }
 

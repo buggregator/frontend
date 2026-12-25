@@ -19,6 +19,7 @@ type Options = {
   // The row the keys stand on, and what moves them.
   focusedId: Ref<string | null>
   select: (id: string | null) => void
+  focusOn: (id: string) => void
   step: (by: 1 | -1) => void
 }
 
@@ -26,7 +27,7 @@ type Options = {
  * The stream beside the event that is open: what the shell may open from it,
  * and which row stands for the open one. Without a pane it is alone.
  */
-export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, focusedId, select, step }: Options) => {
+export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, focusedId, select, focusOn, step }: Options) => {
   const router = useRouter()
   const pane = usePane()
   const openId = computed(() => pane?.openId.value)
@@ -50,13 +51,12 @@ export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, focused
     () => [openId.value, openLine.value?.id, headKey.value] as const,
     ([open, row, head], before) => {
       if (!open) return
+      if (row) cameFrom = row
       // The head has no row: X deletes nothing, J goes to the first row under it.
       if (head) {
-        cameFrom = undefined
         select(null)
         return
       }
-      if (row) cameFrom = row
       // The open one was deleted, and the page of the next is still on its way:
       // useKeyboardNav marks the next row itself, or X would find none.
       // Another one opened, without a row: the gone row may come back, X would take it.
@@ -103,11 +103,12 @@ export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, focused
     },
     step: (by) => {
       const under = headKey.value && all.value.find(({ key }) => key === headKey.value)?.line.id
-      if (under) select(under)
+      if (under && by > 0) focusOn(under)
+      else if (under) select(under)
       else if (!focused() && cameFrom && rows.value.has(cameFrom)) select(cameFrom)
       if (!under || by < 0) step(by)
       const line = focused()
-      if (line && (under || line.id !== openLine.value?.id) && (openId.value || isBeside.value)) router.push(eventLink(opens(line)))
+      if (line && (under ? by > 0 || line.id !== under : line.id !== openLine.value?.id) && (openId.value || isBeside.value)) router.push(eventLink(opens(line)))
     }
   }))
 

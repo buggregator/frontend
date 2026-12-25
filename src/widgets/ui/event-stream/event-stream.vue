@@ -180,7 +180,7 @@ const headKey = computed(() => {
   const group = id && groups.value.find(({ events }) => events.some(({ uuid }) => uuid === id))
   return group && hasHead(group, headOf(group)) ? group.key : undefined
 })
-const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, headKey, isLoading, focusedId, select, step })
+const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, headKey, isLoading, focusedId, select, focusOn, step })
 
 useKeepInSight(scroller, () => openLine.value?.id)
 useFollowNewest({
