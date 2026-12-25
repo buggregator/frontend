@@ -7,7 +7,7 @@ import type { ShownWord } from './use-desk-words'
 export const useWordKeys = (words: Ref<ShownWord[]>) => {
   let own: NavTarget[] | null = null
   watch(
-    () => words.value.slice(1).map(({ id, label, to }) => ({ id: `word-${id}`, label, to })),
+    () => words.value.map(({ id, label, to }) => ({ id: `word-${id}`, label, to })),
     (targets) => (menuTargets.value = own = targets),
     { immediate: true }
   )

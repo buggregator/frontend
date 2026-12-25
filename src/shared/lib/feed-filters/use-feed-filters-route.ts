@@ -2,7 +2,6 @@ import { storeToRefs } from 'pinia'
 import { watch } from 'vue'
 import { useRoute, useRouter, type LocationQuery, type LocationQueryRaw } from 'vue-router'
 import { useEventsStore } from '../../stores'
-import { setStoredSearch } from '../../stores/events/local-storage-actions'
 import { filtersFromQuery, filtersKey, filtersToParams, isFilterParam, type FeedFilter } from './feed-filters'
 
 // The address with these filters, other parameters kept: a link to the same
@@ -53,6 +52,4 @@ export const useFeedFiltersRoute = () => {
   )
 
   watch(() => filtersKey(filters.value), writeAddress)
-  // Not in the address: a link is not to carry what somebody typed.
-  watch(() => store.searchQuery, setStoredSearch)
 }

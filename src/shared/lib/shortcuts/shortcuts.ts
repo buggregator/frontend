@@ -51,10 +51,10 @@ const TYPE_TARGETS: NavTarget[] = NAV_TYPES.map((type) => ({
   type,
 }))
 
-// The menu of the look on screen, what stands after its first entry: keys 1–9
-// (0 is the first one, all events, in every look). null: the event types.
+// The menu of the look on screen, for keys 0–9; its first entry is all events,
+// in every look. null: the event types.
 export const menuTargets = shallowRef<NavTarget[] | null>(null)
-const navTargets = computed(() => (menuTargets.value ?? TYPE_TARGETS).slice(0, 9))
+const navTargets = computed(() => menuTargets.value?.slice(1, 10) ?? TYPE_TARGETS)
 export const navTargetOf = (shortcutId: string) => navTargets.value.find(({ id }) => shortcutId === `go-${id}`)
 
 const navShortcuts = computed<Shortcut[]>(() =>
@@ -109,7 +109,9 @@ const FIXED: Shortcut[] = [
 
 export const allShortcuts = (): Shortcut[] => {
   const at = FIXED.findIndex(({ id }) => id === 'go-favorites') + 1
-  return [...FIXED.slice(0, at), ...navShortcuts.value, ...FIXED.slice(at)]
+  const home = menuTargets.value?.[0]?.label
+  const fixed = home ? FIXED.map((s) => (s.id === 'go-home' ? { ...s, label: home } : s)) : FIXED
+  return [...fixed.slice(0, at), ...navShortcuts.value, ...fixed.slice(at)]
 }
 
 // How many streams are on the page: its keys do nothing without one, and the
@@ -132,6 +134,7 @@ export type HintSpec = {
   ids: string[]
   caps?: string[] // shown instead of the first cap of each id (e.g. «1–9»)
   label: string
+  menuLabel?: string // instead of the label while the digits go by the menu
   needsSearchBox?: boolean // its key works only while a search box is on the page
 }
 
@@ -153,7 +156,7 @@ export const HINT_BARS: Record<HintBarId, HintSpec[]> = {
   ],
   'event-page': [
     { ids: ['go-home'], label: 'all events' },
-    { ids: [], caps: ['1–9'], label: 'event types' },
+    { ids: [], caps: ['1–9'], label: 'event types', menuLabel: 'pages' },
     { ids: ['go-favorites'], label: 'favorites' },
     { ids: ['help'], label: 'all keys' },
   ],
@@ -162,5 +165,5 @@ export const HINT_BARS: Record<HintBarId, HintSpec[]> = {
 export const hintsOf = (bar: HintBarId): { caps: string[], label: string }[] =>
   HINT_BARS[bar].filter((spec) => !spec.needsSearchBox || mountedSearchBoxes.value > 0).map((spec) => ({
     caps: spec.caps ?? spec.ids.map((id) => capsOf(shortcutById(id)!)[0]),
-    label: spec.label,
+    label: (menuTargets.value && spec.menuLabel) || spec.label,
   }))
