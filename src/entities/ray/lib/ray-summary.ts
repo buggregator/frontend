@@ -19,7 +19,7 @@ const jobName = (job: unknown) => dumpText((job as { class?: string } | null)?.c
 
 // What a kind says in one line. A kind that is not here says only its name.
 const SAYS: Record<string, (content: never) => Said> = {
-  log: (c: RayContentLog) => ({ text: c.values?.map((v) => dumpText(v)).join(', '), mono: true }),
+  log: (c: RayContentLog) => ({ text: c.values?.map((v) => (v === null ? 'null' : dumpText(v))).join(', '), mono: true }),
   custom: ({ label, content }: RayContentCustom) => {
     if (label === 'Text') return { text: markupText(String(content ?? '')) }
     // ->html(), ->image() and the like are markup: their name says more.

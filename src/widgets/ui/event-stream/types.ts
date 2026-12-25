@@ -20,7 +20,6 @@ export type StreamLine = {
 export type StreamGroup = {
   key: string
   traceId?: string
-  project: string | null
   lines: StreamLine[]
   events: ServerEvent<unknown>[]
   // Seconds, as the server stamps events.

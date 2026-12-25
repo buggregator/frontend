@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEventsStore, useProfileStore, useSettingsStore } from '../../stores'
 import { EventTypes, type ServerEvent } from '../../types'
-import { runToastAction, showToast, toastAction, toastMessage } from '../toast'
+import { lastOffer, runOffer, showToast, toastMessage, toastOffers } from '../toast'
 import { UNDO_MS } from '../undo'
 import { useClear } from './use-clear'
 
@@ -19,6 +19,7 @@ vi.mock('../use-api-transport', () => ({ useApiTransport: () => transport }))
 
 const event = (uuid: string, type = 'smtp', timestamp = 50) =>
   ({ uuid, type, project: 'default', timestamp, payload: {} }) as unknown as ServerEvent<unknown>
+const lines = () => toastOffers.value.map(({ message }) => message)
 const ids = () => useEventsStore().events.map(({ uuid }) => uuid)
 
 describe('useClear', () => {
@@ -46,7 +47,7 @@ describe('useClear', () => {
     useClear().clear()
 
     expect(ids()).toEqual(['a'])
-    expect(toastMessage.value).toBe('Events cleared, favorites stay')
+    expect(lines().at(-1)).toBe('Events cleared, favorites stay')
     await vi.advanceTimersByTimeAsync(UNDO_MS - 1)
     expect(transport.deleteEventsAll).not.toHaveBeenCalled()
 
@@ -62,7 +63,7 @@ describe('useClear', () => {
     useEventsStore().addList([event('new', 'smtp', 101)])
 
     transport.getEventsAll.mockRejectedValueOnce(new Error('offline'))
-    runToastAction()
+    runOffer()
     expect(ids()).toEqual(['new', 'd', 'c', 'b', 'a'])
 
     await vi.runAllTimersAsync()
@@ -117,14 +118,18 @@ describe('useClear', () => {
     expect(transport.deleteEventsAll).toHaveBeenCalledOnce()
   })
 
-  it('another notice sends it, for the project it was asked in', async () => {
+  // #12641: «Copied» took the «Undo» with it.
+  it('another notice leaves it waiting; it goes for the project it was asked in', async () => {
     useClear().clear()
     useEventsStore().setActiveProjectKey('mobile')
     showToast('Copied')
     await flushPromises()
+    expect(transport.deleteEventsAll).not.toHaveBeenCalled()
+    expect(lastOffer.value).not.toBeNull()
 
+    await vi.advanceTimersByTimeAsync(UNDO_MS)
     expect(transport.deleteEventsAll).toHaveBeenCalledWith(expect.objectContaining({ project: 'default' }))
-    expect(toastAction.value).toBeNull()
+    expect(toastOffers.value).toEqual([])
   })
 
   it('«Undo» after a change of the project leaves its list alone', async () => {
@@ -133,7 +138,7 @@ describe('useClear', () => {
     store.setActiveProjectKey('mobile')
     store.initializeEvents([{ ...event('m'), project: 'mobile' } as never])
     transport.getEventsAll.mockRejectedValueOnce(new Error('offline'))
-    runToastAction()
+    runOffer()
 
     expect(ids()).toEqual(['m'])
   })
@@ -142,23 +147,24 @@ describe('useClear', () => {
     const store = useEventsStore()
     store.period = '1h'
     useClear().clear()
-    expect(toastMessage.value).toBe('All events of the project cleared, also those not shown. Favorites stay')
+    expect(lines().at(-1)).toBe('All events of the project cleared, also those not shown. Favorites stay')
     store.period = 'all'
     store.searchQuery = 'x'
     useClear().clear(EventTypes.Smtp, 'SMTP')
-    expect(toastMessage.value).toBe('All SMTP events of the project cleared, also those not shown. Favorites stay')
+    expect(lines().at(-1)).toBe('All SMTP events of the project cleared, also those not shown. Favorites stay')
   })
 
-  it('a refused clear leaves the «Undo» of the next one alone and is said after it', async () => {
+  it('two clears wait side by side, each with its «Undo»', async () => {
     transport.deleteEventsByType.mockResolvedValueOnce(answer(500))
     useClear().clear(EventTypes.Smtp, 'SMTP')
-    useClear().clear(EventTypes.Sentry, 'Sentry')
     await vi.advanceTimersByTimeAsync(1000)
-    expect(toastMessage.value).toBe('Sentry events cleared, favorites stay')
-    expect(transport.deleteEventsByType).toHaveBeenCalledOnce()
+    useClear().clear(EventTypes.Sentry, 'Sentry')
+    expect(lines()).toEqual(['SMTP events cleared, favorites stay', 'Sentry events cleared, favorites stay'])
 
-    await vi.advanceTimersByTimeAsync(UNDO_MS)
+    await vi.advanceTimersByTimeAsync(UNDO_MS - 1000)
+    expect(transport.deleteEventsByType).toHaveBeenCalledOnce()
     expect(toastMessage.value).toBe('Could not clear the events')
+    expect(lines()).toEqual(['Sentry events cleared, favorites stay'])
   })
 
   it('shows an event that was updated after the click: the server keeps it', async () => {
@@ -177,7 +183,7 @@ describe('useClear', () => {
     useClear().clear()
     await profile.logout()
     expect(order).toEqual(['clear', 'auth/logout'])
-    expect(toastAction.value).toBeNull()
+    expect(toastOffers.value).toEqual([])
   })
 
   // #12616: one event had no way back.
@@ -185,7 +191,7 @@ describe('useClear', () => {
     it('takes the event off at once, asks the server when «Undo» is gone', async () => {
       expect(useClear().remove(['b'])).toBe(true)
       expect(ids()).toEqual(['d', 'c', 'a'])
-      expect(toastMessage.value).toBe('Event deleted')
+      expect(lines().at(-1)).toBe('Event deleted')
       // A list the server sends meanwhile still has it, and older events too.
       const store = useEventsStore()
       await flushPromises()
@@ -200,23 +206,66 @@ describe('useClear', () => {
     it('«Undo» puts it back in its place and nothing is asked', async () => {
       const onBack = vi.fn()
       useClear().remove(['c', 'b'], { onBack })
-      expect(toastMessage.value).toBe('2 events deleted')
+      expect(lines().at(-1)).toBe('2 events deleted')
       transport.getEventsAll.mockRejectedValueOnce(new Error('offline'))
-      runToastAction()
+      runOffer()
       expect(ids()).toEqual(['d', 'c', 'b', 'a'])
       expect(onBack).toHaveBeenCalledOnce()
       await vi.advanceTimersByTimeAsync(UNDO_MS)
       expect(transport.deleteEventsList).not.toHaveBeenCalled()
     })
 
-    it('the next one sends the one before, «Undo» gives back only the last', async () => {
+    // #12641: the first of two was lost.
+    it('quick deletions share a line, one «Undo» brings all back in their order', async () => {
+      const onBack = vi.fn()
+      useClear().remove(['d'], { onBack })
+      await vi.advanceTimersByTimeAsync(UNDO_MS - 1)
+      useClear().remove(['c', 'b'], { onBack })
+      expect(lines()).toEqual(['3 events deleted'])
+      await vi.advanceTimersByTimeAsync(UNDO_MS - 1)
+      expect(transport.deleteEventsList).not.toHaveBeenCalled()
+
+      const lists = transport.getEventsAll.mock.calls.length
+      transport.getEventsAll.mockRejectedValueOnce(new Error('offline'))
+      runOffer()
+      expect(ids()).toEqual(['d', 'c', 'b', 'a'])
+      expect(onBack).toHaveBeenCalledTimes(2)
+      expect(transport.getEventsAll).toHaveBeenCalledTimes(lists + 1)
+      await vi.advanceTimersByTimeAsync(UNDO_MS)
+      expect(transport.deleteEventsList).not.toHaveBeenCalled()
+    })
+
+    it('each goes to the server with its own time; what is refused comes back alone', async () => {
+      transport.deleteEventsList.mockResolvedValueOnce(answer(500))
+      transport.getEventsAll.mockRejectedValueOnce(new Error('offline'))
+      useClear().remove(['d'])
+      await flushPromises()
+      transport.getServerTime.mockResolvedValueOnce(107)
+      useClear().remove(['b'])
+      await vi.advanceTimersByTimeAsync(UNDO_MS)
+      expect(transport.deleteEventsList).toHaveBeenCalledWith(['d'], expect.objectContaining({ until: 100 }))
+      expect(transport.deleteEventsList).toHaveBeenCalledWith(['b'], expect.objectContaining({ until: 107 }))
+      expect(toastMessage.value).toBe('Could not delete the event')
+      expect(ids()).toEqual(['d', 'c', 'a'])
+    })
+
+    it('a deletion after the line is gone has a line of its own', async () => {
+      useClear().remove(['d'])
+      await vi.advanceTimersByTimeAsync(UNDO_MS)
+      useClear().remove(['b'])
+      expect(lines()).toEqual(['Event deleted'])
+      runOffer()
+      useClear().remove(['b'])
+      expect(lines()).toEqual(['Event deleted'])
+    })
+
+    it('all of a line leave with the page', async () => {
       useClear().remove(['d'])
       useClear().remove(['b'])
       await flushPromises()
-      expect(transport.deleteEventsList).toHaveBeenCalledExactlyOnceWith(['d'], expect.anything())
-      transport.getEventsAll.mockRejectedValueOnce(new Error('offline'))
-      runToastAction()
-      expect(ids()).toEqual(['c', 'b', 'a'])
+      window.dispatchEvent(new Event('pagehide'))
+      expect(transport.deleteEventsList).toHaveBeenCalledTimes(2)
+      expect(toastOffers.value).toEqual([])
     })
 
     it('names the project it was asked in, also when another one is on screen by then', async () => {
@@ -228,7 +277,7 @@ describe('useClear', () => {
 
     it('leaves favorites alone', () => {
       expect(useClear().remove(['a'])).toBe(false)
-      expect(toastAction.value).toBeNull()
+      expect(toastOffers.value).toEqual([])
       expect(ids()).toEqual(['d', 'c', 'b', 'a'])
     })
 

@@ -6,6 +6,7 @@ import { computed, defineComponent, h, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
 import { providePane } from '@/shared/lib/shell'
+import { toastOffers } from '@/shared/lib/toast'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import EventStream from '../event-stream/event-stream.vue'
@@ -64,6 +65,7 @@ it('X twice at once takes one event, a third X the next one', async () => {
   await wait(600)
   press('x'); await flushPromises()
   expect(ids()).toEqual(['one'])
-  // «Undo» is for the last one only: the first is on its way.
-  expect(del.mock.calls.map(([sent]) => sent)).toEqual([['two']])
+  // One «Undo» for both: nothing is on its way yet.
+  expect(del).not.toHaveBeenCalled()
+  expect(toastOffers.value.map(({ message }) => message)).toEqual(['2 events deleted'])
 })

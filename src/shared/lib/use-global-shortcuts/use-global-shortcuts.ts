@@ -5,7 +5,7 @@ import { useConnectionStore, useEventsStore, useSettingsStore } from '../../stor
 import { RouteName } from '../../types'
 import { isCommandPaletteOpen } from '../command-palette'
 import { navTargetOf, shortcutFor } from '../shortcuts'
-import { runToastAction, toastAction } from '../toast'
+import { lastOffer, runOffer } from '../toast'
 import { hasCommandModifier, isModalOpen, isTextFieldFocused, showToast } from '../use-keyboard-nav'
 
 
@@ -35,11 +35,11 @@ export function useGlobalShortcuts() {
       return
     }
 
-    // Ctrl/⌘+Z: the «Undo» of the notice on screen; in a text field it is the field's.
+    // Ctrl/⌘+Z: the newest «Undo» on screen; in a text field it is the field's.
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && isLetter(e, 'z')) {
-      if (!toastAction.value || isTextFieldFocused()) return
+      if (!lastOffer.value || isTextFieldFocused()) return
       e.preventDefault()
-      runToastAction()
+      runOffer()
       return
     }
 
