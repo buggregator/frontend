@@ -1,6 +1,6 @@
 import { useEventListener, useResizeObserver, useDebounceFn } from '@vueuse/core'
 import { computed, ref, watch, type Ref } from 'vue'
-import { fitContent, openContent, zoomAt, type Opening, type PanZoom, type Size, type ZoomLimits } from './pan-zoom'
+import { NARROW, fitContent, openContent, zoomAt, type Opening, type PanZoom, type Size, type ZoomLimits } from './pan-zoom'
 
 // Ctrl/⌘ + wheel or a pinch zooms at the pointer, a plain wheel scrolls the
 // page; drag to pan, keyboard (+ − 0 and arrows) and fit-to-view on open and
@@ -8,7 +8,6 @@ import { fitContent, openContent, zoomAt, type Opening, type PanZoom, type Size,
 
 const STEP = 1.2
 const PAN = 40
-const NARROW = 700
 
 export const usePanZoom = (
   box: Ref<HTMLElement | undefined>,

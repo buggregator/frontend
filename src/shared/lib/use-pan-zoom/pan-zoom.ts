@@ -20,6 +20,9 @@ export const fitContent = (box: Size, content: Size, limits: ZoomLimits, padding
   return { x, y, k }
 }
 
+// A box narrower than this opens a part that can be read, not the whole.
+export const NARROW = 700
+
 // Where to open what would be too small to read as a whole: at `k`, with the
 // point (x, y) of the content in the corner, never past the content's end.
 export type Opening = { k: number; x: number; y: number }

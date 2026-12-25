@@ -105,41 +105,6 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
       data-test="seq-canvas"
       @keydown="onKeydown"
     >
-      <div
-        v-if="contentSize"
-        class="trace-seq__zoom"
-        role="toolbar"
-        aria-label="Zoom"
-      >
-        <AppButton
-          icon="minus"
-          icon-only
-          label="Zoom out"
-          title="Zoom out (−)"
-          data-test="seq-zoom-out"
-          @click="zoomOut"
-        />
-        <span
-          class="trace-seq__zoom-value"
-          data-test="seq-zoom-value"
-        >{{ percent }}%</span>
-        <AppButton
-          icon="plus"
-          icon-only
-          label="Zoom in"
-          title="Zoom in (+)"
-          data-test="seq-zoom-in"
-          @click="zoomIn"
-        />
-        <AppButton
-          variant="quiet"
-          title="Fit to view (0)"
-          data-test="seq-zoom-fit"
-          @click="fitView"
-        >
-          Fit
-        </AppButton>
-      </div>
       <p
         v-if="loading && !layout"
         class="trace-seq__state"
@@ -312,6 +277,44 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
       </svg>
     </div>
 
+    <!-- Under the drawing: over it they would cover the names of the services. -->
+    <div
+      v-if="contentSize"
+      class="trace-seq__zoom"
+      role="toolbar"
+      aria-label="Zoom"
+      @keydown="onKeydown"
+    >
+      <AppButton
+        icon="minus"
+        icon-only
+        label="Zoom out"
+        title="Zoom out (−)"
+        data-test="seq-zoom-out"
+        @click="zoomOut"
+      />
+      <span
+        class="trace-seq__zoom-value"
+        data-test="seq-zoom-value"
+      >{{ percent }}%</span>
+      <AppButton
+        icon="plus"
+        icon-only
+        label="Zoom in"
+        title="Zoom in (+)"
+        data-test="seq-zoom-in"
+        @click="zoomIn"
+      />
+      <AppButton
+        variant="quiet"
+        title="Fit to view (0)"
+        data-test="seq-zoom-fit"
+        @click="fitView"
+      >
+        Fit
+      </AppButton>
+    </div>
+
     <footer class="trace-seq__foot">
       <span><svg
         width="34"
@@ -425,24 +428,12 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
 }
 
 .trace-seq__zoom {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
   display: flex;
   gap: 2px;
   align-items: center;
-  padding: 2px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  background: var(--card);
-  cursor: default;
-
-  // Not over the names of the services.
-  @media (max-width: 700px) {
-    top: auto;
-    bottom: 8px;
-  }
+  justify-content: flex-end;
+  padding: 2px 8px;
+  border-top: 1px solid var(--edge);
 }
 
 .trace-seq__zoom-value {

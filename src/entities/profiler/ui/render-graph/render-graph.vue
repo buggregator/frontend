@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { VueFlow, useVueFlow } from '@vue-flow/core'
-import { computed, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
+import { NARROW } from '@/shared/lib/use-pan-zoom'
 import type { CallGraph } from '../../lib/call-graph'
 import { formatCost } from '../../lib/metric-format'
 import { countText, useProfileTraits } from '../../lib/profile-traits'
@@ -30,7 +31,7 @@ const { nodes, edges } = mapToVueFlow(props.graph)
 
 const flowId = `call-graph-${useId()}`
 const arrow = `${flowId}-arrow`
-const { zoomIn, zoomOut, fitView, setCenter, setViewport, dimensions, viewport } = useVueFlow(flowId)
+const { zoomIn, zoomOut, fitView, setCenter, setViewport, dimensions, viewport, onMoveStart } = useVueFlow(flowId)
 
 const onPath = computed(() => new Set(props.path))
 const pathEdges = computed(() => new Set(props.path.slice(1).map((id, i) => `e-${props.path[i]}-${id}`)))
@@ -57,16 +58,24 @@ const valueOf = (cost: Record<string, number>) =>
 const MAX_FIT = { maxZoom: 1, padding: 0.08 }
 const center = (id: string, zoom = 1) => {
   const node = nodes.find((n) => n.id === id)
-  if (node) setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, { zoom, duration: 300 })
+  if (!node) return
+  mode = 'moved'
+  setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, { zoom, duration: 300 })
 }
 
 // On a phone the whole of a graph is too small to read: it opens at the start of
 // the longest path, at a size that can be read. «Fit» shows the whole.
 const READABLE = 0.8
-const NARROW = 700
+// What a new width does: opens it again, fits it again, or nothing once the
+// person has moved it.
+let mode: 'open' | 'fit' | 'moved' = 'open'
+const isReady = ref(false)
 const open = async () => {
+  mode = 'open'
   await fitView(MAX_FIT)
   const { width } = dimensions.value
+  // Moved meanwhile.
+  if (mode !== 'open') return
   if (viewport.value.zoom >= READABLE || width >= NARROW) return
   const first = nodes.find((n) => n.id === props.path[0]) ?? [...nodes].sort((a, b) => a.position.y - b.position.y)[0]
   if (!first) return
@@ -77,10 +86,30 @@ const open = async () => {
   })
 }
 
+watch(
+  () => dimensions.value.width,
+  (width) => {
+    if (!width || !isReady.value || mode === 'moved') return
+    if (mode === 'open') open()
+    else fitView(MAX_FIT)
+  }
+)
+// Without an event of the browser it is one of our own moves.
+onMoveStart(({ event }) => {
+  if (event?.sourceEvent) mode = 'moved'
+})
+const moved = <T,>(move: () => T) => {
+  mode = 'moved'
+  return move()
+}
+
 defineExpose({
-  zoomIn: () => zoomIn({ duration: 150 }),
-  zoomOut: () => zoomOut({ duration: 150 }),
-  fit: () => fitView({ ...MAX_FIT, duration: 200 }),
+  zoomIn: () => moved(() => zoomIn({ duration: 150 })),
+  zoomOut: () => moved(() => zoomOut({ duration: 150 })),
+  fit: () => {
+    mode = 'fit'
+    return fitView({ ...MAX_FIT, duration: 200 })
+  },
   center: (id: string) => center(id)
 })
 </script>
@@ -126,7 +155,7 @@ defineExpose({
       :prevent-scrolling="wheelZooms"
       :zoom-activation-key-code="['Control', 'Meta']"
       :style="{ height: `${height}px` }"
-      @nodes-initialized="open"
+      @nodes-initialized="isReady = true, open()"
     >
       <template #node-callGraphNode="{ id, data }">
         <CallGraphNodeComponent
