@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useConnectionStore, useEventsStore, useSettingsStore } from '../../stores'
 import { EventTypes, RouteName } from '../../types'
 import { isCommandPaletteOpen } from '../command-palette'
+import { menuTargets } from '../shortcuts'
 import { isShortcutsOverlayOpen, useGlobalShortcuts } from './use-global-shortcuts'
 
 const memoryStorage = () => {
@@ -91,6 +92,22 @@ describe('useGlobalShortcuts', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/')
+    wrapper.unmount()
+  })
+
+  it('a digit goes where the menu of the look says', async () => {
+    const { router, wrapper } = await setup()
+    press('2')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/profiler')
+    menuTargets.value = [{ id: 'all', label: 'Stream', to: '/' }, { id: 'x', label: 'Errors', to: '/errors' }, { id: 'y', label: 'Saved', to: '/favorites' }]
+    press('2')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/favorites')
+    press('3')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/favorites')
+    menuTargets.value = null
     wrapper.unmount()
   })
 
