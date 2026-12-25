@@ -37,6 +37,14 @@ describe('the error a group leads to', () => {
     expect(ids()).toEqual(['a1', 'b0'])
   })
 
+  it('a list asked for before the delete does not bring the deleted error back', () => {
+    const { groups, ids } = setup()
+    useEventsStore().dropByIds(['b1' as never])
+    groups.value = [group('f1', 'a1'), group('f2', 'b1')]
+    groups.value = [group('f1', 'a1'), group('f2', 'b0')]
+    expect(ids()).toEqual(['a1', 'b0'])
+  })
+
   it('Back to an error that is no longer the newest: its group leads to it again', () => {
     const { groups, openId, ids } = setup()
     groups.value = [group('f1', 'a1'), group('f2', 'b2')]

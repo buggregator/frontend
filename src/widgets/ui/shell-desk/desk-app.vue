@@ -208,8 +208,19 @@ const onListMove = (to: RouteLocationResolved) => {
   return true
 }
 
+// The server has them no more: a list it gave a moment before may still name one.
+const dropped = new Set<string>()
+// A clear by type or time removes here only what this browser has loaded.
+let isByTime = false
+// The one whose row is waited for: a delete is told once per project.
+let awaited: string | undefined
 // The open event was deleted, here or elsewhere: the next one takes its place.
 useEventsStore().$onAction(({ name, args, store, after }) => {
+  if (name === 'dropByIds') (args[0] as string[]).forEach((one) => dropped.add(one))
+  if (name === 'removeByType' || (name === 'dropCleared' && !(args[1] as { uuids?: unknown }).uuids)) {
+    isByTime = true
+    after(() => (isByTime = false))
+  }
   if (name !== 'removeByIds' && name !== 'removeAll') return
   const id = pageId.value
   if (place.value !== 'detail' || !id) return
@@ -217,23 +228,25 @@ useEventsStore().$onAction(({ name, args, store, after }) => {
   const row = openId.value !== id ? paneList.value?.offers.find((offer) => offer.id === openId.value) : undefined
   const wasThere = store.has(id as EventId)
   const offers = paneList.value?.offers ?? []
+  // The error a group leads to may be older than the events the browser has.
+  const names = name === 'removeByIds' && !isByTime ? (args[0] as string[]) : undefined
   after(async () => {
     const there = new Set(store.allEvents().map(({ uuid }) => uuid))
     const isAsked = name === 'removeByIds' && (args[0] as string[]).includes(id)
-    if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id)) return
+    if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id) || awaited === id) return
     const own = offers.find((offer) => offer.id === id)
     // With «Undo» on offer the server still has it, and would name it again.
     const isWaiting = store.clears.some((clear) => clear.ids.has(id as EventId))
     let next = row
     if (own?.group && (own.count ?? 1) > 1 && !isWaiting && !isPhone.value) {
-      next = await nextOfRow(paneList, own)
+      awaited = id
+      next = await nextOfRow(paneList, own, dropped)
+      if (awaited === id) awaited = undefined
       // The person has opened another one meanwhile.
       if (place.value !== 'detail' || pageId.value !== id) return
     }
-    // The error a group leads to may be older than the events the browser has.
-    const names = name === 'removeByIds' ? (args[0] as string[]) : undefined
     const isThere = (offer: PaneOffer) =>
-      there.has(offer.id as EventId) || (!!offer.group && !!names && !names.includes(offer.id))
+      there.has(offer.id as EventId) || (!!offer.group && !!names && !names.includes(offer.id) && !dropped.has(offer.id))
     next ??= nextOf(offers, id, offers.filter((offer) => offer.id !== id && isThere(offer)))
     router.replace(next && !isPhone.value ? next.to : (list.value?.fullPath ?? '/'))
   })

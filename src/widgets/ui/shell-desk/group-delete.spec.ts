@@ -81,11 +81,12 @@ it('the only one of its row, or one with «Undo» on offer: the next row opens a
   useEventsStore().dropByIds(['b1'] as never)
   await flushPromises()
   expect(router.currentRoute.value.path).toBe('/smtp/c1')
+  // b1 is gone for good, though the list still names it.
   await router.push('/smtp/a3')
   await flushPromises()
   useEventsStore().beginDelete(['a3'] as never)
   await flushPromises()
-  expect(router.currentRoute.value.path).toBe('/smtp/b1')
+  expect(router.currentRoute.value.path).toBe('/smtp/c1')
 })
 
 it('the list does not come: the next row opens; another one opened meanwhile stays', async () => {
@@ -100,4 +101,33 @@ it('the list does not come: the next row opens; another one opened meanwhile sta
   await router.push('/smtp/c1')
   await vi.advanceTimersByTimeAsync(6000)
   expect(router.currentRoute.value.path).toBe('/smtp/c1')
+})
+
+it('cleared by type, here or elsewhere: a group whose error the browser has not loaded went too', async () => {
+  const store = useEventsStore()
+  const own = () => (store.events = [{ uuid: 'b1', type: 'sentry', timestamp: 1, payload: {} }] as never)
+  own()
+  await open('/smtp/b1')
+  store.dropCleared(undefined, { until: 5, type: 'sentry', keep_pinned: true })
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/smtp')
+  own()
+  await router.push('/smtp/b1')
+  store.beginClear('sentry' as never)
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/smtp')
+})
+
+it('the newest two of a group deleted at once: never the one that went too', async () => {
+  await open('/smtp/a3')
+  useEventsStore().dropByIds(['a3', 'a4'] as never)
+  rows.value = [offer('f1', 'a4', 4), offer('f2', 'b1', 1)]
+  await flushPromises()
+  // The server tells it on the channel of every project.
+  useEventsStore().dropByIds(['a3', 'a4'] as never)
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/smtp/a3')
+  rows.value = [offer('f1', 'a2', 2), offer('f2', 'b1', 1)]
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/smtp/a2')
 })

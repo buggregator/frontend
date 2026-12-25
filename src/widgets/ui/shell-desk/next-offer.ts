@@ -21,7 +21,7 @@ export const nextOf = (offers: PaneOffer[], id: string, now: PaneOffer[]) => {
  * One of several equal ones was deleted: which one its row leads to now the list
  * learns from the server. Nothing: the row is gone, or the list did not come.
  */
-export const nextOfRow = (list: Ref<PaneList | undefined>, gone: PaneOffer) =>
+export const nextOfRow = (list: Ref<PaneList | undefined>, gone: PaneOffer, dropped: ReadonlySet<string>) =>
   new Promise<PaneOffer | undefined>((resolve) => {
     const done = (offer?: PaneOffer) => {
       stop()
@@ -31,6 +31,6 @@ export const nextOfRow = (list: Ref<PaneList | undefined>, gone: PaneOffer) =>
     const timer = setTimeout(done, WAIT_MS)
     const stop = watch(list, (now) => {
       const row = now && sameRow(now.offers, gone)
-      if (now && row?.id !== gone.id) done(row)
+      if (now && !(row && (row.id === gone.id || dropped.has(row.id)))) done(row)
     })
   })
