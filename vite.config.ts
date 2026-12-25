@@ -64,7 +64,9 @@ export default defineConfig({
           const shell = moduleIds
             .map((id) => id.match(/\/widgets\/ui\/(shell-[a-z]+)\/\1\.vue(\?|$)/)?.[1])
             .find(Boolean);
-          return `assets/${shell ?? '[name]'}-[hash].js`;
+          // Its own file is called «build» by default.
+          const client = moduleIds.some((id) => id.includes('/node_modules/centrifuge/'));
+          return `assets/${shell ?? (client ? 'centrifuge' : '[name]')}-[hash].js`;
         },
         manualChunks(id: string) {
           // Only vue-flow's JS: its stylesheet is imported by the profiler

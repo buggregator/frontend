@@ -58,10 +58,11 @@ const rows = shells.flatMap(({ name, paths }) => {
   const all = [...new Set([...loaded, ...paths])]
   return ['js', 'css'].map((kind) => {
     const budget = kind === 'js' ? BUDGET_KB.js[name] : BUDGET_KB.css
-    const kb = all.filter((p) => p.endsWith(`.${kind}`)).reduce((n, p) => n + statSync(join(DIST, p)).size, 0) / 1000
-    console.log(`first load ${kind}, ${name}: ${kb.toFixed(1)} kB (budget ${budget} kB)`)
+    const files = all.filter((p) => p.endsWith(`.${kind}`))
+    const kb = files.reduce((n, p) => n + statSync(join(DIST, p)).size, 0) / 1000
+    console.log(`first load ${kind}, ${name}: ${kb.toFixed(1)} kB in ${files.length} files (budget ${budget} kB)`)
     if (!(kb <= budget)) errors.push(`${name}: ${kind} is ${kb.toFixed(1)} kB, over the ${budget} kB budget`)
-    return { name, kind, kb, budget }
+    return { name, kind, kb, budget, files: files.length }
   })
 })
 for (const path of new Set([...loaded, ...shells.flatMap((s) => s.paths)])) {
@@ -71,13 +72,13 @@ for (const path of new Set([...loaded, ...shells.flatMap((s) => s.paths)])) {
 if (FIRST_LOAD_JSON) writeFileSync(FIRST_LOAD_JSON, JSON.stringify(rows))
 if (FIRST_LOAD_TABLE) {
   const base = FIRST_LOAD_BASE && existsSync(FIRST_LOAD_BASE) ? JSON.parse(readFileSync(FIRST_LOAD_BASE, 'utf8')) : []
-  const line = ({ name, kind, kb, budget }) => {
+  const line = ({ name, kind, kb, budget, files }) => {
     const before = base.find((r) => r.name === name && r.kind === kind)?.kb
     const change = before === undefined ? '' : `${kb < before ? '−' : '+'}${Math.abs(kb - before).toFixed(1)}`
     const left = (budget - kb).toFixed(1)
-    return `| ${NAMES[name] ?? name}, ${kind} | ${kb.toFixed(1)} | ${change} | ${budget} | ${kb > budget ? `**over by ${(kb - budget).toFixed(1)}**` : left} |`
+    return `| ${NAMES[name] ?? name}, ${kind} | ${kb.toFixed(1)} | ${change} | ${files} | ${budget} | ${kb > budget ? `**over by ${(kb - budget).toFixed(1)}**` : left} |`
   }
-  const table = ['| kB, minified | this PR | against master | limit | left |', '|---|--:|--:|--:|--:|', ...rows.map(line)]
+  const table = ['| kB, minified | this PR | against master | files | limit | left |', '|---|--:|--:|--:|--:|--:|', ...rows.map(line)]
   writeFileSync(FIRST_LOAD_TABLE, ['## First load of each look', '', ...table, ''].join('\n'))
 }
 

@@ -24,7 +24,8 @@ export const useXdebugSessions = (api: Pick<XdebugRequests, 'getConfig' | 'getSe
   const now = ref(Date.now())
 
   const load = async () => {
-    state.value = 'loading'
+    // A read again keeps the page: the skeleton would drop what is typed there.
+    if (state.value !== 'ready') state.value = 'loading'
     try {
       config.value = await api.getConfig()
       all.value = config.value.enabled ? await api.getSessions() : []

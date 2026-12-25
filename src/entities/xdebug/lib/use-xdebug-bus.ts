@@ -10,7 +10,6 @@ type Publication = { channel?: string; data?: { event?: string; data?: unknown }
 const listeners = new Set<Listener>()
 const reconnectListeners = new Set<() => void>()
 let subscribed = false
-let connectedOnce = false
 
 export const dispatchXdebugPublication = (ctx: Publication) => {
   if (ctx.channel !== XDEBUG_CHANNEL || !ctx.data?.event) return
@@ -26,16 +25,14 @@ export const onXdebugMessage = (listener: Listener) => {
     const { centrifuge } = useCentrifuge()
     // An exception in a handler would stop the client for good (centrifuge-js 5.8).
     centrifuge.on('publication', guardHandler('publication', dispatchXdebugPublication))
-    // Events sent while the connection was down are lost: tell the page to
-    // re-read on every connect after the first.
+    // Events sent while the connection was down, or not up yet, are lost: tell
+    // the page to re-read on every connect it hears.
     centrifuge.on(
       'connected',
       guardHandler('connected', () => {
-        if (connectedOnce) reconnectListeners.forEach((listener) => listener())
-        connectedOnce = true
+        reconnectListeners.forEach((listener) => listener())
       })
     )
-    if (centrifuge.state === 'connected') connectedOnce = true
   }
   listeners.add(listener)
   onScopeDispose(() => listeners.delete(listener))
