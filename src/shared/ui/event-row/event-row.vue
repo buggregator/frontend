@@ -12,6 +12,7 @@ type Props = {
   summary: EventSummary
   to: RouteLocationRaw
   time?: string
+  timeHint?: string
   // Nobody has opened it yet.
   hot?: boolean
   // It came a moment ago.
@@ -21,11 +22,13 @@ type Props = {
   count?: number
   // The second line beside the title: a row that only counts.
   short?: boolean
+  // The request it belongs to, where rows are not grouped by it.
+  request?: string
   // The value under the title; the line of an error only where the list is wide.
   withCode?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { time: '', count: 1 })
+const props = withDefaults(defineProps<Props>(), { time: '', timeHint: undefined, count: 1, request: '' })
 
 // The state and the number stand beside the link: a person who tabs through
 // the rows hears them with it.
@@ -86,6 +89,12 @@ const about = computed(() =>
         >{{ summary.state }}</b>
         <HighlightText :text="summary.line" />
       </div>
+      <div
+        v-if="request"
+        class="event-row__line"
+      >
+        {{ request }}
+      </div>
       <code
         v-if="withCode && summary.code"
         class="event-row__code"
@@ -95,6 +104,7 @@ const about = computed(() =>
     <time
       v-if="time"
       class="event-row__time"
+      :title="timeHint"
     >{{ time }}</time>
     <div
       v-if="$slots.actions"
@@ -256,6 +266,11 @@ const about = computed(() =>
   .event-row__text {
     display: flex;
     gap: 8px;
+  }
+
+  // A long second line gives way first: the number is in the title.
+  .event-row__line {
+    flex: 1 1000 0;
   }
 }
 

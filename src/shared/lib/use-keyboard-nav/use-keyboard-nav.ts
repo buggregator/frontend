@@ -51,6 +51,10 @@ export function useKeyboardNav(
     focusedId.value = id
     focusedIndex.value = id ? eventIds.value.indexOf(id) : -1
   }
+  const focusOn = (id: EventId) => {
+    select(id)
+    scrollToFocused()
+  }
 
   // From where the selected event is now: new ones may have come above it.
   const step = (by: 1 | -1) => {
@@ -111,7 +115,10 @@ export function useKeyboardNav(
       switch (id) {
         case 'list-delete':
           if (options.onDelete) {
-            const deletedIndex = focusedIndex.value
+            // Gone already while its deletion is shown: the place it had.
+            const at = ids.indexOf(focusedId.value)
+            const deletedIndex = at < 0 ? focusedIndex.value : at
+            focusedIndex.value = deletedIndex
             options.onDelete(focusedId.value)
             if (ids.length > 1) {
               const nextIndex = deletedIndex < ids.length - 1 ? deletedIndex : deletedIndex - 1
@@ -157,6 +164,7 @@ export function useKeyboardNav(
   return {
     focusedId,
     focusedIndex,
+    focusOn,
     select,
     step,
   }

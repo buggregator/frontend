@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { barGeometry, waterfallScale } from '../../lib/mini-waterfall'
-import { longestSpanId } from '../../lib/trace-graph/trace-graph'
+import { longestSpanId, selfTimes } from '../../lib/trace-graph/trace-graph'
 import type { SentrySpan } from '../../types'
 
 // Loaded when a span is opened: keeps its styles out of the first load (bundle budget).
@@ -51,6 +51,8 @@ const displayList = computed<DisplaySpan[]>(() => {
 
   return result
 })
+
+const self = computed(() => selfTimes(props.spans))
 
 // 14 px a level; a deep trace takes smaller steps, or the names of its last
 // spans would have no room.
@@ -217,8 +219,16 @@ const hint = computed(() =>
           <SpanDetails
             :span="span"
             :trace-id="traceId"
+            :self-ms="self.get(span.span_id)"
             @close="closeDetails(span.span_id)"
-          />
+          >
+            <template #related>
+              <slot
+                name="related"
+                :span="span"
+              />
+            </template>
+          </SpanDetails>
         </div>
       </div>
     </div>

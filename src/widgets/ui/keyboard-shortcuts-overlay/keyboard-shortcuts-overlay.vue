@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { SHORTCUT_GROUPS, capsOf, shortcutsIn } from '@/shared/lib/shortcuts'
+import { SHORTCUT_GROUPS, capsOf, mountedStreams, shortcutsIn } from '@/shared/lib/shortcuts'
 import { useSettingsStore } from '@/shared/stores'
 import { AppDialog, SwitchField } from '@/shared/ui'
 
@@ -19,6 +19,7 @@ const { isSingleKeyShortcutsEnabled, isKeyHintsEnabled } = storeToRefs(settingsS
 
 // Read from the one registry the key handlers use.
 const sections = SHORTCUT_GROUPS
+  .filter((group) => group.id !== 'stream' || mountedStreams.value > 0)
   .map((group) => ({ title: group.title, shortcuts: shortcutsIn(group.id) }))
   .filter((section) => section.shortcuts.length > 0)
 </script>

@@ -84,7 +84,7 @@ const logsId = computed(() => `span-related-logs-${props.spanId}`)
     data-test="span-related"
   >
     <div class="span-related__title">
-      Related
+      Also about this span
     </div>
     <ul class="span-related__list">
       <li
@@ -159,27 +159,45 @@ const logsId = computed(() => `span-related-logs-${props.spanId}`)
 
 <style lang="scss" scoped>
 .span-related {
-  @apply px-3 py-2 border-t border-gray-200 dark:border-gray-700 text-xs;
+  padding: 10px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
+  font-size: 13px;
 }
 
 .span-related__title {
-  @apply text-2xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1;
+  margin-bottom: 4px;
+  font-weight: 600;
 }
 
 .span-related__list {
-  @apply flex flex-wrap gap-x-4 gap-y-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 .span-related__link {
-  @apply text-blue-600 dark:text-blue-400 hover:underline;
-  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60 rounded;
+  color: var(--link);
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 .span-related__logs {
-  @apply mt-2;
+  margin-top: 8px;
 }
 
 .span-related__link--error {
-  @apply text-red-600 dark:text-red-400;
+  color: var(--err);
 }
 </style>
