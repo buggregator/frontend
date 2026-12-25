@@ -1,24 +1,23 @@
 <script lang="ts" setup>
-import { refDebounced } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PAGE_TYPES, PAGES_SETTINGS } from '@/shared/constants'
-import { copyTextToClipboard, copyBlobToClipboard } from '@/shared/lib/clipboard'
-import { facetLabel, useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { copyBlobToClipboard } from '@/shared/lib/clipboard'
+import { eventLink } from '@/shared/lib/event-link'
+import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { usePane, usePaneList, usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
-import { UNFAVORITED_STICKY, useStickyEvents } from '@/shared/lib/sticky-events'
+import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
-import { DEFAULT_PERIOD, useEventsStore, useSettingsStore } from '@/shared/stores'
-import { EventTypes, type PageEventTypes, type ServerEvent, RouteName } from '@/shared/types'
-import { EventTile, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { useEventsStore, useSettingsStore } from '@/shared/stores'
+import { StatusPanel } from '@/shared/ui'
 import { EventCardMapper } from '../event-card-mapper'
 import { KeyHintBar } from '../key-hint-bar'
-import { NoEventsYet, hasSetupHelp } from '../setup-guide'
+import FeedEmpty from './feed-empty.vue'
+import { useFeedEvents, type FeedProps } from './use-feed-events'
 
 // Its own chunk: the first load does not grow with it. The filters
 // themselves are in the page header (row 2).
@@ -26,18 +25,7 @@ const FeedFilterHiddenNote = defineAsyncComponent(
   () => import('../feed-bar/feed-filter-hidden-note.vue')
 )
 
-type Props = {
-  title?: string
-  type: PageEventTypes
-  favoritesOnly?: boolean
-  // A page's own narrowing on top of the type (Sentry exceptions: the level).
-  filter?: (event: ServerEvent<unknown>) => boolean
-  // What the page says when its filter hides every event, instead of the
-  // setup welcome; its action clears the filter (emits `clear-filter`).
-  filterEmpty?: { title: string; text?: string; action: string }
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<FeedProps>(), {
   title: '',
   favoritesOnly: false,
   filter: undefined,
@@ -48,89 +36,17 @@ const props = withDefaults(defineProps<Props>(), {
 // the page's filter.
 const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: number] }>()
 
-const { events, lockedIds } = useEvents()
+const { events } = useEvents()
 const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
-const {
-  searchQuery,
-  listState,
-  listError,
-  keptIds,
-  filters: feedFilters,
-  period
-} = storeToRefs(eventsStore)
+const { listState, listError, keptIds, filters: feedFilters } = storeToRefs(eventsStore)
 
-const allEvents = computed(() => {
-  if (props.type === PAGE_TYPES.ALL_EVENT_TYPES) {
-    return events.items.value
-  }
-  return events.items.value.filter(({ type }) => type === props.type)
-})
-
-// Sticky events (frontend#415) of this page's type, in the order made sticky:
-// in their own block above the feed, not repeated in it. Search, pause and
-// page filters do not hide them: they are kept in sight on purpose.
-const sticky = useStickyEvents()
-const stickyEvents = computed(() => {
-  const byId = new Map(allEvents.value.map((e) => [e.uuid, e]))
-  return sticky.stickyIds.value
-    .map((id) => byId.get(id))
-    .filter((e): e is ServerEvent<unknown> => !!e)
-})
-const stickyIdSet = computed(() => new Set(stickyEvents.value.map(({ uuid }) => uuid)))
-
-const pauseFilteredEvents = computed(() => {
-  const feed = allEvents.value.filter(({ uuid }) => !stickyIdSet.value.has(uuid))
-  if (!keptIds.value) {
-    return feed
-  }
-
-  const kept = new Set(keptIds.value)
-  return feed.filter(({ uuid }) => kept.has(uuid))
-})
-
+const { remove, toggleFavorite, toggleSticky, copyPayload } = useEventActions()
+const { pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
 
 // Feed filters (frontend#225) are mirrored in the page address.
 useFeedFiltersRoute()
 
-const feedFiltersText = computed(() =>
-  feedFilters.value.map((f) => `${facetLabel(f.key)} ${f.not ? '≠' : '='} ${f.value}`).join(' · ')
-)
-const debouncedSearch = refDebounced(searchQuery, 150)
-
-const visibleEvents = computed(() => {
-  let result = pauseFilteredEvents.value
-
-  // Favorites mode: show only pinned events (across all types)
-  if (props.favoritesOnly) {
-    const allEvts = events.items.value
-    result = allEvts.filter(
-      (e) => lockedIds.items.value.includes(e.uuid) && !stickyIdSet.value.has(e.uuid)
-    )
-  }
-
-  if (props.filter) {
-    result = result.filter(props.filter)
-  }
-
-  const query = debouncedSearch.value.toLowerCase().trim()
-  if (!query) {
-    return result
-  }
-
-  return result.filter((event) => {
-    if (event.searchable_text) {
-      return event.searchable_text.toLowerCase().includes(query)
-    }
-    return JSON.stringify(event.payload).toLowerCase().includes(query)
-  })
-})
-
-const total = computed(() =>
-  props.favoritesOnly
-    ? events.items.value.filter(({ uuid }) => lockedIds.items.value.includes(uuid)).length
-    : pauseFilteredEvents.value.length + stickyEvents.value.length
-)
 watch(
   () => [visibleEvents.value.length + stickyEvents.value.length, total.value] as const,
   ([shown, all]) => emit('count', shown, Math.max(shown, all)),
@@ -181,10 +97,6 @@ const findEvent = (id: string) =>
 
 // Beside the list a shell may show the open event (Desk).
 const pane = usePane()
-const linkTo = (event: ServerEvent<unknown>) =>
-  event.type === EventTypes.Sentry
-    ? { name: RouteName.SentryExceptionDetail, params: { id: event.uuid } }
-    : { name: RouteName.EventPage, params: { type: event.type, id: event.uuid } }
 
 const { focusedId, select, step } = useKeyboardNav(navIds, {
   ownsKey: pane?.ownsKey,
@@ -197,40 +109,12 @@ const { focusedId, select, step } = useKeyboardNav(navIds, {
   },
   onOpen: (id) => {
     const event = findEvent(id)
-    if (event) router.push(linkTo(event))
+    if (event) router.push(eventLink(event))
   },
-  onDelete: (id) => {
-    if (lockedIds.items.value.includes(id)) {
-      showToast('Remove the event from favorites to delete it')
-      return
-    }
-    events.removeById(id).then((ok) => ok && showToast('Event deleted'))
-  },
-  onLock: (id) => {
-    if (lockedIds.items.value.includes(id)) {
-      lockedIds
-        .remove(id)
-        .then((ok) => ok && showToast(sticky.isSticky(id) ? UNFAVORITED_STICKY : 'Removed from favorites'))
-    } else {
-      lockedIds.add(id).then((ok) => ok && showToast('Added to favorites'))
-    }
-  },
-  onSticky: (id) => {
-    if (sticky.isSticky(id)) {
-      sticky.unstick(id)
-      showToast('Released from the top; the event is still in favorites')
-    } else if (sticky.stick(id)) {
-      showToast('Kept on top of the list, and added to favorites')
-    }
-  },
-  onCopyPayload: (id) => {
-    const event = findEvent(id)
-    if (event) {
-      copyTextToClipboard(JSON.stringify(event.payload, null, 2)).then(() =>
-        showToast('Payload copied')
-      )
-    }
-  },
+  onDelete: (id) => remove([id]),
+  onLock: toggleFavorite,
+  onSticky: toggleSticky,
+  onCopyPayload: (id) => copyPayload(findEvent(id)),
   onScreenshot: async (id) => {
     // the focused card may be off screen, so not rendered
     if (!stickyIdSet.value.has(id)) await scrollToKey(id, 'auto')
@@ -273,55 +157,17 @@ if (pane?.name === 'list') {
 usePaneList(() => ({
   offers: [...visibleEvents.value, ...stickyEvents.value].map((event) => ({
     id: event.uuid,
-    to: linkTo(event)
+    to: eventLink(event)
   })),
   isLoading: listState.value === 'loading',
   step: (by) => {
     step(by)
     const event = focusedId.value && findEvent(focusedId.value)
-    if (event && event.uuid !== pane?.openId.value) router.push(linkTo(event))
+    if (event && event.uuid !== pane?.openId.value) router.push(eventLink(event))
   }
 }))
 
-// Favorites count the pinned events, not the whole feed.
-// The same number as the page header: every pinned event, search or not.
-const titleCount = computed(() => {
-  if (!props.favoritesOnly) {
-    return allEvents.value.length
-  }
-  const pinnedIds = new Set(lockedIds.items.value)
-  return events.items.value.filter(({ uuid }) => pinnedIds.has(uuid)).length
-})
-
-usePaneTitle(computed(() => `${props.title || 'Events'}: ${titleCount.value} | Buggregator`))
-
-// «HTTP dumps», but «SMTP events».
-const nothingYet = computed(() => {
-  if (props.type === EventTypes.Sentry) {
-    return { title: 'No errors yet', text: 'Good news, or your app is not connected.' }
-  }
-  const name = PAGES_SETTINGS[props.type].sidebarTitle
-  return { title: `No ${name.endsWith('s') ? name : `${name} events`} yet` }
-})
-
-// What the page shows when the feed has no card to show. A failed or running
-// load is not "waiting for events", and an empty search or empty favorites
-// say so instead of the SDK setup welcome.
-// A search is checked before Favorites: pinned events that do not match the
-// search are still favorites.
-const emptyView = computed(() => {
-  if (listState.value === 'loading' && !events.items.value.length) return 'loading'
-  if (debouncedSearch.value.trim()) return 'no-match'
-  if (props.favoritesOnly) return 'no-favorites'
-  if (feedFilters.value.length) return 'no-feed-filter-match'
-  // The page's own filter is on: events may exist, the guide would mislead.
-  if (props.filter) return 'no-filter-match'
-  return 'welcome'
-})
-
-const clearSearch = () => {
-  searchQuery.value = ''
-}
+usePaneTitle(pageTitle)
 </script>
 
 <template>
@@ -408,92 +254,20 @@ const clearSearch = () => {
       />
     </div>
 
-    <template v-else-if="listState !== 'error'">
-      <SkeletonLoader
-        v-if="emptyView === 'loading'"
-        variant="card"
-        :rows="6"
-        aria-label="Loading events"
-      />
-
-      <StatusPanel
-        v-else-if="emptyView === 'no-favorites'"
-        title="No favorites yet"
-        text="The star on an event keeps it here. Favorites also survive Clear."
-        action-label="Open all events"
-        @action="router.push({ name: RouteName.Home })"
-      />
-
-      <StatusPanel
-        v-else-if="emptyView === 'no-match'"
-        :title="`No events match “${debouncedSearch.trim()}”`"
-        action-label="Clear search"
-        @action="clearSearch"
-      />
-
-      <StatusPanel
-        v-else-if="emptyView === 'no-feed-filter-match'"
-        title="No events match these filters"
-        :text="`${feedFiltersText}. New events that match show up here.`"
-        action-label="Clear all filters"
-        data-test="feed-filters-empty"
-        @action="eventsStore.setFilters([])"
-      />
-
-      <StatusPanel
-        v-else-if="emptyView === 'no-filter-match'"
-        :title="filterEmpty?.title ?? 'No events match the filter'"
-        :text="filterEmpty?.text"
-        :action-label="filterEmpty?.action ?? 'Clear the filter'"
-        data-test="feed-filter-empty"
-        @action="emit('clear-filter')"
-      />
-
-      <StatusPanel
-        v-else-if="stickyEvents.length"
-        title="No other events yet"
-        text="New events show up here, under the ones kept on top."
-        data-test="sticky-only"
-      />
-
-      <!-- Before «nothing yet»: that is not known while a period is chosen. -->
-      <StatusPanel
-        v-else-if="period !== DEFAULT_PERIOD"
-        title="No events in this period"
-        text="There are older ones, or none came yet."
-        action-label="Show all time"
-        data-test="empty-period"
-        @action="eventsStore.setPeriod(DEFAULT_PERIOD)"
-      />
-
-      <!-- A page's own empty state (Sentry exceptions with traces or logs
-           arrived, #9237) in place of the setup welcome. -->
-      <slot
-        v-else-if="$slots.empty"
-        name="empty"
-      />
-
-      <!-- «How to connect» opens the setup help of the section (#5941). -->
-      <NoEventsYet
-        v-else-if="hasSetupHelp(type)"
-        :section-id="type"
-        :section-title="PAGES_SETTINGS[type].sidebarTitle"
-        v-bind="nothingYet"
+    <FeedEmpty
+      v-else-if="listState !== 'error'"
+      v-bind="props"
+      :search="debouncedSearch"
+      :has-sticky="stickyEvents.length > 0"
+      @clear-filter="emit('clear-filter')"
+    >
+      <template
+        v-if="$slots.empty"
+        #empty
       >
-        <template #mark>
-          <EventTile
-            :type="type"
-            size="l"
-          />
-        </template>
-      </NoEventsYet>
-
-      <StatusPanel
-        v-else
-        title="No events yet"
-        text="They show up here by themselves, the moment your app sends one."
-      />
-    </template>
+        <slot name="empty" />
+      </template>
+    </FeedEmpty>
   </div>
 </template>
 
