@@ -157,7 +157,12 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
         v-else-if="layout && !layout.arrows.length"
         class="trace-seq__state"
       >
-        This trace made no calls to other services.
+        <template v-if="(sequence?.services.length ?? 0) > 1">
+          No outgoing calls were recorded. «Call graph» shows how the {{ sequence?.services.length }} services are tied.
+        </template>
+        <template v-else>
+          This trace made no calls to other services.
+        </template>
       </p>
       <svg
         v-else-if="layout"

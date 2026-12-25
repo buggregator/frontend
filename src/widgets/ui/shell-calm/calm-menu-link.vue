@@ -25,10 +25,10 @@ const cap = (n: number) => (n > 999 ? '999+' : String(n))
 const isHot = computed(() => props.id === 'errors' && fresh.value > 0)
 const badge = computed(() => (props.counted && total.value ? cap(total.value) : ''))
 // Beside the total, never instead of it: «131» that turns into «1» reads as
-// 130 events lost.
+// 130 events lost. Where only one has room the total stays, in blue.
 const news = computed(() => {
   if (!props.short || !fresh.value) return ''
-  return fresh.value > 99 ? '99+' : `+${fresh.value}`
+  return `+${Math.min(fresh.value, 99)}`
 })
 const label = computed(() =>
   [
@@ -65,13 +65,20 @@ const label = computed(() =>
       />
     </span>
     <span class="calm-item__word">{{ short ? name.short : name.name }}</span>
+    <!-- One line: the news that have no room beside the total drop out of it. -->
     <span
-      v-if="badge"
-      class="calm-item__count"
-    >{{ badge }}</span>
-    <span
-      v-if="news"
-      class="calm-item__count calm-item__count--new"
-    >{{ news }}</span>
+      v-if="badge || news"
+      class="calm-item__counts"
+      :class="{ 'calm-item__counts--new': news }"
+    >
+      <span
+        v-if="badge"
+        class="calm-item__count"
+      >{{ badge }}</span>
+      <span
+        v-if="news"
+        class="calm-item__count"
+      >{{ news }}</span>
+    </span>
   </RouterLink>
 </template>

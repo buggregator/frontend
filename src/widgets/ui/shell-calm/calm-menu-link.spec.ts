@@ -15,7 +15,7 @@ describe('CalmMenuLink', () => {
   it('news stand beside the total, never instead of it', () => {
     expect(counts(131, 0).said).toEqual(['131'])
     expect(counts(132, 1)).toEqual({ said: ['132', '+1'], name: 'HTTP, 1 new, 132 in all' })
-    expect(counts(1500, 240).said).toEqual(['999+', '99+'])
+    expect(counts(1500, 240).said).toEqual(['999+', '+99'])
   })
 
   it('without event counts only the news are left', () => {

@@ -13,7 +13,7 @@ import {
   RequestTimeline,
   errorTitle,
   traceStatusTone,
-  waterfallScale,
+  traceMs,
   TraceCallGraph,
   TraceFlameGraph,
   TraceInsight,
@@ -102,14 +102,14 @@ const facts = computed<Fact[]>(() => {
   const { transaction, summary, spans } = detail.value
   const requestMs = transaction.duration_ms
   // Work that outlasts the request makes the trace longer (#9248).
-  const traceMs = waterfallScale(waterfallSpans.value, requestMs)
+  const wholeMs = traceMs(waterfallSpans.value, requestMs)
   const failed = summary?.failed_spans ?? waterfallSpans.value.filter((s) => s.is_error).length
   // The rest of error_count: exceptions and error lines of the log (server#540).
   const errors = (summary?.error_count ?? 0) - (summary?.failed_spans ?? 0)
   const queries = waterfallSpans.value.filter((s) => spanLane(s) === 'db')
   return [
     { label: 'Request', value: ms(requestMs), tone: isFailed.value ? 'err' : undefined },
-    { label: 'Whole trace', value: Math.round(traceMs) > Math.round(requestMs) ? ms(traceMs) : '' },
+    { label: 'Whole trace', value: Math.round(wholeMs) > Math.round(requestMs) ? ms(wholeMs) : '' },
     { label: 'Spans', value: String(summary?.span_count ?? spans.length) },
     { label: 'Services', value: serviceCount.value ? String(serviceCount.value) : '' },
     { label: 'Failed', value: failed ? String(failed) : '', tone: 'err', hint: 'Spans that failed' },
