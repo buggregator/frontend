@@ -78,7 +78,7 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
     const wrapper = await render({ type: 'smtp' })
     // an async component: wait for it, a fixed sleep is flaky under load
     await vi.waitFor(() => expect(wrapper.find('[data-test="no-events-yet"]').exists()).toBe(true))
-    expect(wrapper.text()).toContain('No SMTP events yet')
+    expect(wrapper.text()).toContain('No mails yet')
 
     await wrapper.get('[data-test="no-events-yet"] button').trigger('click')
     await vi.waitFor(() => expect(document.querySelector('dialog[open]')?.textContent).toContain('SMTP'))

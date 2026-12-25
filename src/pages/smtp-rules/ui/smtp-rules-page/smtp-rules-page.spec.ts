@@ -64,7 +64,7 @@ describe('SmtpRulesPage (#531, design A)', () => {
     const w = await mountAt('/smtp/rules', () => Promise.reject(new TypeError('down')))
     const error = w.get('[data-test="smtp-rules-error"]')
     expect(error.attributes('role')).toBe('alert')
-    expect(error.text()).toContain('Could not load the SMTP rules')
+    expect(error.text()).toContain('Could not load the mail rules')
     vi.stubGlobal('fetch', vi.fn(() => json({ data: [] })))
     await error.get('button').trigger('click')
     await flushPromises()

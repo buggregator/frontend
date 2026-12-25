@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTemplateRef } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { AppButton } from '../app-button'
 import { BugPattern } from '../bug-pattern'
 import { IconSvg, type IconName } from '../icon-svg'
+import { usePageRoom } from './use-page-room'
+
 // One place for "this list could not load" and "nothing here, and why".
 // An error is announced (role="alert"); an empty state is not.
 type Props = {
@@ -27,18 +30,24 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{ action: [] }>()
+
+const room = usePageRoom(useTemplateRef<HTMLElement>('panel'), () => !props.compact)
 </script>
 
 <template>
   <section
+    ref="panel"
     class="status-panel"
+    :style="room"
     :class="[`status-panel--${props.tone}`, { 'status-panel--compact': props.compact }]"
     :role="props.tone === 'error' ? 'alert' : undefined"
   >
-    <BugPattern
+    <div
       v-if="!props.compact"
       class="status-panel__art"
-    />
+    >
+      <BugPattern />
+    </div>
     <div class="status-panel__say">
       <!-- The tile of the type an empty list is for. -->
       <slot name="mark">
@@ -86,8 +95,15 @@ const emit = defineEmits<{ action: [] }>()
   justify-content: center;
   width: 100%;
   min-height: 100%;
-  overflow: hidden;
   padding: 64px 16px;
+}
+
+// Over the padding of the page around it (usePageRoom).
+.status-panel__art {
+  position: absolute;
+  inset: var(--art-inset, 0);
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .status-panel--compact {

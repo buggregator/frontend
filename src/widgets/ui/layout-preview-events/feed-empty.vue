@@ -22,12 +22,18 @@ const feedFiltersText = computed(() =>
   feedFilters.value.map((f) => `${facetLabel(f.key)} ${f.not ? '≠' : '='} ${f.value}`).join(' · ')
 )
 
-// «HTTP dumps», but «SMTP events».
+// Names that are plain words inside a sentence.
+const IN_TEXT: Partial<Record<string, string>> = {
+  [EventTypes.Smtp]: 'mails',
+  [EventTypes.VarDump]: 'var dumps',
+  [EventTypes.XdebugTrace]: 'function traces'
+}
+// «No CSP reports yet», «No mails yet», but «No Ray events yet».
 const nothingYet = computed(() => {
   if (props.type === EventTypes.Sentry) {
     return { title: 'No errors yet', text: 'Good news, or your app is not connected.' }
   }
-  const name = PAGES_SETTINGS[props.type].sidebarTitle
+  const name = IN_TEXT[props.type] ?? PAGES_SETTINGS[props.type].sidebarTitle
   return { title: `No ${name.endsWith('s') ? name : `${name} events`} yet` }
 })
 

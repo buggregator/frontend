@@ -62,6 +62,8 @@ const EventPage = defineComponent({
     const route = useRoute()
     const pane = usePane()!
     usePaneTitle(computed(() => `Event ${route.params.id}`))
+    // Some pages put their own view into the address as they open.
+    if (route.params.id === 'writes') useRouter().replace({ query: { view: 'request' } })
     return { route, pane }
   },
   template: `<PageFrame :title="'Mail ' + route.params.id">
@@ -303,6 +305,16 @@ describe('Desk', () => {
     expect(wide.value).toBe(false)
     expect(page.find('.event').text()).toBe('c')
     expect(mounted).toHaveBeenCalledTimes(1)
+  })
+
+  it('W opens the marked row, also when the first page writes its view into the address', async () => {
+    canBeWide.value = wide.value = true
+    offers.value = ['writes', 'b', 'c']
+    await open('/smtp')
+    await press('w')
+    await flushPromises()
+    expect(page.find('.event').text()).toBe('c')
+    expect(router.currentRoute.value.path).toBe('/smtp/c')
   })
 
   it('only a stream can be wide', async () => {

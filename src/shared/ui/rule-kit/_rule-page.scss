@@ -127,6 +127,13 @@
   font-weight: 500;
 }
 
+// A phone has no such keys: the arrows of a row do it.
+@media (max-width: 700px), (hover: none) {
+  .rules-page__keys {
+    display: none;
+  }
+}
+
 .rules-page__muted {
   color: var(--text-3);
   font-size: 12.5px;

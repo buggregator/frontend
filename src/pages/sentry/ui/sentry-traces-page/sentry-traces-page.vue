@@ -124,7 +124,7 @@ onSentryEvent(() => {
         v-else
         section-id="traces"
         section-title="Traces"
-        kicker="Sentry · Traces"
+        kicker="Traces"
       />
 
       <div
@@ -149,7 +149,7 @@ onSentryEvent(() => {
   @apply flex flex-col h-full;
 }
 .sentry-traces-page__list {
-  @apply flex-1 overflow-auto divide-y divide-gray-200 dark:divide-gray-700;
+  @apply flex-1 divide-y divide-gray-200 dark:divide-gray-700;
 }
 .sentry-traces-page__map {
   @apply flex-1;

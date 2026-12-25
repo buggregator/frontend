@@ -40,7 +40,7 @@ describe('EventPage: tab title', () => {
     })
     await flushPromises()
 
-    expect(document.title).toBe('Sentry > abc | Buggregator')
+    expect(document.title).toBe('Errors > abc | Buggregator')
   })
 
   // #6604 review: a desktop notification opens another error while an error
@@ -65,7 +65,7 @@ describe('EventPage: tab title', () => {
     await flushPromises()
 
     expect(getItem).toHaveBeenLastCalledWith('def')
-    expect(document.title).toBe('Sentry > def | Buggregator')
+    expect(document.title).toBe('Errors > def | Buggregator')
   })
 
   // frontend#416: the server updates the open event in place (same uuid).

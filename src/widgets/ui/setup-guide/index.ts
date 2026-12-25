@@ -7,6 +7,6 @@ export const NoEventsYet = defineAsyncComponent(() => import('./no-events-yet.vu
 export const SetupSample = defineAsyncComponent(() => import('./setup-sample.vue'))
 export const SetupHelpButton = defineAsyncComponent(() => import('./setup-help-button.vue'))
 export { SETUP_SECTION_IDS, hasSetupHelp } from './sections'
-export const SetupHelpPanel = defineAsyncComponent(() => import('./setup-help-panel.vue'))
+export { SetupHelpPanel } from './lazy-help-panel'
 export { fillText } from './fill'
 export { useSetupValues } from './use-setup-values'

@@ -50,6 +50,9 @@ export const listOf = (route: RouteLike) => DETAILS[String(route.name)]?.(route)
 const ID_PARAMS = ['id', 'traceId', 'slug', 'chatId']
 export const idOf = (route: RouteLike) => {
   if (route.name === RouteName.SentryFeedback) return route.query?.id ? String(route.query.id) : undefined
+  // Two projects may have a job of the same name.
+  if (route.name === RouteName.SentryCronJob && route.query?.project)
+    return `${route.query.project}/${route.params.slug}`
   const param = ID_PARAMS.find((name) => typeof route.params[name] === 'string')
   return param ? String(route.params[param]) : undefined
 }

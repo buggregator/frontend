@@ -235,11 +235,11 @@
     {
       "id": "crons",
       "title": "Watch your cron jobs",
-      "lead": "Buggregator takes Sentry Crons check-ins and a plain ping URL. The Crons tab of Sentry shows every job: when it ran, how long it took, and which runs failed, did not come or hung.",
+      "lead": "Buggregator takes Sentry Crons check-ins and a plain ping URL. This page shows every job: when it ran, how long it took, and which runs failed, did not come or hung.",
       "docs": "https://docs.buggregator.dev/config/crons.html",
       "steps": [
         "Use the same DSN as for errors: check-ins go to the same address.",
-        "A job shows up on the Crons tab with its first check-in.",
+        "A job shows up here with its first check-in.",
         "Give it a schedule (the monitor config, or ?schedule= on the ping URL). A run that does not come within the margin is marked Missed; one that starts and does not finish within the max runtime, Timed out. Margin and max runtime are in minutes.",
         "While Buggregator is not running, a run it could not see is shown as «Missed?», not Missed."
       ],
@@ -1163,7 +1163,7 @@
       "lead": "Counters, gauges and distributions from the Sentry metrics API or OpenTelemetry show up here as charts.",
       "docs": "",
       "steps": [
-        "Set up the Sentry SDK with this server's DSN: the Exceptions tab shows how.",
+        "Set up the Sentry SDK with this server's DSN: «How to connect» on Errors shows how.",
         "Count something, as below. A chart appears with the first value."
       ],
       "stacks": [
@@ -1209,7 +1209,7 @@
       "lead": "What people send with the Sentry feedback widget or your own form shows up here and on its error.",
       "docs": "",
       "steps": [
-        "Set up the Sentry JavaScript SDK with this server's DSN: the Exceptions tab shows how.",
+        "Set up the Sentry JavaScript SDK with this server's DSN: «How to connect» on Errors shows how.",
         "Add the widget, or send the text of your own form."
       ],
       "stacks": [

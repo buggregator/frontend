@@ -1,5 +1,6 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { Sentry, SentrySpanPreview, SentryTraceSummary } from '../types'
+import { traceMs } from './mini-waterfall'
 import { useSentryRequests } from './use-sentry-requests'
 
 const PEERS = ['db', 'http', 'cache', 'queue'] as const
@@ -29,6 +30,7 @@ export const useTraceSummary = (payload: MaybeRefOrGetter<Sentry>) => {
         transaction_name: transaction?.transaction_name ?? toValue(payload).transaction ?? '',
         op: transaction?.op ?? '',
         duration_ms: transaction?.duration_ms ?? 0,
+        total_ms: traceMs(spans, transaction?.duration_ms ?? 0),
         span_count: spans.length,
         preview_spans: spans.slice(0, 5).map((s) => ({
           span_id: s.span_id,
