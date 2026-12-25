@@ -1,65 +1,46 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
-import { previewText } from '@/shared/lib/formats'
+import { computed, h } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
-import { HighlightText, IconSvg, PreviewCard } from '@/shared/ui'
+import { HighlightText, later, PreviewCard } from '@/shared/ui'
+import MessageText from '@/shared/ui/message-text/message-text.vue'
 import { senderName } from '../../lib/phone'
-import { smsSummary } from '../../lib/sms-summary'
+import { smsFacts } from '../../lib/sms-facts'
 import type { SmsPayload } from '../../types'
 
-type Props = {
-  event: NormalizedEvent<SmsPayload>
-}
+// The first SMS of the feed brings it. As tall as a short one meanwhile.
+const SmsBubble = later(
+  () => import('../sms-bubble/sms-bubble.vue'),
+  () => h('div', { style: { height: '70px' } }),
+  'Could not load the SMS'
+)
 
-const props = defineProps<Props>()
+const props = defineProps<{ event: NormalizedEvent<SmsPayload> }>()
 
 const from = computed(() => senderName(props.event.payload.from ?? ''))
-const to = computed(() => props.event.payload.to || 'no recipient')
-const text = computed(() => previewText(props.event.payload.message, 320))
+const code = computed(() => smsFacts(props.event.payload).code?.value)
 </script>
 
 <template>
   <PreviewCard
     :event="event"
-    :summary="smsSummary(event.payload).title"
+    :summary="from"
   >
-    <template #subtitle>
-      <HighlightText :text="from" />
-      <IconSvg
-        class="sms-card__arrow"
-        name="arrow-right"
-        size="xs"
-      /><span class="sr-only">to</span>
-      <HighlightText :text="to" />
+    <template #folded>
+      <b class="sms-card__from"><HighlightText :text="from" /></b>
+      {{ ' ' }}<MessageText
+        flat
+        :text="event.payload.message || 'No text'"
+        :code="code"
+      />
     </template>
 
-    <!-- An SMS has no subject: its text is what opens it. -->
-    <RouterLink
-      :to="`/sms/${event.id}`"
-      class="sms-card__text"
-      data-test="sms-card-text"
-    >
-      <HighlightText :text="text || 'No text'" />
-    </RouterLink>
+    <SmsBubble :event="event" />
   </PreviewCard>
 </template>
 
 <style lang="scss" scoped>
-.sms-card__arrow {
-  display: inline-block;
-  margin: 0 5px;
-  color: var(--text-3);
-  vertical-align: -1px;
-}
-
-.sms-card__text {
-  @apply line-clamp-3;
-
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-
-  &:hover {
-    color: var(--link);
-  }
+.sms-card__from {
+  color: var(--text);
+  font-weight: 600;
 }
 </style>

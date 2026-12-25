@@ -22,7 +22,8 @@ type Props = {
   title?: string
   // A line under the title: who to whom, what the error says.
   subtitle?: string
-  // What a folded card says, for a type without a title of its own.
+  // What a folded card says, for a type without a title of its own; drawn by
+  // the slot `folded` when there is one.
   summary?: string
   // Nobody has opened it yet.
   hot?: boolean
@@ -198,14 +199,23 @@ const copyCode = () => {
           @lock="toggleEventLock"
           @sticky="toggleSticky"
           @dblclick="toggleView"
-        />
+        >
+          <template
+            v-if="$slots.folded"
+            #summary
+          >
+            <slot name="folded" />
+          </template>
+        </PreviewCardHeader>
 
         <!-- On a narrow card the head has no room for it. -->
         <p
           v-if="isCollapsed && foldedText"
           class="preview-card__folded"
         >
-          {{ foldedText }}
+          <slot name="folded">
+            {{ foldedText }}
+          </slot>
         </p>
 
         <div

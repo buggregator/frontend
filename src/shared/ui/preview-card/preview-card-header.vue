@@ -172,7 +172,7 @@ const run = (id: string) => ACTIONS[id]?.()
     <span
       v-if="!isOpen && summary"
       class="pc-header__summary"
-    >{{ summary }}</span>
+    ><slot name="summary">{{ summary }}</slot></span>
 
     <div class="pc-header__actions">
       <AppButton

@@ -10,6 +10,8 @@ export type SmtpRejectInfo = {
   kind: SmtpRejectKind
   // the label: «rejected 451 · DATA», «1 of 3 rejected · 452 RCPT», «dropped · DATA»
   label: string
+  // the same in two lines, for the rubber mark: «rejected» over «451 · DATA»
+  mark: { word: string; step: string }
   // the reply the client got: «451 4.3.0 Try again later»; '' for a drop
   reply: string
   stage: SmtpStage
@@ -57,24 +59,23 @@ export const smtpRejectInfo = (payload: RejectSource | null | undefined): SmtpRe
     refused
   }
 
+  const step = STAGE_SHORT[main.stage]
   if (main.action === 'disconnect') {
-    return { ...base, kind: 'dropped', label: `dropped · ${STAGE_SHORT[main.stage]}` }
+    return { ...base, kind: 'dropped', label: `dropped · ${step}`, mark: { word: 'dropped', step } }
   }
 
   const code = main.code ? `${main.code} ` : ''
+  const markStep = main.code ? `${main.code} · ${step}` : step
 
   // A received mail (no rejected, no attempt) with refused recipients: the
   // server took it for at least one other recipient, so it is always partial.
   if (!payload.rejected && !payload.attempt && refusedList.length) {
     const total = Math.max(envelopeCount(payload), refusedList.length + 1)
-    return {
-      ...base,
-      kind: 'partial',
-      label: `${refusedList.length} of ${total} rejected · ${code}${STAGE_SHORT[main.stage]}`
-    }
+    const word = `${refusedList.length} of ${total} rejected`
+    return { ...base, kind: 'partial', label: `${word} · ${code}${step}`, mark: { word, step: markStep } }
   }
 
-  return { ...base, kind: 'rejected', label: `rejected ${code}· ${STAGE_SHORT[main.stage]}` }
+  return { ...base, kind: 'rejected', label: `rejected ${code}· ${step}`, mark: { word: 'rejected', step: markStep } }
 }
 
 export type SmtpTalkLine = {

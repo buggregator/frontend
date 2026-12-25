@@ -44,6 +44,12 @@ export interface SMTPCalendar {
   attendees?: SMTPCalendarAttendee[],
 }
 
+// For the card of the feed: whose stamp the letter has, and what the search looks in.
+export interface SmtpMeta {
+  project: string | null,
+  searchText: string,
+}
+
 export interface SMTP {
   // The Message-ID; null when the email has none.
   id: string | null,
@@ -60,6 +66,12 @@ export interface SMTP {
   // The list preview carries `{type, label}` only.
   parts?: Array<Pick<SMTPPart, 'type' | 'label'> & Partial<SMTPPart>>,
   calendar?: SMTPCalendar,
+  // The list preview only (#12726): the beginning of the text, absent when
+  // there is none. An older server sends none of the three.
+  excerpt?: string,
+  has_html?: boolean,
+  // At most five names.
+  attachments?: { count: number, names?: string[] },
   // SMTP mock rules (#531). rejected: what a rule answered at DATA (the mail
   // was received and is shown) or, for an attempt, the step that stopped it.
   // attempt: a rule stopped the mail before DATA, there is no body.

@@ -86,6 +86,12 @@ it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))(
   expect(weakPairs(rolesOf(skin, theme), text)).toEqual([])
 })
 
+// The sheet of a mail on its card (mail-letter.vue): the card itself, in the dark a step lighter.
+it.each(SKINS.flatMap((skin) => THEMES.map((theme) => [skin, theme] as const)))('writes a letter readably: %s, %s', (skin, theme) => {
+  const paper = theme === 'light' ? '--card' : '--edge'
+  expect(weakPairs(rolesOf(skin, theme), { '--text': [paper], '--text-2': [paper], '--link': [paper] })).toEqual([])
+})
+
 // text-blue-600 and its like: colours of links and states as text.
 it.each(THEMES)('writes links, states and quiet text readably on every ground of the brand skin: %s', (theme) => {
   const vars = rolesOf('brand', theme)

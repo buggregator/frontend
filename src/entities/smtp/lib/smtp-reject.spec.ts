@@ -20,7 +20,7 @@ describe('smtpRejectInfo', () => {
 
   it('refused after DATA: the whole mail is kept', () => {
     const info = smtpRejectInfo({ rejected: rej(), to: [{ email: 'a@b' }] })
-    expect(info).toMatchObject({ kind: 'rejected', label: 'rejected 451 · DATA', reply: '451 4.3.0 Try again later', attempt: false, ruleName: 'flaky-relay' })
+    expect(info).toMatchObject({ kind: 'rejected', label: 'rejected 451 · DATA', mark: { word: 'rejected', step: '451 · DATA' }, reply: '451 4.3.0 Try again later', attempt: false, ruleName: 'flaky-relay' })
   })
 
   it('refused at RCPT for every recipient: an attempt', () => {

@@ -78,6 +78,8 @@ describe('EventCardMapper: an event updated in place', () => {
       props: { event },
       global: { stubs: { RouterLink: RouterLinkStub } },
     })
+    // A mail and an SMS draw their message in a part that loads by itself.
+    await vi.dynamicImportSettled()
     await flushPromises()
 
     const word = shownWord(wrapper, event.payload)
