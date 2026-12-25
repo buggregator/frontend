@@ -233,6 +233,10 @@ const opened = computed(() => (isBeside.value ? (picked.value ?? rows.value[0]) 
 // Another question or project is another list.
 watch([filters, activeProjectKey], () => (picked.value = undefined))
 const pick = (line?: LogLine) => (picked.value = line)
+// The window gets narrow: the line that was picked stays open, in its place.
+watch(isBeside, (is) => {
+  if (!is && picked.value) setExpanded(picked.value, true)
+})
 // Without that place the keys take the focus from row to row.
 useRowKeys(computed(() => (isBeside.value ? null : scroller.value)), '.expandable-row__toggle')
 useListWalk(keys, {

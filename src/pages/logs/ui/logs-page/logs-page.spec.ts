@@ -54,7 +54,7 @@ describe('LogsPage', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   // `beside`: the place of a shell that shows the opened line there.
-  const render = async (path = '/logs', beside?: HTMLElement) => {
+  const render = async (path = '/logs', beside?: HTMLElement, isOn = ref(true)) => {
     const page = { template: '<div/>' }
     const router = createRouter({
       history: createMemoryHistory(),
@@ -70,7 +70,7 @@ describe('LogsPage', () => {
       setup() {
         if (beside)
           providePageSides({
-            isOn: ref(true),
+            isOn,
             places: { list: shallowRef(null), detail: shallowRef(beside) },
             used: { list: ref(0), detail: ref(0) }
           })
@@ -334,8 +334,9 @@ describe('LogsPage', () => {
       Element.prototype.scrollIntoView = vi.fn()
       reply = { list: ['a', 'b', 'c'].map((id) => logLine(id, { body: `line ${id}` })), facets: {} }
       const beside = document.body.appendChild(document.createElement('aside'))
-      const { wrapper } = await render('/logs', beside)
-      return { wrapper, opened: () => beside.querySelector('[data-test="log-details"]')?.textContent ?? '' }
+      const isWide = ref(true)
+      const { wrapper } = await render('/logs', beside, isWide)
+      return { wrapper, isWide, opened: () => beside.querySelector('[data-test="log-details"]')?.textContent ?? '' }
     }
 
     it('the newest line is open there, J goes on from it, a click picks another', async () => {
@@ -347,6 +348,24 @@ describe('LogsPage', () => {
       await wrapper.findAll('[data-test="expandable-row-toggle"]')[2].trigger('click')
       expect(opened()).toContain('line c')
       await press('k')
+      expect(opened()).toContain('line b')
+      wrapper.unmount()
+    })
+
+    it('the line that was picked is unfolded when the window gets narrow, the newest by itself is not', async () => {
+      const { wrapper, isWide, opened } = await openPage()
+      const unfolded = () => wrapper.findAll('[role="listitem"] [data-test="log-details"]').map((el) => el.text())
+      isWide.value = false
+      await flushPromises()
+      expect(unfolded()).toEqual([])
+      isWide.value = true
+      await flushPromises()
+      await press('j')
+      isWide.value = false
+      await flushPromises()
+      expect(unfolded()).toEqual([expect.stringContaining('line b')])
+      isWide.value = true
+      await flushPromises()
       expect(opened()).toContain('line b')
       wrapper.unmount()
     })
