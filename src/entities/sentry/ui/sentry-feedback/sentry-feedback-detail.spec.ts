@@ -18,7 +18,10 @@ const open = async (over: Partial<SentryFeedback> = {}) => {
 const link = (w: Awaited<ReturnType<typeof open>>) => w.get('[data-test="sentry-feedback-error-link"]').text()
 
 describe('one feedback by itself', () => {
-  beforeEach(() => getExceptionDetail.mockReset())
+  // In braces: what it returned would run after each test.
+  beforeEach(() => {
+    getExceptionDetail.mockReset()
+  })
 
   it('names the error behind it, and says where it happened', async () => {
     getExceptionDetail.mockResolvedValue({
@@ -37,7 +40,7 @@ describe('one feedback by itself', () => {
   })
 
   it('an error that is gone keeps its link, feedback without one asks nothing', async () => {
-    getExceptionDetail.mockImplementation(() => Promise.reject(new Error('404')))
+    getExceptionDetail.mockRejectedValue(new Error('404'))
     expect(link(await open())).toBe('Open the error behind it')
     getExceptionDetail.mockClear()
     const w = await open({ event_id: '', url: '' })
