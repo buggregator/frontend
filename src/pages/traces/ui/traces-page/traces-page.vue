@@ -10,14 +10,15 @@ import {
   SetupGuide,
   SetupHelpButton
 } from '@/widgets/ui'
-import { onSentryEvent, ServiceMap, TraceTable, useSentryTraces } from '@/entities/sentry'
+import { onSentryEvent, ServiceMap, traceRows, TraceTable, useSentryTraces } from '@/entities/sentry'
 import type { SentryTrace } from '@/entities/sentry/types'
-import { useNavVariant, usePane, usePaneTitle } from '@/shared/lib/shell'
+import { useNavVariant, usePane, usePaneTitle, useRowList } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { LocalStorageKeys } from '@/shared/types'
 import {
   AppButton,
   PeriodSelect,
+  RowList,
   SegmentedControl,
   type SegmentedOption,
   SelectField,
@@ -223,6 +224,9 @@ const closePane = async () => {
     ?.focus()
 }
 
+const rows = computed(() => traceRows(traces.value))
+const asRows = useRowList(() => rows.value, () => isInitialLoading.value)
+
 // ---- what the page shows ------------------------------------------------------
 const view = computed(() => {
   if (isInitialLoading.value) return 'loading'
@@ -332,6 +336,12 @@ const count = computed(() =>
         section-id="traces"
         section-title="Tracing"
         data-test="traces-empty"
+      />
+
+      <RowList
+        v-else-if="asRows"
+        label="Traces"
+        :rows="rows"
       />
 
       <div

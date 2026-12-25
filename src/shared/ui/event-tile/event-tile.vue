@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { PAGES_SETTINGS } from '../../constants'
 import { EventTypes } from '../../types'
-import { IconSvg } from '../icon-svg'
+import { IconSvg, type IconName } from '../icon-svg'
 
 // The mark of an event. Its shape says what kind of thing happened, its colour
 // which type it is: a beetle broke, a circle took time, an arrow went over the
@@ -26,14 +26,26 @@ const SHAPES: Partial<Record<string, string>> = {
   [EventTypes.Broadcast]: 'arrow',
   [EventTypes.Smtp]: 'bubble',
   [EventTypes.Sms]: 'bubble',
-  [EventTypes.Monolog]: 'plate'
+  [EventTypes.Monolog]: 'plate',
+  trace: 'circle',
+  cron: 'circle',
+  queue: 'circle',
+  chat: 'bubble',
+  feedback: 'bubble'
+}
+// Not feed events, but rows of a list too.
+const ICONS: Partial<Record<string, IconName>> = {
+  [EventTypes.Sentry]: 'errors',
+  trace: 'trace',
+  cron: 'cron',
+  queue: 'queue',
+  chat: 'llm',
+  feedback: 'feedback'
 }
 
 const shape = computed(() => SHAPES[props.type] ?? 'block')
-const icon = computed(() =>
-  props.type === EventTypes.Sentry
-    ? 'errors'
-    : (PAGES_SETTINGS[props.type as keyof typeof PAGES_SETTINGS]?.iconName ?? 'file')
+const icon = computed(
+  () => ICONS[props.type] ?? PAGES_SETTINGS[props.type as keyof typeof PAGES_SETTINGS]?.iconName ?? 'file'
 )
 </script>
 

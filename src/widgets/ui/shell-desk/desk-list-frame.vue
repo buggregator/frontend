@@ -38,7 +38,7 @@ watch(
     <div v-if="!headless" class="desk-list__foot">
       <DeskLive />
       <FollowSwitch
-        v-if="list?.canBeWide"
+        v-if="list?.canFollow"
         class="desk-list__follow"
       />
       <span v-if="!desk?.isPhone.value" class="desk-list__keys" aria-hidden="true">
@@ -93,6 +93,8 @@ watch(
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  // The filters stay on top of the rows.
+  scroll-padding: 44px 0 6px;
   scrollbar-color: var(--line) transparent;
   scrollbar-width: thin;
 

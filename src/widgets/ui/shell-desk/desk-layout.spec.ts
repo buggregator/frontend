@@ -28,6 +28,11 @@ describe('where a page of Desk stands', () => {
       expect(idOf(route)).toBe('x')
     }
   })
+
+  it('a cron job is told from its namesake of another project', () => {
+    const job = (query: object) => idOf({ name: RouteName.SentryCronJob, params: { slug: 'backup' }, query: { ...query } })
+    expect([job({ project: 'shop' }), job({ project: 'blog' }), job({})]).toEqual(['shop/backup', 'blog/backup', 'backup'])
+  })
 })
 
 describe('the words of the menu', () => {

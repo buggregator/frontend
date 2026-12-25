@@ -1,4 +1,5 @@
 export * from './chat-entries'
+export * from './chat-list-row'
 export * from './chat-outline'
 export * from './conversation'
 export * from './format'

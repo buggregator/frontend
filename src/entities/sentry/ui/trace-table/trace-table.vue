@@ -1,11 +1,12 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
-import { daysBetween, formatDate, fromNow, toDate } from '@/shared/lib/formats/date-time'
+import { fromNow } from '@/shared/lib/formats/date-time'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { useRowKeys } from '@/shared/lib/use-row-keys'
 import { RouteName } from '@/shared/types'
 import { EventTag } from '@/shared/ui'
-import { spansLabel, splitRequest, traceStatusTone } from '../../lib/trace-label'
+import { listTime, traceFailure } from '../../lib/list-rows'
+import { spansLabel, splitRequest } from '../../lib/trace-label'
 import type { SentryTrace } from '../../types'
 
 // The trace list (design #12459): one row per trace, read left to right: when,
@@ -56,19 +57,6 @@ useRowKeys(list, '[data-test="trace-row"]', (row) =>
   pick(props.traces.find((t) => t.trace_id === row.dataset.traceId))
 )
 
-// The clock for today, the date before it for another day.
-const timeOf = (ts: string) => {
-  const isToday = daysBetween(toDate(ts), new Date()) === 0
-  return formatDate(ts, isToday ? 'HH:mm:ss' : 'DD.MM HH:mm:ss')
-}
-
-const failedOf = (trace: SentryTrace) => {
-  // Of its spans; error_count adds exceptions and error lines of the log.
-  if (trace.failed_spans) return `${trace.failed_spans} failed`
-  if (trace.error_count) return `${trace.error_count} ${trace.error_count === 1 ? 'error' : 'errors'}`
-  return traceStatusTone(trace.status) === 'error' ? trace.status : ''
-}
-
 // The bars compare the traces on screen: the slowest fills the track.
 const maxMs = computed(() => Math.max(1, ...props.traces.map((t) => t.duration_ms ?? 0)))
 
@@ -78,7 +66,7 @@ const rows = computed(() =>
     return {
       trace,
       to: { name: RouteName.SentryTraceDetail, params: { traceId: trace.trace_id } },
-      failed: failedOf(trace),
+      failed: traceFailure(trace),
       method: request.method,
       route: request.route || trace.trace_id.slice(0, 12),
       op: request.method || !trace.op || trace.op === 'http.server' ? '' : trace.op,
@@ -86,7 +74,7 @@ const rows = computed(() =>
       spans: spansLabel(trace.span_count ?? 0),
       duration: formatDuration(trace.duration_ms ?? 0, { unit: 'ms', style: 'compact' }),
       barPct: Math.max(2, Math.round(((trace.duration_ms ?? 0) / maxMs.value) * 100)),
-      time: timeOf(trace.received_at),
+      time: listTime(trace.received_at),
       age: fromNow(trace.received_at)
     }
   })

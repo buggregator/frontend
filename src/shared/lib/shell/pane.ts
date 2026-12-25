@@ -24,7 +24,10 @@ export type PaneName = 'list' | 'detail'
 export type PaneList = {
   offers: { id: string; to: RouteLocationRaw }[]
   isLoading: boolean
-  step: (by: 1 | -1) => void
+  // Without it the shell goes from link to link.
+  step?: (by: 1 | -1) => void
+  // «Follow the newest» makes sense here: what comes stands on top.
+  canFollow?: boolean
   // It reads well over the whole width too: the shell offers that.
   canBeWide?: boolean
   // What the keys stand on, open or not.
@@ -63,14 +66,45 @@ export const useRoomFor = (width: { pane: number; window: number }) => {
 }
 
 // The page is a list: says to the shell what can be opened from it.
-export const usePaneList = (list: () => PaneList) => {
+// Nothing: another list of this page speaks now.
+export const usePaneList = (list: () => PaneList | undefined) => {
   const pane = usePane()
   if (pane?.name !== 'list') return
   let own: PaneList | undefined
-  watch(list, (value) => (pane.list.value = own = value), { immediate: true })
+  watch(
+    list,
+    (value) => {
+      if (value || pane.list.value === own) pane.list.value = value
+      own = value
+    },
+    { immediate: true }
+  )
   onBeforeUnmount(() => {
     if (pane.list.value === own) pane.list.value = undefined
   })
+}
+
+// A list with two forms: dense rows beside the open one, a table with columns
+// where it has the whole width (W) or stands on a page. True: rows.
+// `more`: what else the list says to the shell; nothing while it is not shown.
+const TABLE_WIDTH = 700
+export const useRowList = (
+  rows: () => PaneList['offers'],
+  isLoading: () => boolean,
+  more: (asRows: boolean) => Partial<PaneList> | undefined = () => ({})
+) => {
+  const pane = usePane()
+  const asRows = computed(() => pane?.name === 'list' && pane.width.value < TABLE_WIDTH)
+  usePaneList(() => {
+    const own = more(asRows.value)
+    return own && {
+      offers: rows().map(({ id, to }) => ({ id, to })),
+      isLoading: isLoading(),
+      canBeWide: true,
+      ...own
+    }
+  })
+  return asRows
 }
 
 // The title of the browser tab. Of two pages on screen the addressed one says it.
