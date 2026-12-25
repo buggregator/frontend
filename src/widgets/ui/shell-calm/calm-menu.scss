@@ -355,7 +355,8 @@
       .calm-menu__heading,
       .calm-menu__types,
       .calm-item__word,
-      .calm-item__count,
+      // With what holds the numbers: empty, it still pushes the icon aside.
+      .calm-item__counts,
       .calm-menu__key,
       .calm-menu__chevron,
       .calm-menu__extra {
@@ -380,6 +381,12 @@
       .calm-menu__live {
         justify-content: center;
         padding: 0;
+      }
+
+      // A scrollbar would move the icons beside it; the pointer opens the menu
+      // before it gets to one.
+      .calm-menu__scroll {
+        scrollbar-width: none;
       }
 
       .calm-menu__scroll::before {
