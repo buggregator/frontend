@@ -101,6 +101,12 @@ watch(scroller, (el) => {
   if (!el) isScrolled.value = hasFocus.value = false
 })
 
+const isOnScreen = (id: string) => {
+  const row = document.getElementById(id)?.getBoundingClientRect()
+  const list = scroller.value?.getBoundingClientRect()
+  return !!row && !!list && row.bottom > list.top && row.top < list.bottom
+}
+
 const favorites = computed(() => new Set(lockedIds.items.value))
 
 const showNew = async () => {
@@ -173,6 +179,16 @@ watch(
 )
 
 useKeepInSight(scroller, () => openLine.value?.id)
+// Older ones come in above an open event that stood at the end by itself.
+watch(
+  () => eventsStore.kind?.isLoadingOlder,
+  async (is) => {
+    const id = openLine.value?.id
+    if (is || !id || !isOnScreen(id)) return
+    await nextTick()
+    if (!isOnScreen(id)) reveal(id)
+  }
+)
 useFollowNewest({
   groups,
   asked,
