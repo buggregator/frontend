@@ -30,7 +30,7 @@ const reject = computed(() => smtpRejectInfo(payload.value))
 const refused = computed(() => (payload.value.rejected_recipients ?? []).map((r) => r.email))
 
 const sheet = ref<HTMLElement | null>(null)
-const { isOpen, isCut, toggle } = useShowMore(() => props.event.id, sheet)
+const { isOpen, isCut, room, toggle } = useShowMore(() => props.event.id, sheet)
 
 const link = computed(() => ({ name: RouteName.EventPage, params: { type: props.event.type, id: props.event.id } }))
 
@@ -38,9 +38,9 @@ const link = computed(() => ({ name: RouteName.EventPage, params: { type: props.
 const { searchQuery } = storeToRefs(useEventsStore())
 const shown = computed(() => {
   const { from, to, attachments, calendar } = payload.value
-  const people = [from?.[0], to?.[0]].flatMap((one) => [one?.name, one?.email])
+  const people = [...(from ?? []), ...(to ?? [])].flatMap((one) => [one?.name, one?.email])
   const answer = [...refused.value, reject.value?.reply, reject.value?.ruleName]
-  return [...people, title.value, text.value, ...(attachments?.names ?? []), calendar?.summary, ...answer].filter(Boolean)
+  return [...people, title.value, text.value, ...(attachments?.names ?? []).slice(0, 2), calendar?.summary, ...answer].filter(Boolean)
 })
 const isFoundFurther = computed(() => {
   const isIn = (one: string | undefined) => !!findHit(one ?? '', searchQuery.value)
@@ -58,6 +58,7 @@ const isFoundFurther = computed(() => {
       ref="sheet"
       class="mail-letter"
       :class="{ 'mail-letter--open': isOpen, 'mail-letter--cut': isCut }"
+      :style="{ '--room': room }"
       data-test="mail-letter"
     >
       <MailHead
@@ -122,7 +123,7 @@ const isFoundFurther = computed(() => {
 .mail-letter {
   --paper: var(--card);
 
-  max-height: 214px;
+  max-height: max(214px, var(--room));
   padding: 11px 16px 13px;
   overflow: hidden;
   border-radius: 3px;
@@ -185,7 +186,7 @@ const isFoundFurther = computed(() => {
 
 @container card (max-width: 700px) {
   .mail-letter:not(.mail-letter--open) {
-    max-height: 208px;
+    max-height: max(208px, var(--room));
   }
 
   .mail-letter {

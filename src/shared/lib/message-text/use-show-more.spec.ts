@@ -1,7 +1,11 @@
-import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import { useEventsStore } from '../../stores'
 import { useShowMore } from './use-show-more'
+
+beforeEach(() => setActivePinia(createPinia()))
 
 const card = (id: string, height: number) =>
   mount(
@@ -12,8 +16,8 @@ const card = (id: string, height: number) =>
           box.value = el as HTMLElement
           if (el) Object.defineProperties(el, { scrollHeight: { value: height, configurable: true }, clientHeight: { value: 200, configurable: true } })
         }
-        const { isOpen, isCut, toggle } = useShowMore(() => id, box)
-        return () => h('div', [h('div', { ref: setBox }), h('button', { onClick: toggle }, `${isOpen.value} ${isCut.value}`)])
+        const { isOpen, isCut, room, toggle } = useShowMore(() => id, box)
+        return () => h('div', { 'data-room': room.value }, [h('div', { ref: setBox }, [h('p', { class: 'message-text' }, useEventsStore().searchQuery && h('mark'))]), h('button', { onClick: toggle }, `${isOpen.value} ${isCut.value}`)])
       }
     })
   )
@@ -34,4 +38,21 @@ it('a card opened stays open when the feed mounts it again, others do not', asyn
   expect(card('two', 300).get('button').text()).toMatch(/^false/)
   await again.get('button').trigger('click')
   expect(again.get('button').text()).toMatch(/^false/)
+})
+
+it('gives the first hit of the search room above the fade, and takes it back', async () => {
+  const one = card('hit', 300)
+  const room = () => one.attributes('data-room')
+  expect(room()).toBe('0px')
+  const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+  rect.mockImplementation(function (this: HTMLElement) {
+    return (this.tagName === 'MARK' ? { bottom: 320 } : { top: 100 }) as DOMRect
+  })
+  useEventsStore().searchQuery = 'word'
+  await flushPromises()
+  expect(room()).toBe('266px')
+  useEventsStore().searchQuery = ''
+  await flushPromises()
+  expect(room()).toBe('0px')
+  rect.mockRestore()
 })

@@ -12,8 +12,9 @@ export type MessageCode = {
 
 const LINK = /https?:\/\/[^\s<>"]+/gi
 const LINK_TAIL = new Set('.,;:!?)]}»\'’”')
-// Alone, not a piece of an order number (NW-20418); «G-482913» is how Google sends a code.
-const DIGITS = /(?<!\w)(?<!(?<!\bG)-)\d{4,8}(?![\w-])/g
+// Alone, not a piece of an order number (NW-20418) or the year of a date
+// (31.12.2026); «G-482913» and «FB-12345» are how Google and Facebook send a code.
+const DIGITS = /(?<!\w|\d[./])(?<!(?<!\b(?:G|FB))-)\d{4,8}(?![\w-])/g
 const CODE_WORD = /(?<!\p{L})(?:(?:pass)?codes?|pins?|otp|passwords?|код(?:а|у|ом|е|ы)?|парол(?:ь|я|ю|ем|е|и))(?!\p{L})/giu
 const SITE_LINE = /(?:^|\n)@([a-z0-9.-]+) #(\w+)(?: @[a-z0-9.-]+)?\s*$/i
 

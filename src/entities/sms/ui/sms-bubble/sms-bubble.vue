@@ -16,7 +16,7 @@ const facts = computed(() => smsFacts(props.event.payload))
 const code = computed(() => facts.value.code?.value ?? '')
 
 const box = ref<HTMLElement | null>(null)
-const { isOpen, isCut, toggle } = useShowMore(() => props.event.id, box)
+const { isOpen, isCut, room, toggle } = useShowMore(() => props.event.id, box)
 </script>
 
 <template>
@@ -42,6 +42,7 @@ const { isOpen, isCut, toggle } = useShowMore(() => props.event.id, box)
           ref="box"
           class="sms-bubble__text"
           :class="{ 'sms-bubble__text--cut': isCut, 'sms-bubble__text--open': isOpen }"
+          :style="{ '--room': room }"
         >
           <MessageText
             v-if="event.payload.message?.trim()"
@@ -117,7 +118,7 @@ const { isOpen, isCut, toggle } = useShowMore(() => props.event.id, box)
 }
 
 .sms-bubble__text {
-  max-height: 168px;
+  max-height: max(168px, var(--room));
   overflow: hidden;
 }
 
@@ -135,7 +136,7 @@ const { isOpen, isCut, toggle } = useShowMore(() => props.event.id, box)
   }
 
   .sms-bubble__text {
-    max-height: 189px;
+    max-height: max(189px, var(--room));
   }
 }
 

@@ -7,10 +7,11 @@ describe('findCode', () => {
   it.each([
     ['Your code is 4417 for order NW-20418', '4417'],
     ['G-482913 is your Google verification code', '482913'],
+    ['FB-12345 is your Facebook confirmation code', '12345'],
     ['Code: 482913.', '482913']
   ])('%s', (text, code) => expect(findCode(text)?.value).toBe(code))
 
-  it.each(['Use the code on your order NW-20418', 'The code of the door opens at 14:00', 'pin A4417'])('no code: %s', (text) => {
+  it.each(['Use the code on your order NW-20418', 'The code of the door opens at 14:00', 'pin A4417', 'Use promo code WINTER24 until 31.12.2026'])('no code: %s', (text) => {
     expect(findCode(text)).toBeNull()
   })
 

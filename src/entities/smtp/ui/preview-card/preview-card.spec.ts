@@ -125,6 +125,14 @@ describe('SMTP preview card: a letter (#12728)', () => {
       expect(card.get('mark').text()).toBe('by hand')
     })
 
+    it('a hit in a recipient behind «+1» is not in the letter; one in the text is, whatever a file behind «+1 more» is called', async () => {
+      const further = async (query: string, more: Partial<SMTP> = {}) =>
+        (await search(query, more, { searchable_text: 'Your payment Northwind Anna anna@example.com b@example.com the bank did not answer. Regards, warehouse 7' }))
+          .text().includes('Found further in the letter')
+      expect(await further('b@example')).toBe(false)
+      expect(await further('warehouse', { attachments: { count: 3, names: ['a.pdf', 'b.pdf', 'warehouse.pdf'] } })).toBe(true)
+    })
+
     it('says that the hit is further in the letter, and only then', async () => {
       const further = async (query: string) => {
         const card = await search(query, {}, { searchable_text: 'Your payment Northwind the bank did not answer. Regards, warehouse 7' })
