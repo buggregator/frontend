@@ -19,9 +19,16 @@ export const useRowKeys = (
 ) => {
   const settings = useSettingsStore()
   const pane = usePane()
-  // Back from the page of a row: from that row, until a key or a click.
+  // Back from the page of a row: from that row, until a click or the focus is in the list.
   let [cameFrom] = wayBack()
-  useEventListener(document, 'pointerdown', () => { cameFrom = '' }, { capture: true })
+  useEventListener(
+    document,
+    ['pointerdown', 'focusin'],
+    (e: Event) => {
+      if (root.value?.contains(e.target as Node)) cameFrom = ''
+    },
+    { capture: true }
+  )
 
   useEventListener(document, 'keydown', (e: KeyboardEvent) => {
     if (e.defaultPrevented || !settings.isSingleKeyShortcutsEnabled) return
@@ -36,7 +43,6 @@ export const useRowKeys = (
     // The focus is elsewhere (in the preview): from the row that is picked.
     const picked = all.findIndex((row) => row.getAttribute('aria-current') === 'true')
     const opened = cameFrom ? all.findIndex((row) => row.getAttribute('href') === cameFrom) : -1
-    cameFrom = ''
     const at = [focused, opened, picked].find((i) => i >= 0) ?? -1
     // No row yet: the first one in sight, not under a head that stays.
     const isInSight = (row: HTMLElement) => {
