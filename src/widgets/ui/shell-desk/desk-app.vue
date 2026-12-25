@@ -159,9 +159,10 @@ const detailPane = paneOf('detail')
 const toggleWide = async () => {
   if (isPhone.value) return
   if (isWide.value) {
-    wide.value = false
+    // The address first: the page shown by itself may write its own into it.
     const marked = paneList.value?.marked ? paneList.value.marked() : keys.markedLink()
     if (marked) await router.push(marked)
+    wide.value = false
     return
   }
   const id = openId.value

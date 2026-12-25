@@ -73,7 +73,7 @@ export const cronRows = (monitors: CronMonitor[], now: number): ListRow[] => {
     const { words, expr } = describeSchedule(m.schedule)
     const last = lastRun(m, now)
     return {
-      id: m.slug,
+      id: m.project ? `${m.project}/${m.slug}` : m.slug,
       to: { name: RouteName.SentryCronJob, params: { slug: m.slug }, query: { project: m.project } },
       type: 'cron',
       summary: {

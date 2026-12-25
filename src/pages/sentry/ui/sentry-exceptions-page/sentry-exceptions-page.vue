@@ -13,10 +13,11 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
-import { usePaneTitle, useRowList } from '@/shared/lib/shell'
+import { usePane, usePaneTitle, useRowList } from '@/shared/lib/shell'
 import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
 import { RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { useGroupIds } from '../../lib/use-group-ids'
 
 usePaneTitle('Sentry Exceptions | Buggregator')
 
@@ -90,8 +91,12 @@ const otherTelemetry = computed(() => (counts.value.traces ?? 0) + (counts.value
 
 // An error sent without an id has no page: as a row it would open nothing.
 const { isOpened } = useOpenedErrors()
+const pane = usePane()
+const idOfGroup = useGroupIds(groupedItems, computed(() => pane?.openId.value))
 const rows = computed(() =>
-  groupedItems.value.filter((group) => group.sample_event_id).map((group) => errorGroupRow(group, isOpened))
+  groupedItems.value
+    .filter((group) => group.sample_event_id)
+    .map((group) => errorGroupRow({ ...group, sample_event_id: idOfGroup(group) }, isOpened))
 )
 const asRows = useRowList(() => rows.value, () => isInitialLoading.value, () => (grouped.value ? {} : undefined))
 

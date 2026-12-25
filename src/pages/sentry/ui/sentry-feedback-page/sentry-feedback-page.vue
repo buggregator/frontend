@@ -24,7 +24,8 @@ const route = useRoute()
 const isDetail = usePane()?.name === 'detail'
 const picked = computed(() => items.value.find(({ id }) => id === route.query.id))
 const rows = computed(() => items.value.map(feedbackRow))
-const asRows = useRowList(() => rows.value, () => isInitialLoading.value)
+// Not wide: its cards there have no link to one feedback that the keys could follow.
+const asRows = useRowList(() => rows.value, () => isInitialLoading.value, () => ({ canBeWide: false }))
 
 // The project and the period are mixed into the request; refetch on a change.
 const { activeProjectKey, period } = storeToRefs(useEventsStore())
