@@ -232,10 +232,17 @@ const picked = shallowRef<LogLine>()
 const opened = computed(() => (isBeside.value ? (picked.value ?? rows.value[0]) : undefined))
 // Another question or project is another list.
 watch([filters, activeProjectKey], () => (picked.value = undefined))
-const pick = (line?: LogLine) => (picked.value = line)
+// Picked since the window was narrow last: later it is folded only by hand.
+let isPickNew = false
+const pick = (line?: LogLine) => {
+  picked.value = line
+  isPickNew = true
+}
 // The window gets narrow: the line that was picked stays open, in its place.
 watch(isBeside, (is) => {
-  if (!is && picked.value) setExpanded(picked.value, true)
+  if (is) return
+  if (picked.value && isPickNew) setExpanded(picked.value, true)
+  isPickNew = false
 })
 // Without that place the keys take the focus from row to row.
 useRowKeys(computed(() => (isBeside.value ? null : scroller.value)), '.expandable-row__toggle')

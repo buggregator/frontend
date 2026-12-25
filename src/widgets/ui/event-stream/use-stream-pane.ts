@@ -90,7 +90,8 @@ export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, held, f
       const first = opens(line)
       return [first, ...line.events.filter((e) => e !== first)].map((event) => ({
         id: event.uuid,
-        to: eventLink(event)
+        to: eventLink(event),
+        row: line.id
       }))
     })
   })

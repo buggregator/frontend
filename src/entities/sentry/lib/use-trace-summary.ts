@@ -10,7 +10,7 @@ const peerOf = (v: unknown): SentrySpanPreview['peer_type'] => PEERS.find((p) =>
 // trace id on every error, with tracing or without (#9237). null: no trace id,
 // nothing stored, or the server did not answer.
 export const useTraceSummary = (payload: MaybeRefOrGetter<Sentry>) => {
-  const { getTraceDetail } = useSentryRequests()
+  const { getTraceDetailOnce } = useSentryRequests()
   const summary = ref<SentryTraceSummary | null>(null)
 
   const traceId = computed(() => {
@@ -22,7 +22,7 @@ export const useTraceSummary = (payload: MaybeRefOrGetter<Sentry>) => {
     summary.value = null
     if (!id) return
     try {
-      const { trace_id, transaction, spans } = await getTraceDetail(id)
+      const { trace_id, transaction, spans } = await getTraceDetailOnce(id)
       // Another event was opened meanwhile.
       if (id !== traceId.value || !spans?.length) return
       summary.value = {

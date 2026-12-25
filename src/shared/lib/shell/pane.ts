@@ -23,6 +23,8 @@ export type PaneName = 'list' | 'detail'
 export type PaneOffer = {
   id: string
   to: RouteLocationRaw
+  // The id of its row on the page, when that is another one.
+  row?: string
   // What the row is of when it stands for several (equal errors) and leads to one
   // of them, and how many: the one it leads to may change.
   group?: string

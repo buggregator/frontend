@@ -1,5 +1,5 @@
 import { useEventListener } from '@vueuse/core'
-import { nextTick, onBeforeUnmount, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import type { PaneList } from '@/shared/lib/shell'
 import { shortcutFor } from '@/shared/lib/shortcuts'
@@ -95,8 +95,19 @@ export const useDeskKeys = (o: Options) => {
       })
     )
   }
+  // The mail of an error may be open, and the list has the error only: the row it
+  // was opened from.
+  let lastRow: string | undefined
+  watch(
+    [o.openId, o.list],
+    ([id, list]) => {
+      const offer = id && list?.offers.find((one) => one.id === id)
+      if (offer) lastRow = offer.row ?? offer.id
+    },
+    { immediate: true }
+  )
   const focusList = (id = o.openId.value) =>
-    ((id && rowOf(id)) || o.listEl.value)?.focus({ preventScroll: true })
+    ((id && rowOf(id)) || (lastRow && rowOf(lastRow)) || o.listEl.value)?.focus({ preventScroll: true })
   // Its row in sight, once the list has loaded it and until its heights settle.
   let stopReveal = () => {}
   const reveal = (id: string) => {
