@@ -4,7 +4,7 @@ import type { EventSection } from '@/shared/ui'
 import RelatedCard from './related-card.vue'
 import { nearbyRows, tiedRows } from './request-rows'
 
-// No number of seconds: `nearOnly` keeps what is close to any part of the request,
+// No number of seconds: the server gives what is close to any part of the request,
 // and a line tells its distance from the event.
 const GUESS = 'A guess: only the time is close, nothing ties these to the request.'
 

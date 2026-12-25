@@ -26,7 +26,7 @@ export type RelatedAnswer = {
   trace_ids: string[]
   // Tied by an id, the event itself among them.
   items: RelatedItem[]
-  // Only close in time.
+  // Only close in time to some part of it, none from another machine.
   nearby: RelatedItem[]
   // Items by kind, those over the limit too.
   counts: Record<string, number>

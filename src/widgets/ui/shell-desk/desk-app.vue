@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, nextTick, provide, reactive, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { RouterView, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationResolved } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
-import { type Pane, type PaneList, type PaneName, providePageSides, type PageSides } from '@/shared/lib/shell'
+import { type Pane, type PaneList, type PaneName, type PaneOffer, providePageSides, type PageSides } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import type { EventId } from '@/shared/types'
@@ -17,6 +17,7 @@ import { idOf, placeOf } from './desk-layout'
 import DeskPane from './desk-pane.vue'
 import DeskSplit from './desk-split.vue'
 import DeskTop from './desk-top.vue'
+import { nextOf, nextOfRow } from './next-offer'
 import { useDeskKeys } from './use-desk-keys'
 import { useDeskPlaces } from './use-desk-places'
 import { ENTRY_IS_THERE, pageNameOf, useDeskWords } from './use-desk-words'
@@ -70,13 +71,6 @@ const openId = computed(() => {
   return trace && !has(id) && has(trace) ? trace : id
 })
 
-// What takes the place of a deleted one: the next of the list, else the one before.
-const nextOf = (offers: PaneList['offers'], id: string, isThere: (id: string) => boolean) => {
-  const at = offers.findIndex((offer) => offer.id === id)
-  if (at < 0) return undefined
-  return [...offers.slice(at + 1), ...offers.slice(0, at).reverse()].find((offer) => isThere(offer.id))
-}
-
 // It stays while it is in the list: a new event does not push it away.
 let lastPick = 0
 // The one picked last, its page may still be loading.
@@ -87,9 +81,8 @@ watch(
   async ([shown, , path], [oldShown, , oldPath]) => {
     if (place.value !== 'list' || isWide.value) return
     const offers = shown?.offers ?? []
-    const isIn = (id: string) => offers.some((offer) => offer.id === id)
-    if (path === oldPath && held && isIn(held)) return
-    const next = path === oldPath && held ? nextOf(oldShown?.offers ?? [], held, isIn) : undefined
+    if (path === oldPath && held && offers.some((offer) => offer.id === held)) return
+    const next = path === oldPath && held ? nextOf(oldShown?.offers ?? [], held, offers) : undefined
     const first = next ?? offers[0]
     const pick = ++lastPick
     held = first?.id
@@ -215,8 +208,25 @@ const onListMove = (to: RouteLocationResolved) => {
   return true
 }
 
+// The server has them no more: a list it gave a moment before may still name one.
+const dropped = new Set<string>()
+// A clear by type or time removes here only what this browser has loaded.
+let isByTime = false
+let isElsewhere = false
+// The one whose row is waited for: a delete is told once per project.
+let awaited: string | undefined
 // The open event was deleted, here or elsewhere: the next one takes its place.
 useEventsStore().$onAction(({ name, args, store, after }) => {
+  if (name === 'dropByIds') (args[0] as string[]).forEach((one) => dropped.add(one))
+  if (name === 'removeByType' || (name === 'dropCleared' && !(args[1] as { uuids?: unknown }).uuids)) {
+    isByTime = true
+    isElsewhere = name === 'dropCleared'
+    after(() => (isByTime = isElsewhere = false))
+  }
+  // Cleared elsewhere there is no «Undo»: what went here is gone for good, starred ones stay.
+  if (name === 'removeByIds' && isElsewhere) {
+    ;(args[0] as string[]).filter((one) => !store.lockedIds.includes(one as EventId)).forEach((one) => dropped.add(one))
+  }
   if (name !== 'removeByIds' && name !== 'removeAll') return
   const id = pageId.value
   if (place.value !== 'detail' || !id) return
@@ -224,11 +234,26 @@ useEventsStore().$onAction(({ name, args, store, after }) => {
   const row = openId.value !== id ? paneList.value?.offers.find((offer) => offer.id === openId.value) : undefined
   const wasThere = store.has(id as EventId)
   const offers = paneList.value?.offers ?? []
-  after(() => {
+  // The error a group leads to may be older than the events the browser has.
+  const names = name === 'removeByIds' && !isByTime ? (args[0] as string[]) : undefined
+  after(async () => {
     const there = new Set(store.allEvents().map(({ uuid }) => uuid))
     const isAsked = name === 'removeByIds' && (args[0] as string[]).includes(id)
-    if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id)) return
-    const next = row ?? nextOf(offers, id, (other) => there.has(other as never))
+    if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id) || awaited === id) return
+    const own = offers.find((offer) => offer.id === id)
+    // With «Undo» on offer the server still has it, and would name it again.
+    const isWaiting = store.clears.some((clear) => clear.ids.has(id as EventId))
+    let next = row
+    if (own?.group && (own.count ?? 1) > 1 && !isWaiting && !isPhone.value) {
+      awaited = id
+      next = await nextOfRow(paneList, own, dropped)
+      if (awaited === id) awaited = undefined
+      // The person has opened another one meanwhile.
+      if (place.value !== 'detail' || pageId.value !== id) return
+    }
+    const isThere = (offer: PaneOffer) =>
+      there.has(offer.id as EventId) || (!!offer.group && !!names && !names.includes(offer.id) && !dropped.has(offer.id))
+    next ??= nextOf(offers, id, offers.filter((offer) => offer.id !== id && isThere(offer)))
     router.replace(next && !isPhone.value ? next.to : (list.value?.fullPath ?? '/'))
   })
 })

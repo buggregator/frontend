@@ -20,6 +20,7 @@ const countsLoaded = ref(true)
 const groupedItems = ref<unknown[]>([])
 const groupsTotal = ref(0)
 const fetchList = vi.fn()
+const filters: { level: string | null; sort?: string } = { level: null }
 
 vi.mock('@/entities/sentry/lib', async () => ({
   ...(await vi.importActual<object>('@/entities/sentry/lib/use-sentry-filters')),
@@ -32,7 +33,7 @@ vi.mock('@/entities/sentry/lib', async () => ({
     isInitialLoading: ref(false),
     total: groupsTotal,
     page: ref(1),
-    filters: { level: null },
+    filters,
     fetchList,
   }),
   onSentryEvent: vi.fn(),
@@ -117,21 +118,24 @@ describe('SentryExceptionsPage', () => {
     expect(wrapper.find('[data-test="grouped-level-empty"]').exists()).toBe(false)
   })
 
-  it('the groups stand by the newest error in them, or by how many there are', async () => {
+  it('the groups stand as the server gives them: by the newest error, or by how many there are', async () => {
     const f = useSentryFilters()
     f.exceptionsView = 'grouped'
     const group = (fingerprint: string, count: number, day: number) => ({ fingerprint, count, last_seen: `2026-12-${day}T10:00:00Z` })
-    // As the server gives them.
-    groupedItems.value = [group('often', 9, 23), group('today', 2, 25), group('once', 1, 24)]
+    groupedItems.value = [group('today', 2, 25), group('often', 9, 23), group('once', 1, 24)]
+    fetchList.mockClear()
     const wrapper = mount(SentryExceptionsPage, {
       global: { stubs: { SentryExceptionGroupCard: { props: ['group'], template: '<i class="group">{{ group.fingerprint }}</i>' }, NoEventsYet: true, RouterLink: RouterLinkStub } }
     })
     await settle()
     const order = () => wrapper.findAll('.group').map((g) => g.text())
-    expect(order()).toEqual(['today', 'once', 'often'])
+    expect(order()).toEqual(['today', 'often', 'once'])
+    expect(filters.sort).toBe('last_seen')
+    expect(fetchList).toHaveBeenCalledTimes(1)
     f.exceptionsSort = 'count'
     await settle()
-    expect(order()).toEqual(['often', 'today', 'once'])
+    expect(filters.sort).toBe('count')
+    expect(fetchList).toHaveBeenCalledTimes(2)
   })
 
   it('cleared: the groups go at once and are asked for again when «Undo» is over', async () => {
@@ -215,7 +219,7 @@ describe('SentryExceptionsPage', () => {
     expect(wrapper.emitted('count')?.slice(1)).toEqual([[{ shown: 3, total: 23 }], [null]])
   })
 
-  it.each([[2, '2 groups'], [250, 'The 2 most frequent of 250 groups']])('of %i groups the server gave two: «%s»', async (all, text) => {
+  it.each([[2, '2 groups'], [250, '2 of 250 groups']])('of %i groups the server gave two: «%s»', async (all, text) => {
     groupedItems.value = ['a', 'b'].map((id) => ({ fingerprint: id, sample_event_id: id, count: 2, last_seen: '2026-12-25T10:00:00Z' }))
     groupsTotal.value = all
     useSentryFilters().exceptionsView = 'grouped'

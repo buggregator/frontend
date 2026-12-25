@@ -460,20 +460,18 @@ export const useEventsStore = defineStore("eventsStore", {
 
       this.removeByIds(eventUuids);
     },
-    // A clear made elsewhere, by names or by time. What came later than its
-    // bound stays, and so do pinned events when it kept them.
+    // A clear made elsewhere. The names are of the events the server deleted. By
+    // time: what came later than its bound stays, and so do pinned events when
+    // it kept them.
     dropCleared(
       project: string | undefined,
       { until, uuids, type, keep_pinned: keepsPinned }: { until: number, uuids?: EventId[], type?: string, keep_pinned?: boolean },
     ) {
       const isGone = (e: ServerEvent<unknown>) => e.timestamp <= until && (!project || (e.project || 'default') === project);
-      const ids = uuids
-        // One that is not in the list may be open by its address.
-        ? uuids.filter((uuid) => this.events.every((e) => e.uuid !== uuid || isGone(e)))
-        : this.events.filter((e) => isGone(e) && (!type || e.type === type)).map(({ uuid }) => uuid);
+      const ids = uuids ?? this.events.filter((e) => isGone(e) && (!type || e.type === type)).map(({ uuid }) => uuid);
       if (!ids.length) return;
 
-      if (keepsPinned) this.removeByIds(ids);
+      if (keepsPinned && !uuids) this.removeByIds(ids);
       else this.dropByIds(ids);
     },
     // The server's list is the truth: after a load, a reconnect or a clear

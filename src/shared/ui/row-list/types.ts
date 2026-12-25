@@ -18,4 +18,6 @@ export type ListRow = {
   bar?: { share: number; tone?: 'err' }
   hot?: boolean
   count?: number
+  // What the row is of, when it stands for several and leads to one of them.
+  group?: string
 }

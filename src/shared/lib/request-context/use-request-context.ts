@@ -1,10 +1,10 @@
 import { computed, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import { useEventsStore } from '../../stores/events'
 import { ApiError, useApiRequest } from '../api-request'
 import { REST_API_URL } from '../io/constants'
-import { NEARBY_SECONDS, nearOnly } from './near'
 import type { RelatedAnswer, RequestStart } from './types'
 
+// Further away in time from every part of the request is no clue (design #12460).
+const NEARBY_SECONDS = 2
 // The most the server gives in one answer.
 const LIMIT = 300
 
@@ -78,13 +78,7 @@ export const useRequestContext = (
   const traceIds = computed(() => answer.value?.trace_ids ?? [])
   const tied = computed(() => items.value.filter((i) => i.matched_by !== 'anchor'))
   const anchor = computed(() => items.value.find((i) => i.matched_by === 'anchor') ?? null)
-  const store = useEventsStore()
-  const nearby = computed(() => {
-    const found = answer.value?.nearby
-    if (!found?.length) return []
-    const byId = new Map(store.events.map((event) => [event.uuid as string, event]))
-    return nearOnly(found, items.value, (id) => byId.get(id))
-  })
+  const nearby = computed(() => answer.value?.nearby ?? [])
   const counts = computed(() => answer.value?.counts ?? {})
   const truncated = computed(() => answer.value?.truncated ?? false)
 
