@@ -46,7 +46,7 @@ it('gives the first hit of the search room above the fade, and takes it back', a
   expect(room()).toBe('0px')
   const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
   rect.mockImplementation(function (this: HTMLElement) {
-    return (this.tagName === 'MARK' ? { bottom: 320 } : { top: 100 }) as DOMRect
+    return (this.tagName === 'MARK' ? { bottom: 320 } : { top: 100 }) as unknown as DOMRect
   })
   useEventsStore().searchQuery = 'word'
   await flushPromises()
