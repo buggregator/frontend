@@ -1,5 +1,5 @@
-import moment from 'moment'
 import { computed, defineAsyncComponent, toValue, type MaybeRefOrGetter } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import type { NormalizedEvent } from '@/shared/types'
 import type { EventSection } from '@/shared/ui'
 import { formatText, mimeText, peopleText } from '../../lib/mail-text'
@@ -68,7 +68,7 @@ export const useSmtpSections = (source: MaybeRefOrGetter<NormalizedEvent<SMTP>>)
       { label: 'Bcc', value: peopleText(p.bcc) },
       { label: 'Reply to', value: peopleText(p.reply_to) },
       { label: 'Message ID', value: p.id },
-      { label: 'Date', value: moment(event.value.date).format('DD.MM.YYYY HH:mm:ss') },
+      { label: 'Date', value: formatDate(event.value.date) },
       { label: 'Method', value: p.calendar?.method },
       { label: 'Format', value: formatText(p) },
       { label: 'Charset', value: metrics.value.charset === 'unknown' ? '' : metrics.value.charset },

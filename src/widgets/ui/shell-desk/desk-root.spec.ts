@@ -1,7 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createMemoryHistory, createRouter, useRoute, useRouter, type Router } from 'vue-router'
 import { setShell, usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
@@ -20,6 +20,7 @@ vi.mock('@/shared/lib/use-events', () => ({
 vi.mock('@/entities/xdebug/lib', () => ({ useXdebugEnabled: () => ref(false) }))
 
 const mounted = vi.fn()
+const requeried = vi.fn()
 const offers = ref(['a', 'b', 'c'])
 const canBeWide = ref(false)
 const { wide } = useStreamPrefs()
@@ -32,6 +33,8 @@ const ListPage = defineComponent({
     const pane = usePane()!
     usePaneTitle(computed(() => `List ${route.path}`))
     const open = (id: string) => router.push(`/smtp/${id}`)
+    // A real list loads again when its filters change.
+    watch(() => route.query, requeried)
     onMounted(() => {
       mounted()
       pane.list.value = {
@@ -55,10 +58,13 @@ const EventPage = defineComponent({
   components: { PageFrame },
   setup() {
     const route = useRoute()
+    const pane = usePane()!
     usePaneTitle(computed(() => `Event ${route.params.id}`))
-    return { route }
+    return { route, pane }
   },
-  template: '<PageFrame :title="`Mail ${route.params.id}`"><p class="event">{{ route.params.id }}</p></PageFrame>'
+  template: `<PageFrame :title="'Mail ' + route.params.id">
+    <p class="event" :data-picked="pane.isPicked.value" @click.stop>{{ route.params.id }}</p>
+  </PageFrame>`
 })
 // A list that says nothing of itself: its rows are links.
 const LinksPage = {
@@ -116,6 +122,7 @@ describe('Desk', () => {
     offers.value = ['a', 'b', 'c']
     canBeWide.value = wide.value = false
     mounted.mockClear()
+    requeried.mockClear()
     setActivePinia(createPinia())
     useSettingsStore().availableEvents = [EventTypes.Smtp, EventTypes.Sentry]
     setShell({ component: ShellDesk, root: DeskRoot })
@@ -160,6 +167,26 @@ describe('Desk', () => {
     expect(page.find('.q').text()).toBe('x')
     expect(router.currentRoute.value.fullPath).toBe('/smtp/b')
     expect(window.history.state.deskList).toBe('/smtp?q=x')
+  })
+
+  it('an event shown by itself is picked once the person acts in it', async () => {
+    await open('/smtp')
+    const picked = () => page.find('.event').attributes('data-picked')
+    expect(picked()).toBe('false')
+    await page.find('.event').trigger('click')
+    expect(picked()).toBe('true')
+    // The address stays the list's; the next one shown by itself is not picked.
+    expect(router.currentRoute.value.path).toBe('/smtp')
+    await router.push('/settings')
+    await flushPromises()
+    offers.value = ['b', 'c']
+    await router.push('/sentry')
+    await flushPromises()
+    expect(page.find('.event').text()).toBe('b')
+    expect(picked()).toBe('false')
+    await page.find('#b').trigger('click')
+    await flushPromises()
+    expect(picked()).toBe('true')
   })
 
   it('Enter goes into the event, Esc back to its row', async () => {
@@ -211,6 +238,28 @@ describe('Desk', () => {
     store.removeByIds(['c'] as never)
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('the way back to the list changes nothing in it', async () => {
+    await open('/')
+    await page.find('#b').trigger('click')
+    await flushPromises()
+    await router.push('/')
+    await flushPromises()
+    expect(requeried).not.toHaveBeenCalled()
+    await router.push('/?q=y')
+    await flushPromises()
+    expect(page.find('.q').text()).toBe('y')
+    expect(requeried).toHaveBeenCalledTimes(1)
+  })
+
+  it('an event opened by a link has its row in sight', async () => {
+    const seen: string[] = []
+    HTMLElement.prototype.scrollIntoView = function () {
+      seen.push(this.id)
+    }
+    await open('/sentry/queues/2')
+    expect(seen).toEqual(['link2'])
   })
 
   it('gives a list with nothing to open the whole width', async () => {

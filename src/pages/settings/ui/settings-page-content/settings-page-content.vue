@@ -295,6 +295,7 @@ useTitle('Settings | Buggregator')
           </SettingsRow>
 
           <SettingsRow
+            v-if="!isHidden(SETTINGS_ITEMS.eventCounts.id)"
             v-slot="{ hintId }"
             :item="SETTINGS_ITEMS.eventCounts"
           >

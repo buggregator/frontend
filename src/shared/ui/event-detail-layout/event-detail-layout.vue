@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate } from '../../lib/formats/date-time'
 
 type Props = {
   title?: string
@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const formattedDate = computed(() =>
-  props.date ? moment(props.date).format('DD.MM.YYYY HH:mm:ss') : ''
+  props.date ? formatDate(props.date) : ''
 )
 </script>
 

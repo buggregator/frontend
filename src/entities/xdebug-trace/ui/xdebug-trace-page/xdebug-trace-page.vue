@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventNote, EventView, FactLine } from '@/shared/ui'
@@ -27,7 +27,7 @@ const facts = computed(() => {
     { label: 'File', value: formatFileSize(p.size), hint: 'The trace as it is stored' }
   ]
 })
-const time = computed(() => (props.event.date ? moment(props.event.date).format('DD.MM.YYYY HH:mm:ss') : ''))
+const time = computed(() => (props.event.date ? formatDate(props.event.date) : ''))
 </script>
 
 <template>

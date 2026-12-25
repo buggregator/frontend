@@ -52,6 +52,7 @@ const openInPane = async (events = streamEvents(), first?: string) => {
   const list = shallowRef<PaneList>()
   const pane: Pane = {
     name: 'list', list, openId: computed(() => openId.value), isBeside: computed(() => isBeside.value),
+    width: ref(400), isPicked: computed(() => true),
     isAddressed: computed(() => false), ownsKey: (e) => !['j', 'k', 'Enter'].includes(e.key)
   }
   const store = useEventsStore()
