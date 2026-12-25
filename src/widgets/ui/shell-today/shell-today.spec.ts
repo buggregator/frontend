@@ -47,8 +47,8 @@ describe('ShellToday: the header', () => {
     [RouteName.Traces, { title: 'Traces' }, 'Home/Observe/Traces'],
     [
       RouteName.SentryQueueJob,
-      { title: 'Queue job', crumbs: [{ label: 'Queues' }] },
-      'Home/Sentry'
+      { title: 'SendOrderMail', crumbs: [{ label: 'Queues' }] },
+      'Home/Queues/SendOrderMail'
     ],
     [
       RouteName.SentryTraceDetail,
