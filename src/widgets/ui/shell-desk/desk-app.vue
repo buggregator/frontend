@@ -8,6 +8,7 @@ import { type Pane, type PaneList, type PaneName } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { LocalStorageKeys } from '@/shared/types'
+import { useStreamPrefs } from '../event-stream/use-stream-prefs'
 import { useMenu } from '../menu'
 import { ShellOverlays, useShellFeed } from '../shell-parts'
 import { DESK } from './desk-context'
@@ -47,7 +48,13 @@ const hasList = computed(() => !!list.value && (place.value === 'list' || place.
 const paneList = shallowRef<PaneList>()
 const isHeadless = ref(false)
 const passive = shallowRef<RouteLocationNormalizedLoaded>()
-const isPassive = computed(() => place.value === 'list' && !!passive.value && !isPhone.value)
+// An opened event stands beside the list again; closed, the list is wide as before.
+const { wide } = useStreamPrefs()
+const isWide = computed(
+  () => wide.value && !isPhone.value && place.value === 'list' && !!paneList.value?.canBeWide
+)
+const isBeside = computed(() => !isPhone.value && !isWide.value)
+const isPassive = computed(() => place.value === 'list' && !!passive.value && isBeside.value)
 const detail = computed(() => (place.value === 'detail' ? route.value : isPassive.value ? passive.value : undefined))
 const openId = computed(() => detail.value && idOf(detail.value))
 
@@ -63,9 +70,9 @@ let lastPick = 0
 // The one picked last, its page may still be loading.
 let held: string | undefined
 watch(
-  [paneList, place, () => list.value?.path],
+  [paneList, place, () => list.value?.path, isWide],
   async ([shown, , path], [oldShown, , oldPath]) => {
-    if (place.value !== 'list') return
+    if (place.value !== 'list' || isWide.value) return
     const offers = shown?.offers ?? []
     const isIn = (id: string) => offers.some((offer) => offer.id === id)
     if (path === oldPath && held && isIn(held)) return
@@ -86,6 +93,7 @@ watch(
 // Nothing can be opened: the list says so over the whole width.
 const isAlone = computed(
   () =>
+    isWide.value ||
     place.value === 'list' &&
     (isHeadless.value || (!!paneList.value && !paneList.value.isLoading && !paneList.value.offers.length))
 )
@@ -116,19 +124,40 @@ const keys = useDeskKeys({
   list: paneList,
   openId,
   isPhone,
+  isWide,
+  canBeWide: computed(() => !!paneList.value?.canBeWide),
+  toggleWide: () => toggleWide(),
   passive: computed(() => (isPassive.value ? passive.value?.fullPath : undefined)),
   back
 })
 const paneOf = (name: PaneName): Pane => ({
   name,
   openId,
+  isBeside,
   list: paneList,
   isAddressed: computed(() => (place.value === 'list') === (name === 'list')),
   ownsKey: name === 'list' ? keys.listOwns : keys.detailOwns
 })
 const listPane = paneOf('list')
 const detailPane = paneOf('detail')
-provide(DESK, { isPhone, isHeadless, isAlone, hasDetail: computed(() => !!detail.value), step: keys.step, back })
+
+// Back beside the event, the row the keys stood on is the one that opens.
+const toggleWide = async () => {
+  if (isPhone.value) return
+  if (isWide.value) {
+    wide.value = false
+    const marked = paneList.value?.marked?.()
+    if (marked) await router.push(marked)
+    return
+  }
+  const id = openId.value
+  const inDetail = !!detailEl.value?.contains(document.activeElement)
+  wide.value = true
+  if (place.value === 'detail') await router.push(list.value?.fullPath ?? '/')
+  await nextTick()
+  if (inDetail) keys.focusList(id)
+}
+provide(DESK, { isPhone, isHeadless, isAlone, isWide, toggleWide, hasDetail: computed(() => !!detail.value), step: keys.step, back })
 
 // A filter or a search of the list keeps the event that is open.
 const onListMove = (to: RouteLocationResolved) => {

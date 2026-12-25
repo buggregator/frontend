@@ -4,13 +4,14 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useOpenedErrors } from '@/entities/sentry'
 import { PAGE_TYPES } from '@/shared/constants'
+import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
-import { RouteName, type ServerEvent } from '@/shared/types'
 import { StatusPanel } from '@/shared/ui'
 import { FeedEmpty, useFeedEvents, type FeedProps } from '../layout-preview-events'
 import { unopenedError } from './fold-lines'
@@ -19,24 +20,29 @@ import { hasHead, isWaiting, SILENCE_SECONDS } from './group-head'
 import NewEventsBar from './new-events-bar.vue'
 import StreamGroup from './stream-group.vue'
 import type { StreamGroup as Group, StreamLine } from './types'
+import { useFollowNewest } from './use-follow-newest'
 import { useHeldEvents } from './use-held-events'
+import { useKeepInSight } from './use-keep-in-sight'
+import { usePendingNavigation } from './use-pending-navigation'
+import { useReveal } from './use-reveal'
 import { useSeconds } from './use-seconds'
 import { useStreamKeys } from './use-stream-keys'
+import { useStreamNews } from './use-stream-news'
+import { useStreamPane } from './use-stream-pane'
 import { useStreamPrefs } from './use-stream-prefs'
 import { useTraceHeads } from './use-trace-heads'
 
 // The events as rows, grouped by the request they belong to (look Desk, design
-// #12460). It takes what LayoutPreviewEvents takes and stands in its place.
+// #12460). It takes what LayoutPreviewEvents takes and stands in its place;
+// what is opened from it a shell shows beside it (`useStreamPane`).
 const FeedFilterHiddenNote = defineAsyncComponent(
   () => import('../feed-bar/feed-filter-hidden-note.vue')
 )
 
-// `openId`: the event that is open beside the list.
-const props = withDefaults(defineProps<FeedProps & { openId?: string }>(), {
+const props = withDefaults(defineProps<FeedProps>(), {
   title: '',
   filter: undefined,
-  filterEmpty: undefined,
-  openId: undefined
+  filterEmpty: undefined
 })
 const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: number] }>()
 
@@ -45,10 +51,11 @@ const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
 const { events, lockedIds } = useEvents()
 const { listState, listError, listFor, keptIds, newWhilePaused, filters: feedFilters } = storeToRefs(eventsStore)
-const { stickyEvents, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
-const { follow, wide } = useStreamPrefs()
+const { pageTitle, stickyEvents, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
+const { follow } = useStreamPrefs()
 const { isOpened } = useOpenedErrors()
 useFeedFiltersRoute()
+usePaneTitle(pageTitle)
 
 watch(
   () => [visibleEvents.value.length + stickyEvents.value.length, total.value] as const,
@@ -92,38 +99,6 @@ watch(scroller, (el) => {
 
 const favorites = computed(() => new Set(lockedIds.items.value))
 
-// ---- what came while the page was open ----
-const fresh = ref(new Set<string>())
-const note = ref('')
-watch(
-  () => [visibleEvents.value, asked.value] as const,
-  ([list, now], [before, askedBefore]) => {
-    if (now !== askedBefore || listState.value !== 'ready') return
-    const known = new Set(before.map(({ uuid }) => uuid))
-    const came = list.filter(({ uuid }) => !known.has(uuid))
-    if (!came.length) return
-    came.forEach(({ uuid }) => fresh.value.add(uuid))
-    note.value = `${came.length} new ${came.length === 1 ? 'event' : 'events'}`
-  }
-)
-
-const linkTo = ({ type, uuid }: ServerEvent<unknown>) => ({
-  name: RouteName.EventPage,
-  params: { type, id: uuid }
-})
-
-// Only a new request: an event more in the one that is open does not leave it.
-watch(
-  () => [groups.value, asked.value] as const,
-  ([list, now], [before, askedBefore]) => {
-    if (!follow.value || now !== askedBefore || listState.value !== 'ready') return
-    const known = new Set(before.map(({ key }) => key))
-    const [newest] = list.filter(({ key }) => !known.has(key))
-    // Not a step in the history of the browser: they may come by the second.
-    if (newest) router.replace(linkTo(newest.lines[0].target))
-  }
-)
-
 const showNew = async () => {
   if (keptIds.value) eventsStore.resume()
   release()
@@ -141,7 +116,9 @@ const lines = computed(() => {
 const lineIds = computed(() => [...lines.value.keys()])
 const { remove, toggleFavorite, toggleSticky, copyPayload } = useEventActions()
 const targetOf = (id: string) => lines.value.get(id)?.line.target
-const open = (line?: StreamLine) => line && router.push(linkTo(unopenedError(line, isOpened) ?? line.target))
+// What a click on the row opens.
+const opens = (line: StreamLine) => unopenedError(line, isOpened) ?? line.target
+const open = (line?: StreamLine) => line && router.push(eventLink(opens(line)))
 const removeLine = (line?: StreamLine) => line && remove(line.events.map(({ uuid }) => uuid))
 
 const onTarget = (id: string, act: (uuid: string) => unknown) => {
@@ -149,12 +126,13 @@ const onTarget = (id: string, act: (uuid: string) => unknown) => {
   if (target) act(target.uuid)
 }
 
-const { focusedId, focusOn } = useKeyboardNav(lineIds, {
-  scrollToId: async (id) => {
-    const key = lines.value.get(id)?.key
-    if (key && !document.getElementById(id)) await scrollToKey(key, 'auto')
-    document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' })
-  },
+const { reveal, revealAtOnce } = useReveal(async (id) => {
+  const key = lines.value.get(id)?.key
+  if (key) await scrollToKey(key, 'auto')
+})
+const { focusedId, focusOn, select, step } = useKeyboardNav(lineIds, {
+  ownsKey: usePane()?.ownsKey,
+  scrollToId: revealAtOnce,
   onOpen: (id) => open(lines.value.get(id)?.line),
   onDelete: (id) => removeLine(lines.value.get(id)?.line),
   onLock: (id) => onTarget(id, toggleFavorite),
@@ -172,25 +150,31 @@ const nextError = () => {
   focusOn(next.line.id)
   open(next.line)
 }
-useStreamKeys({ nextError, showNew, toggleWide: () => (wide.value = !wide.value) })
+useStreamKeys({ nextError, showNew })
 
-// Who looks at one of equal events has seen the row.
-watch(
-  () => props.openId,
-  (id) => {
-    const row = id && [...lines.value.values()].find(({ line }) => line.events.some(({ uuid }) => uuid === id))
-    if (row) row.line.events.forEach(({ uuid }) => fresh.value.delete(uuid))
-  },
-  { immediate: true }
-)
+// ---- beside the open event ----
+const isLoading = computed(() => listState.value === 'loading')
+const isReady = computed(() => listState.value === 'ready')
+const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
 
+useKeepInSight(scroller, () => openLine.value?.id)
+useFollowNewest({
+  groups,
+  asked,
+  isReady,
+  isBlocked: usePendingNavigation(),
+  show: (line) => {
+    if (!isBeside.value) return
+    // Not a step in the history of the browser: they may come by the second.
+    router.replace(eventLink(opens(line)))
+    reveal(line.id)
+  }
+})
+const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, openLine })
 </script>
 
 <template>
-  <div
-    class="event-stream"
-    :class="{ 'event-stream--wide': wide }"
-  >
+  <div class="event-stream">
     <FeedFilterHiddenNote
       v-if="feedFilters.length"
       :type="type"

@@ -3,6 +3,7 @@ export * from './feed-controls';
 export * from './event-controls';
 export * from './event-card-mapper';
 export * from './preview-card-default';
+export * from './event-feed';
 export * from './layout-preview-events';
 export * from './key-hint-bar';
 export * from './setup-guide';
