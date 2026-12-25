@@ -5,6 +5,7 @@ import { computed, defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 import { useOpenedErrors } from '@/entities/sentry'
 import { ALL_EVENT_TYPES } from '@/shared/constants'
 import { providePane, type Pane, type PaneList } from '@/shared/lib/shell'
+import { applyKindLoad, startKindLoad } from '@/shared/lib/use-events/kind-load'
 import { useEventsStore } from '@/shared/stores'
 import type { PageEventTypes } from '@/shared/types'
 import EventStream from './event-stream.vue'
@@ -441,6 +442,20 @@ describe('EventStream', () => {
     router.push.mockClear()
     press('e')
     expect(router.push.mock.lastCall?.[0].params.id).not.toBe(first)
+  })
+
+  it('older ones of a kind join the list while it is read, they are no news', async () => {
+    const store = await open(streamEvents(), { type: 'smtp' })
+    const before = rows().length
+    await read()
+    Object.assign(store, { listLoads: 1, listFor: store.listQuestion() })
+    store.kind!.isWhole = false
+    const old = { ...store.events.find((e) => e.type === 'smtp'), uuid: 'old-mail', timestamp: 5 }
+    const load = startKindLoad(store, true)!
+    applyKindLoad(store, load.seq, { events: [old as never], limit: load.limit })
+    await flushPromises()
+    expect(bar().exists()).toBe(false)
+    expect(rows()).toHaveLength(before + 1)
   })
 
   it('a pause leaves what waits outside the list, and counts it', async () => {

@@ -14,6 +14,7 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
+import type { EventId } from '@/shared/types'
 import { StatusPanel } from '@/shared/ui'
 import { FeedEmpty, useFeedEvents, type FeedProps } from '../layout-preview-events'
 import { unopenedError } from './fold-lines'
@@ -41,6 +42,8 @@ const FeedFilterHiddenNote = defineAsyncComponent(
   () => import('../feed-bar/feed-filter-hidden-note.vue')
 )
 
+const FeedOlder = defineAsyncComponent(() => import('../feed-older').then((m) => m.FeedOlder))
+
 const props = withDefaults(defineProps<FeedProps>(), {
   title: '',
   filter: undefined,
@@ -53,8 +56,8 @@ const pane = usePane()
 const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
 const { events, lockedIds } = useEvents()
-const { listState, listError, listFor, keptIds, newWhilePaused, filters: feedFilters } = storeToRefs(eventsStore)
-const { pageTitle, stickyEvents, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
+const { listFor, keptIds, newWhilePaused, filters: feedFilters } = storeToRefs(eventsStore)
+const { load, older, pageTitle, stickyEvents, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
 const { follow } = useStreamPrefs()
 const { isOpened } = useOpenedErrors()
 useFeedFiltersRoute()
@@ -76,7 +79,8 @@ const asked = computed<unknown[]>((before) => {
   const now = [listFor.value, props.type, props.favoritesOnly, debouncedSearch.value, props.filter]
   return before && now.every((part, i) => part === before[i]) ? before : now
 })
-const { shown, held, release } = useHeldEvents(visibleEvents, isReading, asked)
+const isOlder = (id: string) => eventsStore.olderIds.has(id as EventId)
+const { shown, held, release } = useHeldEvents(visibleEvents, isReading, asked, isOlder)
 watch(follow, (on) => on && release())
 
 // ---- groups ----
@@ -109,6 +113,12 @@ const rendered = computed(() => groups.value.slice(range.value.start, range.valu
 watch(scroller, (el) => {
   if (!el) isScrolled.value = hasFocus.value = false
 })
+
+const isOnScreen = (id: string) => {
+  const row = document.getElementById(id)?.getBoundingClientRect()
+  const list = scroller.value?.getBoundingClientRect()
+  return !!row && !!list && row.bottom > list.top && row.top < list.bottom
+}
 
 // A row shows only the clock: where the day changes, a line says it.
 const today = useToday()
@@ -173,8 +183,8 @@ const nextError = () => {
 useStreamKeys({ nextError, showNew })
 
 // ---- beside the open event ----
-const isLoading = computed(() => listState.value === 'loading')
-const isReady = computed(() => listState.value === 'ready')
+const isLoading = computed(() => load.value.state === 'loading')
+const isReady = computed(() => load.value.state === 'ready')
 const headKey = computed(() => {
   const id = pane?.isWhole?.value && !isFlat.value ? pane.openId.value : undefined
   const group = id && groups.value.find(({ events }) => events.some(({ uuid }) => uuid === id))
@@ -182,11 +192,33 @@ const headKey = computed(() => {
 })
 const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, headKey, isLoading, held: () => held.value.length, focusedId, select, focusOn, step })
 
+// Older than the list goes, by a link or after a reload.
+watch(
+  () => (isReady.value && !openLine.value ? openId.value : undefined),
+  async (id) => {
+    if (!id || eventsStore.has(id as EventId)) return
+    const event = await events.getItem(id as EventId).catch(() => null)
+    if (event) (await import('@/shared/lib/use-events/kind-load')).keepOpened(eventsStore, event)
+  },
+  { immediate: true }
+)
+
 useKeepInSight(scroller, () => openLine.value?.id)
+// Older ones come in above an open event that stood at the end by itself.
+watch(
+  () => eventsStore.kind?.isLoadingOlder,
+  async (is) => {
+    const id = openLine.value?.id
+    if (is || !id || !isOnScreen(id)) return
+    await nextTick()
+    if (!isOnScreen(id)) reveal(id)
+  }
+)
 useFollowNewest({
   groups,
   asked,
   isReady,
+  isOlder,
   isBlocked: usePendingNavigation(),
   show: (line) => {
     if (!isBeside.value) return
@@ -195,7 +227,7 @@ useFollowNewest({
     reveal(line.id)
   }
 })
-const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, openLine })
+const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, isOlder, openLine })
 </script>
 
 <template>
@@ -206,11 +238,11 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, o
     />
     <!-- Above the rows: live events keep coming after a failed load. -->
     <StatusPanel
-      v-if="listState === 'error'"
+      v-if="load.state === 'error'"
       tone="error"
       :compact="groups.length > 0"
       title="Could not load events"
-      :text="listError"
+      :text="load.error"
       action-label="Try again"
       @action="events.getAll()"
     />
@@ -296,9 +328,14 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, o
           @favorite="toggleFavorite($event.target.uuid)"
         />
       </div>
+      <FeedOlder
+        v-if="older"
+        v-bind="older"
+        :root="scroller"
+      />
     </div>
     <FeedEmpty
-      v-else-if="listState !== 'error'"
+      v-else-if="load.state !== 'error'"
       v-bind="props"
       :search="debouncedSearch"
       :has-sticky="stickyGroups.length > 0"
@@ -312,6 +349,10 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, o
         <slot name="empty" />
       </template>
     </FeedEmpty>
+    <FeedOlder
+      v-if="older && !groups.length"
+      v-bind="older"
+    />
   </div>
 </template>
 

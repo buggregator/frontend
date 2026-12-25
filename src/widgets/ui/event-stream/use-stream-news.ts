@@ -7,12 +7,13 @@ type Options = {
   // What the list was asked with: what another question brings is no news.
   asked: Ref<unknown>
   isReady: Ref<boolean>
+  isOlder?: (id: string) => boolean
   // The row that is open: who looks at one of equal events has seen it.
   openLine: Ref<StreamLine | undefined>
 }
 
 /** What came while the page was open: the events nobody has seen, and how many came last. */
-export const useStreamNews = ({ events, asked, isReady, openLine }: Options) => {
+export const useStreamNews = ({ events, asked, isReady, isOlder, openLine }: Options) => {
   const fresh = ref(new Set<string>())
   const note = ref('')
   // Also what was deleted since: by «Undo» it comes back, and is no news.
@@ -20,7 +21,7 @@ export const useStreamNews = ({ events, asked, isReady, openLine }: Options) => 
   watch(
     () => [events.value, asked.value] as const,
     ([list, now], [, askedBefore]) => {
-      const came = list.filter(({ uuid }) => !known.has(uuid))
+      const came = list.filter(({ uuid }) => !known.has(uuid) && !isOlder?.(uuid))
       came.forEach(({ uuid }) => known.add(uuid))
       if (now !== askedBefore || !isReady.value) return
       if (!came.length) return

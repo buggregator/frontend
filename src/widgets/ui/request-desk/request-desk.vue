@@ -55,7 +55,7 @@ const now = useSeconds((at) => isRequest.value && (!detail.value || detail.value
 const store = useEventsStore()
 const events = computed(() => {
   const ids = new Set(items.value.map(({ id }) => id))
-  const own = store.events.filter(({ uuid }) => ids.has(uuid))
+  const own = store.allEvents().filter(({ uuid }) => ids.has(uuid))
   return props.event && !own.some(({ uuid }) => uuid === props.eventId) ? [...own, props.event] : own
 })
 const head = computed(() => deskTitleOf({ items: items.value, detail: detail.value, events: events.value }, now.value))

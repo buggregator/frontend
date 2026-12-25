@@ -42,6 +42,7 @@ export const useApiTransport = () => {
   const settingsStore = useSettingsStore()
   const {
     getAll,
+    getOfKind,
     getSingle,
     deleteAll,
     deleteList,
@@ -205,6 +206,7 @@ export const useApiTransport = () => {
 
   return {
     getEventsAll: getAll,
+    getEventsOfKind: getOfKind,
     getEvent: getSingle,
     getServerTime,
     deleteEventsAll,

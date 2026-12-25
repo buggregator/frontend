@@ -20,10 +20,10 @@ import {
   type SmtpRule,
   type SmtpRuleInput
 } from '@/entities/smtp'
-import { useEvents } from '@/shared/lib/use-events'
+import { useKindList } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
-import { type ServerEvent } from '@/shared/types'
+import { EventTypes, type ServerEvent } from '@/shared/types'
 import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { SmtpRuleEditor } from '../smtp-rule-editor'
 import { SmtpRuleRow } from '../smtp-rule-row'
@@ -37,11 +37,10 @@ const router = useRouter()
 
 const rulesState = useSmtpRules()
 const { rules, configRules, ownRules, state } = rulesState
-const { events } = useEvents()
+const { items: mails } = useKindList(() => EventTypes.Smtp)
 const { availableProjects } = storeToRefs(useEventsStore())
 const projects = computed(() => availableProjects.value.map((p) => p.key))
 
-const mails = computed(() => events.items.value.filter((e) => e.type === 'smtp'))
 const hits = computed(() => ruleHits(mails.value))
 const replies = computed(() => recentReplies(mails.value))
 

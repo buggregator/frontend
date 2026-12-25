@@ -1,5 +1,7 @@
 import {storeToRefs} from "pinia";
 import {useEventsStore, useProfileStore} from "../../stores";
+import { MAX_EVENTS_COUNT } from "../../stores/events";
+import type { KindReply } from "../../stores/events/kind-list";
 import type { EventId, EventType, ServerEvent } from '../../types';
 import { filtersToParams } from "../feed-filters/feed-filters";
 import { REST_API_URL } from "./constants";
@@ -36,8 +38,13 @@ export type RpcReply = { code: number, data: unknown }
 // project, period and filters (a key's own filter does not narrow its list).
 export type FacetCounts = Record<string, { value: string, count: number }[]>
 
+// `to`: that time and older. A server gives the chosen period up for it, so
+// its start goes along.
+export type KindAsk = { type: EventType, limit: number, to?: number, from?: number }
+
 type TUseEventsRequests = () => {
   getAll: () => Promise<ServerEvent<unknown>[]>,
+  getOfKind: (ask: KindAsk) => Promise<KindReply>,
   getFacets: () => Promise<FacetCounts>,
   hasAny: () => Promise<boolean>,
   getServerTime: () => Promise<number | null>,
@@ -77,28 +84,42 @@ export const useEventsRequests: TUseEventsRequests = () => {
     filtersToParams(filters.value).forEach(([key, value]) => params.append(key, value))
     return params
   }
-  const getEventsPreviewRestUrl = (): string => {
-    const qs = feedParams().toString()
-    return `${REST_API_URL}/api/events/preview${qs ? `?${qs}` : ''}`
-  }
   const getEventsRestUrl = (): string => `${REST_API_URL}/api/events`
 
   // A failed load throws: an empty list would read as "no events" and wipe
   // what the page shows.
-  const getAll = () => fetch(getEventsPreviewRestUrl(), { headers: headers() })
-    .then(async (response) => {
-      if (!response.ok) {
-        throw new EventsLoadError(response.status)
-      }
+  // `limit`: the most the server gives at once, when it has a limit of its own.
+  const getPreviews = (params: URLSearchParams, asked: number): Promise<KindReply> => {
+    params.set('limit', String(asked))
+    return fetch(`${REST_API_URL}/api/events/preview?${params}`, { headers: headers() })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new EventsLoadError(response.status)
+        }
 
-      const body = await response.json()
+        const body = await response.json()
 
-      if (!Array.isArray(body?.data)) {
-        throw new EventsLoadError(response.status, 'Unexpected answer from the server')
-      }
+        if (!Array.isArray(body?.data)) {
+          throw new EventsLoadError(response.status, 'Unexpected answer from the server')
+        }
 
-      return body.data as ServerEvent<unknown>[]
-    })
+        return { events: body.data, limit: body.meta?.limit || asked, from: body.meta?.from }
+      })
+  }
+
+  const getAll = async () => {
+    const { events, limit } = await getPreviews(feedParams(), MAX_EVENTS_COUNT)
+    useEventsStore().serverLimit = limit
+    return events
+  }
+
+  const getOfKind = ({ type, limit, to, from }: KindAsk) => {
+    const params = feedParams()
+    params.set('type', type)
+    if (to) params.set('to', String(to))
+    if (from) params.set('from', String(from))
+    return getPreviews(params, limit)
+  }
 
   // About a second on 100k events: asked when the filter list opens, not on
   // every event.
@@ -230,6 +251,7 @@ export const useEventsRequests: TUseEventsRequests = () => {
 
   return {
     getAll,
+    getOfKind,
     getFacets,
     hasAny,
     getServerTime,

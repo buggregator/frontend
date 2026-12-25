@@ -1,12 +1,11 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { SMTP, SmtpRuleInput } from '../types'
 import { emptyRule } from './smtp-rule'
+import { SMTP_RULES_PATH } from './smtp-rules-on'
 
 // «Make a rule» (#531): the mail page opens the Rules tab with a
 // new rule whose sender and recipient come from the mail. The mail travels in
 // the address, so a reload keeps the draft.
-
-export const SMTP_RULES_PATH = '/smtp/rules'
 
 export type MailRuleSeed = {
   uuid: string

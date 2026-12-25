@@ -6,7 +6,7 @@ import type { EventType, PageEventTypes } from '@/shared/types'
 import { AppButton } from '@/shared/ui'
 import { SetupHelpButton, hasSetupHelp } from '../setup-guide'
 
-const { events } = useEvents()
+const { events, getItemsCount } = useEvents()
 
 type Props = {
   type: PageEventTypes
@@ -25,7 +25,7 @@ const clearEvents = () =>
 const hasEvents = computed(() =>
   props.type === ALL_EVENT_TYPES
     ? events.items.value.length > 0
-    : events.items.value.some((e) => e.type === props.type)
+    : getItemsCount.value(props.type as EventType) > 0
 )
 </script>
 

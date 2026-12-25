@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { markRaw } from "vue";
+import { markRaw, toRaw } from "vue";
 import { PAGE_TYPES} from "../../constants";
 import { type FeedFilter, filtersKey, matchesFilters } from "../../lib/feed-filters/feed-filters";
 import { logger } from "../../lib/logger";
@@ -14,6 +14,7 @@ import {
   isEventType
 } from '../../types';
 import {useSettingsStore} from "../settings";
+import { byTime, KIND_PAGE, type KindList, type KindLoad, mergeKind } from "./kind-list";
 import {
   getStoredLockedIds,
   setStoredLockedIds,
@@ -21,7 +22,7 @@ import {
   getStoredPeriod, setStoredPeriod, getStoredSearch
 } from "./local-storage-actions";
 
-const MAX_EVENTS_COUNT = 500;
+export const MAX_EVENTS_COUNT = 500;
 
 // A list request in flight, and what changed here since it started: its reply
 // is older than these changes and must not undo them.
@@ -50,6 +51,7 @@ export type PendingClear = {
   newest: number | undefined
   // The list as it was, to give it back.
   before: ServerEvent<unknown>[]
+  kind?: Pick<KindList, 'type' | 'extra' | 'isWhole' | 'end'>
   question: string
   pause?: { keptIds: EventId[] | null, keptFor: string, storedWhilePaused: number }
 }
@@ -87,7 +89,21 @@ const feedFilter = () => {
 
 export const useEventsStore = defineStore("eventsStore", {
   state: () => ({
+    // The newest of all kinds.
     events: [] as ServerEvent<unknown>[],
+    // Nothing older is stored: the lists of the kinds are whole too.
+    isWhole: false,
+    // The most events the server gives in one answer, when it is less than asked.
+    serverLimit: MAX_EVENTS_COUNT,
+    // Lists of the server that landed: a list of one kind is asked for after each.
+    listLoads: 0,
+    // The one kind whose list is on screen (use-kind-list.ts).
+    kind: null as KindList | null,
+    kindLoad: null as KindLoad | null,
+    // Events that came as older ones: no news for whoever reads the list.
+    olderIds: markRaw(new Set<EventId>()),
+    // The event opened last: it stays in its list past the limit.
+    openedId: undefined as EventId | undefined,
     searchQuery: getStoredSearch(),
     countsMap: new Map<string, number>(),
     // The one pause of the app (#11898): the events on screen when it began;
@@ -134,16 +150,27 @@ export const useEventsStore = defineStore("eventsStore", {
   }),
   getters: {
     // Events the server updates in place (frontend#416), by uuid: their key.
-    replaceKeys: ({ events }): Record<EventId, string> =>
-      Object.fromEntries(events.filter((e) => e.replace_key).map((e) => [e.uuid, e.replace_key as string])),
+    replaceKeys: ({ events, kind }): Record<EventId, string> =>
+      Object.fromEntries([...events, ...(kind?.extra ?? [])].filter((e) => e.replace_key).map((e) => [e.uuid, e.replace_key as string])),
     hiddenCount: ({ hiddenNew }) => (type?: PageEventTypes): number => {
       const types = Object.values(hiddenNew);
       return !type || type === PAGE_TYPES.ALL_EVENT_TYPES ? types.length : types.filter((t) => t === type).length;
     },
-    eventsCounts: ({ countsMap, events }) => (eventType: EventTypes | undefined): number => {
+    kindEvents: ({ events, kind }): ServerEvent<unknown>[] =>
+      kind ? mergeKind(events.filter(({ type }) => type === kind.type), kind.extra) : [],
+    eventsOf(): (type: string) => ServerEvent<unknown>[] {
+      return (type) => (type === this.kind?.type ? this.kindEvents : this.events.filter((e) => e.type === type));
+    },
+    // The load behind a page: of every kind, or of its own one too.
+    feedLoad: ({ kind, listState, listError }) => (type: string) => {
+      const own = kind?.type === type && listState === 'ready' ? kind : null;
+      return own ? { state: own.state, error: own.error } : { state: listState, error: listError };
+    },
+    eventsCounts: ({ countsMap, events, kind }) => (eventType: EventTypes | undefined): number => {
       if (!eventType) {
         return events.length;
       }
+      if (eventType === kind?.type) return (countsMap.get(eventType) ?? 0) + kind.extra.length;
       return countsMap.get(eventType) ?? 0;
     },
     // The list may show less than the project has.
@@ -181,13 +208,13 @@ export const useEventsStore = defineStore("eventsStore", {
       projects.available[0]
     ),
     // Project name per event, only while several projects are on screen.
-    projectNames: ({ events, projects }): Record<EventId, string> => {
+    projectNames: ({ events, kind, projects }): Record<EventId, string> => {
       if (projects.activeKey !== ALL_PROJECTS) {
         return {}
       }
       const names = new Map(projects.available.map(({ key, name }) => [key, name]))
 
-      return Object.fromEntries(events.filter((e) => e.project).map((e) => [e.uuid, names.get(e.project!) ?? e.project!]))
+      return Object.fromEntries([...events, ...(kind?.extra ?? [])].filter((e) => e.project).map((e) => [e.uuid, names.get(e.project!) ?? e.project!]))
     },
     newCountOf: ({ newCounts }) => (project: string): number => newCounts[project] ?? 0,
     hasNewElsewhere: ({ newTotal }) => newTotal > 0,
@@ -219,7 +246,7 @@ export const useEventsStore = defineStore("eventsStore", {
     // clears
     beginClear(type?: EventType): PendingClear {
       const locked = new Set(this.lockedIds);
-      const gone = this.events.filter((e) => !locked.has(e.uuid) && (!type || e.type === type));
+      const gone = this.allEvents().filter((e) => !locked.has(e.uuid) && (!type || e.type === type));
       const times = gone.map(({ timestamp }) => timestamp).filter(Boolean);
       const clear = markRaw<PendingClear>({
         type,
@@ -228,6 +255,7 @@ export const useEventsStore = defineStore("eventsStore", {
         until: null,
         newest: times.length ? Math.max(...times) : undefined,
         before: [...this.events],
+        kind: this.kind ? { type: this.kind.type, extra: this.kind.extra, isWhole: this.kind.isWhole, end: this.kind.end } : undefined,
         question: this.listQuestion(),
         pause: { keptIds: this.keptIds, keptFor: this.keptFor, storedWhilePaused: this.storedWhilePaused },
       });
@@ -235,6 +263,8 @@ export const useEventsStore = defineStore("eventsStore", {
 
       if (type) this.removeByType(type);
       else this.removeAll();
+      // The older ones of the server go too.
+      if (this.kind && (!type || type === this.kind.type)) this.kind.isWhole = true;
 
       return clear;
     },
@@ -246,6 +276,7 @@ export const useEventsStore = defineStore("eventsStore", {
         until: null,
         newest: undefined,
         before: [...this.events],
+        kind: this.kind ? { type: this.kind.type, extra: this.kind.extra, isWhole: this.kind.isWhole, end: this.kind.end } : undefined,
         question: this.listQuestion(),
       });
       this.clears.push(clear);
@@ -267,8 +298,13 @@ export const useEventsStore = defineStore("eventsStore", {
       const back = clear.before
         .filter((e) => now.has(e.uuid) || (clear.ids.has(e.uuid) && !this.isCleared(e)))
         .map((e) => now.get(e.uuid) ?? e);
-      this.events = [...this.events.filter(({ uuid }) => !before.has(uuid)), ...back].slice(0, MAX_EVENTS_COUNT);
-      this.rebuildCountsMap();
+      const { kind } = this;
+      if (kind && clear.kind?.type === kind.type) {
+        kind.isWhole = clear.kind.isWhole;
+        kind.end = clear.kind.end && Math.max(clear.kind.end, kind.end ?? 0);
+        this.setExtra([...kind.extra, ...clear.kind.extra.filter((e) => clear.ids.has(e.uuid) && !this.isCleared(e))]);
+      }
+      this.setEvents([...this.events.filter(({ uuid }) => !before.has(uuid)), ...back]);
       if (clear.pause?.keptIds) Object.assign(this, clear.pause);
     },
     isCleared({ uuid, type, project, timestamp }: ServerEvent<unknown>): boolean {
@@ -280,24 +316,59 @@ export const useEventsStore = defineStore("eventsStore", {
       ));
     },
     // events
+    allEvents(): ServerEvent<unknown>[] {
+      return this.kind ? [...this.events, ...this.kind.extra] : this.events;
+    },
+    has(uuid: EventId): boolean {
+      return this.allEvents().some((e) => e.uuid === uuid);
+    },
+    setEvents(events: ServerEvent<unknown>[]) {
+      this.events = events.slice(0, MAX_EVENTS_COUNT);
+      this.rebuildCountsMap();
+      this.addExtra(events.slice(MAX_EVENTS_COUNT));
+    },
+    // What has no room among the newest of all stays in the list of its kind.
+    addExtra(events: ServerEvent<unknown>[]) {
+      const { kind } = this;
+      if (!kind) return;
+      const own = events.filter(({ type }) => type === kind.type);
+      this.kindLoad?.added.push(...own.map(({ uuid }) => uuid));
+      this.setExtra([...own, ...kind.extra]);
+    },
+    setExtra(events: ServerEvent<unknown>[]) {
+      const { kind } = this;
+      if (!kind) return;
+      const known = new Set(this.events.map(({ uuid }) => uuid));
+      const extra = byTime(events.filter(({ uuid }) => !known.has(uuid) && known.add(uuid)));
+
+      // Past the limit the oldest go, never the open one. Not while older ones are
+      // on their way: they go on from the end there is now.
+      const room = this.kindLoad ? extra.length : Math.max(0, kind.depth - (this.countsMap.get(kind.type) ?? 0));
+      const rest = extra.splice(room);
+      if (rest.length) {
+        kind.isWhole = false;
+        kind.end = Math.max(kind.end ?? 0, rest[0].timestamp || 0);
+      }
+      extra.push(...rest.filter(({ uuid }) => uuid === this.openedId));
+      // Raw: thousands of them, replaced as a whole.
+      kind.extra = markRaw(extra.map((e) => toRaw(e)));
+    },
     initializeEvents (events: ServerEvent<unknown>[]): void {
       const inFeed = feedFilter();
 
-      this.events = events
-        .filter((el) => inFeed(el.type) && !this.isCleared(el))
-        .slice(0, MAX_EVENTS_COUNT);
-
-      this.rebuildCountsMap();
+      this.setEvents(events.filter((el) => inFeed(el.type) && !this.isCleared(el)));
       this.initActiveProjectKey();
     },
     addList(events: ServerEvent<unknown>[]): void {
       const inFeed = feedFilter();
       const existingIds = new Set(this.events.map(e => e.uuid));
+      const extraIds = new Set(this.kind?.extra.map(e => e.uuid));
+      const evicted: ServerEvent<unknown>[] = [];
 
       events
         .filter((el) => inFeed(el.type) && !this.isCleared(el))
         .filter((el) => {
-          if (existingIds.has(el.uuid) || matchesFilters(el.facets, this.filters)) {
+          if (existingIds.has(el.uuid) || extraIds.has(el.uuid) || matchesFilters(el.facets, this.filters)) {
             delete this.hiddenNew[el.uuid];
             return true;
           }
@@ -305,32 +376,44 @@ export const useEventsStore = defineStore("eventsStore", {
           return false;
         })
         .forEach((event) => {
-        if (!existingIds.has(event.uuid)) {
+        if (extraIds.has(event.uuid) && this.kind) {
+          this.kind.extra = markRaw(this.kind.extra.map((el) => el.uuid === event.uuid ? event : el));
+        } else if (!existingIds.has(event.uuid)) {
           this.events.unshift(event);
           existingIds.add(event.uuid);
           this.listLoad?.added.push(event.uuid);
           this.countsMap.set(event.type, (this.countsMap.get(event.type) ?? 0) + 1);
 
-          if (this.events.length > MAX_EVENTS_COUNT) {
-            // The oldest unpinned event goes: a pinned (or sticky, which is
-            // pinned) event stays in sight past the cap (frontend#415).
-            const locked = new Set(this.lockedIds);
-            let at = this.events.length - 1;
-            while (at > 0 && locked.has(this.events[at].uuid)) at--;
-            const [removed] = this.events.splice(at, 1);
-            const count = this.countsMap.get(removed.type) ?? 1;
-            this.countsMap.set(removed.type, count - 1);
-          }
+          if (this.events.length > MAX_EVENTS_COUNT) evicted.push(this.evict());
         } else {
           this.events = this.events.map((el) => el.uuid === event.uuid ? event : el);
         }
       });
+      if (evicted.length || this.kind?.extra.length) this.addExtra(evicted);
+    },
+    // The oldest unpinned event goes: a pinned (or sticky, which is pinned)
+    // event stays in sight past the cap (frontend#415), and so does the open
+    // one, unless the list of its kind takes it.
+    evict(): ServerEvent<unknown> {
+      const kept = new Set(this.lockedIds);
+      const isKept = ({ uuid, type }: ServerEvent<unknown>) =>
+        kept.has(uuid) || (uuid === this.openedId && type !== this.kind?.type);
+      let at = this.events.length - 1;
+      while (at > 0 && isKept(this.events[at])) at--;
+      const [removed] = this.events.splice(at, 1);
+      this.countsMap.set(removed.type, (this.countsMap.get(removed.type) ?? 1) - 1);
+      this.isWhole = false;
+
+      return removed;
     },
     // Clear keeps pinned events (the server keeps them too) and always ends
     // the pause: what was kept on screen no longer exists.
     removeAll() {
       const lockedSet = new Set(this.lockedIds);
-      this.listLoad?.removed.push(...this.events.filter(({ uuid }) => !lockedSet.has(uuid)).map(({ uuid }) => uuid));
+      const gone = this.allEvents().filter(({ uuid }) => !lockedSet.has(uuid)).map(({ uuid }) => uuid);
+      this.listLoad?.removed.push(...gone);
+      this.kindLoad?.removed.push(...gone);
+      if (this.kind) this.setExtra(this.kind.extra.filter(({ uuid }) => lockedSet.has(uuid)));
       this.events = this.events.filter(({ uuid }) => lockedSet.has(uuid));
       this.rebuildCountsMap();
       // The server cleared the hidden ones too.
@@ -342,6 +425,10 @@ export const useEventsStore = defineStore("eventsStore", {
       const lockedSet = new Set(this.lockedIds);
       const removed = new Set(eventUuids.filter((uuid) => !lockedSet.has(uuid)));
       this.listLoad?.removed.push(...removed);
+      this.kindLoad?.removed.push(...removed);
+      if (this.kind?.extra.some(({ uuid }) => removed.has(uuid))) {
+        this.setExtra(this.kind.extra.filter(({ uuid }) => !removed.has(uuid)));
+      }
 
       this.events = this.events.filter(({ uuid }) => !removed.has(uuid));
       this.rebuildCountsMap();
@@ -351,7 +438,7 @@ export const useEventsStore = defineStore("eventsStore", {
     },
     removeByType(eventType: EventType) {
       const lockedSet = new Set(this.lockedIds);
-      const removed = this.events
+      const removed = this.allEvents()
         .filter(({ type, uuid }) => type === eventType && !lockedSet.has(uuid))
         .map(({ uuid }) => uuid);
 
@@ -443,14 +530,66 @@ export const useEventsStore = defineStore("eventsStore", {
       const live = this.events.filter(({ uuid }) => added.has(uuid) && !baseIds.has(uuid));
       const merged = [...live, ...base];
 
+      const isSame = this.listFor === this.listQuestion();
+      this.isWhole = events.length < Math.min(MAX_EVENTS_COUNT, this.serverLimit);
+      const stays = isSame && !this.isWhole ? this.pastTheEnd(base, removed) : undefined;
+      if (stays && stays.type !== this.kind?.type) merged.splice(Math.min(merged.length, MAX_EVENTS_COUNT - 1), 0, stays);
+      const before = isSame && !this.isWhole ? this.events.filter(({ uuid }) => !removed.has(uuid)) : [];
+
       const locked = new Set(merged.filter((e) => e.is_pinned).map(({ uuid }) => uuid));
       Object.entries(load.pins).forEach(([uuid, pinned]) => (pinned ? locked.add(uuid) : locked.delete(uuid)));
 
       this.syncFromServer(merged, [...locked]);
+      this.listLoads += 1;
+      this.restartKind(isSame, before);
       this.listFor = this.listQuestion();
       if (this.isPaused && this.keptFor !== this.listFor) this.keepList();
 
       return true;
+    },
+    // The open event, when it is older than all the server sent: it left the
+    // list, nobody deleted it.
+    pastTheEnd(reply: ServerEvent<unknown>[], removed: Set<EventId>): ServerEvent<unknown> | undefined {
+      const opened = this.allEvents().find(({ uuid }) => uuid === this.openedId);
+      if (!opened || removed.has(opened.uuid) || reply.some(({ uuid }) => uuid === opened.uuid)) return undefined;
+
+      return reply.every((e) => e.is_pinned || e.timestamp >= opened.timestamp) ? opened : undefined;
+    },
+    // the list of one kind
+    openKind(type?: EventType) {
+      if (this.kind?.type === type) return;
+      this.kindLoad = null;
+      this.olderIds.clear();
+      this.kind = type
+        ? {
+          type,
+          extra: markRaw([]),
+          depth: KIND_PAGE,
+          isWhole: this.isWhole || !this.listLoads,
+          state: this.isWhole || !this.listLoads ? 'ready' : 'loading',
+          error: '',
+          isLoadingOlder: false,
+          olderError: '',
+          loadedFor: this.isWhole ? this.listLoads : 0,
+        }
+        : null;
+    },
+    // A list of the server landed. The same question: what is shown stays until
+    // the list of the kind is here too.
+    restartKind(isSame: boolean, before: ServerEvent<unknown>[]) {
+      const { kind } = this;
+      if (!kind) return;
+      if (!isSame) {
+        const { type } = kind;
+        this.kind = null;
+        this.openKind(type);
+        return;
+      }
+      if (this.isWhole) {
+        this.kindLoad = null;
+        Object.assign(kind, { isWhole: true, state: 'ready', error: '', isLoadingOlder: false, olderError: '', loadedFor: this.listLoads });
+        kind.extra = markRaw([]);
+      } else this.addExtra(before);
     },
     // true when the failed request was the newest one (its error counts).
     failListLoad(seq: number): boolean {
@@ -473,7 +612,7 @@ export const useEventsStore = defineStore("eventsStore", {
     // Also while paused, when a page loads its list again: what came until now
     // is in that list, and the number starts from 0.
     keepList() {
-      this.keptIds = this.events.map(({ uuid }) => uuid);
+      this.keptIds = this.allEvents().map(({ uuid }) => uuid);
       this.keptFor = this.listFor;
       this.storedWhilePaused = 0;
     },
@@ -505,6 +644,13 @@ export const useEventsStore = defineStore("eventsStore", {
       this.recordPin(eventUuid, true);
       if (!this.lockedIds.includes(eventUuid)) {
         this.lockedIds.push(eventUuid);
+      }
+      // A favorite stands among the events of all kinds, however old it is.
+      const old = this.kind?.extra.find(({ uuid }) => uuid === eventUuid);
+      if (old && this.kind) {
+        this.events.push(old);
+        this.countsMap.set(old.type, (this.countsMap.get(old.type) ?? 0) + 1);
+        this.addExtra(this.events.length > MAX_EVENTS_COUNT ? [this.evict()] : []);
       }
 
       setStoredLockedIds(this.lockedIds);

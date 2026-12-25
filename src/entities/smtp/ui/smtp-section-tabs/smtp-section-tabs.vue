@@ -1,8 +1,7 @@
 <script lang="ts" setup>
 import { computed, onMounted } from 'vue'
 import { Tabs, type TabItem } from '@/shared/ui'
-import { SMTP_RULES_PATH } from '../../lib/smtp-rule-from-mail'
-import { loadSmtpRulesOn, smtpRulesOn } from '../../lib/use-smtp-rules'
+import { loadSmtpRulesOn, SMTP_RULES_PATH, smtpRulesOn } from '../../lib/smtp-rules-on'
 
 // The SMTP section's tabs (#531, design A): the mails and the mock rules
 // that answer them, one click apart. Rules counts the enabled rules.

@@ -1,9 +1,8 @@
 import { refDebounced } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
-import { PAGE_TYPES } from '@/shared/constants'
 import { useStickyEvents } from '@/shared/lib/sticky-events'
-import { useEvents } from '@/shared/lib/use-events'
+import { useEvents, useKindList } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import type { PageEventTypes, ServerEvent } from '@/shared/types'
 
@@ -24,12 +23,7 @@ export const useFeedEvents = (props: FeedProps) => {
   const { events, lockedIds } = useEvents()
   const { searchQuery, keptIds } = storeToRefs(useEventsStore())
 
-  const allEvents = computed(() => {
-    if (props.type === PAGE_TYPES.ALL_EVENT_TYPES) {
-      return events.items.value
-    }
-    return events.items.value.filter(({ type }) => type === props.type)
-  })
+  const { items: allEvents, load, hasOlder, loadOlder } = useKindList(() => (props.favoritesOnly ? undefined : props.type))
 
   // Sticky events (frontend#415) of this page's type, in the order made sticky:
   // in their own block above the feed, not repeated in it. Search, pause and
@@ -96,5 +90,11 @@ export const useFeedEvents = (props: FeedProps) => {
     return `${props.title || 'Events'}: ${count} | Buggregator`
   })
 
-  return { pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch }
+  // Of the search and the page's filter: they look only through what is here.
+  const isNarrowed = computed(() => !!debouncedSearch.value.trim() || !!props.filter)
+  const older = computed(() =>
+    hasOlder.value ? { isNarrowed: isNarrowed.value, onLoad: loadOlder } : undefined
+  )
+
+  return { load, older, pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch }
 }

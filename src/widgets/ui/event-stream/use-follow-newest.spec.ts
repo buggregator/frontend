@@ -5,7 +5,7 @@ import type { StreamGroup } from './types'
 import { useFollowNewest } from './use-follow-newest'
 import { useStreamPrefs } from './use-stream-prefs'
 
-const group = (key: string) => ({ key, lines: [{ id: `l:${key}` }] }) as unknown as StreamGroup
+const group = (key: string) => ({ key, events: [{ uuid: key }], lines: [{ id: `l:${key}` }] }) as unknown as StreamGroup
 
 describe('useFollowNewest', () => {
   beforeEach(() => {

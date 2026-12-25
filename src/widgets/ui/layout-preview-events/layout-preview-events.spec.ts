@@ -11,11 +11,19 @@ import LayoutPreviewEvents from './layout-preview-events.vue'
 
 const items = ref<unknown[]>([])
 const pinned = ref<string[]>([])
+const older = ref(false)
+const loadOlder = vi.fn()
 
 vi.mock('@/shared/lib/use-events', () => ({
   useEvents: () => ({
     events: { items: computed(() => items.value), getAll: vi.fn() },
     lockedIds: { items: pinned, add: vi.fn((id: string) => { pinned.value.push(id); return Promise.resolve(true) }), remove: vi.fn((id: string) => { pinned.value = pinned.value.filter((p) => p !== id); return Promise.resolve(true) }) },
+  }),
+  useKindList: (type: () => string | undefined) => ({
+    items: computed(() => items.value.filter((e) => [undefined, ALL_EVENT_TYPES, (e as { type: string }).type].includes(type() as never))),
+    load: computed(() => ({ state: useEventsStore().listState, error: useEventsStore().listError })),
+    hasOlder: older,
+    loadOlder,
   }),
 }))
 
