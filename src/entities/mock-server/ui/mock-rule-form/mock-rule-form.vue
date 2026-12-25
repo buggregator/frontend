@@ -339,7 +339,10 @@ const bodyKind = computed(() => {
 }
 
 .mock-rule-form__legend {
-  @apply mb-1 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300;
+  margin-bottom: 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .mock-rule-form__hint {

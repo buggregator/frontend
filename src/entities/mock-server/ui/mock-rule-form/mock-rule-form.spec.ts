@@ -62,7 +62,7 @@ describe('MockRuleForm', () => {
 
   // #12616, as drawn: the form asks the main thing first.
   it('asks for the match, then the name, then the answer', () => {
-    const order = Array.from(mountForm().element.querySelectorAll('[id^="mock-f-"]')).map((el) => el.id.slice(7))
+    const order = Array.from<Element>(mountForm().element.querySelectorAll('[id^="mock-f-"]')).map((el) => el.id.slice(7))
     expect(order.filter((id) => ['method', 'path', 'name', 'project', 'status', 'body'].includes(id)))
       .toEqual(['method', 'path', 'name', 'project', 'status', 'body'])
   })
