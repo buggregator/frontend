@@ -18,7 +18,7 @@ describe('formatSeconds', () => {
 
 describe('formatMemoryDelta', () => {
   it('signs growth and release, and says nothing changed', () => {
-    expect(formatMemoryDelta(2048)).toBe('+2.0 Kb')
+    expect(formatMemoryDelta(2048)).toBe('+2.0 KB')
     expect(formatMemoryDelta(-512)).toBe('−512 B')
     expect(formatMemoryDelta(0)).toBe('0 B')
   })

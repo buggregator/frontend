@@ -11,6 +11,8 @@ const { events } = useEvents()
 type Props = {
   type: PageEventTypes
   title: string
+  // The page has the setup help on a button of its own.
+  withoutHelp?: boolean
 }
 
 // The actions of a feed page, for its frame's #controls.
@@ -40,7 +42,7 @@ const hasEvents = computed(() =>
 
   <!-- An empty section has the same help on its own button. -->
   <SetupHelpButton
-    v-if="hasSetupHelp(type) && hasEvents"
+    v-if="!withoutHelp && hasSetupHelp(type) && hasEvents"
     :section-id="type"
     :section-title="PAGES_SETTINGS[type].sidebarTitle"
   />

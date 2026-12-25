@@ -10,7 +10,7 @@ describe('SentryNoExceptions', () => {
   it('says what arrived and links to it', () => {
     const w = mountIt(4, 1)
 
-    expect(w.text()).toContain('No exceptions yet')
+    expect(w.text()).toContain('No errors yet')
     expect(w.text()).toContain('4 traces, 1 log arrived.')
     expect(w.get('[data-test="sentry-no-exceptions-traces"]').findComponent(RouterLinkStub).props('to')).toEqual({ name: 'sentry-traces' })
     expect(w.get('[data-test="sentry-no-exceptions-logs"]').findComponent(RouterLinkStub).props('to')).toEqual({ name: 'sentry-logs' })

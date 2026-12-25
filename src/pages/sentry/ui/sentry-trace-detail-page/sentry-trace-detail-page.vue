@@ -18,6 +18,7 @@ import {
 import type { SentryTraceDetail } from '@/entities/sentry/types'
 import { fromNow } from '@/shared/lib/formats/date-time'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
 import { RouteName } from '@/shared/types'
 import {
@@ -134,7 +135,7 @@ const load = async () => {
   } catch (error) {
     logger(['UI: Failed to load trace detail', error])
     if ((error as { status?: number }).status !== 404) {
-      loadError.value = error instanceof Error ? error.message : 'Request failed'
+      loadError.value = describeLoadError(error)
     }
   } finally {
     loading.value = false

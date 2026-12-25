@@ -102,7 +102,7 @@ describe('BroadcastEventDetail', () => {
     await flushPromises()
     const bytes = new TextEncoder().encode(cut.payload.data).length
     expect(bytes).not.toBe(cut.payload.data.length)
-    expect(wrapper.text()).toContain(`The first ${(bytes / 1024).toFixed(1)} Kb of`)
+    expect(wrapper.text()).toContain(`The first ${(bytes / 1024).toFixed(1)} KB of`)
   })
 
   it('loads the full events again when the event or the previous one changes', async () => {

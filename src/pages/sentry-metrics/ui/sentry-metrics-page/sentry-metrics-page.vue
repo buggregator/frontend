@@ -98,7 +98,7 @@ watch(openItem, async (now, before) => {
           class="metrics-page__guide"
           section-id="sentry-metrics"
           section-title="Metrics"
-          kicker="Sentry · Metrics"
+          kicker="Metrics"
         />
         <StatusPanel
           v-else-if="state === 'quiet'"

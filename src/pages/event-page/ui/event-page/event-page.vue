@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { PAGES_SETTINGS } from '@/shared/constants'
+import { PAGES_SETTINGS, eventKind } from '@/shared/constants'
 import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
 import { usePaneTitle, useShell } from '@/shared/lib/shell'
@@ -104,6 +104,7 @@ watch(
     :is-missing="isMissing"
     :list="listPath"
     :title="title"
+    :kind="resolvedType ? eventKind(resolvedType) : 'Event'"
   >
     <SkeletonLoader
       v-if="isLoading"
