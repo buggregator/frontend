@@ -100,7 +100,7 @@ describe('useGlobalShortcuts', () => {
     press('2')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/profiler')
-    menuTargets.value = [{ id: 'x', label: 'Errors', to: '/errors' }, { id: 'y', label: 'Saved', to: '/favorites' }]
+    menuTargets.value = [{ id: 'all', label: 'Stream', to: '/' }, { id: 'x', label: 'Errors', to: '/errors' }, { id: 'y', label: 'Saved', to: '/favorites' }]
     press('2')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/favorites')

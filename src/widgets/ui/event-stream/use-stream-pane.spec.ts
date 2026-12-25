@@ -57,3 +57,15 @@ it('an open event that no row stands for leaves none marked', async () => {
   await nextTick()
   expect(focusedId.value).toBeNull()
 })
+
+it('a row hidden by a search is not the marked one once another event is open', async () => {
+  openId.value = 'a'
+  const { ids, focusedId } = start()
+  ids.value = ['b', 'c']
+  await nextTick()
+  openId.value = 'elsewhere'
+  await nextTick()
+  ids.value = ['a', 'b', 'c']
+  await nextTick()
+  expect(focusedId.value).toBeNull()
+})
