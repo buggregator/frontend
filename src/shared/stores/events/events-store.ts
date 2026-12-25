@@ -51,7 +51,7 @@ export type PendingClear = {
   newest: number | undefined
   // The list as it was, to give it back.
   before: ServerEvent<unknown>[]
-  kind?: Pick<KindList, 'type' | 'extra' | 'isWhole'>
+  kind?: Pick<KindList, 'type' | 'extra' | 'isWhole' | 'end'>
   question: string
   pause?: { keptIds: EventId[] | null, keptFor: string, storedWhilePaused: number }
 }
@@ -255,7 +255,7 @@ export const useEventsStore = defineStore("eventsStore", {
         until: null,
         newest: times.length ? Math.max(...times) : undefined,
         before: [...this.events],
-        kind: this.kind ? { type: this.kind.type, extra: this.kind.extra, isWhole: this.kind.isWhole } : undefined,
+        kind: this.kind ? { type: this.kind.type, extra: this.kind.extra, isWhole: this.kind.isWhole, end: this.kind.end } : undefined,
         question: this.listQuestion(),
         pause: { keptIds: this.keptIds, keptFor: this.keptFor, storedWhilePaused: this.storedWhilePaused },
       });
@@ -276,7 +276,7 @@ export const useEventsStore = defineStore("eventsStore", {
         until: null,
         newest: undefined,
         before: [...this.events],
-        kind: this.kind ? { type: this.kind.type, extra: this.kind.extra, isWhole: this.kind.isWhole } : undefined,
+        kind: this.kind ? { type: this.kind.type, extra: this.kind.extra, isWhole: this.kind.isWhole, end: this.kind.end } : undefined,
         question: this.listQuestion(),
       });
       this.clears.push(clear);
@@ -301,6 +301,7 @@ export const useEventsStore = defineStore("eventsStore", {
       const { kind } = this;
       if (kind && clear.kind?.type === kind.type) {
         kind.isWhole = clear.kind.isWhole;
+        kind.end = clear.kind.end && Math.max(clear.kind.end, kind.end ?? 0);
         this.setExtra([...kind.extra, ...clear.kind.extra.filter((e) => clear.ids.has(e.uuid) && !this.isCleared(e))]);
       }
       this.setEvents([...this.events.filter(({ uuid }) => !before.has(uuid)), ...back]);
@@ -340,10 +341,14 @@ export const useEventsStore = defineStore("eventsStore", {
       const known = new Set(this.events.map(({ uuid }) => uuid));
       const extra = byTime(events.filter(({ uuid }) => !known.has(uuid) && known.add(uuid)));
 
-      // Past the limit the oldest go, never the open one.
-      const room = Math.max(0, kind.depth - (this.countsMap.get(kind.type) ?? 0));
+      // Past the limit the oldest go, never the open one. Not while older ones are
+      // on their way: they go on from the end there is now.
+      const room = this.kindLoad?.isOlder ? extra.length : Math.max(0, kind.depth - (this.countsMap.get(kind.type) ?? 0));
       const rest = extra.splice(room);
-      if (rest.length) kind.isWhole = false;
+      if (rest.length) {
+        kind.isWhole = false;
+        kind.end = Math.max(kind.end ?? 0, rest[0].timestamp || 0);
+      }
       extra.push(...rest.filter(({ uuid }) => uuid === this.openedId));
       // Raw: thousands of them, replaced as a whole.
       kind.extra = markRaw(extra.map((e) => toRaw(e)));

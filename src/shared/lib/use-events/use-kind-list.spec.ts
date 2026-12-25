@@ -335,4 +335,153 @@ describe('useKindList', () => {
     await open()
     expect(store().eventsCounts(EventTypes.HttpDump as EventType)).toBe(205)
   })
+
+  describe('nothing stored is left out', () => {
+    const seen = async (items: { value: Event[] }, hasOlder: { value: boolean }, loadOlder: () => Promise<void>) => {
+      for (let i = 0; hasOlder.value && i < 20; i++) await loadOlder()
+      return new Set(items.value.map((e) => e.uuid)).size
+    }
+    it('an old favorite is no favorite any more', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      stored[3] = { ...stored[3], is_pinned: true }
+      const { items, hasOlder, loadOlder } = await open()
+      store().removeLockedIds(id('http-dump', 1003))
+      stored[3] = { ...stored[3], is_pinned: false }
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1300)
+    })
+    it('opened by a link, then K to another one', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, hasOlder, loadOlder } = await open()
+      store().openedId = id('http-dump', 1003)
+      keepOpened(store(), event('http-dump', 1003))
+      store().openedId = items.value.at(-2)!.uuid
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1300)
+    })
+    it('opened by a link in the stream, then the page of its kind and another event', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      type.value = ALL_EVENT_TYPES
+      const { items, hasOlder, loadOlder } = await open()
+      store().openedId = id('http-dump', 1003)
+      keepOpened(store(), event('http-dump', 1003))
+      type.value = EventTypes.HttpDump
+      await settle()
+      store().openedId = items.value[0].uuid
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1300)
+    })
+    it('control, nothing out of turn', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, hasOlder, loadOlder } = await open()
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1300)
+    })
+    it('project change while the kind is asked', async () => {
+      const { items } = await open()
+      store().setActiveProjectKey('other')
+      stored = many('http-dump', 3, 9000).map((e) => ({ ...e, project: 'other' }))
+      await useEventsApi().getAll()
+      await settle()
+      expect(items.value).toHaveLength(3)
+    })
+    it('older in flight, the list is read again, both answers land', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, hasOlder, loadOlder } = await open()
+      let answer = () => {}
+      server.getEventsOfKind.mockImplementationOnce((ask) => new Promise((done) => (answer = () => done({ events: find(ask), limit: ask.limit }))))
+      const older = loadOlder()
+      await settle()
+      await useEventsApi().getAll()
+      await settle()
+      answer()
+      await older
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1300)
+      expect(items.value.map((e) => e.timestamp)).toEqual(many('http-dump', 1300, 1000).map((e) => e.timestamp).reverse())
+    })
+    it('older in flight, Clear, Undo', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, hasOlder, loadOlder } = await open()
+      let answer = () => {}
+      server.getEventsOfKind.mockImplementationOnce((ask) => new Promise((done) => (answer = () => done({ events: find(ask), limit: ask.limit }))))
+      const older = loadOlder()
+      await settle()
+      const clear = store().beginClear(EventTypes.HttpDump)
+      clear.until = 1e9
+      answer()
+      await older
+      expect(items.value).toHaveLength(0)
+      expect(hasOlder.value).toBe(false)
+      store().undoClear(clear)
+      await settle()
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1300)
+    })
+    it('older in flight, live burst evicts and an event of the reply is deleted', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, hasOlder, loadOlder } = await open()
+      let answer = () => {}
+      server.getEventsOfKind.mockImplementationOnce((ask) => new Promise((done) => (answer = () => done({ events: find(ask), limit: ask.limit }))))
+      const older = loadOlder()
+      await settle()
+      const live = many('http-dump', 700, 8000)
+      stored.push(...live)
+      store().addList(live)
+      stored = stored.filter((e) => e.uuid !== 'http-dump-1500')
+      store().dropByIds([id('http-dump', 1500)])
+      answer()
+      await older
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1999)
+    })
+    it.each([1, 2, 5])('%i live events of the kind while older ones are on their way', async (n) => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, hasOlder, loadOlder } = await open()
+      let answer = () => {}
+      server.getEventsOfKind.mockImplementationOnce((ask) => new Promise((done) => (answer = () => done({ events: find(ask), limit: ask.limit }))))
+      const older = loadOlder()
+      await settle()
+      const live = many('http-dump', n, 8000)
+      stored.push(...live)
+      live.forEach((e) => store().addList([e]))
+      answer()
+      await older
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1300 + n)
+    })
+    it('Clear, 600 live ones, Undo', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, hasOlder, loadOlder } = await open()
+      const clear = store().beginClear(EventTypes.HttpDump)
+      clear.until = 7999
+      const live = many('http-dump', 1200, 8000)
+      stored.push(...live)
+      live.forEach((e) => store().addList([e]))
+      store().undoClear(clear)
+      await settle()
+      expect(await seen(items, hasOlder, loadOlder)).toBe(2500)
+    })
+    it('Clear while the first list of the kind is on its way, Undo', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 495, 5000), ...many('http-dump', 5, 6000)]
+      let answer = () => {}
+      server.getEventsOfKind.mockImplementationOnce((ask) => new Promise((done) => (answer = () => done({ events: find(ask), limit: ask.limit }))))
+      const { items, hasOlder, loadOlder } = await open()
+      const clear = store().beginClear(EventTypes.HttpDump)
+      clear.until = 1e9
+      answer()
+      await settle()
+      expect(items.value).toHaveLength(0)
+      store().undoClear(clear)
+      await settle()
+      expect(await seen(items, hasOlder, loadOlder)).toBe(1305)
+    })
+    it('a kind that never rests: one answer is enough, the limit holds again after it', async () => {
+      stored = [...many('http-dump', 1300, 1000), ...many('sms', 520, 5000)]
+      const { items, loadOlder } = await open()
+      let answer = () => {}
+      server.getEventsOfKind.mockImplementationOnce((ask) => new Promise((done) => (answer = () => done({ events: find(ask), limit: ask.limit }))))
+      const older = loadOlder()
+      await settle()
+      many('http-dump', 50, 8000).forEach((e) => store().addList([e]))
+      answer()
+      await older
+      const depth = items.value.length
+      expect(depth).toBeGreaterThan(1000)
+      many('http-dump', 50, 9000).forEach((e) => store().addList([e]))
+      expect(items.value).toHaveLength(depth)
+    })
+  })
 })

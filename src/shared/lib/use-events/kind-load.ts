@@ -40,13 +40,12 @@ export const startKindLoad = (store: Store, isOlder: boolean): KindLoad | null =
 
   // Those that stay out of turn do not say how far the list goes.
   const outOfTurn = new Set([...store.lockedIds, store.openedId])
-  const times = events.filter((e) => e.timestamp && !outOfTurn.has(e.uuid)).map((e) => e.timestamp)
-  const to = isOlder && times.length ? Math.min(...times) : undefined
+  const to = isOlder ? kind.end : undefined
   // Favorites come first in every answer, and the events of the last moment
   // come again: they are not to fill the page.
   const again = outOfTurn.size
     + store.clears.reduce((n, { ids }) => n + ids.size, 0)
-    + (to ? times.filter((time) => time === to).length : 0)
+    + (to ? events.filter(({ timestamp }) => timestamp <= to).length : 0)
   store.kindLoad = {
     seq: (store.listLoadSeq += 1),
     type: kind.type,
@@ -84,6 +83,9 @@ export const applyKindLoad = (store: Store, seq: number, { events, limit, from }
   const { kind } = store
   if (!load || !kind) return
 
+  // The end of the list went up meanwhile: the answer would leave a hole.
+  if (load.isOlder && load.to !== kind.end) return
+
   const removed = new Set(load.removed)
   const known = new Set(store.allEvents().map(({ uuid }) => uuid))
   const own = events.filter((e) => e.type === kind.type && !removed.has(e.uuid) && !store.isCleared(e))
@@ -95,6 +97,8 @@ export const applyKindLoad = (store: Store, seq: number, { events, limit, from }
   const isTypeCleared = store.clears.some((c) =>
     !c.isByIds && (!c.type || c.type === kind.type) && (!c.project || c.project === store.activeProjectKey))
   kind.isWhole = isTypeCleared || events.length < Math.min(load.limit, limit) || (load.isOlder && !fresh.length)
+  const inTurn = events.filter((e) => !e.is_pinned && e.timestamp).map((e) => e.timestamp)
+  kind.end = inTurn.length ? Math.min(...inTurn) : load.to
   if (load.isOlder) {
     kind.depth = Math.min(MAX_KIND, Math.max(kind.depth, store.kindEvents.length + fresh.length))
     store.setExtra([...kind.extra, ...fresh])

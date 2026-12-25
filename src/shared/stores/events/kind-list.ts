@@ -19,6 +19,8 @@ export type KindList = {
   depth: number
   // The server has no older ones.
   isWhole: boolean
+  // The list has all of the kind down to this time.
+  end?: number
   // The start of the chosen period, as the server told it.
   from?: number
   state: 'loading' | 'ready' | 'error'
