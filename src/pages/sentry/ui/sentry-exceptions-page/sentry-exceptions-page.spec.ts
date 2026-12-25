@@ -115,6 +115,23 @@ describe('SentryExceptionsPage', () => {
     expect(wrapper.find('[data-test="grouped-level-empty"]').exists()).toBe(false)
   })
 
+  it('the groups stand by the newest error in them, or by how many there are', async () => {
+    const f = useSentryFilters()
+    f.exceptionsView = 'grouped'
+    const group = (fingerprint: string, count: number, day: number) => ({ fingerprint, count, last_seen: `2026-12-${day}T10:00:00Z` })
+    // As the server gives them.
+    groupedItems.value = [group('often', 9, 23), group('today', 2, 25), group('once', 1, 24)]
+    const wrapper = mount(SentryExceptionsPage, {
+      global: { stubs: { SentryExceptionGroupCard: { props: ['group'], template: '<i class="group">{{ group.fingerprint }}</i>' }, NoEventsYet: true, RouterLink: RouterLinkStub } }
+    })
+    await settle()
+    const order = () => wrapper.findAll('.group').map((g) => g.text())
+    expect(order()).toEqual(['today', 'once', 'often'])
+    f.exceptionsSort = 'count'
+    await settle()
+    expect(order()).toEqual(['often', 'today', 'once'])
+  })
+
   it('cleared: the groups go at once and are asked for again when «Undo» is over', async () => {
     useSentryFilters().exceptionsView = 'grouped'
     groupedItems.value = [{ fingerprint: 'a' }]

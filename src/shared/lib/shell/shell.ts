@@ -28,6 +28,9 @@ export type Shell = {
   // How much more it has above a page than the other shells do, px: for a part
   // that is as tall as the window leaves.
   above?: number
+  // It shows the views of a page as tabs of its own, in one place for all of
+  // them: List and Map of the traces.
+  hasViewTabs?: boolean
   // What its menu calls a page, by the entry's id; without it, the entry's label.
   pageName?: (id: string) => string | undefined
 }

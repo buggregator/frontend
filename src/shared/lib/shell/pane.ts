@@ -28,6 +28,8 @@ export type PaneList = {
   step?: (by: 1 | -1) => void
   // «Follow the newest» makes sense here: what comes stands on top.
   canFollow?: boolean
+  // How many came and wait outside it since before a pause: a part of its number.
+  held?: number
   // It reads well over the whole width too: the shell offers that.
   canBeWide?: boolean
   // What the keys stand on, open or not.

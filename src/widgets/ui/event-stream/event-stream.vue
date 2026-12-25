@@ -162,7 +162,7 @@ useStreamKeys({ nextError, showNew })
 // ---- beside the open event ----
 const isLoading = computed(() => listState.value === 'loading')
 const isReady = computed(() => listState.value === 'ready')
-const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
+const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, isLoading, held: () => held.value.length, focusedId, select, step })
 
 useKeepInSight(scroller, () => openLine.value?.id)
 useFollowNewest({

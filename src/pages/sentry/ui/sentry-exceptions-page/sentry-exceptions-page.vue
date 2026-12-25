@@ -103,8 +103,13 @@ watch(waitingIds, async (now, before) => {
   if (grouped.value && [...before].some((id) => !now.has(id))) await fetchList()
   deletedIds.value = waitingIds.value
 })
+const inOrder = computed(() =>
+  sentryFilters.exceptionsSort === 'count'
+    ? groupedItems.value
+    : [...groupedItems.value].sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen))
+)
 const groups = computed(() =>
-  groupedItems.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
+  inOrder.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
 )
 const shownTotal = computed(() => total.value - (groupedItems.value.length - groups.value.length))
 const isCleared = computed(

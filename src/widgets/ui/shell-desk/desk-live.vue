@@ -1,13 +1,18 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { usePane } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { useLiveState } from '../layout-sidebar'
 
 // «Live» at the bottom of the list: says whether new events come, a click pauses.
 const live = useLiveState()
 const events = useEventsStore()
-const label = computed(() =>
-  live.state === 'paused' && events.newWhilePaused ? `Paused, ${events.newWhilePaused} new` : live.label
+// The same number as over the list: what waited there before the pause too.
+const list = usePane()?.list
+const fresh = computed(() => events.newWhilePaused + (list?.value?.held ?? 0))
+const label = computed(() => (live.state === 'paused' && fresh.value ? `Paused, ${fresh.value} new` : live.label))
+const hint = computed(() =>
+  live.state === 'paused' ? `Paused, ${fresh.value} new. Click to resume (P)` : live.text
 )
 </script>
 
@@ -15,7 +20,7 @@ const label = computed(() =>
   <button
     type="button"
     class="desk-live"
-    :title="live.text"
+    :title="hint"
     :aria-disabled="!live.isUp || undefined"
     data-test="live-control"
     @click="live.isUp && events.togglePause()"

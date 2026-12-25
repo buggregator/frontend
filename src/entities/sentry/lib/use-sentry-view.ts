@@ -12,7 +12,7 @@ export type SentryViewOption = { id: string; label: string; icon: IconName }
 export const SENTRY_VIEWS: Record<SentryViewTabName, SentryViewOption[]> = {
   traces: [
     { id: 'list', label: 'List', icon: 'view-list' },
-    { id: 'map', label: 'Service map', icon: 'view-map' }
+    { id: 'map', label: 'Map', icon: 'view-map' }
   ],
   exceptions: [
     { id: 'timeline', label: 'Timeline', icon: 'view-timeline' },

@@ -367,6 +367,16 @@ describe('Desk', () => {
     expect(page.find('.desk-sheet .names').exists()).toBe(true)
   })
 
+  it('on a phone a page says its name once: the line over it does', async () => {
+    isPhone.value = true
+    await open('/settings')
+    expect(page.get('[data-test="desk-words"]').text()).toBe('Settings')
+    expect(page.get('.desk-sheet__title').classes()).toContain('sr-only')
+    isPhone.value = false
+    await flushPromises()
+    expect(page.get('.desk-sheet__title').classes()).not.toContain('sr-only')
+  })
+
   it('on a phone shows one at a time, with a way back', async () => {
     isPhone.value = true
     await open('/smtp')

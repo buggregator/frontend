@@ -145,8 +145,6 @@ export const deskTabs = (
   isThere: (id: MenuEntryId) => boolean
 ): DeskTabs | undefined => {
   const current = tabIdOfRoute(route)
-  // The map has the way back to the list among its own controls.
-  if (current === 'map') return undefined
   const section = TABS.find(({ tabs }) => tabs.some(({ id }) => id === current))
   if (!section) return undefined
   const tabs = section.tabs.filter(({ id, entry }) => id === current || !entry || isThere(entry))
