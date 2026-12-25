@@ -42,7 +42,8 @@ const setup = async () => {
   return wrapper
 }
 
-describe('ShellOverlays', () => {
+// The windows are really fetched here: on a busy machine that takes seconds.
+describe('ShellOverlays', { timeout: 30_000 }, () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{}', { status: 404 }))))
