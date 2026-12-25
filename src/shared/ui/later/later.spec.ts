@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import { later } from './desk-feed'
+import { later } from './later'
 
-describe('a part of Desk that loads later', () => {
+describe('a part of the page that loads later', () => {
   it('says that it did not arrive, and «Try again» brings it with its props and slots', async () => {
     const Part = { props: ['name'], template: '<p class="part">{{ name }} <slot /></p>' }
     const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ default: Part })
