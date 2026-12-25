@@ -65,7 +65,7 @@ const EventPage = defineComponent({
     usePaneTitle(computed(() => `Event ${route.params.id}`))
     // Some pages put their own view into the address as they open.
     // A part of the request «b» of the list.
-    if (route.params.id === 'part') pane.belong!(['part'], 'b')
+    watch(() => route.params.id, (id) => id === 'part' && pane.belong!(['part'], 'b'), { immediate: true })
     if (route.params.id === 'writes') useRouter().replace({ query: { view: 'request' } })
     return { route, pane }
   },
