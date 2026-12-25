@@ -91,6 +91,14 @@ describe('eventSummary', () => {
     expect(event('smtp', { subject: 'Hi', from: [], to: [] }).line).toBe('')
   })
 
+  it('a mail says the beginning of its text, without one to whom it went', () => {
+    const mail = { subject: 'Hi', from: [], to: [{ email: 'anna@example.com' }] }
+    expect(event('smtp', { ...mail, excerpt: 'Hi Anna,\n\nyour order left.' }).line).toBe('Hi Anna, your order left.')
+    expect(event('smtp', mail).line).toBe('to anna@example.com')
+    const refused = { ...smtpRejectedDataMock.payload, excerpt: 'Hi Anna' }
+    expect(event('smtp', refused).line).toMatch(/by the rule/)
+  })
+
   it('a transaction that ended with an error is red without an error item too', () => {
     const [transaction] = inspectorMock.payload as object[]
     expect(event('inspector', [{ ...transaction, result: '500' }])).toMatchObject({ state: '500', tone: 'err' })

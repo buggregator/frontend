@@ -1,5 +1,6 @@
+import { linkSpans, numberSpans, type TextSpan } from '@/shared/lib/message-text/message-code'
 import { PHONES, type PhoneOs } from './phone'
-import { linkSpans, numberSpans, unfilledSpans, type SmsFacts, type TextSpan } from './sms-facts'
+import { unfilledSpans, type SmsFacts } from './sms-facts'
 import type { TextCuts } from './text-cut'
 
 // The text of the SMS split for drawing: pieces with a mark each, and notes
