@@ -81,12 +81,33 @@ const { activeProjectKey, period, clears } = storeToRefs(eventsStore)
 
 // Cleared, with «Undo» still on offer: the server has the groups until then.
 // A clear of another project, or of one of all that are shown, is not of these.
-const isCleared = computed(() =>
+const isTypeCleared = computed(() =>
   clears.value.some(
-    (c) => (!c.type || c.type === EventTypes.Sentry) && (!c.project || c.project === activeProjectKey.value)
+    (c) =>
+      !c.isByIds &&
+      (!c.type || c.type === EventTypes.Sentry) &&
+      (!c.project || c.project === activeProjectKey.value)
   )
 )
-watch(isCleared, (is) => {
+
+// Errors deleted one by one: a group of one goes with its error. It stays out
+// until the server's list without it is here.
+const waitingIds = computed(
+  () => new Set(clears.value.filter((c) => c.isByIds).flatMap((c) => [...c.ids]))
+)
+const deletedIds = ref(waitingIds.value)
+watch(waitingIds, async (now, before) => {
+  if (grouped.value && [...before].some((id) => !now.has(id))) await fetchList()
+  deletedIds.value = waitingIds.value
+})
+const groups = computed(() =>
+  groupedItems.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
+)
+const shownTotal = computed(() => total.value - (groupedItems.value.length - groups.value.length))
+const isCleared = computed(
+  () => isTypeCleared.value || (groupedItems.value.length > 0 && !groups.value.length)
+)
+watch(isTypeCleared, (is) => {
   if (!is && grouped.value) fetchList()
 })
 
@@ -145,11 +166,11 @@ onSentryEvent(() => {
       />
 
       <ul
-        v-else-if="groupedItems.length > 0"
+        v-else-if="groups.length > 0"
         class="sentry-exceptions-page__groups"
       >
         <li
-          v-for="group in groupedItems"
+          v-for="group in groups"
           :key="group.fingerprint"
         >
           <SentryExceptionGroupCard :group="group" />
@@ -200,10 +221,10 @@ onSentryEvent(() => {
       />
 
       <div
-        v-if="!isInitialLoading && !isCleared && total > 0"
+        v-if="!isInitialLoading && !isCleared && shownTotal > 0"
         class="sentry-exceptions-page__footer"
       >
-        {{ total }} group{{ total !== 1 ? 's' : '' }}{{
+        {{ shownTotal }} group{{ shownTotal !== 1 ? 's' : '' }}{{
           groupedItems.length > 0
             ? '. An orange bar: you have not opened the error this row leads to.'
             : ''

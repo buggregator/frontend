@@ -10,14 +10,11 @@ export const useEventActions = () => {
   const sticky = useStickyEvents()
   const isFavorite = (id: EventId) => lockedIds.items.value.includes(id)
 
-  // Favorites stay, whatever stands in the same row.
-  const remove = async (ids: EventId[]) => {
-    const own = ids.filter((id) => !isFavorite(id))
-    if (!own.length) {
-      showToast('Remove the event from favorites to delete it')
-      return
-    }
-    if (await events.removeList(own)) showToast(own.length === 1 ? 'Event deleted' : `${own.length} events deleted`)
+  // Favorites stay, whatever stands in the same row. False: nothing was deleted.
+  const remove = (ids: EventId[]) => {
+    const isDeleted = events.removeList(ids)
+    if (!isDeleted) showToast('Remove the event from favorites to delete it')
+    return isDeleted
   }
 
   const toggleFavorite = async (id: EventId) => {

@@ -2,8 +2,7 @@ import { storeToRefs } from "pinia";
 import type { Ref } from 'vue';
 import { useEventsStore } from "../../stores";
 import type { EventId, EventType, ServerEvent } from '../../types';
-import { describeLoadError, isRequestOk } from '../io/request-result';
-import { showToast } from '../toast';
+import { describeLoadError } from '../io/request-result';
 import { useApiTransport } from '../use-api-transport'
 import { useClear } from './use-clear';
 
@@ -15,28 +14,8 @@ export type TUseEventsApi = {
   // Every event but the pinned ones, or those of one type; «Undo» is offered.
   // `title`: of the type, for the notice.
   clear: (type?: EventType, title?: string) => void
-  removeById: (id: EventId) => Promise<boolean>
-  removeList: (uuids: EventId[]) => Promise<boolean>
-}
-
-// A write that fails leaves the list as it is and says so: the list must show
-// what the server holds, not what the click hoped for.
-const settle = async (request: () => Promise<unknown>, failure: string): Promise<boolean> => {
-  let result: unknown
-
-  try {
-    result = await request()
-  } catch (e) {
-    console.error(e)
-  }
-
-  const ok = isRequestOk(result)
-
-  if (!ok) {
-    showToast(failure, 4000)
-  }
-
-  return ok
+  // «Undo» is offered; favorites stay. False: nothing was deleted.
+  removeList: ReturnType<typeof useClear>['remove']
 }
 
 export const useEventsApi = (): TUseEventsApi => {
@@ -47,29 +26,11 @@ export const useEventsApi = (): TUseEventsApi => {
   } = storeToRefs(eventsStore)
 
   const {
-    deleteEventsList,
     getEventsAll,
     getEvent,
   } = useApiTransport();
 
-  const removeList = async (uuids: EventId[]) => {
-    if (!uuids.length) {
-      return true
-    }
-
-    const ok = await settle(
-      () => deleteEventsList(uuids),
-      uuids.length === 1 ? 'Could not delete the event' : 'Could not delete the events',
-    )
-
-    if (ok) {
-      eventsStore.removeByIds(uuids);
-    }
-
-    return ok
-  }
-
-  const removeById = (eventId: EventId) => removeList([eventId])
+  const { clear, remove } = useClear()
 
   // Only the newest reply lands, for the project and period it was asked
   // for, merged with what changed here meanwhile (see eventsStore). The
@@ -94,8 +55,7 @@ export const useEventsApi = (): TUseEventsApi => {
     items: events,
     getItem: getEvent,
     getAll,
-    clear: useClear(),
-    removeById,
-    removeList,
+    clear,
+    removeList: remove,
   }
 }
