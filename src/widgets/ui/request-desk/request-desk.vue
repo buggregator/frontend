@@ -49,7 +49,7 @@ const request = useOpenedRequest(toRef(props, 'eventId'))
 const { items, detail, traceError, traceIds, isRequest, isKnown, sections } = request
 
 // ---- the head ----
-const now = useSeconds((at) => isRequest.value && !detail.value && isWaiting({ lastAt: lastAtOf(items.value) }, at), items)
+const now = useSeconds((at) => isRequest.value && (!detail.value || detail.value.has_root === false) && isWaiting({ lastAt: lastAtOf(items.value) }, at), items)
 // Any of its events may tell the name, whichever is open.
 const store = useEventsStore()
 const events = computed(() => {
