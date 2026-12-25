@@ -25,7 +25,13 @@ export const useOpenedRequest = (eventId: Ref<string>) => {
   const detail = shallowRef<SentryTraceDetail | null>(null)
   const traceError = ref('')
   const isTraceLoading = ref(false)
-  const traceId = computed(() => items.value.find(({ kind }) => kind === 'transaction')?.trace_id)
+  // The server leaves out what is far from the opened event, the root of a big
+  // request too, but counts it.
+  const traceId = computed(
+    () =>
+      items.value.find(({ kind }) => kind === 'transaction')?.trace_id ??
+      (counts.value.transaction ? traceIds.value[0] : undefined)
+  )
   let asked = 0
   const loadTrace = async () => {
     const id = traceId.value
@@ -38,7 +44,7 @@ export const useOpenedRequest = (eventId: Ref<string>) => {
       const loaded = await getTraceDetail(id)
       if (mine === asked) detail.value = loaded
     } catch (error) {
-      if (mine === asked) traceError.value = describeLoadError(error)
+      if (mine === asked && !detail.value) traceError.value = describeLoadError(error)
     } finally {
       if (mine === asked) isTraceLoading.value = false
     }
@@ -47,7 +53,8 @@ export const useOpenedRequest = (eventId: Ref<string>) => {
 
   // ---- it may still be going on ----
   const reload = async () => {
-    await context.reload()
+    // By the event that is open: the one the request was opened from may be deleted.
+    await context.reload({ uuid: eventId.value })
     await loadTrace()
   }
   const refresh = useDebounceFn(reload, 400, { maxWait: 2000 })
@@ -57,7 +64,7 @@ export const useOpenedRequest = (eventId: Ref<string>) => {
     return own.size ? store.events.filter((event) => own.has(traceIdOf(event) ?? '')).length : 0
   })
   watch([inFeed, start], ([now, from], [before, old]) => {
-    if (from === old && now > before) refresh()
+    if (from === old && now !== before) refresh()
   })
   onSentryEvent(() => traceIds.value.length && refresh(), ['trace', 'log'])
 

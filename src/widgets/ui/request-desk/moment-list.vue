@@ -40,7 +40,7 @@ const rows = computed(() =>
         <RouterLink
           :to="to"
           class="moments__row"
-          :class="{ 'moments__row--current': moment.id === currentId }"
+          :class="{ 'moments__row--current': moment.id === currentId, 'moments__row--failed': moment.failed }"
           :aria-current="moment.id === currentId || undefined"
           data-test="moment"
         >
@@ -101,7 +101,11 @@ const rows = computed(() =>
 }
 
 .moments__row--current {
-  background: var(--err-bg);
+  background: var(--field);
+
+  &.moments__row--failed {
+    background: var(--err-bg);
+  }
 }
 
 .moments__at,

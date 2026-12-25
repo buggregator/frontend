@@ -34,7 +34,9 @@ export interface SentryTraceSummary {
   trace_id: string
   transaction_name: string
   op: string
+  // Of the root request. `total_ms`: of the whole trace, counted here.
   duration_ms: number
+  total_ms?: number
   span_count: number
   preview_spans: SentrySpanPreview[]
 }

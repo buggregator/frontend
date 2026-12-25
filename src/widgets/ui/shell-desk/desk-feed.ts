@@ -3,6 +3,31 @@ import { logger } from '@/shared/lib/logger'
 import { usePaneList } from '@/shared/lib/shell'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
+// Vite asks for a stylesheet once: one that failed stays a dead link, and the
+// part would come without its styles.
+// Chrome gives a failed link a sheet, but one whose rules cannot be read.
+const isDead = ({ sheet }: HTMLLinkElement) => {
+  try {
+    return !sheet?.cssRules
+  } catch {
+    return true
+  }
+}
+const reviveStyles = () =>
+  Promise.all(
+    [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+      .filter(isDead)
+      .map(
+        (dead) =>
+          new Promise<void>((done, fail) => {
+            const link = dead.cloneNode() as HTMLLinkElement
+            link.onload = () => done()
+            link.onerror = () => fail(new Error(`No styles: ${link.href}`))
+            dead.replaceWith(link)
+          })
+      )
+  )
+
 /**
  * A big part of Desk in a chunk of its own, loaded after the first page. One
  * that does not load says so and can be asked for again: defineAsyncComponent
@@ -12,8 +37,10 @@ export const later = (load: () => Promise<{ default: Component }>, Loading: Comp
   const loaded = shallowRef<Component>()
   const failed = shallowRef(false)
   const ask = async () => {
+    const isAgain = failed.value
     failed.value = false
     try {
+      if (isAgain) await reviveStyles()
       loaded.value = (await load()).default
     } catch (error) {
       logger([`UI: ${title}`, error])

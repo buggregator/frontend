@@ -1,4 +1,4 @@
-import { spansWithRoot, waterfallScale } from '@/entities/sentry'
+import { spansWithRoot, traceMs } from '@/entities/sentry'
 import type { SentryTrace, SentryTraceDetail } from '@/entities/sentry/types'
 import type { RelatedItem } from '@/shared/lib/request-context'
 import type { ServerEvent } from '@/shared/types'
@@ -6,14 +6,14 @@ import { groupHead } from '../event-stream/group-head'
 
 const secondsOf = (time: string) => Date.parse(time) / 1000
 
-type Known = { items: RelatedItem[]; detail: SentryTraceDetail | null; event: ServerEvent<unknown> | null }
+type Known = { items: RelatedItem[]; detail: SentryTraceDetail | null; events: ServerEvent<unknown>[] }
 
 /** When something happened in the request last, in seconds. */
 export const lastAtOf = (items: RelatedItem[]) =>
   Math.max(0, ...items.map((item) => secondsOf(item.time) || 0))
 
 /** The head of a request, in the words of its group in the stream. */
-export const deskTitleOf = ({ items, detail, event }: Known, now: number) => {
+export const deskTitleOf = ({ items, detail, events }: Known, now: number) => {
   const startedAt = Math.min(...items.map((item) => secondsOf(item.time) || Infinity))
   const spans = detail ? spansWithRoot(detail) : []
   const trace = detail && {
@@ -24,13 +24,13 @@ export const deskTitleOf = ({ items, detail, event }: Known, now: number) => {
     status: detail.transaction.status,
     root_status: detail.transaction.status,
     // Work that outlasts the request is a part of it, as in the list.
-    duration_ms: waterfallScale(spans, detail.transaction.duration_ms)
+    duration_ms: traceMs(spans, detail.transaction.duration_ms)
   }
   const group = {
     key: '',
     project: null,
     lines: [],
-    events: event ? [event] : [],
+    events,
     startedAt,
     lastAt: lastAtOf(items)
   }

@@ -214,6 +214,17 @@ describe('EventStream', () => {
     expect(list.value!.marked!()).toMatchObject({ params: { id: a.uuid } })
   })
 
+  it('another part of the request is open, not in this list: X deletes nothing, J goes on from the row', async () => {
+    const [a, b, c] = [1, 2, 3].map((at) => mailEvent(at, undefined, `Mail ${at}`))
+    const { list, openId } = await openInPane([c, b, a], b.uuid)
+    openId.value = 'its-dump'
+    await nextTick()
+    press('x')
+    expect(removeList).not.toHaveBeenCalled()
+    list.value!.step(1)
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ params: { type: 'smtp', id: a.uuid } }))
+  })
+
   it('a wide list does not leave itself for what comes', async () => {
     const { store, isBeside } = await openInPane([mailEvent(1, undefined, 'Old')])
     follow.value = true
