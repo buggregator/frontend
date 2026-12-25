@@ -16,12 +16,14 @@ type Options = {
 export const useStreamNews = ({ events, asked, isReady, isOlder, openLine }: Options) => {
   const fresh = ref(new Set<string>())
   const note = ref('')
+  // Also what was deleted since: by «Undo» it comes back, and is no news.
+  const known = new Set(events.value.map(({ uuid }) => uuid as string))
   watch(
     () => [events.value, asked.value] as const,
-    ([list, now], [before, askedBefore]) => {
-      if (now !== askedBefore || !isReady.value) return
-      const known = new Set(before.map(({ uuid }) => uuid))
+    ([list, now], [, askedBefore]) => {
       const came = list.filter(({ uuid }) => !known.has(uuid) && !isOlder?.(uuid))
+      came.forEach(({ uuid }) => known.add(uuid))
+      if (now !== askedBefore || !isReady.value) return
       if (!came.length) return
       came.forEach(({ uuid }) => fresh.value.add(uuid))
       note.value = `${came.length} new ${came.length === 1 ? 'event' : 'events'}`

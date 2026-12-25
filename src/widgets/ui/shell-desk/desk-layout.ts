@@ -27,6 +27,7 @@ const DETAILS: Partial<Record<string, (route: RouteLike) => RouteLocationRaw>> =
   [RouteName.EventPage]: ({ params }) => ({ name: RouteName.EventList, params: { type: String(params.type) } }),
   [RouteName.SentryExceptionDetail]: () => ({ name: RouteName.SentryExceptions }),
   [RouteName.SentryTraceDetail]: () => ({ name: RouteName.Traces }),
+  [RouteName.SentryCrons]: () => ({ name: RouteName.SentryCrons }),
   [RouteName.SentryCronJob]: () => ({ name: RouteName.SentryCrons }),
   [RouteName.SentryQueueJob]: () => ({ name: RouteName.SentryQueues }),
   [RouteName.SentryFeedback]: () => ({ name: RouteName.SentryFeedback }),
@@ -38,6 +39,8 @@ export const placeOf = (route: RouteLike): DeskPlace => {
   if (route.name === RouteName.Login) return 'bare'
   // The service map is a page of its own.
   if (route.name === RouteName.Traces && route.query?.view === 'map') return 'full'
+  // The table of all jobs beside their list, `?view=all`.
+  if (route.name === RouteName.SentryCrons && route.query?.view === 'all') return 'detail'
   // One feedback has no address of its own but in the query.
   if (route.name === RouteName.SentryFeedback && route.query?.id) return 'detail'
   if (LISTS.includes(route.name)) return 'list'
@@ -50,6 +53,7 @@ export const listOf = (route: RouteLike) => DETAILS[String(route.name)]?.(route)
 const ID_PARAMS = ['id', 'traceId', 'slug', 'chatId']
 export const idOf = (route: RouteLike) => {
   if (route.name === RouteName.SentryFeedback) return route.query?.id ? String(route.query.id) : undefined
+  if (route.name === RouteName.SentryCrons) return route.query?.view ? String(route.query.view) : undefined
   // Two projects may have a job of the same name.
   if (route.name === RouteName.SentryCronJob && route.query?.project)
     return `${route.query.project}/${route.params.slug}`

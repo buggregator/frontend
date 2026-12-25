@@ -20,6 +20,8 @@ type Props = {
   now: number
   // The event open beside the list.
   openId?: string
+  // All of the request is: its head is marked, not the event.
+  isHeadOpen?: boolean
   // The row the keys stand on.
   focusedId?: string | null
   // Came while the page was open, nobody has looked at them.
@@ -50,7 +52,7 @@ const rows = computed(() =>
     const unopened = unopenedError(line, isOpened)
     return {
       line,
-      selected: !!props.openId && has(line, ({ uuid }) => uuid === props.openId),
+      selected: !props.isHeadOpen && !!props.openId && has(line, ({ uuid }) => uuid === props.openId),
       hot: !!unopened,
       fresh: has(line, ({ uuid }) => props.fresh.has(uuid)),
       starred: has(line, ({ uuid }) => props.favorites.has(uuid)),
@@ -70,6 +72,7 @@ const rows = computed(() =>
     <header
       v-if="isGroup && head"
       class="stream-group__head"
+      :class="{ 'stream-group__head--open': isHeadOpen }"
       data-test="stream-head"
     >
       <span
@@ -79,6 +82,7 @@ const rows = computed(() =>
       <RouterLink
         :to="{ ...eventLink(group.events[0]), query: { section: 'overview' } }"
         class="stream-group__name"
+        :aria-current="isHeadOpen ? 'true' : undefined"
         :title="head.fullName"
       >
         {{ head.name }}
@@ -180,6 +184,17 @@ const rows = computed(() =>
   padding: 4px 8px;
   color: var(--text);
   font-size: 13.5px;
+}
+
+.stream-group__head--open {
+  border-radius: 8px;
+  background: var(--chosen);
+  color: var(--on-chosen);
+
+  .stream-group__verb,
+  .stream-group__time {
+    color: inherit;
+  }
 }
 
 .stream-group__verb {

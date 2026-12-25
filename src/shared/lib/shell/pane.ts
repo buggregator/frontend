@@ -41,6 +41,8 @@ export type Pane = {
   width: Ref<number>
   // The event, trace, job… in the detail; the list marks it.
   openId: ComputedRef<string | undefined>
+  // Not this event alone but all of its request is on screen (Overview).
+  isWhole?: ComputedRef<boolean>
   // These events are parts of one trace: a list of traces marks it while any of
   // them is open.
   belong?: (events: string[], traceId: string) => void

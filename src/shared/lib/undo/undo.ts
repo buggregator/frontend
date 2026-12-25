@@ -19,13 +19,16 @@ type Step = {
   reload: () => unknown
   // It takes only what it names (waiting-clears.ts).
   isByIds?: boolean
+  // It takes away also what the waiting steps of that kind took: they join its
+  // line, or their own «Undo» would give nothing back.
+  coversGathered?: boolean
   // Steps of one kind, one soon after the other, stand in one line with one
   // «Undo»: how many things this one took, what the line says of all, and what
   // is said when the server refused some.
   gather?: { count: number; say: (count: number) => string; refused: string }
 }
 
-type Line = { steps: Step[]; offer: ToastOffer }
+type Line = { steps: Step[]; offer: ToastOffer; waiting: WaitingClear }
 
 let lastId = 0
 // The line that takes further steps.
@@ -62,7 +65,9 @@ const startLine = (first: Step): Line => {
     waitingClears.delete(waiting)
     const refused = steps.filter((_, i) => !answers[i])
     if (!refused.length) return
-    showToast((refused.length > 1 && refused[0].gather?.refused) || refused[0].failure, 4000)
+    // A clear among them says more than the deletions it took along.
+    const [first] = [...refused.filter(({ gather }) => !gather), ...refused]
+    showToast((refused.length > 1 && first.gather?.refused) || first.failure, 4000)
     await giveBackAll(refused)
   }
 
@@ -93,7 +98,7 @@ const startLine = (first: Step): Line => {
     },
     onGone: send
   }
-  const line = { steps, offer }
+  const line = { steps, offer, waiting }
 
   waitingClears.add(waiting)
   return line
@@ -105,6 +110,15 @@ const startLine = (first: Step): Line => {
  * caller has taken things off the screen already.
  */
 export const offerUndo = (step: Step) => {
+  if (step.coversGathered && gathering) {
+    const { steps, offer, waiting } = gathering
+    gathering = null
+    steps.push(step)
+    waiting.isByIds = step.isByIds
+    offer.message = step.message
+    showOffer(offer, UNDO_MS)
+    return
+  }
   if (step.gather && gathering) {
     const { steps, offer } = gathering
     steps.push(step)

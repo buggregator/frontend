@@ -52,6 +52,7 @@ const props = withDefaults(defineProps<FeedProps>(), {
 const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: number] }>()
 
 const router = useRouter()
+const pane = usePane()
 const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
 const { events, lockedIds } = useEvents()
@@ -160,7 +161,7 @@ const { reveal, revealAtOnce } = useReveal(async (id) => {
   if (key) await scrollToKey(key, 'auto')
 })
 const { focusedId, focusOn, select, step } = useKeyboardNav(lineIds, {
-  ownsKey: usePane()?.ownsKey,
+  ownsKey: pane?.ownsKey,
   scrollToId: revealAtOnce,
   onOpen: (id) => open(lines.value.get(id)?.line),
   onDelete: (id) => removeLine(lines.value.get(id)?.line),
@@ -184,7 +185,12 @@ useStreamKeys({ nextError, showNew })
 // ---- beside the open event ----
 const isLoading = computed(() => load.value.state === 'loading')
 const isReady = computed(() => load.value.state === 'ready')
-const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, isLoading, held: () => held.value.length, focusedId, select, step })
+const headKey = computed(() => {
+  const id = pane?.isWhole?.value && !isFlat.value ? pane.openId.value : undefined
+  const group = id && groups.value.find(({ events }) => events.some(({ uuid }) => uuid === id))
+  return group && hasHead(group, headOf(group)) ? group.key : undefined
+})
+const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, headKey, isLoading, held: () => held.value.length, focusedId, select, focusOn, step })
 
 // Older than the list goes, by a link or after a reload.
 watch(
@@ -310,6 +316,7 @@ const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, i
           data-virtual-item
           :group="group"
           :trace="headOf(group)"
+          :is-head-open="group.key === headKey"
           :day="days.get(group.key)"
           :now="timeFor(group)"
           :open-id="openId"

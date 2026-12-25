@@ -15,10 +15,14 @@ export const useHeldEvents = (
 ) => {
   // The events there were when the reading began; null: nothing is held.
   const kept = shallowRef<Set<string> | null>(null)
-  const isHeld = ({ uuid }: ServerEvent<unknown>) => !!kept.value && !kept.value.has(uuid) && !isOlder(uuid)
+  // What was in the list once is no news: a deleted one comes back by «Undo».
+  const seen = new Set<string>()
+  const isHeld = ({ uuid }: ServerEvent<unknown>) => !!kept.value && !kept.value.has(uuid) && !seen.has(uuid) && !isOlder(uuid)
 
   const held = computed(() => events.value.filter(isHeld))
   const shown = computed(() => (held.value.length ? events.value.filter((e) => !isHeld(e)) : events.value))
+
+  watch(shown, (list) => list.forEach(({ uuid }) => seen.add(uuid)), { immediate: true })
 
   const hold = () => (kept.value = new Set(events.value.map(({ uuid }) => uuid)))
   const release = () => {

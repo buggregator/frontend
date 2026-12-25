@@ -12,12 +12,16 @@ type Options = {
   opens: (line: StreamLine) => ServerEvent<unknown>
   // Scrolls to a row.
   reveal: (id: string) => void
+  // The group whose head stands for what is open: all of the request, not one
+  // of its events.
+  headKey: Ref<string | undefined>
   isLoading: Ref<boolean>
   // How many new events wait outside the list.
   held?: () => number
   // The row the keys stand on, and what moves them.
   focusedId: Ref<string | null>
   select: (id: string | null) => void
+  focusOn: (id: string) => void
   step: (by: 1 | -1) => void
 }
 
@@ -25,7 +29,7 @@ type Options = {
  * The stream beside the event that is open: what the shell may open from it,
  * and which row stands for the open one. Without a pane it is alone.
  */
-export const useStreamPane = ({ rows, opens, reveal, isLoading, held, focusedId, select, step }: Options) => {
+export const useStreamPane = ({ rows, opens, reveal, headKey, isLoading, held, focusedId, select, focusOn, step }: Options) => {
   const router = useRouter()
   const pane = usePane()
   const openId = computed(() => pane?.openId.value)
@@ -46,10 +50,15 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, held, focusedId,
   // the row the request was opened from.
   let cameFrom: string | undefined
   watch(
-    () => [openId.value, openLine.value?.id] as const,
-    ([open, row], before) => {
+    () => [openId.value, openLine.value?.id, headKey.value] as const,
+    ([open, row, head], before) => {
       if (!open) return
       if (row) cameFrom = row
+      // The head has no row: X deletes nothing, J goes to the first row under it.
+      if (head) {
+        select(null)
+        return
+      }
       // The open one was deleted, and the page of the next is still on its way:
       // useKeyboardNav marks the next row itself, or X would find none.
       // Another one opened, without a row: the gone row may come back, X would take it.
@@ -96,10 +105,13 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, held, focusedId,
       return line && eventLink(opens(line))
     },
     step: (by) => {
-      if (!focused() && cameFrom && rows.value.has(cameFrom)) select(cameFrom)
-      step(by)
+      const under = headKey.value && all.value.find(({ key }) => key === headKey.value)?.line.id
+      if (under && by > 0) focusOn(under)
+      else if (under) select(under)
+      else if (!focused() && cameFrom && rows.value.has(cameFrom)) select(cameFrom)
+      if (!under || by < 0) step(by)
       const line = focused()
-      if (line && line.id !== openLine.value?.id && (openId.value || isBeside.value)) router.push(eventLink(opens(line)))
+      if (line && (under ? by > 0 || line.id !== under : line.id !== openLine.value?.id) && (openId.value || isBeside.value)) router.push(eventLink(opens(line)))
     }
   }))
 
