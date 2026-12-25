@@ -26,11 +26,11 @@ export enum LocalStorageKeys {
   OpenedErrors = "opened_errors",
   // The preview beside the list of traces is on (#12557).
   TracesPreview = "traces_preview",
+  // The width of the list in Desk, once its edge was moved.
+  DeskListWidth = "desk_list_width",
   // The stream of Desk: opens each new request by itself; alone on the page.
   StreamFollow = "stream_follow",
   StreamWide = "stream_wide",
-  // The width of the list in Desk, once its edge was moved.
-  DeskListWidth = "desk_list_width",
   // Whose synced settings this browser holds (user id from /api/me, #6772).
   SettingsOwner = "settings_owner",
 }
