@@ -39,6 +39,12 @@ describe('useSentryRequests: scope', () => {
     expect(query()).toMatchObject({ project: 'shop', window: '7d', page: '1' })
   })
 
+  // #12641: a request sent to two projects had no name in the list of one of them.
+  it('traces asked by their ids are found in any project and period', async () => {
+    await useSentryRequests().getTracesByIds(['a', 'b'])
+    expect(query()).toEqual({ ids: 'a,b', window: 'all' })
+  })
+
   it('scopes the service map by project and the header period', async () => {
     await useSentryRequests().getServiceMap()
     expect(query()).toEqual({ project: 'shop', window: '7d' })

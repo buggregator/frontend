@@ -45,9 +45,10 @@ describe('one trace id: one group', () => {
     expect(groupEvents(stream(b, c), { since }).map((g) => g.traceId)).toEqual(['b', 'a'])
   })
 
-  it('projects never mix, even in one trace', () => {
+  // #12641: one failed checkout stood twice.
+  it('also when its events were sent to two projects', () => {
     const other = event('smtp', 11, 't1', { subject: 'x' }, { project: 'stock' })
-    expect(groupEvents(stream(mail(10, 't1'), other))).toHaveLength(2)
+    expect(groupEvents(stream(mail(10, 't1'), other))).toHaveLength(1)
   })
 
   it('finds the id in the payload when the server gives no facet', () => {

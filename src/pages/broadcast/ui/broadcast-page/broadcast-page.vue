@@ -142,7 +142,7 @@ const pick = (id: string | null) => {
 
 const today = useToday()
 const rows = computed(() =>
-  withDays(stream.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN), today.value)
+  withDays(stream.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN), today())
 )
 
 // ---- the stream ---------------------------------------------------------------

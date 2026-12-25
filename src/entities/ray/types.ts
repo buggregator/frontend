@@ -144,7 +144,8 @@ export interface RayContentMail {
   html: string
 }
 export interface RayContentLog {
-  values: string[] | number[]
+  // A dump as HTML, or the value itself.
+  values: unknown[]
 }
 
 export interface RayContentEvent {

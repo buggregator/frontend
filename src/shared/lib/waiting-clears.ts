@@ -1,6 +1,9 @@
 // Clears the server has not answered yet (use-events/use-clear.ts). Here alone,
 // so that a store can wait for them too.
 export type WaitingClear = {
+  // It names what it takes: favorites are not in it, whatever becomes one or
+  // stops being one meanwhile.
+  isByIds?: boolean
   // Sends it now, once; done when the server has answered.
   send: () => Promise<void>
   // The page goes away: sends it without waiting.
@@ -9,8 +12,12 @@ export type WaitingClear = {
 
 export const waitingClears = new Set<WaitingClear>()
 
-// Before a step that would change what they delete or who asks for it: an event
-// taken out of favorites, a sign-out.
-export const sendWaitingClears = async (): Promise<void> => {
-  await Promise.all([...waitingClears].map((clear) => clear.send()))
+const sendThose = async (clears: WaitingClear[]): Promise<void> => {
+  await Promise.all(clears.map((clear) => clear.send()))
 }
+
+// Before a sign-out: it changes who asks.
+export const sendWaitingClears = () => sendThose([...waitingClears])
+
+// Before an event is taken out of favorites: a clear would take it too.
+export const sendClearsOfFavorites = () => sendThose([...waitingClears].filter((c) => !c.isByIds))
