@@ -1,5 +1,7 @@
 <script lang="ts" setup>
-import { inject, watch } from 'vue'
+import { defineAsyncComponent, inject, watch } from 'vue'
+import { usePane } from '@/shared/lib/shell'
+import { AppButton } from '@/shared/ui'
 import { provideHeaderToolbarId } from '@/shared/ui/app-header'
 import type { PageFrameProps } from '../page-frame'
 import { DESK, LIST_TOOLBAR_ID } from './desk-context'
@@ -9,7 +11,10 @@ import DeskTabs from './desk-tabs.vue'
 // A page in the left pane: the tabs of its word, its filters and rows, and at
 // the bottom the live control with the actions of the list.
 const props = defineProps<PageFrameProps>()
+// Not a part of the first load: only a stream has it.
+const FollowSwitch = defineAsyncComponent(() => import('../event-stream/follow-switch.vue'))
 const desk = inject(DESK)
+const list = usePane()?.list
 provideHeaderToolbarId(LIST_TOOLBAR_ID)
 watch(
   () => !!props.headless,
@@ -32,10 +37,27 @@ watch(
     ><slot /></div>
     <div v-if="!headless" class="desk-list__foot">
       <DeskLive />
+      <FollowSwitch
+        v-if="list?.canBeWide"
+        class="desk-list__follow"
+      />
       <span v-if="!desk?.isPhone.value" class="desk-list__keys" aria-hidden="true">
         <kbd>J</kbd> <kbd>K</kbd> next
       </span>
-      <div class="desk-list__actions"><slot name="controls" /></div>
+      <div class="desk-list__actions">
+        <AppButton
+          v-if="desk && list?.canBeWide && !desk.isPhone.value"
+          icon="fullscreen"
+          icon-only
+          variant="quiet"
+          size="sm"
+          :pressed="desk.isWide.value"
+          :label="desk.isWide.value ? 'Beside the open event (W)' : 'Wide list (W)'"
+          data-test="desk-wide"
+          @click="desk.toggleWide()"
+        />
+        <slot name="controls" />
+      </div>
     </div>
   </div>
 </template>
@@ -109,6 +131,7 @@ watch(
 }
 
 .desk-list__foot {
+  container: desk-foot / inline-size;
   display: flex;
   flex: none;
   align-items: center;
@@ -138,6 +161,23 @@ watch(
 
   // Icons alone; the names are in their hints.
   .header-word {
+    display: none;
+  }
+}
+
+// The hint goes first, then the end of the word beside the switch.
+.desk-list__follow {
+  min-width: 0;
+  color: var(--text-2);
+
+  > :last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@container desk-foot (max-width: 379px) {
+  .desk-list__keys {
     display: none;
   }
 }

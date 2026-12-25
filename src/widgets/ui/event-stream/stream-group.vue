@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useOpenedErrors } from '@/entities/sentry'
 import type { SentryTrace } from '@/entities/sentry/types'
+import { eventLink } from '@/shared/lib/event-link'
 import { RouteName, type ServerEvent } from '@/shared/types'
 import { AppButton, EventRow, EventTag, IconSvg } from '@/shared/ui'
 import { clock, clockHint } from './clock'
@@ -44,14 +45,13 @@ const has = (line: StreamLine, test: (event: ServerEvent<unknown>) => boolean) =
 const rows = computed(() =>
   props.group.lines.map((line) => {
     const unopened = unopenedError(line, isOpened)
-    const { type, uuid: id } = unopened ?? line.target
     return {
       line,
       selected: !!props.openId && has(line, ({ uuid }) => uuid === props.openId),
       hot: !!unopened,
       fresh: has(line, ({ uuid }) => props.fresh.has(uuid)),
       starred: has(line, ({ uuid }) => props.favorites.has(uuid)),
-      to: { name: RouteName.EventPage, params: { type, id } }
+      to: eventLink(unopened ?? line.target)
     }
   })
 )
@@ -230,7 +230,9 @@ a.stream-group__name:hover {
   }
 }
 
-.stream-group__row--focused {
+// The open one is filled already.
+.stream-group__row--focused:not(.event-row--selected),
+.stream-group__row:focus-visible {
   box-shadow: inset 0 0 0 2px var(--focus);
 }
 </style>

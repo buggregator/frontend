@@ -4,7 +4,6 @@ import { ALL_EVENT_TYPES } from '@/shared/constants'
 import { useEventsStore } from '@/shared/stores'
 import EventStream from './event-stream.vue'
 import { mailEvent, streamEvents, streamTraces } from './stream-mocks'
-import StreamSwitches from './stream-switches.vue'
 
 export default {
   title: 'Widgets/EventStream',
@@ -23,7 +22,7 @@ const answerTraces = () => {
 
 const stream = (width: string, props = {}, after: (store: ReturnType<typeof useEventsStore>) => void = () => {}): StoryObj<typeof EventStream> => ({
   render: () => ({
-    components: { EventStream, StreamSwitches },
+    components: { EventStream },
     setup: () => {
       answerTraces()
       const store = useEventsStore()
@@ -36,7 +35,6 @@ const stream = (width: string, props = {}, after: (store: ReturnType<typeof useE
     template: `
       <div :style="{ width, height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--page)' }">
         <div style="flex: 1; min-height: 0"><EventStream v-bind="props" /></div>
-        <div style="padding: 6px 14px; font-size: 12px"><StreamSwitches /></div>
       </div>`
   })
 })
