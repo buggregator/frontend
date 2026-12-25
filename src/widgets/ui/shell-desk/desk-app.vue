@@ -77,8 +77,11 @@ watch(
       passive.value = undefined
       return
     }
-    const loaded = await load(router.resolve(first.to).fullPath)
-    if (pick === lastPick) passive.value = loaded
+    const loaded = await load(router.resolve(first.to).fullPath).catch(() => undefined)
+    if (pick !== lastPick) return
+    passive.value = loaded
+    // Its page did not load: the next change of the list tries again.
+    if (!loaded) held = undefined
   },
   { immediate: true }
 )
