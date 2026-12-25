@@ -1,6 +1,6 @@
 import { nextTick, watch, type Ref } from 'vue'
-import { useRouter } from 'vue-router'
 import type { EventId } from '../../types'
+import { wayBack } from './way-back'
 
 // The list may still be loading.
 const WAIT_MS = 5000
@@ -11,9 +11,8 @@ const WAIT_MS = 5000
  * a link to the list leaves it behind.
  */
 export const useCameFrom = (ids: Ref<EventId[]>, select: (id: EventId) => void) => {
-  const { forward, back } = useRouter().options?.history?.state ?? {}
-  const parts = [forward, back].map((path) => (typeof path === 'string' ? path.split(/[/?#]/) : []))
-  if (!parts.flat().length) return
+  const parts = wayBack().filter(Boolean).map((path) => path.split(/[/?#]/))
+  if (!parts.length) return
 
   const find = () => {
     // Ahead first: behind may be an event opened before.

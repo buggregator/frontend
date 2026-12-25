@@ -42,6 +42,7 @@ const SAYS: Record<string, (content: never) => Said> = {
     c.is_new_timer ? { text: 'Timer started' } : { text: `+ ${ms(c.time_since_last_call)}`, note: `${ms(c.total_time)} in all` },
   notify: (c: RayContentNotify) => ({ text: c.value }),
   create_lock: (c: RayContentLock) => ({ note: c.state ?? 'waits for you' }),
+  table: (c: { label?: string }) => ({ text: c.label }),
   trace: (c: RayContentFrames) => ({ text: c.frames ? `${c.frames.length} steps` : '' }),
   caller: (c) => ({ text: filePlace(frameOf(c)?.file_name, frameOf(c)?.line_number), mono: true })
 }

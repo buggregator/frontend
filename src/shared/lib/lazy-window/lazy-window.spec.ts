@@ -164,6 +164,18 @@ describe('lazyWindow', () => {
     done()
   })
 
+  // Review of #538: Ctrl+K from the search, a click back into it.
+  it('a click into the text field that had the focus gives it up', async () => {
+    const input = document.body.appendChild(document.createElement('input'))
+    input.focus()
+    const { vm, done } = await setup()
+    input.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await nextTick()
+    expect(vm.open).toBe(false)
+    input.remove()
+    done()
+  })
+
   it('the window asked for last is the one that opens and gets the text', async () => {
     const first = await setup()
     const second = await setup()

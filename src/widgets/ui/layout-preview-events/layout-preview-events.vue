@@ -138,7 +138,10 @@ const { focusedId, focusOn } = useKeyboardNav(navIds, {
 
 useCameFrom(navIds, async (id) => {
   if (!stickyIdSet.value.has(id)) await scrollToKey(id, 'auto')
-  focusOn(id)
+  // Until the heights of the cards settle: a card drawn anew loses the focus.
+  await new Promise((done) => setTimeout(done, 100))
+  const now = document.activeElement
+  if (!now || now === document.body || now.id === 'main-content') focusOn(id)
 })
 
 usePaneTitle(pageTitle)
