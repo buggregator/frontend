@@ -72,3 +72,32 @@ describe('X pressed twice on an event that is not deleted, a favorite, stays on 
     again()
   })
 })
+
+it('a favorite that a search hides later does not take the focus from the field', async () => {
+  isKept = true
+  press('j'); press('j'); press('x')
+  await vi.advanceTimersByTimeAsync(5000)
+  const field = document.body.appendChild(document.createElement('input'))
+  field.focus()
+  ids.value = ['e', 'f']
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(focused.value).toBe('b')
+  expect(document.activeElement).toBe(field)
+  field.remove()
+})
+it('the next one is marked, but a field the person has gone to keeps the focus', async () => {
+  const card = document.body.appendChild(document.createElement('div'))
+  card.id = 'b'; card.tabIndex = -1
+  const field = document.body.appendChild(document.createElement('input'))
+  press('j'); press('x'); field.focus()
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(focused.value).toBe('b')
+  expect(document.activeElement).toBe(field)
+  card.remove(); field.remove()
+})
+it.each([['j', 'd'], ['k', 'b']])('events came above, X and at once %s: goes to %s', (key, to) => {
+  press('j'); press('j'); press('j')
+  ids.value = ['1', '2', '3', '4', '5', ...ids.value]
+  press('x'); vi.advanceTimersByTime(100); press(key)
+  expect(focused.value).toBe(to)
+})

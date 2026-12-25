@@ -8,7 +8,7 @@ import { hasCommandModifier, isControlFocused, isModalOpen, isTextFieldFocused }
 
 export type KeyboardNavCallbacks = {
   onOpen?: (id: EventId) => void
-  onDelete?: (id: EventId) => void
+  onDelete?: (id: EventId) => unknown
   onLock?: (id: EventId) => void
   onSticky?: (id: EventId) => void
   onCopyPayload?: (id: EventId) => void
@@ -62,7 +62,9 @@ export function useKeyboardNav(
   // From where the selected event is now: new ones may have come above it.
   const step = (by: 1 | -1) => {
     const at = focusedId.value ? eventIds.value.indexOf(focusedId.value) : -1
-    updateFocus((at < 0 ? focusedIndex.value : at) + by)
+    if (at >= 0) updateFocus(at + by)
+    // It has left the list: the next one stands in its place already.
+    else updateFocus(focusedIndex.value + (by > 0 && focusedIndex.value >= 0 ? 0 : by))
   }
 
   const updateFocus = (index: number) => {
@@ -90,9 +92,14 @@ export function useKeyboardNav(
         select(null)
         return
       }
+      focusedIndex.value = place
       const next = ids[place]
       setTimeout(() => {
-        if (focusedId.value === id) focusOn(eventIds.value.includes(next) ? next : eventIds.value[place])
+        if (focusedId.value !== id) return
+        const to = eventIds.value.includes(next) ? next : eventIds.value[place]
+        // The person has begun to type: the field keeps the focus.
+        if (isTextFieldFocused()) select(to ?? null)
+        else if (to) focusOn(to)
       }, NEXT_AFTER_MS)
     },
     { flush: 'sync' }
@@ -144,8 +151,12 @@ export function useKeyboardNav(
           if (options.onDelete) {
             // Gone already, the next one is not marked yet.
             if (!ids.includes(focusedId.value)) return
-            deleting = focusedId.value
-            options.onDelete(focusedId.value)
+            const asked = focusedId.value
+            deleting = asked
+            // Nothing was deleted: it may leave the list later for another reason.
+            Promise.resolve(options.onDelete(asked)).finally(() => {
+              if (deleting === asked) deleting = null
+            })
           }
           break
         case 'list-pin':
