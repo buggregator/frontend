@@ -6,7 +6,7 @@ import type { RpcReply } from "../io";
 import { isRequestOk } from "../io/request-result";
 import { useApiTransport } from "../use-api-transport";
 import { showToast } from "../use-keyboard-nav";
-import { sendWaitingClears, waitingClears } from "../waiting-clears";
+import { sendClearsOfFavorites, waitingClears } from "../waiting-clears";
 import { normalizeUnknownEvent } from "./normalize-unknown-event";
 import { type TUseEventsApi, useEventsApi } from "./use-events-api";
 
@@ -81,7 +81,7 @@ export const useEvents: TUseEvents = () => {
   // A clear on its way keeps favorites as they are when it comes to the server:
   // it goes first, or it would take this one.
   const removePin = async (id: EventId) => {
-    if (waitingClears.size) await sendWaitingClears()
+    if (waitingClears.size) await sendClearsOfFavorites()
     eventsStore.removeLockedIds(id)
 
     const ok = await sendPin(() => unpinEvent(id), 'Could not remove the event from favorites')
