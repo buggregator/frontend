@@ -150,6 +150,44 @@ describe('eventsStore', () => {
     })
   })
 
+  describe('dropCleared', () => {
+    const setup = () => {
+      const store = useEventsStore()
+      store.addList([
+        { ...event('old', 'smtp'), project: 'p1', timestamp: 10 },
+        { ...event('pinned', 'smtp'), project: 'p1', timestamp: 10 },
+        { ...event('error', 'sentry'), project: 'p1', timestamp: 10 },
+        { ...event('other', 'smtp'), project: 'p2', timestamp: 10 },
+        { ...event('new', 'smtp'), project: 'p1', timestamp: 30 }
+      ])
+      store.addLockedIds('pinned')
+      return { store, left: () => ids(store.events).sort() }
+    }
+
+    it('by names: those go, a pinned one and one stored after the bound stay', () => {
+      const { store, left } = setup()
+      store.dropCleared('p1', { until: 20, uuids: ['old', 'pinned', 'new'], keep_pinned: true })
+      expect(left()).toEqual(['error', 'new', 'other', 'pinned'])
+    })
+
+    it('by time: of its project and type only', () => {
+      const { store, left } = setup()
+      store.dropCleared('p1', { until: 20, type: 'smtp', keep_pinned: true })
+      expect(left()).toEqual(['error', 'new', 'other', 'pinned'])
+      store.dropCleared('p1', { until: 20 })
+      expect(left()).toEqual(['new', 'other'])
+      expect(store.lockedIds).toEqual([])
+    })
+
+    it('says so about an event that is not in the list: it may be open', () => {
+      const { store } = setup()
+      const names: unknown[] = []
+      store.$onAction(({ name, args }) => name === 'removeByIds' && names.push(args[0]))
+      store.dropCleared('p1', { until: 20, uuids: ['far'], keep_pinned: true })
+      expect(names).toEqual([['far']])
+    })
+  })
+
   // Review of #308: a list reply was applied whole, whatever its age.
   describe('list loads', () => {
     it('applies the latest reply and ignores an older one', () => {
