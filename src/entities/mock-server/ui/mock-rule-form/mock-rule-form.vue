@@ -150,6 +150,7 @@ const bodyKind = computed(() => {
             size="md"
             :options="projectOptions"
             :model-value="modelValue.project"
+            :error="errors.project"
             :disabled="readOnly"
             @update:model-value="patch({ project: $event })"
           >

@@ -42,6 +42,13 @@ describe('SmtpRuleEditor', () => {
     expect(said({ stage: 'rcpt', action: 'accept' })).not.toContain('are refused')
   })
 
+  it.each([Number.NaN, 0, 150])('«How often» %s is no share: only the match is told', (probability) => {
+    const text = mountEditor({ ...emptyRule(), probability }).w.get('[data-test="smtp-rule-check"]').text()
+    expect(text).toContain('On the last 3 mails: 3 of 3 match')
+    expect(text).not.toContain('%')
+    expect(text).not.toContain('would be')
+  })
+
   // #12616, as drawn.
   it('asks when, then the name, then the answer; what the app will see comes last', () => {
     const { w } = mountEditor(emptyRule())

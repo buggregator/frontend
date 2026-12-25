@@ -23,8 +23,10 @@ const title = computed(() => {
   const { action, probability } = props.rule
   const what = { reply: 'refused', disconnect: 'cut off', accept: 'held back' }[action]
   const hits = `On the last ${c.checked === 1 ? 'mail' : `${c.checked} mails`}: ${c.matched.length} of ${c.checked}`
-  if (probability >= 100) return `${hits} would be ${what}`
-  return c.matched.length ? `${hits} match, about ${probability} % of them would be ${what}` : `${hits} match`
+  if (probability === 100) return `${hits} would be ${what}`
+  // An empty or wrong «How often» has its own error at the field.
+  const isShare = probability >= 1 && probability < 100
+  return isShare && c.matched.length ? `${hits} match, about ${probability} % of them would be ${what}` : `${hits} match`
 })
 
 const note = computed(() => {

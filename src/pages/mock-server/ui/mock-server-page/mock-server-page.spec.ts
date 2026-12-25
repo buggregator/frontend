@@ -80,6 +80,11 @@ describe('MockServerPage: empty and failed', () => {
     await w.get('form').trigger('submit')
     await flushPromises()
     expect(document.activeElement?.id).toBe('mock-f-path')
+
+    vi.mocked(fetch).mockImplementation(() => json({ message: 'no', errors: { project: 'At most 200 rules' } }, 422) as never)
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(w.get('form').text()).toContain('At most 200 rules')
     w.unmount()
   })
 

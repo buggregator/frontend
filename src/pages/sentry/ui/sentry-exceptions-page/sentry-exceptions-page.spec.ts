@@ -150,6 +150,11 @@ describe('SentryExceptionsPage', () => {
     expect(wrapper.findAll('.group')).toHaveLength(1)
     expect(wrapper.find('[data-test="grouped-cleared"]').exists()).toBe(false)
 
+    groupedItems.value = [groupedItems.value[0]]
+    await settle()
+    expect(wrapper.get('[data-test="grouped-cleared"]').text()).toContain('Error deleted')
+    groupedItems.value = [...groupedItems.value, { fingerprint: 'b', count: 5, sample_event_id: 'e2' }]
+
     fetchList.mockClear()
     store.undoClear(pending)
     await settle()
