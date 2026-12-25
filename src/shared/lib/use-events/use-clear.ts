@@ -105,13 +105,14 @@ export const useClear = () => {
   const remove = (ids: EventId[], { message, onBack }: RemoveOptions = {}): boolean => {
     const own = ids.filter((id) => !store.lockedIds.includes(id))
     if (!own.length) return false
+    const pending = store.beginDelete(own)
     startClear(
-      store.beginDelete(own),
+      pending,
       {
         message: message ?? deletedText(own.length),
         failure: own.length === 1 ? 'Could not delete the event' : 'Could not delete the events'
       },
-      (bounds) => deleteEventsList(own, { keepPinned: true, ...bounds }),
+      (bounds) => deleteEventsList(own, { keepPinned: true, project: pending.project, ...bounds }),
       onBack
     )
     return true

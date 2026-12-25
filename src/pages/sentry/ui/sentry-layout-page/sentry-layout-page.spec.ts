@@ -8,7 +8,7 @@ const sentryCount = ref(0)
 const routeName = ref('sentry-exceptions')
 
 vi.mock('@/shared/lib/use-events', () => ({
-  useEvents: () => ({ getItemsCount: computed(() => () => sentryCount.value) })
+  useEvents: () => ({ events: { items: ref([]), clear: vi.fn() }, getItemsCount: computed(() => () => sentryCount.value) })
 }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ get name() { return routeName.value }, fullPath: '/x' }) }))
 // The real button is an async wrapper: replaced so the test sees it at once.
@@ -39,13 +39,13 @@ describe('SentryLayoutPage header (#6737 A)', () => {
   })
   afterEach(() => vi.clearAllMocks())
 
-  it('one row: crumbs, the sections, «How to connect»; the bar of the list under it', async () => {
+  it('one row: crumbs, the sections, «Clear», «How to connect»; the bar of the list under it', async () => {
     sentryCount.value = 3
     const w = render()
     await flush()
     const row = w.get('.app-header__row')
     expect(row.find('.tabs-stub').attributes('data-current')).toBe('exceptions')
-    expect(row.get('.app-header__actions').findAll('button').map((e) => e.classes()[0])).toEqual(['help-stub'])
+    expect(row.get('.app-header__actions').findAll('button').map((e) => e.classes()[0])).toEqual(['app-button', 'help-stub'])
     expect(w.find('[data-test="app-header-toolbar"]').exists()).toBe(false)
     expect(w.get('.bar-stub').attributes('data-tab')).toBe('exceptions')
   })

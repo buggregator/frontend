@@ -13,7 +13,7 @@ describe('htmlTitle', () => {
 
 describe('htmlSize', () => {
   it('formats the byte count', () => {
-    expect(htmlSize({ size: 2048 })).toBe('2.0 Kb')
+    expect(htmlSize({ size: 2048 })).toBe('2.0 KB')
   })
 
   it.each([[{}], [{ size: 0 }]])('is empty without a size: %j', (payload) => {

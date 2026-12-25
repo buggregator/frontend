@@ -110,7 +110,7 @@ describe('SentryTraceDetailPage: nothing to show', () => {
     fetchDetail.mockResolvedValueOnce(detail(null))
     const w = await mountPage()
     const panel = w.getComponent(StatusPanel)
-    expect(panel.props()).toMatchObject({ tone: 'error', actionLabel: 'Try again', text: 'Server error' })
+    expect(panel.props()).toMatchObject({ tone: 'error', actionLabel: 'Try again', text: 'The server answered 500.' })
     panel.vm.$emit('action')
     await flushPromises()
     expect(w.findComponent(StatusPanel).exists()).toBe(false)

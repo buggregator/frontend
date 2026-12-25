@@ -136,7 +136,7 @@ const showAllTime = () => eventsStore.setPeriod('all')
       v-else-if="isNothing && period === 'all'"
       section-id="queues"
       section-title="Queues"
-      kicker="Sentry · Queues"
+      kicker="Queues"
       data-test="queues-empty"
     />
 

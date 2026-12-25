@@ -103,7 +103,7 @@ const countText = computed(() => {
         :icon="copyState === 'copied' ? 'check' : 'copy'"
         icon-only
         class="channel-card__copy"
-        :label="copyState === 'idle' ? `Copy the ${channel.title} address` : copyTitle"
+        :label="copyState === 'idle' ? `Copy the address for ${channel.title}` : copyTitle"
         @click="copyAddress"
       />
     </div>

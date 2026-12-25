@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { useElementSize, useMediaQuery, useThrottleFn } from '@vueuse/core'
+import { useElementSize, useMediaQuery, useScroll, useThrottleFn, useWindowSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { describeLoadError } from '@/shared/lib/io'
 import { useEventsStore } from '@/shared/stores'
 import { AppButton, IconSvg, SectionCard, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import {
@@ -47,7 +48,7 @@ const load = async () => {
     const res = await getServiceMap()
     if (id === lastRequest) data.value = res
   } catch (e) {
-    if (id === lastRequest) error.value = e instanceof Error ? e.message : String(e)
+    if (id === lastRequest) error.value = describeLoadError(e)
   } finally {
     if (id === lastRequest) loading.value = false
   }
@@ -108,12 +109,23 @@ const edgeLabel = (e: MapEdge) =>
   `${e.source} to ${e.target}${e.kind && `, ${e.kind}`}: ${callsText(e.count)}, ${formatPercent(e.share)} of ${e.source}` +
   `${e.errors ? `, ${formatPercent(e.errorRate)} failed` : ', no errors'}, p95 ${formatMs(e.p95)}`
 
-// The whole map in view while it can be read (down to 70 %); a wider one pans.
+// The whole map in view while it can be read (down to 70 %); a bigger one pans.
+// As tall as the window leaves: over it the header, the period and the words,
+// under it the list with a line for each place to look at. 2: its border.
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const scroller = ref<HTMLElement>()
 const { width: room } = useElementSize(scroller)
+const { height: windowHeight } = useWindowSize()
+const maxHeight = computed(() => Math.max(360, windowHeight.value - 220 - hot.value.length * 38))
 const scale = computed(() =>
-  model.value && room.value ? Math.max(0.7, Math.min(1, room.value / model.value.width)) : 1
+  model.value && room.value
+    ? Math.max(0.7, Math.min(1, room.value / model.value.width, (maxHeight.value - 2) / model.value.height))
+    : 1
+)
+// More of it below: the edge fades until it is scrolled there.
+const { arrivedState } = useScroll(scroller)
+const hasMore = computed(
+  () => !!model.value && model.value.height * scale.value > maxHeight.value && !arrivedState.bottom
 )
 // What was picked in the list comes into view, with its neighbours.
 watch(selection, async () => {
@@ -202,6 +214,8 @@ const box = (at: { x: number; y: number }) => ({
         <div
           ref="scroller"
           class="svc-map__scroller"
+          :class="{ 'svc-map__scroller--more': hasMore }"
+          :style="{ maxHeight: `${maxHeight}px` }"
           tabindex="-1"
         >
           <div :style="{ width: `${model.width * scale}px`, height: `${model.height * scale}px` }">
@@ -387,11 +401,23 @@ const box = (at: { x: number; y: number }) => ({
 
 .svc-map__scroller {
   min-width: 0;
-  max-height: max(360px, calc(100vh - 340px));
   overflow: auto;
   border: 1px solid var(--edge);
   border-radius: var(--card-r);
   background: var(--code-bg);
+}
+
+// Inside, so the scrollbar under it stays whole.
+.svc-map__scroller--more::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  display: block;
+  height: 56px;
+  margin-top: -56px;
+  background: linear-gradient(transparent, var(--code-bg));
+  pointer-events: none;
 }
 
 .svc-map__stage {

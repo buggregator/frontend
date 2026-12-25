@@ -12,7 +12,8 @@ import { AppButton } from '@/shared/ui'
 // `list`: the page to go to once the event is deleted.
 const props = defineProps<{ eventId: Uuid; list: string }>()
 
-const { remove } = useEventActions()
+const { isFavorite, remove, toggleFavorite } = useEventActions()
+const starred = computed(() => isFavorite(props.eventId))
 const router = useRouter()
 // Of the pane the event is in: beside a list the address may be the list's.
 const route = useRoute()
@@ -69,6 +70,16 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
   >
     <span class="header-word">JSON</span>
   </AppButton>
+
+  <AppButton
+    icon="star"
+    icon-only
+    :icon-filled="starred"
+    :pressed="starred"
+    :label="starred ? 'Remove from favorites' : 'Add to favorites'"
+    data-test="event-star"
+    @click="toggleFavorite(eventId)"
+  />
 
   <AppButton
     icon="trash-bin"

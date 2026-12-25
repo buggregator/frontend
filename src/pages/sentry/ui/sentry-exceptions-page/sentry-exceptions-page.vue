@@ -16,7 +16,9 @@ import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
-usePaneTitle('Sentry Exceptions | Buggregator')
+usePaneTitle('Errors | Buggregator')
+
+const emit = defineEmits<{ count: [{ shown: number; total: number } | null] }>()
 
 const {
   grouped,
@@ -65,6 +67,9 @@ useSentryShown('exceptions', () =>
   !grouped.value && feed.value.shown < feed.value.total ? feed.value.shown : undefined
 )
 
+// The groups count something else than the errors of the menu.
+watch([grouped, feed], () => emit('count', grouped.value ? null : feed.value), { immediate: true })
+
 watch(grouped, () => {
   if (grouped.value) fetchList()
 })
@@ -72,7 +77,39 @@ watch(grouped, () => {
 // Refetch on a project or period change: both are mixed into the request in
 // use-sentry-requests, but neither triggers reactivity on its own.
 const eventsStore = useEventsStore()
-const { activeProjectKey, period } = storeToRefs(eventsStore)
+const { activeProjectKey, period, clears } = storeToRefs(eventsStore)
+
+// Cleared, with «Undo» still on offer: the server has the groups until then.
+// A clear of another project, or of one of all that are shown, is not of these.
+const isTypeCleared = computed(() =>
+  clears.value.some(
+    (c) =>
+      !c.isByIds &&
+      (!c.type || c.type === EventTypes.Sentry) &&
+      (!c.project || c.project === activeProjectKey.value)
+  )
+)
+
+// Errors deleted one by one: a group of one goes with its error. It stays out
+// until the server's list without it is here.
+const waitingIds = computed(
+  () => new Set(clears.value.filter((c) => c.isByIds).flatMap((c) => [...c.ids]))
+)
+const deletedIds = ref(waitingIds.value)
+watch(waitingIds, async (now, before) => {
+  if (grouped.value && [...before].some((id) => !now.has(id))) await fetchList()
+  deletedIds.value = waitingIds.value
+})
+const groups = computed(() =>
+  groupedItems.value.filter((g) => g.count > 1 || !deletedIds.value.has(g.sample_event_id))
+)
+const shownTotal = computed(() => total.value - (groupedItems.value.length - groups.value.length))
+const isCleared = computed(
+  () => isTypeCleared.value || (groupedItems.value.length > 0 && !groups.value.length)
+)
+watch(isTypeCleared, (is) => {
+  if (!is && grouped.value) fetchList()
+})
 
 watch([activeProjectKey, period], () => {
   page.value = 1
@@ -121,12 +158,19 @@ onSentryEvent(() => {
         @action="fetchList"
       />
 
+      <StatusPanel
+        v-else-if="isCleared"
+        title="Errors cleared"
+        text="Favorites and new errors show here once «Undo» is over."
+        data-test="grouped-cleared"
+      />
+
       <ul
-        v-else-if="groupedItems.length > 0"
+        v-else-if="groups.length > 0"
         class="sentry-exceptions-page__groups"
       >
         <li
-          v-for="group in groupedItems"
+          v-for="group in groups"
           :key="group.fingerprint"
         >
           <SentryExceptionGroupCard :group="group" />
@@ -177,10 +221,10 @@ onSentryEvent(() => {
       />
 
       <div
-        v-if="!isInitialLoading && total > 0"
+        v-if="!isInitialLoading && !isCleared && shownTotal > 0"
         class="sentry-exceptions-page__footer"
       >
-        {{ total }} group{{ total !== 1 ? 's' : '' }}{{
+        {{ shownTotal }} group{{ shownTotal !== 1 ? 's' : '' }}{{
           groupedItems.length > 0
             ? '. An orange bar: you have not opened the error this row leads to.'
             : ''
@@ -192,7 +236,7 @@ onSentryEvent(() => {
     <EventFeed
       v-else
       :type="EventTypes.Sentry"
-      title="Sentry Exceptions"
+      title="Errors"
       :filter="levelFilter"
       :filter-empty="{
         title: `No ${sentryFilters.exceptionsLevel} exceptions`,

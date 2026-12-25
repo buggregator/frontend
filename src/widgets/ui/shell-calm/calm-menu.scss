@@ -80,7 +80,8 @@
 
 .calm-menu__two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  // «Broadcast» and «Inspector» are the long words, both on the right.
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
   gap: 0 4px;
 
   .calm-item {

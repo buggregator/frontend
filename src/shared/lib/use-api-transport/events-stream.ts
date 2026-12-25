@@ -155,12 +155,14 @@ export const startEventsStream = (options: EventsStreamOptions) => {
       return
     }
 
-    // No payload: the channel says which project was cleared.
+    // The channel says which project; `uuids`: these events only.
     if (name === 'events.cleared') {
       const project = ctx.channel?.replace(/^events\.project\./, '')
 
       if (!project || isOnScreen(project)) {
         scheduleResync()
+      } else if (data?.uuids) {
+        data.uuids.forEach((uuid: EventId) => onDeletedElsewhere?.(uuid))
       } else {
         onClearedElsewhere?.(project)
       }
