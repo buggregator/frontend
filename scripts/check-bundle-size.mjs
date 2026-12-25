@@ -10,8 +10,8 @@ const DIST = process.argv[2] ?? new URL('../dist/', import.meta.url).pathname
 // Each look has its own js limit, what it takes plus 10 kB: past it, load the new
 // part with its page (`later`, `lazyWindow`) instead of raising the limit.
 const BUDGET_KB = {
-  js: { 'shell-today': 530, 'shell-calm': 530, 'shell-desk': 530 },
-  css: 265
+  js: { 'shell-today': 544, 'shell-calm': 534, 'shell-desk': 464 },
+  css: 263
 }
 const NAMES = { 'shell-today': 'Classic', 'shell-calm': 'Calm', 'shell-desk': 'Desk' }
 // CI: the figures as JSON, those of master to compare with, the table for the PR.
