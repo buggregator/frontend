@@ -27,6 +27,7 @@ export * from './key-values';
 export * from './skeleton-loader';
 export * from './bug-pattern';
 export * from './status-panel';
+export * from './later';
 export * from './highlight-text';
 export * from './json-tree-view';
 export * from './period-select';

@@ -11,8 +11,9 @@ export type Shell = {
   // Stands around the pages and draws RouterView itself: a shell that keeps
   // something on screen from page to page. Without it, each page has its own.
   root?: Component
-  // How this shell lists events; without it, as cards. It takes the props of
-  // LayoutPreviewEvents (widgets/ui/event-feed).
+  // How this shell lists events, with the props of LayoutPreviewEvents. It comes
+  // with the shell, so each look loads its own list only; without it, cards
+  // that load after the page (widgets/ui/event-feed).
   feed?: Component
   // How this shell shows an opened event, with all its request did (Desk);
   // without it, the page of the event alone. It takes OpenedEventProps and,

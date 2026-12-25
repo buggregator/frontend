@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { LayoutPreviewEvents } from '@/widgets/ui'
 import { reloadSentryFilters, useSentryFilters } from '@/entities/sentry'
+import { setShell } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import SentryExceptionsPage from './sentry-exceptions-page.vue'
@@ -55,12 +56,14 @@ describe('SentryExceptionsPage', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage())
     setActivePinia(createPinia())
+    setShell({ component: { template: '<div/>' }, feed: LayoutPreviewEvents })
     reloadSentryFilters()
     sentryCounts.value = { exceptions: 0, traces: 0, logs: 0, metrics: 0 }
     countsLoaded.value = true
     groupedItems.value = []
   })
   afterEach(() => {
+    setShell(null)
     vi.unstubAllGlobals()
   })
 
