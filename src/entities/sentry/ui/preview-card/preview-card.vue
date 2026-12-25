@@ -5,6 +5,7 @@ import { CodeLines, PreviewCard } from '@/shared/ui'
 import {
   frameSnippet,
   isSentryMessage,
+  ownFrames,
   resolveExceptionValues,
   sentryMessageText,
   topFrame,
@@ -12,6 +13,7 @@ import {
   useOpenedErrors
 } from '../../lib'
 import type { Sentry } from '../../types'
+import CardFrames from './card-frames.vue'
 
 type Props = {
   event: NormalizedEvent<Sentry>
@@ -30,6 +32,13 @@ const title = computed(() =>
 const subtitle = computed(() => (isMessage.value || !exception.value?.type ? '' : exception.value.value || ''))
 
 const snippet = computed(() => frameSnippet(topFrame(exception.value)))
+// No code around the line: the way to it says more. One frame alone is at the
+// bottom of the card already.
+const frames = computed(() => {
+  if ((snippet.value?.lines.length ?? 0) > 1) return []
+  const own = ownFrames(exception.value)
+  return own.length > 1 ? own : []
+})
 
 const { isOpened } = useOpenedErrors()
 
@@ -60,6 +69,10 @@ const traceLink = computed(() =>
       v-if="snippet"
       class="sentry-card__code"
       v-bind="snippet"
+    />
+    <CardFrames
+      v-if="frames.length"
+      :frames="frames"
     />
 
     <template
