@@ -162,7 +162,11 @@ defineExpose({ focusSelected: focusCurrent })
         <span
           v-if="tab.count != null"
           class="ui-tabs__count"
-        >{{ tab.count }}</span>
+          :class="{ 'ui-tabs__count--failed': tab.failed }"
+        >{{ tab.count }}</span><span
+          v-if="tab.failed"
+          class="sr-only"
+        >, failed</span>
       </button>
     </div>
 
@@ -235,6 +239,10 @@ defineExpose({ focusSelected: focusCurrent })
   .ui-tabs__tab--on & {
     color: var(--seg-on-text);
   }
+}
+
+.ui-tabs__count.ui-tabs__count--failed {
+  color: var(--err);
 }
 
 .ui-tabs__info {

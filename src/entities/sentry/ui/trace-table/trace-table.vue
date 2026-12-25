@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { fromNow } from '@/shared/lib/formats/date-time'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { useRowKeys } from '@/shared/lib/use-row-keys'
 import { RouteName } from '@/shared/types'
 import { EventTag } from '@/shared/ui'
 import { listTime, traceFailure } from '../../lib/list-rows'
@@ -12,7 +13,7 @@ import type { SentryTrace } from '../../types'
 // what was asked, where it went, how big, how slow, how much of it failed.
 // A trace that went well has no label. The columns go by the width of the list.
 // selectable (a preview beside the list): a click or Enter picks the row for the
-// panel beside the list instead of opening the trace; ↑↓ move the pick.
+// panel beside the list instead of opening the trace; the keys move the pick.
 // Ctrl/⌘/Shift-click still opens the trace page.
 const props = withDefaults(
   defineProps<{
@@ -35,6 +36,10 @@ const onRowClick = (e: MouseEvent, trace: SentryTrace) => {
   emit('select', trace)
 }
 
+const pick = (trace?: SentryTrace) => {
+  if (props.selectable && trace) emit('select', trace)
+}
+
 const onListKeydown = (e: KeyboardEvent) => {
   if (!props.selectable || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
   const links = Array.from(
@@ -46,9 +51,11 @@ const onListKeydown = (e: KeyboardEvent) => {
   const next = Math.min(links.length - 1, Math.max(0, from + (e.key === 'ArrowDown' ? 1 : -1)))
   e.preventDefault()
   links[next]?.focus()
-  const trace = props.traces[next]
-  if (trace) emit('select', trace)
+  pick(props.traces[next])
 }
+useRowKeys(list, '[data-test="trace-row"]', (row) =>
+  pick(props.traces.find((t) => t.trace_id === row.dataset.traceId))
+)
 
 // The bars compare the traces on screen: the slowest fills the track.
 const maxMs = computed(() => Math.max(1, ...props.traces.map((t) => t.duration_ms ?? 0)))

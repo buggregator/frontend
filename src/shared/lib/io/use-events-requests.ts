@@ -44,8 +44,7 @@ type TUseEventsRequests = () => {
   getSingle: (id: EventId) => Promise<ServerEvent<unknown> | null>,
   getByTrace: (traceId: string) => Promise<ServerEvent<unknown>[]>,
   deleteAll: (options?: DeleteOptions) => Promise<void | Response>,
-  deleteList: (uuids: EventId[]) => Promise<void | Response>,
-  deleteSingle: (id: EventId) => Promise<void | Response>,
+  deleteList: (uuids: EventId[], options?: DeleteOptions) => Promise<void | Response>,
   deleteByType: (type: EventType, options?: DeleteOptions) => Promise<void | Response>,
   pinEvent: (id: EventId) => Promise<void | Response>,
   unpinEvent: (id: EventId) => Promise<void | Response>,
@@ -176,15 +175,6 @@ export const useEventsRequests: TUseEventsRequests = () => {
       return (await response.json()) as ServerEvent<unknown>
     })
 
-  const deleteSingle = (id: EventId) => fetch(getEventRestUrl(id), {
-    method: 'DELETE',
-    headers: headers(),
-    ...(project.value ? { body: JSON.stringify({project: project.value }) } : null)
-  })
-    .catch((err) => {
-      console.error('Fetch Error', err)
-    })
-
   // The server clears events only through `DELETE /api/events`; the body says
   // what to clear (no `type` and no `uuids`: every event of the project).
   const deleteEvents = (body: { type?: EventType, uuids?: EventId[] }, options: DeleteOptions = {}) => fetch(getEventsRestUrl(), {
@@ -202,7 +192,7 @@ export const useEventsRequests: TUseEventsRequests = () => {
 
   const deleteAll = (options?: DeleteOptions) => deleteEvents({}, options)
 
-  const deleteList = (uuids: EventId[]) => deleteEvents({ uuids })
+  const deleteList = (uuids: EventId[], options?: DeleteOptions) => deleteEvents({ uuids }, options)
 
   const deleteByType = (type: EventType, options?: DeleteOptions) => deleteEvents({ type }, options)
 
@@ -247,7 +237,6 @@ export const useEventsRequests: TUseEventsRequests = () => {
     getByTrace,
     deleteAll,
     deleteList,
-    deleteSingle,
     deleteByType,
     pinEvent,
     unpinEvent,

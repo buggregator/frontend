@@ -47,6 +47,37 @@ describe('useMockTraffic', () => {
     expect(t.noMatchCount.value).toBe(1)
   })
 
+  // #12616: a delete with «Undo».
+  it('forgets requests and gives them back in their order, under new ones', async () => {
+    served = ['c', 'b', 'a'].map((id, i) => ({ ...mockEvent(id, 'r1'), timestamp: 3 - i }))
+    const t = useMockTraffic()
+    await t.load()
+    const giveBack = t.forget(['c', 'a'])
+    expect(t.requests.value.map((e) => e.uuid)).toEqual(['b'])
+
+    useEventsStore().addList([{ ...mockEvent('d', 'r1'), timestamp: 4 }])
+    giveBack()
+    expect(t.requests.value.map((e) => e.uuid)).toEqual(['d', 'c', 'b', 'a'])
+  })
+
+  it('a reload does not bring back what waits to be deleted', async () => {
+    const t = useMockTraffic()
+    useEventsStore().beginDelete(['a'])
+    await t.load()
+    expect(t.requests.value.map((e) => e.uuid)).toEqual(['b'])
+  })
+
+  it('«Undo» gives them back to a page opened while they waited', async () => {
+    served = [{ ...mockEvent('a', 'r1'), timestamp: 2 }, mockEvent('b', null)]
+    const store = useEventsStore()
+    const pending = store.beginDelete(['a'])
+    const t = useMockTraffic()
+    await t.load()
+    store.undoClear(pending)
+    await flushPromises()
+    expect(t.requests.value.map((e) => e.uuid)).toEqual(['a', 'b'])
+  })
+
   it('adds live mock requests of the active project on top, once', async () => {
     const t = useMockTraffic()
     await t.load()

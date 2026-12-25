@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { effectScope, ref, shallowRef } from 'vue'
+import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import type { SentryErrorGroup } from '@/entities/sentry/types'
 import { useEventsStore } from '@/shared/stores'
 import { useGroupIds } from './use-group-ids'
@@ -8,7 +8,10 @@ import { useGroupIds } from './use-group-ids'
 const group = (fingerprint: string, sample_event_id: string) => ({ fingerprint, sample_event_id }) as SentryErrorGroup
 
 describe('the error a group leads to', () => {
-  beforeEach(() => setActivePinia(createPinia()))
+  beforeEach(() => {
+    sessionStorage.clear()
+    setActivePinia(createPinia())
+  })
   const setup = () => {
     const groups = shallowRef([group('f1', 'a1'), group('f2', 'b1')])
     const openId = ref<string | undefined>('b1')
@@ -32,5 +35,23 @@ describe('the error a group leads to', () => {
     useEventsStore().removeByIds(['b1' as never])
     groups.value = [group('f1', 'a1'), group('f2', 'b0')]
     expect(ids()).toEqual(['a1', 'b0'])
+  })
+
+  it('Back to an error that is no longer the newest: its group leads to it again', () => {
+    const { groups, openId, ids } = setup()
+    groups.value = [group('f1', 'a1'), group('f2', 'b2')]
+    openId.value = 'a1'
+    expect(ids()).toEqual(['a1', 'b2'])
+    openId.value = 'b1'
+    expect(ids()).toEqual(['a1', 'b1'])
+  })
+
+  it('a reload keeps the group of the open error', async () => {
+    const { groups } = setup()
+    await nextTick()
+    groups.value = [group('f1', 'a1'), group('f2', 'b2')]
+    setActivePinia(createPinia())
+    const idOf = effectScope().run(() => useGroupIds(shallowRef(groups.value), ref('b1')))!
+    expect(groups.value.map(idOf)).toEqual(['a1', 'b1'])
   })
 })

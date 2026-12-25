@@ -12,14 +12,17 @@ import { SmsPage } from '@/entities/sms'
 import { SmtpPage } from '@/entities/smtp'
 import { VarDumpPage } from '@/entities/var-dump'
 import { XdebugTracePage } from '@/entities/xdebug-trace'
+import { useRequestContext } from '@/shared/lib/request-context'
 import { type ServerEvent, EventTypes } from '@/shared/types'
-import { provideExtraSections } from '@/shared/ui'
+import { provideExtraSections, type EventSection } from '@/shared/ui'
 import { useNormalizedEvent } from '../event-normalizers'
 import { PreviewCardDefault } from '../preview-card-default'
 import { useSameRequestSections } from '../same-request'
 
 type Props = {
   event: ServerEvent<T>
+  // Around the event, given by whoever has asked for its request already.
+  extra?: EventSection[]
 }
 
 const props = defineProps<Props>()
@@ -44,7 +47,10 @@ const view = computed(() => PAGES[props.event.type] ?? PreviewCardDefault)
 const normalized = computed(() => normalize(props.event))
 
 // The same for every type: what else belongs to the request of the event.
-const { sections } = useSameRequestSections(() => props.event.uuid)
+const own = props.extra
+  ? undefined
+  : useSameRequestSections(useRequestContext(() => ({ uuid: props.event.uuid }))).sections
+const sections = computed(() => props.extra ?? own?.value ?? [])
 const { placed } = provideExtraSections(sections)
 </script>
 

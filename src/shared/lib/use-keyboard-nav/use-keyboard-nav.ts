@@ -1,5 +1,5 @@
 import { storeToRefs } from 'pinia'
-import { ref, onMounted, onBeforeUnmount, watch, type Ref } from 'vue'
+import { nextTick, ref, onMounted, onBeforeUnmount, watch, type Ref } from 'vue'
 import { useSettingsStore } from '../../stores'
 import type { EventId } from '../../types'
 import { shortcutFor } from '../shortcuts'
@@ -167,7 +167,12 @@ export function useKeyboardNav(
           break
         case 'list-sticky':
           if (options.onSticky) {
-            options.onSticky(focusedId.value)
+            const moved = focusedId.value
+            options.onSticky(moved)
+            // The card is drawn anew at its other place.
+            nextTick(() => {
+              if (focusedId.value === moved && !isTextFieldFocused()) scrollToFocused()
+            })
           }
           break
         case 'list-copy':

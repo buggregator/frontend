@@ -25,7 +25,7 @@ const hint = computed(() => stageInfo(props.modelValue).hint)
     :aria-describedby="`${name}-hint`"
   >
     <legend class="smtp-steps__legend">
-      Stage of the SMTP talk
+      At which step of the talk
     </legend>
     <p class="smtp-steps__pre">
       <code>CONNECT</code> <IconSvg

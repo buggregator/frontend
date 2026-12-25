@@ -14,6 +14,7 @@ import {
 import { formatDate } from '@/shared/lib/formats'
 import { useNavVariant, usePageSide } from '@/shared/lib/shell'
 import { useListWalk } from '@/shared/lib/use-keyboard-nav'
+import { useRowKeys } from '@/shared/lib/use-row-keys'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
 import { AppButton, PageSide, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -223,6 +224,8 @@ const opened = computed(() => (isBeside.value ? (picked.value ?? rows.value[0]) 
 // Another question is another list.
 watch(filters, () => (picked.value = undefined))
 const pick = (line?: LogLine) => (picked.value = line)
+// Without that place the keys take the focus from row to row.
+useRowKeys(computed(() => (isBeside.value ? null : scroller.value)), '.expandable-row__toggle')
 useListWalk(keys, {
   isOn: isBeside,
   openId: computed(() => opened.value && rowKey(opened.value)),

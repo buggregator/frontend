@@ -24,8 +24,10 @@
   @apply flex-1;
 }
 
+// `relative`: the words for a screen reader are absolute, without it they
+// stretch the page behind the form.
 .rule-editor__scroll {
-  @apply flex flex-col gap-4 flex-1 min-h-0 overflow-auto p-4 md:p-5;
+  @apply relative flex flex-col gap-4 flex-1 min-h-0 overflow-auto p-4 md:p-5;
 }
 
 .rule-editor__body {

@@ -19,7 +19,7 @@ import { ProjectMenu, UserMenu, useMenu } from '../menu'
 import { CALM_OBSERVE, CALM_TYPES } from './calm-layout'
 import CalmMenuLink from './calm-menu-link.vue'
 
-// The menu of «Calm»: 244 px, or a strip of 56 px that slides out over the
+// The menu of «Calm»: 264 px, or a strip of 56 px that slides out over the
 // page under the pointer or the keyboard. On a phone, a drawer.
 const settings = useSettingsStore()
 const { isAuthEnabled, isVisibleEventCounts, apiVersion } = storeToRefs(settings)

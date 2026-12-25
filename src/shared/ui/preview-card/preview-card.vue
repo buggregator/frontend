@@ -22,11 +22,14 @@ type Props = {
   title?: string
   // A line under the title: who to whom, what the error says.
   subtitle?: string
+  // What a folded card says, for a type without a title of its own.
+  summary?: string
   // Nobody has opened it yet.
   hot?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { title: '', subtitle: '', hot: false })
+const props = withDefaults(defineProps<Props>(), { title: '', subtitle: '', summary: '', hot: false })
+const foldedText = computed(() => props.title || props.subtitle || props.summary)
 
 const isCollapsed = computed({
   get: () => collapsedCardIds.value.has(props.event.id),
@@ -73,13 +76,10 @@ const changeVisibleControls = (value = true) => {
 const deleteEvent = () => {
   isDeleting.value = true
 
-  // The card fades out first; a refused delete brings it back.
-  setTimeout(async () => {
-    const ok = await events?.removeById(props.event.id)
-
-    if (ok === false) {
-      isDeleting.value = false
-    }
+  // The card fades out first; «Undo» brings it back.
+  setTimeout(() => {
+    events?.removeList([props.event.id])
+    isDeleting.value = false
   }, 350)
 }
 
@@ -184,7 +184,7 @@ const copyCode = () => {
           :event-id="event.id"
           :labels="event.labels"
           :event-date="event.date"
-          :summary="title || subtitle"
+          :summary="foldedText"
           :is-open="!isCollapsed"
           :is-locked="isLocked"
           :is-sticky="isSticky"
@@ -199,6 +199,14 @@ const copyCode = () => {
           @sticky="toggleSticky"
           @dblclick="toggleView"
         />
+
+        <!-- On a narrow card the head has no room for it. -->
+        <p
+          v-if="isCollapsed && foldedText"
+          class="preview-card__folded"
+        >
+          {{ foldedText }}
+        </p>
 
         <div
           v-if="!isCollapsed"
@@ -305,7 +313,26 @@ const copyCode = () => {
   -webkit-line-clamp: 6;
 }
 
+.preview-card__folded {
+  display: none;
+}
+
 @container card (max-width: 640px) {
+  // In line with the type and the time, whatever the shape of the tile.
+  .preview-card__tile {
+    align-self: center;
+  }
+
+  .preview-card__folded {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 4px 4px 0 0;
+    overflow: hidden;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .preview-card__in {
     gap: 0 10px;
     padding: 8px 6px 10px 10px;

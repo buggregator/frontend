@@ -53,6 +53,22 @@ describe('useApiTransport: delete over WebSocket', () => {
     expect(sentryClearCalls()).toEqual(['DELETE /api/sentry/all?project=shop&keep_pinned=1&until=100.5'])
   })
 
+  it('deletes events by name, by fetch when the page is left', async () => {
+    await useApiTransport().deleteEventsList(['a'], { keepPinned: true, until: 100 })
+    expect(rpc).toHaveBeenCalledWith('delete:api/events', { token: '', project: 'default', uuids: ['a'], keep_pinned: true, until: 100 })
+
+    await useApiTransport().deleteEventsList(['b'], { keepPinned: true, leaving: true })
+    expect(rpc).toHaveBeenCalledOnce()
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toMatch(/\/api\/events$/)
+    expect(init).toMatchObject({ method: 'DELETE', keepalive: true, body: JSON.stringify({ uuids: ['b'], project: 'default', keep_pinned: true }) })
+  })
+
+  it('a delete by name of every project does not name the one on screen', async () => {
+    await useApiTransport().deleteEventsList(['a'], { keepPinned: true, project: undefined })
+    expect(rpc).toHaveBeenCalledWith('delete:api/events', { token: '', uuids: ['a'], keep_pinned: true })
+  })
+
   it('undefined as the project means every project, not the one on screen', async () => {
     await useApiTransport().deleteEventsAll({ keepPinned: true, project: undefined })
 
