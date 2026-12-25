@@ -141,6 +141,15 @@ describe('RequestDesk', () => {
     await vi.waitFor(() => expect(tabs()).toEqual(['Overview', 'Error 1', 'Mail 2']), 3000)
   })
 
+  it.each([[false, true], [true, false], [undefined, false]])('a stored part of the trace, its root there: %s, running: %s', async (has_root, running) => {
+    const now = new Date().toISOString()
+    related.mockImplementation(() => json(answer(ITEMS.map((i) => ({ ...i, time: now })))))
+    trace.mockImplementation(() => json({ ...detail(), has_root }))
+    const { w } = await open('/sentry/event/err')
+    expect(w.get('h1').text()).toBe('POST /checkout')
+    expect(w.text().includes('running')).toBe(running)
+  })
+
   it('a trace that does not load is said, the events stay', async () => {
     trace.mockImplementation(() => json({ message: 'locked' }, 500))
     const { w, tabs } = await open('/sentry/event/err')

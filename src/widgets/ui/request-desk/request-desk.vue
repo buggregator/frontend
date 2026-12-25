@@ -49,7 +49,7 @@ const request = useOpenedRequest(toRef(props, 'eventId'))
 const { items, detail, traceError, traceIds, isRequest, isKnown, sections } = request
 
 // ---- the head ----
-const now = useSeconds((at) => isRequest.value && !detail.value && isWaiting({ lastAt: lastAtOf(items.value) }, at), items)
+const now = useSeconds((at) => isRequest.value && (!detail.value || detail.value.has_root === false) && isWaiting({ lastAt: lastAtOf(items.value) }, at), items)
 const head = computed(() => deskTitleOf({ items: items.value, detail: detail.value, event: props.event }, now.value))
 const kind = computed(() => (props.event ? eventKind(props.event.type) : props.title || 'Event'))
 const name = computed(() => (isRequest.value ? `${head.value.verb} ${head.value.name}`.trim() : kind.value))

@@ -18,6 +18,7 @@ export const deskTitleOf = ({ items, detail, event }: Known, now: number) => {
   const spans = detail ? spansWithRoot(detail) : []
   const trace = detail && {
     trace_id: detail.trace_id,
+    has_root: detail.has_root,
     transaction_name: detail.transaction.transaction_name,
     op: detail.transaction.op,
     status: detail.transaction.status,
