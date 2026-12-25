@@ -128,6 +128,14 @@ describe('the request is still running', () => {
     expect(groupHead(group, undefined, 133.9).isRunning).toBe(true)
     expect(groupHead(group, undefined, 134)).toMatchObject({ isRunning: false, duration: '4.0 s+' })
   })
+
+  it('a trace without its root runs until the silence, then its time is «at least»', () => {
+    const part = trace({ has_root: false })
+    expect(groupHead(group, part, 110)).toMatchObject({ isRunning: true, duration: '10 s', name: '/checkout' })
+    expect(groupHead(group, part, 134)).toMatchObject({ isRunning: false, duration: '5.1 s+' })
+    expect(groupHead(group, trace({ has_root: false, duration_ms: 900 }), 134).duration).toBe('4.0 s+')
+    expect(groupHead(group, trace({ has_root: true }), 110)).toMatchObject({ isRunning: false, duration: '5.1 s' })
+  })
 })
 
 describe('a job the request queued', () => {

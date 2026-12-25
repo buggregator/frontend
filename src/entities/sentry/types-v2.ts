@@ -56,6 +56,9 @@ export type TelemetrySource = 'sentry' | 'otel'
 
 export interface SentryTrace {
   trace_id: string
+  // The transaction with no parent span is stored. Absent before 2.24.0; false for
+  // good when whoever sends the root does not report here.
+  has_root?: boolean
   transaction_id: string
   transaction_name: string
   op: string
@@ -111,6 +114,7 @@ export interface SentryTraceCounts {
 
 export interface SentryTraceDetail {
   trace_id: string
+  has_root?: boolean
   transaction: {
     id: string
     transaction_name: string
