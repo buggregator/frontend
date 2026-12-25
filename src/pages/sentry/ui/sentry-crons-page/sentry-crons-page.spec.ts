@@ -178,6 +178,12 @@ describe('SentryCronsPage', () => {
     expect(list.value?.offers.map(({ id }) => id)).toEqual(['all', 'default/backup', 'default/report'])
   })
 
+  it.each([['no job yet', 200], ['a failed load', 500], ['a server without crons', 404]])('%s: nothing to open, the page stands alone', async (_, status) => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ data: [] }), { status }))
+    const { list } = await renderInPane('list')
+    expect(list.value?.offers).toEqual([])
+  })
+
   it('a search leaves only the jobs it finds', async () => {
     answer()
     const { list } = await renderInPane('list', '?q=rep')
