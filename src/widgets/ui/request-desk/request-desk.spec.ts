@@ -135,6 +135,12 @@ describe('RequestDesk', () => {
       }
     )
 
+    it('a link to its only error shows it', async () => {
+      const { w } = await open('/sentry/traces/t1?view=errors')
+      expect(w.get('.request-desk').text()).not.toBe('')
+      expect(w.find('.request-desk a[href="/sentry/event/err"]').exists()).toBe(true)
+    })
+
     it('the view picked in Trace stands in the address', async () => {
       const { w, router } = await open('/sentry/traces/t1?section=trace')
       expect(w.get('.views').text()).toBe('waterfall')
@@ -157,6 +163,27 @@ describe('RequestDesk', () => {
       trace.mockImplementation(() => json(detail()))
       await w.findAll('button').find((b) => b.text().includes('Try again'))!.trigger('click')
       await vi.waitFor(() => expect(w.get('h1').text()).toBe('POST /checkout'))
+    })
+
+    it('says that the events did not load, the trace stays; they come with «Try again»', async () => {
+      related.mockImplementation(() => json({ message: 'locked' }, 500))
+      const { w, tabs } = await open('/sentry/traces/t1')
+      expect(tabs()).toEqual(['Overview', 'Trace 2', 'Queries 1'])
+      const said = w.get('[data-test="desk-events-error"]')
+      related.mockImplementation(() => json(answer(ITEMS)))
+      await said.get('button').trigger('click')
+      await vi.waitFor(() => expect(tabs()).toContain('Error 1'))
+      expect(w.find('[data-test="desk-events-error"]').exists()).toBe(false)
+    })
+
+    it('a trace that was not found is there once its first event comes', async () => {
+      related.mockImplementation(() => json(answer([], { trace_ids: [] })))
+      trace.mockImplementation(() => json({}, 404))
+      const { w, tabs } = await open('/sentry/traces/t1')
+      expect(w.text()).toContain('Trace not found')
+      related.mockImplementation(() => json(answer(ITEMS.slice(4))))
+      useEventsStore().addList([{ ...event('mail', 'smtp'), facets: { trace: ['t1'] } } as never])
+      await vi.waitFor(() => expect(tabs()).toEqual(['Overview', 'Mail 1']), 3000)
     })
 
     it('another trace takes its place', async () => {

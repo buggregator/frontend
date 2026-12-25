@@ -70,7 +70,8 @@ export const useOpenedRequest = (eventId: Ref<string>, givenTrace: Ref<string | 
   const refresh = useDebounceFn(reload, 400, { maxWait: 2000 })
   const store = useEventsStore()
   const inFeed = computed(() => {
-    const own = new Set(traceIds.value)
+    // «Trace not found» too: its first event may still come.
+    const own = new Set(givenTrace.value ? [givenTrace.value, ...traceIds.value] : traceIds.value)
     return own.size ? store.events.filter((event) => own.has(traceIdOf(event) ?? '')).length : 0
   })
   watch([inFeed, start], ([now, from], [before, old]) => {

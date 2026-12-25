@@ -154,6 +154,10 @@ const isAddressed = (name: PaneName) => (place.value === 'list') === (name === '
 watch(listEl, (el) => {
   if (el && place.value === 'detail' && openId.value) keys.reveal(openId.value)
 })
+// After a reload the trace of an opened part is known later than the part.
+watch([openId, pageId], ([row, id], [, before]) => {
+  if (row && row !== id && id === before) keys.reveal(row)
+})
 const paneOf = (name: PaneName): Pane => ({
   name,
   width: useElementSize(name === 'list' ? listEl : detailEl, { width: 400, height: 0 }).width,

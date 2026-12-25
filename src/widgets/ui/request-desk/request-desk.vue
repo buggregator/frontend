@@ -47,7 +47,7 @@ const router = useRouter()
 const pane = usePane()
 
 const request = useOpenedRequest(toRef(props, 'eventId'), toRef(props, 'traceId'))
-const { items, detail, traceError, isTraceMissing, traceIds, isRequest, isKnown, sections } = request
+const { items, detail, traceError, isTraceMissing, error: eventsError, traceIds, isRequest, isKnown, sections } = request
 
 // ---- the head ----
 const now = useSeconds((at) => isRequest.value && (!detail.value || detail.value.has_root === false) && isWaiting({ lastAt: lastAtOf(items.value) }, at), items)
@@ -108,7 +108,7 @@ const spans = computed(() => (detail.value ? spansOf(detail.value) : undefined))
 const spanIds = computed(() => new Set(detail.value ? spansWithRoot(detail.value).map((s) => s.span_id) : []))
 const others = computed(() => {
   const events = section.value?.events ?? []
-  if (current.value === 'logs' || events.length < 2) return []
+  if (current.value === 'logs' || events.length < (isEventOpen.value ? 2 : 1)) return []
   const ids = new Set(events.map(({ id }) => id))
   return moments.value.filter(({ event }) => event && ids.has(event.id))
 })
@@ -214,6 +214,18 @@ const extra = computed<EventSection[]>(() => {
           title="Could not load the trace of this request"
           :text="traceError"
           action-label="Try again"
+          @action="request.reload"
+        />
+        <!-- Or a failed request would read as one without an error. -->
+        <StatusPanel
+          v-else-if="eventsError"
+          class="request-desk__part"
+          tone="error"
+          compact
+          title="Could not load the errors, logs and other events of this request"
+          :text="eventsError"
+          action-label="Try again"
+          data-test="desk-events-error"
           @action="request.reload"
         />
 
