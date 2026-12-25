@@ -63,6 +63,12 @@ describe('TraceSequence zoom (#6533 seq-zoom)', () => {
     current = seq
   })
 
+  it('says under the drawing which calls it has', async () => {
+    const w = mount(TraceSequence, { props: { traceId: 't1' } })
+    await flushPromises()
+    expect(w.get('[data-test="seq-outgoing"]').text()).toContain('Only outgoing calls are shown')
+  })
+
   it('#6549: a huge trace draws the first 300 calls and says so', async () => {
     current = {
       ...seq,

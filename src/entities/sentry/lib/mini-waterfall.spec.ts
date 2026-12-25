@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barGeometry, waterfallScale } from './mini-waterfall'
+import { barGeometry, traceMs, waterfallScale } from './mini-waterfall'
 
 const span = (start_offset_ms: number, duration_ms: number) => ({ start_offset_ms, duration_ms })
 
@@ -21,6 +21,21 @@ describe('waterfallScale', () => {
   it('is 0 when nothing has a length', () => {
     expect(waterfallScale([], 0)).toBe(0)
     expect(waterfallScale([span(Number.NaN, Number.NaN)], 0)).toBe(0)
+  })
+})
+
+describe('traceMs', () => {
+  it('is the whole trace, not its first request', () => {
+    expect(traceMs([span(94, 41), span(1882, 2374), span(102938, 7)], 88)).toBe(102945)
+  })
+
+  it('begins with what started before the root', () => {
+    expect(traceMs([span(-50, 20), span(10, 30)], 100)).toBe(150)
+  })
+
+  it('is the root when no span leaves it', () => {
+    expect(traceMs([span(10, 30)], 100)).toBe(100)
+    expect(traceMs([], 0)).toBe(0)
   })
 })
 

@@ -56,8 +56,11 @@ withDefaults(defineProps<Props>(), { title: '', count: null })
   padding: 4px 8px 4px 14px;
 }
 
+// The air of a head in two lines: it is in the words, so a head of one line
+// stays as tall as it is.
 .section-card__title {
   min-width: 0;
+  padding-block: 6px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
@@ -75,6 +78,7 @@ withDefaults(defineProps<Props>(), { title: '', count: null })
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 29px;
   margin-left: auto;
 }
 

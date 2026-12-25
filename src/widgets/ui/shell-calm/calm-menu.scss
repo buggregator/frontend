@@ -158,6 +158,10 @@
 
 .calm-item__count--new {
   color: var(--link);
+
+  .calm-item__count + & {
+    margin-left: -3px;
+  }
 }
 
 .calm-item--none {
