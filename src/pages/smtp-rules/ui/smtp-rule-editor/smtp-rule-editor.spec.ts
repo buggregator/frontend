@@ -27,9 +27,35 @@ describe('SmtpRuleEditor', () => {
 
   it('would match N of the stored mails, live while editing', async () => {
     const { w } = mountEditor({ ...emptyRule(), conditions: [{ field: 'to', op: 'equals', value: '*@full.example.com' }] })
-    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('Would match 2 of 3 mails')
+    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('On the last 3 mails: 2 of 3 would be refused')
     await w.get('input[aria-label="Condition 1: value"]').setValue('a@x')
-    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('Would match 1 of 3 mails')
+    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('1 of 3 would be refused')
+  })
+
+  // Review of #542: the title must not promise more than the rule does.
+  it('a rule that fires sometimes, or takes the whole mail, says so', () => {
+    const said = (rule: Partial<SmtpRuleInput>) =>
+      mountEditor({ ...emptyRule(), ...rule }).w.get('[data-test="smtp-rule-check"]').text()
+    expect(said({ probability: 30 })).toContain('On the last 3 mails: 3 of 3 match, about 30 % of them would be refused')
+    expect(said({ stage: 'rcpt', action: 'reply' })).toContain('only the matching recipients are refused')
+    expect(said({ stage: 'rcpt', action: 'disconnect' })).not.toContain('are refused')
+    expect(said({ stage: 'rcpt', action: 'accept' })).not.toContain('are refused')
+  })
+
+  it.each([Number.NaN, 0, 150])('«How often» %s is no share: only the match is told', (probability) => {
+    const text = mountEditor({ ...emptyRule(), probability }).w.get('[data-test="smtp-rule-check"]').text()
+    expect(text).toContain('On the last 3 mails: 3 of 3 match')
+    expect(text).not.toContain('%')
+    expect(text).not.toContain('would be')
+  })
+
+  // #12616, as drawn.
+  it('asks when, then the name, then the answer; what the app will see comes last', () => {
+    const { w } = mountEditor(emptyRule())
+    const text = w.get('fieldset').text()
+    const at = ['At which step of the talk', 'Name', 'Conditions', 'Refuse', 'How often', 'What your app will see'].map((said) => text.indexOf(said))
+    expect(at.every((n) => n >= 0)).toBe(true)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
   })
 
   it('a subject condition at RCPT: marked, explained, Save off; «Switch to DATA» fixes it', async () => {

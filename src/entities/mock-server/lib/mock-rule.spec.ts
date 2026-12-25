@@ -68,7 +68,7 @@ describe('validateRule', () => {
   })
 
   it.each([-1, 30001])('delay %s', (delay_ms) => {
-    expect(validateRule({ ...ok, delay_ms }).delay_ms).toBe('Delay must be between 0 and 30000 ms.')
+    expect(validateRule({ ...ok, delay_ms }).delay_ms).toBe('From 0 to 30000 ms.')
   })
 
   it('body over 1 MB', () => {

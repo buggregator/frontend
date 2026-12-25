@@ -7,7 +7,7 @@ describe('SmtpStageStepper', () => {
     const w = mount(SmtpStageStepper, { props: { modelValue: 'rcpt' } })
     const steps = w.findAll('label')
     expect(steps.map((s) => s.find('.smtp-steps__label').text())).toEqual(['AUTH', 'MAIL FROM', 'RCPT TO', 'DATA'])
-    expect(w.get('[data-test="smtp-stage-rcpt"]').text()).toContain('Sender + this recipient')
+    expect(w.get('[data-test="smtp-stage-rcpt"]').text()).toContain('Sender and one receiver')
     expect(w.get<HTMLInputElement>('[data-test="smtp-stage-rcpt"] input').element.checked).toBe(true)
     expect(w.text()).toContain('Subject and headers come later, at DATA')
   })
