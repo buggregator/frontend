@@ -92,7 +92,8 @@ export function useKeyboardNav(
         select(null)
         return
       }
-      focusedIndex.value = place
+      // Its own place, not cut to the shorter list: K goes to the one above it.
+      focusedIndex.value = before.indexOf(id)
       const next = ids[place]
       setTimeout(() => {
         if (focusedId.value !== id) return

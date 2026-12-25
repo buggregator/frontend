@@ -101,3 +101,11 @@ it.each([['j', 'd'], ['k', 'b']])('events came above, X and at once %s: goes to 
   press('x'); vi.advanceTimersByTime(100); press(key)
   expect(focused.value).toBe(to)
 })
+it('X on the last row and at once K goes to the one above, X deletes that one', () => {
+  ids.value = [...'abcde']
+  for (let i = 0; i < 5; i++) press('j')
+  press('x'); vi.advanceTimersByTime(100); press('k')
+  expect(focused.value).toBe('d')
+  press('x')
+  expect(deleted).toEqual(['e', 'd'])
+})
