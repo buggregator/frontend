@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import moment from 'moment'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TraceRelatedLogs } from '@/widgets/ui'
+import { TraceViews } from '@/widgets/ui/trace-views'
 import {
   SOURCE_LABEL,
   spanLane,
@@ -13,13 +14,7 @@ import {
   RequestTimeline,
   errorTitle,
   traceStatusTone,
-  waterfallScale,
-  TraceCallGraph,
-  TraceFlameGraph,
-  TraceInsight,
-  TraceSequence,
-  TraceSpanRelated,
-  TraceWaterfall
+  waterfallScale
 } from '@/entities/sentry'
 import type { SentryTraceDetail } from '@/entities/sentry/types'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
@@ -60,12 +55,7 @@ const loading = ref(false)
 // URL (?view=…).
 const { view, select: selectView } = useTraceView()
 
-// «Show in waterfall» of a graph, a log or a note opens that span there.
-const openSpanId = ref<string | null>(null)
-const showInWaterfall = (spanId: string) => {
-  openSpanId.value = spanId
-  selectView('waterfall')
-}
+const views = useTemplateRef<InstanceType<typeof TraceViews>>('views')
 // The views of a trace, then what else was sent with it.
 const viewTabs = computed<TabItem[]>(() => [
   { id: 'request', label: 'Request' },
@@ -220,55 +210,11 @@ onMounted(load)
           :markers-error="markersError"
         />
 
-        <TraceWaterfall
-          v-if="activeTab === 'waterfall'"
-          :spans="waterfallSpans"
-          :total-ms="detail.transaction.duration_ms"
-          :trace-id="detail.trace_id"
-          :open-span-id="openSpanId"
-        >
-          <template #related="{ span }">
-            <TraceSpanRelated
-              :trace-id="detail.trace_id"
-              :span-id="span.span_id"
-              :span-ids="spanIds"
-              :errors="detail.related_errors"
-              :log-count="detail.related_log_count"
-              :profile-uuid="detail.transaction.profile_uuid"
-              :is-root="span.span_id === detail.transaction.span_id"
-              @open-view="selectView"
-              @show-in-waterfall="showInWaterfall"
-            >
-              <template #logs="logs">
-                <TraceRelatedLogs
-                  :trace-id="logs.traceId"
-                  :span-id="logs.spanId"
-                  :span-ids="logs.spanIds"
-                  @span="logs.showSpan"
-                />
-              </template>
-            </TraceSpanRelated>
-          </template>
-        </TraceWaterfall>
-
-        <TraceInsight
-          v-if="['flame', 'graph', 'sequence'].includes(activeTab)"
-          :spans="waterfallSpans"
-          @show-in-waterfall="showInWaterfall"
-        />
-        <TraceFlameGraph
-          v-if="activeTab === 'flame'"
-          :spans="waterfallSpans"
-          @show-in-waterfall="showInWaterfall"
-        />
-        <TraceCallGraph
-          v-if="activeTab === 'graph'"
-          :spans="waterfallSpans"
-          @show-in-waterfall="showInWaterfall"
-        />
-        <TraceSequence
-          v-if="activeTab === 'sequence'"
-          :trace-id="detail.trace_id"
+        <TraceViews
+          ref="views"
+          :detail="detail"
+          :view="activeTab"
+          @view="selectView"
         />
 
         <SectionCard
@@ -300,7 +246,7 @@ onMounted(load)
           v-if="activeTab === 'logs'"
           :trace-id="detail.trace_id"
           :span-ids="spanIds"
-          @span="showInWaterfall"
+          @span="views?.showInWaterfall($event)"
         />
       </div>
     </template>

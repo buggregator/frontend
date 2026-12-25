@@ -1,5 +1,6 @@
 import { computed, shallowRef, type Component } from 'vue'
 import { useSettingsStore } from '../../stores/settings'
+import type { ServerEvent } from '../../types'
 
 type NavVariant = ReturnType<typeof useSettingsStore>['navVariant']
 
@@ -13,6 +14,10 @@ export type Shell = {
   // How this shell lists events; without it, as cards. It takes the props of
   // LayoutPreviewEvents (widgets/ui/event-feed).
   feed?: Component
+  // How this shell shows an opened event, with all its request did (Desk);
+  // without it, the page of the event alone. It takes OpenedEventProps and,
+  // while there is no event, the default slot: loading, gone, failed.
+  event?: Component
   // The menu of this shell is fixed: pages behave as with this variant,
   // whatever Settings › Navigation holds for today's look.
   navVariant?: NavVariant
@@ -21,6 +26,17 @@ export type Shell = {
   hiddenSettings?: string[]
   // What its menu calls a page, by the entry's id; without it, the entry's label.
   pageName?: (id: string) => string | undefined
+}
+
+export type OpenedEventProps = {
+  eventId: string
+  event: ServerEvent<unknown> | null
+  // Deleted, or the link is wrong: there is nothing to copy or delete.
+  isMissing: boolean
+  // The page it was opened from, by its address.
+  list: string
+  // Of the type, in the header.
+  title: string
 }
 
 const current = shallowRef<Shell | null>(null)

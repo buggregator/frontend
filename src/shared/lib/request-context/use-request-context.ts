@@ -68,11 +68,16 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
     { immediate: true }
   )
 
-  const tied = computed(() => answer.value?.items.filter((i) => i.matched_by !== 'anchor') ?? [])
-  const anchor = computed(() => answer.value?.items.find((i) => i.matched_by === 'anchor') ?? null)
+  // The event it was asked for among them, by time.
+  const items = computed(() => answer.value?.items ?? [])
+  const traceIds = computed(() => answer.value?.trace_ids ?? [])
+  const tied = computed(() => items.value.filter((i) => i.matched_by !== 'anchor'))
+  const anchor = computed(() => items.value.find((i) => i.matched_by === 'anchor') ?? null)
   const nearby = computed(() => answer.value?.nearby ?? [])
   const counts = computed(() => answer.value?.counts ?? {})
   const truncated = computed(() => answer.value?.truncated ?? false)
 
-  return { anchor, tied, nearby, counts, truncated, isLoading, error, reload: load }
+  return { items, traceIds, anchor, tied, nearby, counts, truncated, isLoading, error, reload: load }
 }
+
+export type RequestContext = ReturnType<typeof useRequestContext>

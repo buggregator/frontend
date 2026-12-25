@@ -22,6 +22,7 @@ const desk = (): Promise<Shell> =>
     component: m.ShellDesk,
     root: m.DeskRoot,
     feed: m.DeskFeed,
+    event: m.DeskEvent,
     navVariant: 'a',
     hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id],
     pageName: (id) => m.deskName(id as Parameters<typeof m.deskName>[0])

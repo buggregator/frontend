@@ -1,0 +1,22 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { later } from './desk-feed'
+
+describe('a part of Desk that loads later', () => {
+  it('says that it did not arrive, and «Try again» brings it with its props and slots', async () => {
+    const Part = { props: ['name'], template: '<p class="part">{{ name }} <slot /></p>' }
+    const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ default: Part })
+    const Lazy = later(load, { template: '<i class="wait" />' }, 'Could not load the list')
+    const w = mount({ render: () => h(Lazy, { name: 'list' } as never, () => 'rows') })
+    expect(w.find('.wait').exists()).toBe(true)
+    await flushPromises()
+    expect(w.get('[role=alert]').text()).toContain('Could not load the list')
+    await w.get('button').trigger('click')
+    await flushPromises()
+    expect(w.get('.part').text()).toBe('list rows')
+    // The next page has it at once.
+    expect(mount(Lazy, { attrs: { name: 'other' } }).get('.part').text()).toBe('other')
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+})

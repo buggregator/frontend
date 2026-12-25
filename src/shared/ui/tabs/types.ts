@@ -8,6 +8,8 @@ export type TabItem = {
   icon?: string
   // A text: «13 of 500».
   count?: number | string | null
+  // Something in it went wrong: the count is red.
+  failed?: boolean
   disabled?: boolean
   to?: RouteLocationRaw
 }

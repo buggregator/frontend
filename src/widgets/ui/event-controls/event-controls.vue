@@ -10,7 +10,8 @@ import { AppButton } from '@/shared/ui'
 
 // The actions of one event, for its page's #controls.
 // `list`: the page to go to once the event is deleted.
-const props = defineProps<{ eventId: Uuid; list: string }>()
+// `linkOnly`: something else than the event is on screen, nothing to delete.
+const props = defineProps<{ eventId: Uuid; list: string; linkOnly?: boolean }>()
 
 const { events } = useEvents()
 const router = useRouter()
@@ -66,8 +67,8 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
   >{{ isLinkCopied ? 'Link copied' : '' }}</span>
 
   <AppButton
+    v-if="!linkOnly"
     icon="file-download"
-    v-if="eventUrl"
     :href="eventUrl"
     target="_blank"
     title="Open JSON payload"
@@ -77,6 +78,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
   </AppButton>
 
   <AppButton
+    v-if="!linkOnly"
     icon="trash-bin"
     variant="danger"
     title="Delete event"
