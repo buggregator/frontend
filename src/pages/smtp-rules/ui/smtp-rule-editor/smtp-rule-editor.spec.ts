@@ -32,6 +32,16 @@ describe('SmtpRuleEditor', () => {
     expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('1 of 3 would be refused')
   })
 
+  // Review of #542: the title must not promise more than the rule does.
+  it('a rule that fires sometimes, or takes the whole mail, says so', () => {
+    const said = (rule: Partial<SmtpRuleInput>) =>
+      mountEditor({ ...emptyRule(), ...rule }).w.get('[data-test="smtp-rule-check"]').text()
+    expect(said({ probability: 30 })).toContain('On the last 3 mails: 3 of 3 match, about 30 % of them would be refused')
+    expect(said({ stage: 'rcpt', action: 'reply' })).toContain('only the matching recipients are refused')
+    expect(said({ stage: 'rcpt', action: 'disconnect' })).not.toContain('are refused')
+    expect(said({ stage: 'rcpt', action: 'accept' })).not.toContain('are refused')
+  })
+
   // #12616, as drawn.
   it('asks when, then the name, then the answer; what the app will see comes last', () => {
     const { w } = mountEditor(emptyRule())

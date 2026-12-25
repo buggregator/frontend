@@ -20,17 +20,19 @@ const title = computed(() => {
   const c = check.value
   if (!c.checked) return 'No stored mails to check the rule against yet'
   if (c.unsupported) return 'Header conditions cannot be checked here'
-  const what = { reply: 'refused', disconnect: 'cut off', accept: 'held back' }[props.rule.action]
-  return `On the last ${c.checked === 1 ? 'mail' : `${c.checked} mails`}: ${c.matched.length} of ${c.checked} would be ${what}`
+  const { action, probability } = props.rule
+  const what = { reply: 'refused', disconnect: 'cut off', accept: 'held back' }[action]
+  const hits = `On the last ${c.checked === 1 ? 'mail' : `${c.checked} mails`}: ${c.matched.length} of ${c.checked}`
+  if (probability >= 100) return `${hits} would be ${what}`
+  return c.matched.length ? `${hits} match, about ${probability} % of them would be ${what}` : `${hits} match`
 })
 
 const note = computed(() => {
   const c = check.value
   if (c.unsupported) return 'The stored list has no headers. Send a test mail and watch the feed.'
-  const notes = []
-  if (props.rule.probability < 100) notes.push(`fires in about ${props.rule.probability} % of them`)
-  if (props.rule.stage === 'rcpt' && c.matched.length) notes.push('only the matching recipients are refused')
-  return notes.join(' · ')
+  // To hang up or to accept later is about the whole mail.
+  const isPerRecipient = props.rule.stage === 'rcpt' && props.rule.action === 'reply'
+  return isPerRecipient && c.matched.length ? 'only the matching recipients are refused' : ''
 })
 
 const addr = (e: ServerEvent<unknown>) => {

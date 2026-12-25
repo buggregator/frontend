@@ -167,7 +167,7 @@ onMounted(() => {
         data-test="smtp-made-from"
       >
         <span><b>Made from a mail:</b> “{{ madeFrom }}”. Sender and recipient are filled in. Pick the
-          stage and the reply.</span>
+          step and the answer.</span>
       </div>
       <div
         v-if="formError"
@@ -205,6 +205,7 @@ onMounted(() => {
               label="Project"
               size="md"
               :options="projectOptions"
+              :error="err('project')"
               :disabled="readOnly"
             />
           </div>

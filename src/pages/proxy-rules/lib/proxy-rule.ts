@@ -82,7 +82,7 @@ export const validateProxyRule = (rule: ProxyRuleInput): Record<string, string> 
   }
   if (answers && !inRange(rule.status, 200, 599)) errors.status = 'Status must be between 200 and 599.'
   if (!inRange(rule.delay_ms, 0, MAX_PROXY_DELAY_MS)) {
-    errors.delay_ms = `Delay must be between 0 and ${MAX_PROXY_DELAY_MS} ms.`
+    errors.delay_ms = `From 0 to ${MAX_PROXY_DELAY_MS} ms.`
   }
   if (!inRange(rule.jitter_ms, 0, MAX_PROXY_DELAY_MS)) {
     errors.jitter_ms = `From 0 to ${MAX_PROXY_DELAY_MS} ms.`

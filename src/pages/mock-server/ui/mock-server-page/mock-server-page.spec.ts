@@ -72,6 +72,17 @@ describe('MockServerPage: empty and failed', () => {
     w.unmount()
   })
 
+  it('the server refuses a rule: the focus goes to the first wrong field', async () => {
+    const w = await open()
+    await button(w, 'Create first rule').trigger('click')
+    await w.get('#mock-f-path').setValue('/a')
+    vi.mocked(fetch).mockImplementation(() => json({ message: 'no', errors: { path: 'Taken' } }, 422) as never)
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('mock-f-path')
+    w.unmount()
+  })
+
   it('rules failed: only the error, never «No rules yet»; «Try again» loads them', async () => {
     rulesFail = true
     const w = await open()

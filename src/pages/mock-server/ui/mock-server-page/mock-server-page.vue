@@ -172,13 +172,17 @@ watch(draft, (value) => {
   if (Object.keys(errors.value).length) errors.value = validateRule(value)
 })
 
+const focusWrongField = async () => {
+  await nextTick()
+  rightPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
 const save = async () => {
   if (view.value.kind !== 'edit' || readOnly.value) return
   errors.value = validateRule(draft.value)
   formError.value = ''
   if (Object.keys(errors.value).length) {
-    await nextTick()
-    rightPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    await focusWrongField()
     return
   }
 
@@ -192,6 +196,7 @@ const save = async () => {
       errors.value = e.fields
       formError.value =
         'The server rejected the rule. Fix the marked fields and save again — your changes are kept.'
+      await focusWrongField()
     } else {
       formError.value = `${e instanceof Error ? e.message : 'Request failed'}. Your changes are kept; try again.`
     }
@@ -246,8 +251,7 @@ const runImport = async (input: MockOpenAPIImport) => {
   } catch (e) {
     if (e instanceof MockApiError && e.status === 422 && Object.keys(e.fields).length) {
       importErrors.value = e.fields
-      await nextTick()
-      rightPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      await focusWrongField()
     } else {
       importError.value = e instanceof Error ? e.message : 'Request failed'
     }
