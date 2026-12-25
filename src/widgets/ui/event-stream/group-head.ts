@@ -58,7 +58,8 @@ export const groupHead = (group: StreamGroup, trace: SentryTrace | undefined, no
       ...named(trace.transaction_name || 'Request', trace.op),
       state: stateOf(trace),
       isRunning: false,
-      duration: `${ms(trace.duration_ms ?? 0)}${isOpen ? '+' : ''}`
+      // A part may be shorter than what is known of the whole.
+      duration: isOpen ? `${ms(Math.max(trace.duration_ms ?? 0, (group.lastAt - group.startedAt) * 1000))}+` : ms(trace.duration_ms ?? 0)
     }
   }
   const isRunning = isWaiting(group, now)

@@ -8,9 +8,12 @@ const secondsOf = (time: string) => Date.parse(time) / 1000
 
 type Known = { items: RelatedItem[]; detail: SentryTraceDetail | null; events: ServerEvent<unknown>[] }
 
-/** When something happened in the request last, in seconds. */
+/**
+ * When its last event came, in seconds. Only those the feed has, or the head
+ * and the list would call the request over at different times.
+ */
 export const lastAtOf = (items: RelatedItem[]) =>
-  Math.max(0, ...items.map((item) => secondsOf(item.time) || 0))
+  Math.max(0, ...items.map((item) => (item.type && secondsOf(item.time)) || 0))
 
 /** The head of a request, in the words of its group in the stream. */
 export const deskTitleOf = ({ items, detail, events }: Known, now: number) => {

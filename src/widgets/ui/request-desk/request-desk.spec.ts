@@ -151,6 +151,14 @@ describe('RequestDesk', () => {
     expect(w.text().includes('running')).toBe(running)
   })
 
+  it('a part of the trace stored later does not make it run longer: the list ends by its events too', async () => {
+    const [old, now] = [40_000, 0].map((ago) => new Date(Date.now() - ago).toISOString())
+    related.mockImplementation(() => json(answer(ITEMS.map((i) => ({ ...i, time: i.type ? old : now })))))
+    trace.mockImplementation(() => json({ ...detail(), has_root: false }))
+    const { w } = await open('/sentry/event/err')
+    expect(w.text()).not.toContain('running')
+  })
+
   it('a trace that does not load is said, the events stay', async () => {
     trace.mockImplementation(() => json({ message: 'locked' }, 500))
     const { w, tabs } = await open('/sentry/event/err')

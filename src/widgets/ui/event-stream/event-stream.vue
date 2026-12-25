@@ -88,7 +88,10 @@ const headOf = ({ traceId }: Group) => (traceId ? heads.get(traceId) : undefined
 const isOver = (trace?: { has_root?: boolean }) => !!trace && trace.has_root !== false
 const isRunning = (group: Group, now: number) =>
   !isFlat.value && !isOver(headOf(group)) && hasHead(group, headOf(group)) && isWaiting(group, now)
-const now = useSeconds((at) => groups.value.some((group) => isRunning(group, at)), groups)
+const now = useSeconds(
+  (at) => groups.value.some((group) => isRunning(group, at)),
+  computed(() => [groups.value, ...heads.values()])
+)
 // The others get a time that stands still, so they are not drawn each second.
 const timeFor = (group: Group) => (isRunning(group, now.value) ? now.value : group.lastAt + SILENCE_SECONDS)
 

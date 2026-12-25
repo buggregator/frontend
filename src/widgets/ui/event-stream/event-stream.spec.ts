@@ -110,6 +110,25 @@ describe('EventStream', () => {
     ])
   })
 
+  it.each([1, 2])('%s event(s) and a stored part of their trace: runs, then the clock stops', async (n) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      const at = Date.now() / 1000
+      const events = Array.from({ length: n }, () => ({ ...errorEvent(0, 'part', 'E', 'boom'), timestamp: at }))
+      getTraces.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
+      await open(events)
+      expect(heads()[0]).toContain('running')
+      const ticking = vi.getTimerCount()
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(heads()[0]).toMatch(/running .*10 s/)
+      await vi.advanceTimersByTimeAsync(25_000)
+      expect(heads()[0]).not.toContain('running')
+      expect(vi.getTimerCount()).toBe(ticking - 1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('on the page of one type there are no groups, a row names its request', async () => {
     await open(streamEvents(), { type: 'smtp' })
     expect(heads()).toEqual([])
