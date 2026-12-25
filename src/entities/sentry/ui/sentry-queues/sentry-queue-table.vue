@@ -27,6 +27,7 @@ const rows = computed(() => {
       name: jobName(j.job),
       attempts: attemptsLabel(j),
       duration: formatJobMs(j.duration_ms),
+      waited: formatJobMs(j.latency_ms),
       share: durationShare(j.duration_ms, max),
       finished: formatRelative(j.finished_at, props.now) || '—',
       clock: formatClock(j.finished_at, tz, props.now, true)
@@ -38,7 +39,7 @@ const rows = computed(() => {
 <template>
   <div class="queue-table">
     <table class="queue-table__table">
-      <caption class="queue-table__caption">
+      <caption class="sr-only">
         Queue jobs
       </caption>
       <thead>
@@ -47,24 +48,36 @@ const rows = computed(() => {
             Job
           </th>
           <th scope="col">
-            Status
+            Now
           </th>
           <th scope="col">
             Queue
           </th>
-          <th scope="col">
-            Attempts
+          <th
+            scope="col"
+            class="queue-table__num"
+          >
+            Tries
           </th>
           <th scope="col">
-            Duration
+            Took
             <span
               v-if="averageMs != null"
               class="queue-table__average"
               data-test="queues-average"
             >average {{ formatJobMs(averageMs) }}</span>
           </th>
-          <th scope="col">
-            Finished
+          <th
+            scope="col"
+            class="queue-table__num"
+          >
+            Waited
+          </th>
+          <th
+            scope="col"
+            class="queue-table__num"
+          >
+            Ended
           </th>
         </tr>
       </thead>
@@ -96,32 +109,37 @@ const rows = computed(() => {
               :meta="r.meta"
             />
           </td>
-          <td class="queue-table__queue">
-            <span
-              class="queue-table__chip"
-              :title="r.j.connection ? `connection ${r.j.connection}` : undefined"
-            >{{ r.j.queue || 'default' }}</span>
-          </td>
-          <td class="queue-table__attempts">
-            <span>{{ r.attempts.text }}</span>
-            <span
-              v-if="r.attempts.note"
-              class="queue-table__sub queue-table__sub--bad"
-            >{{ r.attempts.note }}</span>
-          </td>
-          <td class="queue-table__duration">
-            <span class="queue-table__mono">{{ r.duration }}</span>
-            <span
-              class="queue-table__track"
-              aria-hidden="true"
-            ><span
-              class="queue-table__bar"
-              :class="`queue-table__bar--${r.meta.tone}`"
-              :style="{ width: `${r.share}%` }"
-            /></span>
+          <td
+            class="queue-table__queue"
+            :title="[r.j.queue || 'default', r.j.connection && `connection ${r.j.connection}`].filter(Boolean).join(', ')"
+          >
+            {{ r.j.queue || 'default' }}
           </td>
           <td
-            class="queue-table__finished"
+            class="queue-table__num queue-table__tries"
+            :class="{ 'queue-table__tries--many': r.j.attempts > 1 }"
+            :title="r.attempts.note || undefined"
+          >
+            {{ r.attempts.text }}<span class="queue-table__word">{{ r.j.attempts === 1 ? ' try' : ' tries' }}</span>
+          </td>
+          <td class="queue-table__took">
+            <span class="queue-table__took-in">
+              <span
+                class="queue-table__track"
+                aria-hidden="true"
+              ><span
+                class="queue-table__bar"
+                :class="{ 'queue-table__bar--err': r.meta.tone === 'err' }"
+                :style="{ width: `${r.share}%` }"
+              /></span>
+              <span class="queue-table__time">{{ r.duration }}</span>
+            </span>
+          </td>
+          <td class="queue-table__num queue-table__waited">
+            {{ r.waited }}
+          </td>
+          <td
+            class="queue-table__num queue-table__finished"
             :title="r.clock || undefined"
           >
             {{ r.finished }}
@@ -133,220 +151,202 @@ const rows = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-@use 'src/entities/sentry/ui/sentry-crons/cron-tokens' as cr;
-
 .queue-table {
-  @include cr.tokens;
-  @include cr.panel;
-
-  overflow-x: auto;
+  overflow: auto hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--card-r);
+  background: var(--card);
+  color: var(--text);
+  container-type: inline-size;
 }
 
 .queue-table__table {
   width: 100%;
-  border-collapse: collapse;
   font-size: 13px;
-}
-
-.queue-table__average {
-  margin-left: 6px;
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.queue-table__caption {
-  @include cr.visually-hidden;
 }
 
 th,
 td {
-  @apply border-b border-gray-200 dark:border-gray-700;
-
+  padding: 7px 14px;
   text-align: left;
-  vertical-align: top;
 }
 
-thead th {
-  @apply text-gray-500 dark:text-gray-400;
-
-  padding: 8px 12px;
+th {
+  color: var(--text-3);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 td {
-  @apply text-gray-800 dark:text-gray-200;
-
-  padding: 10px 12px;
+  border-top: 1px solid var(--edge);
 }
 
-tbody tr:last-child td {
-  border-bottom: 0;
+.queue-table__average {
+  margin-left: 6px;
+  font-weight: 400;
 }
 
 .queue-table__row {
   cursor: pointer;
 
-  &:hover td {
-    @apply bg-gray-50 dark:bg-gray-700/40;
+  &:hover {
+    background: var(--field);
   }
 }
 
 .queue-table__job {
-  min-width: 0;
-  max-width: 380px;
+  width: 30%;
+  max-width: 0;
+}
+
+.queue-table__name,
+.queue-table__ns {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .queue-table__name {
-  @include cr.focus-ring;
-  @include cr.mono;
-  @apply text-gray-900 dark:text-gray-100;
+  @apply font-mono;
 
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-weight: 600;
-  text-decoration: none;
 
   &:hover {
     text-decoration: underline;
-    text-underline-offset: 2px;
+  }
+
+  &:focus-visible {
+    border-radius: 3px;
+    outline: 2px solid var(--focus);
+    outline-offset: -1px;
   }
 }
 
-.queue-table__ns,
-.queue-table__sub {
-  @apply text-gray-500 dark:text-gray-400;
-
-  display: block;
-  margin-top: 2px;
+.queue-table__ns {
+  color: var(--text-2);
   font-size: 12px;
+}
+
+.queue-table__num,
+.queue-table__queue,
+.queue-table__time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.queue-table__num {
+  text-align: right;
+}
+
+// Its name may be of any length: the job has the first right to the width.
+.queue-table__queue {
   overflow: hidden;
+  max-width: 150px;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.queue-table__sub--bad {
-  color: var(--cr-err);
+.queue-table__queue,
+.queue-table__waited,
+.queue-table__finished {
+  color: var(--text-2);
 }
 
-.queue-table__chip {
-  @include cr.mono;
-  @apply text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600;
-
-  padding: 0 6px;
-  border-radius: 3px;
-  font-size: 11px;
-  line-height: 18px;
-  white-space: nowrap;
+.queue-table__tries--many {
+  color: var(--warn);
+  font-weight: 600;
 }
 
-.queue-table__mono {
-  @include cr.mono;
+.queue-table__word {
+  display: none;
 }
 
-.queue-table__attempts,
-.queue-table__finished,
-.queue-table__status {
-  white-space: nowrap;
+.queue-table__took {
+  width: 24%;
 }
 
-.queue-table__duration {
-  min-width: 110px;
-  white-space: nowrap;
+.queue-table__took-in {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
 
 .queue-table__track {
-  display: block;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 2px;
-  background: var(--cr-track);
-  overflow: hidden;
+  flex: 1;
 }
 
 .queue-table__bar {
   display: block;
-  height: 100%;
+  height: 7px;
   border-radius: 2px;
-}
-
-.queue-table__bar--ok {
-  background: var(--cr-ok);
+  background: rgb(var(--blue-500));
 }
 
 .queue-table__bar--err {
-  background: var(--cr-err);
+  background: var(--err);
 }
 
-.queue-table__bar--miss {
-  background: var(--cr-miss);
+.queue-table__time {
+  min-width: 64px;
+  text-align: right;
 }
 
-// Phone: each job is a small card: name and status, then queue, attempts,
-// duration and when.
-@media (max-width: 639px) {
-  .queue-table {
-    overflow: visible;
-  }
-
+// Narrow: two lines, what and how it went, where, how often, how long, when.
+@container (max-width: 760px) {
   .queue-table__table,
-  .queue-table__table tbody {
+  tbody {
     display: block;
   }
 
-  .queue-table__table thead {
+  thead,
+  .queue-table__waited,
+  .queue-table__track {
     display: none;
   }
 
   .queue-table__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    align-items: baseline;
+    padding: 10px 12px;
 
-    @apply border-b border-gray-200 dark:border-gray-700;
-
-    &:last-child {
-      border-bottom: 0;
+    & + & {
+      border-top: 1px solid var(--edge);
     }
+  }
 
-    td {
-      display: block;
-      padding: 0;
-      border: 0;
-    }
+  td {
+    padding: 0;
+    border: 0;
   }
 
   .queue-table__job {
+    flex: 1 1 70%;
+    width: auto;
     max-width: none;
-  }
-
-  .queue-table__status,
-  .queue-table__attempts,
-  .queue-table__finished {
-    text-align: right;
-  }
-
-  .queue-table__attempts {
-    span {
-      display: inline;
-    }
-
-    &::before {
-      content: 'attempts ';
-      color: var(--cr-wait);
-    }
-
-    .queue-table__sub {
-      margin-left: 6px;
-    }
-  }
-
-  .queue-table__duration {
     min-width: 0;
+  }
+
+  .queue-table__queue {
+    max-width: 45%;
+  }
+
+  .queue-table__took {
+    width: auto;
+  }
+
+  .queue-table__time {
+    min-width: 0;
+  }
+
+  .queue-table__word {
+    display: inline;
+  }
+
+  .queue-table__finished {
+    margin-left: auto;
   }
 }
 </style>

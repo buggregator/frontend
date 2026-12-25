@@ -50,7 +50,7 @@ describe('SentryQueueJobPage', () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify(detail)))
     const w = await render()
     expect(fetchMock.mock.calls[0][0]).toContain('/api/sentry/queues/jobs/m1')
-    expect(w.get('h2').text()).toBe('SendInvoice')
+    expect(w.emitted('name')?.at(-1)).toEqual(['SendInvoice'])
   })
 
   it('an unknown job: says so, with a way back', async () => {
@@ -69,6 +69,6 @@ describe('SentryQueueJobPage', () => {
     await w.get('.status-panel__action').trigger('click')
     await settle()
     expect(w.find('[role="alert"]').exists()).toBe(false)
-    expect(w.get('h2').text()).toBe('SendInvoice')
+    expect(w.emitted('name')?.at(-1)).toEqual(['SendInvoice'])
   })
 })

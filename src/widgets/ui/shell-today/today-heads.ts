@@ -26,6 +26,8 @@ export type TodayHead = {
 }
 
 const SENTRY: TodayHead = { title: 'Sentry', to: '/sentry/exceptions' }
+// A page of one thing: its name is the title.
+const ONE: TodayHead = { keep: true, long: true, own: true }
 const FEED: TodayHead = { keep: true }
 
 const HEADS: Partial<Record<RouteName, TodayHead>> = {
@@ -46,14 +48,14 @@ const HEADS: Partial<Record<RouteName, TodayHead>> = {
   [RouteName.ProxyRules]: { title: 'HTTP dumps', to: '/http-dump' },
   [RouteName.SentryExceptions]: SENTRY,
   [RouteName.SentryTraces]: SENTRY,
-  [RouteName.SentryTraceDetail]: { keep: true, long: true, own: true },
+  [RouteName.SentryTraceDetail]: ONE,
   [RouteName.SentryLogs]: SENTRY,
   [RouteName.SentryMetrics]: SENTRY,
   [RouteName.SentryFeedback]: SENTRY,
   [RouteName.SentryCrons]: SENTRY,
-  [RouteName.SentryCronJob]: SENTRY,
+  [RouteName.SentryCronJob]: ONE,
   [RouteName.SentryQueues]: SENTRY,
-  [RouteName.SentryQueueJob]: SENTRY,
+  [RouteName.SentryQueueJob]: ONE,
   [RouteName.NotFound]: { form: 'title' }
 }
 

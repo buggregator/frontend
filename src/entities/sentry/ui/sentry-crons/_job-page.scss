@@ -1,0 +1,35 @@
+// The page of one cron job and of one queue job.
+@mixin page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  max-width: 1432px;
+  padding: 14px 16px;
+  color: var(--text);
+  container-type: inline-size;
+  font-size: 13px;
+
+  @media (max-width: 700px) {
+    padding: 10px;
+  }
+}
+
+@mixin link {
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}

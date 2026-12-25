@@ -1,14 +1,12 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RouteName } from '@/shared/types'
-import { EventDetailSection, TableBase, TableBaseRow } from '@/shared/ui'
-import { formatClock, formatRelative } from '../../lib/crons'
+import { type Fact, FactLine, KeyValues, SectionCard } from '@/shared/ui'
+import { formatClock } from '../../lib/crons'
 import {
   attemptScale,
-  attemptsLabel,
   attemptStatus,
   formatJobMs,
-  jobName,
   jobStatus,
   localTimeZone,
   QUEUE_STATUS,
@@ -17,20 +15,31 @@ import {
 import type { QueueJobDetail } from '../../types'
 import CronStatusBadge from '../sentry-crons/cron-status-badge.vue'
 
-// The page of one queue job (#6713): how it ended in words, where it was
-// queued from, its attempts on one time scale with the pauses between them,
-// and each attempt's exception and trace.
+// The page of one queue job (#6713, design #12459): a line of facts, its tries
+// on one time scale with the pauses between them, each try's exception and
+// trace. The header of the page has the name.
 const props = defineProps<{ job: QueueJobDetail; now: number }>()
 
 const j = computed(() => props.job)
-const name = computed(() => jobName(j.value.job))
 const status = computed(() => jobStatus(j.value))
 const meta = computed(() => QUEUE_STATUS[status.value])
 const headline = computed(() => statusLine(j.value))
-const attemptsKpi = computed(() => {
-  const a = attemptsLabel(j.value)
-  return a.note ? `${a.text} · ${a.note}` : a.text
-})
+const facts = computed<Fact[]>(() => [
+  { label: 'Tries', value: String(j.value.attempts) },
+  { label: 'Failed', value: j.value.failed_attempts ? String(j.value.failed_attempts) : '', tone: 'err' },
+  { label: 'Last one took', value: j.value.duration_ms === null ? '' : formatJobMs(j.value.duration_ms) },
+  { label: 'Waited', value: j.value.latency_ms === null ? '' : formatJobMs(j.value.latency_ms) },
+  { label: 'Queue', value: j.value.queue || 'default' },
+  { label: 'Started', value: clock(j.value.started_at) }
+])
+const details = computed(() => [
+  { label: 'Job', value: j.value.job },
+  { label: 'Message ID', value: j.value.message_id },
+  { label: 'Queue', value: j.value.queue || 'default' },
+  { label: 'Connection', value: j.value.connection },
+  { label: 'Project', value: j.value.project },
+  { label: 'Payload', value: 'Sentry does not send it' }
+])
 const scale = computed(() => attemptScale(j.value.attempt_list))
 const tz = localTimeZone()
 const clock = (iso: string | null) => (iso ? formatClock(iso, tz, props.now, true) : '')
@@ -53,102 +62,39 @@ const attempts = computed(() =>
 
 <template>
   <article class="queue-job">
-    <nav
-      class="queue-job__crumb"
-      aria-label="Breadcrumb"
+    <FactLine
+      class="queue-job__facts"
+      :facts="facts"
     >
-      <RouterLink
-        :to="{ name: RouteName.SentryQueues }"
-        class="queue-job__link"
-      >
-        Queues
-      </RouterLink>
-      <span aria-hidden="true">/</span>
-      <span>{{ name.short }}</span>
-    </nav>
+      <!-- The state in a sentence: «Failed after 3 attempts». -->
+      <CronStatusBadge
+        :status="status"
+        :meta="{ ...meta, label: headline }"
+        data-test="queue-headline"
+      />
+      <span data-test="queue-dispatched">sent by
+        <RouterLink
+          v-if="j.dispatched_by"
+          :to="{ name: RouteName.SentryTraceDetail, params: { traceId: j.dispatched_by.trace_id } }"
+          class="queue-job__link"
+        >{{ j.dispatched_by.transaction_name || 'the request' }}</RouterLink>
+        <template v-else>a trace that is not stored here</template>
+      </span>
+    </FactLine>
 
-    <header class="queue-job__head">
-      <h2
-        class="queue-job__title"
-        :title="j.job"
-      >
-        {{ name.short }}
-      </h2>
-      <p
-        v-if="name.ns"
-        class="queue-job__ns"
-      >
-        {{ j.job }}
-      </p>
-      <div class="queue-job__meta">
-        <!-- The status in a sentence: «✕ Failed after 3 attempts». -->
-        <CronStatusBadge
-          class="queue-job__headline"
-          :status="status"
-          :meta="{ ...meta, label: headline }"
-          data-test="queue-headline"
-        />
-        <span>queue <b>{{ j.queue || 'default' }}</b><template v-if="j.connection"> · {{ j.connection }}</template></span>
-        <span
-          v-if="j.finished_at"
-          :title="clock(j.finished_at)"
-        >finished {{ formatRelative(j.finished_at, now) }}</span>
-      </div>
-    </header>
-
-    <p
-      class="queue-job__from"
-      data-test="queue-dispatched"
-    >
-      <span class="queue-job__faint">Dispatched from</span>
-      <RouterLink
-        v-if="j.dispatched_by"
-        :to="{ name: RouteName.SentryTraceDetail, params: { traceId: j.dispatched_by.trace_id } }"
-        class="queue-job__link queue-job__mono"
-      >
-        {{ j.dispatched_by.transaction_name || 'the request' }}
-      </RouterLink>
-      <span
-        v-else
-        class="queue-job__faint"
-      >— not known: the trace that queued it is not stored here</span>
-    </p>
-
-    <dl class="queue-job__kpis">
-      <div>
-        <dt>attempts</dt>
-        <dd>{{ attemptsKpi }}</dd>
-      </div>
-      <div>
-        <dt>last attempt took</dt>
-        <dd>{{ formatJobMs(j.duration_ms) }}</dd>
-      </div>
-      <div>
-        <dt>waited in the queue</dt>
-        <dd>{{ formatJobMs(j.latency_ms) }}</dd>
-      </div>
-      <div>
-        <dt>first started</dt>
-        <dd class="queue-job__small">
-          {{ clock(j.started_at) || '—' }}
-        </dd>
-      </div>
-    </dl>
-
-    <EventDetailSection
-      class="queue-job__panel"
-      title="Attempts"
-      :count="attempts.length"
+    <SectionCard
+      title="From the queue to the end"
+      flush
     >
       <template #actions>
-        <span class="queue-job__faint">oldest first · {{ tz }}</span>
+        <span class="queue-job__faint">{{ tz }}</span>
       </template>
 
       <div
         v-if="scale.bars.length > 1"
         class="queue-job__scale"
         role="img"
-        :aria-label="`${attempts.length} attempts on a time scale, with the pauses between them`"
+        :aria-label="`${attempts.length} tries on a time scale, with the pauses between them`"
         data-test="queue-scale"
       >
         <span
@@ -157,381 +103,198 @@ const attempts = computed(() =>
           class="queue-job__gap"
           :style="{ left: `${gap.left}%`, width: `${gap.width}%` }"
           :title="`Pause of ${gap.label}`"
-        ><span class="queue-job__gap-label">{{ gap.label }}</span></span>
+        ><span class="queue-job__label">{{ gap.label }}</span></span>
         <span
           v-for="bar in scale.bars"
           :key="bar.key"
           class="queue-job__bar"
-          :class="[`queue-job__bar--${bar.tone}`, { 'queue-job__bar--end': bar.left + bar.width > 90 }]"
+          :class="{ 'queue-job__bar--err': bar.tone === 'err' }"
           :style="{ left: `${bar.left}%`, width: `${bar.width}%` }"
           :title="bar.title"
-        ><span class="queue-job__bar-label">{{ bar.label }}</span></span>
+        />
       </div>
 
-      <ol class="queue-job__attempts">
+      <ol>
         <li
           v-for="r in attempts"
           :key="r.a.transaction_id || r.a.attempt"
-          class="queue-job__attempt"
+          class="queue-job__try"
           data-test="queue-attempt"
         >
-          <p
-            v-if="r.gap"
-            class="queue-job__pause"
-            data-test="queue-pause"
-          >
-            paused {{ r.gap }} before this attempt
-          </p>
-          <div class="queue-job__attempt-head">
-            <b>Attempt #{{ r.a.attempt }}</b>
-            <CronStatusBadge
-              :status="r.status"
-              :meta="r.meta"
-            />
-            <span class="queue-job__mono">{{ r.duration }}</span>
-            <span
-              v-if="r.waited"
-              class="queue-job__faint"
-            >waited {{ r.waited }}</span>
-            <span
-              v-if="r.when"
-              class="queue-job__faint queue-job__mono"
-            >{{ r.when }}</span>
+          <b>Try {{ r.a.attempt }}</b>
+          <span><CronStatusBadge
+            :status="r.status"
+            :meta="r.meta"
+          /></span>
+          <div class="queue-job__what">
             <RouterLink
-              v-if="r.a.trace_id"
-              :to="{ name: RouteName.SentryTraceDetail, params: { traceId: r.a.trace_id } }"
-              class="queue-job__link queue-job__trace"
-            >
-              Trace of attempt #{{ r.a.attempt }}
-            </RouterLink>
-          </div>
-          <ul
-            v-if="r.a.errors.length"
-            class="queue-job__errors"
-          >
-            <li
               v-for="e in r.a.errors"
               :key="e.id"
+              :to="{ name: RouteName.SentryExceptionDetail, params: { id: e.id } }"
+              class="queue-job__error"
               data-test="queue-error"
             >
-              <RouterLink
-                :to="{ name: RouteName.SentryExceptionDetail, params: { id: e.id } }"
-                class="queue-job__error"
-              >
-                <b>{{ e.exception_type || 'Error' }}</b>
-                <span v-if="e.exception_value">: {{ e.exception_value }}</span>
-              </RouterLink>
-            </li>
-          </ul>
-          <p
-            v-else-if="r.a.failed"
-            class="queue-job__faint"
+              <b>{{ e.exception_type || 'Error' }}</b><template v-if="e.exception_value">: {{ e.exception_value }}</template>
+            </RouterLink>
+            <span
+              v-if="r.a.failed && !r.a.errors.length"
+              class="queue-job__faint"
+            >No exception of this try was stored.</span>
+            <span
+              v-if="r.gap || r.waited"
+              class="queue-job__faint"
+            >
+              <span
+                v-if="r.gap"
+                data-test="queue-pause"
+              >after a pause of {{ r.gap }}</span>{{ r.gap && r.waited ? ', ' : '' }}{{ r.waited && `waited ${r.waited}` }}
+            </span>
+          </div>
+          <span class="queue-job__when">{{ [r.when, r.duration].filter(Boolean).join(', ') }}</span>
+          <RouterLink
+            v-if="r.a.trace_id"
+            :to="{ name: RouteName.SentryTraceDetail, params: { traceId: r.a.trace_id } }"
+            class="queue-job__link"
+            :aria-label="`Trace of try ${r.a.attempt}`"
           >
-            No exception of this attempt was stored.
-          </p>
+            Trace
+          </RouterLink>
         </li>
       </ol>
-    </EventDetailSection>
+    </SectionCard>
 
-    <EventDetailSection
-      class="queue-job__panel"
-      title="Details"
-    >
-      <TableBase>
-        <TableBaseRow
-          title="Job"
-          :copy-value="j.job"
-        >
-          <span class="queue-job__mono">{{ j.job }}</span>
-        </TableBaseRow>
-        <TableBaseRow
-          v-if="j.message_id"
-          title="Message ID"
-          :copy-value="j.message_id"
-        >
-          <span class="queue-job__mono">{{ j.message_id }}</span>
-        </TableBaseRow>
-        <TableBaseRow title="Queue">
-          {{ j.queue || 'default' }}
-        </TableBaseRow>
-        <TableBaseRow
-          v-if="j.connection"
-          title="Connection"
-        >
-          {{ j.connection }}
-        </TableBaseRow>
-        <TableBaseRow title="Project">
-          {{ j.project }}
-        </TableBaseRow>
-        <TableBaseRow title="Payload">
-          <span class="queue-job__faint">Sentry does not send the job payload.</span>
-        </TableBaseRow>
-      </TableBase>
-    </EventDetailSection>
+    <SectionCard title="Job">
+      <KeyValues :rows="details" />
+    </SectionCard>
 
     <p
-      class="queue-job__note"
+      class="queue-job__faint"
       data-test="queue-retry-note"
     >
-      Retries are run by your queue worker. Buggregator shows them; it does not retry jobs.
-      A failed job shows the same whether the worker will try it again or has given up: Sentry does not say which.
+      Your queue worker runs the retries, Buggregator only shows them. A failed job looks the same whether
+      the worker will try it again or has given up: Sentry does not say which.
     </p>
   </article>
 </template>
 
 <style lang="scss" scoped>
-@use 'src/entities/sentry/ui/sentry-crons/cron-tokens' as cr;
+@use 'src/entities/sentry/ui/sentry-crons/job-page' as job;
 
 .queue-job {
-  @include cr.tokens;
-  @apply text-gray-800 dark:text-gray-200;
-
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  font-size: 13px;
-  min-width: 0;
+  @include job.page;
 }
 
-.queue-job__crumb {
-  @apply text-gray-500 dark:text-gray-400;
-
-  display: flex;
-  gap: 6px;
-  font-size: 12px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.queue-job__facts {
+  align-items: center;
 }
 
 .queue-job__link {
-  @include cr.link;
-}
-
-.queue-job__mono {
-  @include cr.mono;
+  @include job.link;
 }
 
 .queue-job__faint {
-  @apply text-gray-500 dark:text-gray-400;
-
-  font-size: 12px;
-}
-
-.queue-job__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.queue-job__title {
-  @include cr.mono;
-  @apply text-gray-900 dark:text-gray-100;
-
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  word-break: break-all;
-}
-
-.queue-job__ns {
-  @include cr.mono;
-  @apply text-gray-500 dark:text-gray-400;
-
-  margin: 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.queue-job__meta {
-  @apply text-gray-500 dark:text-gray-400;
-
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  margin-top: 2px;
-  font-size: 12px;
-
-  b {
-    @apply text-gray-800 dark:text-gray-200;
-
-    font-weight: 500;
-  }
-}
-
-.queue-job__meta .queue-job__headline {
-  font-size: 13px;
-}
-
-.queue-job__from {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.queue-job__kpis {
-  @include cr.kpis;
-}
-
-.queue-job__kpis .queue-job__small {
-  font-size: 13px;
-  line-height: 27px;
-}
-
-.queue-job__panel {
-  min-width: 0;
-  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
 }
 
 .queue-job__scale {
-  @include cr.panel;
-
   position: relative;
-  height: 56px;
-  margin-bottom: 8px;
-  overflow: hidden;
+  height: 52px;
+  margin: 12px 14px;
 }
 
 .queue-job__bar,
 .queue-job__gap {
   position: absolute;
-  top: 10px;
-  height: 18px;
+  top: 0;
 }
 
 .queue-job__bar {
   min-width: 4px;
-  border-radius: 2px;
-}
-
-.queue-job__bar--ok {
-  background: var(--cr-ok);
+  height: 22px;
+  border-radius: 3px;
+  background: rgb(var(--blue-500));
 }
 
 .queue-job__bar--err {
-  background: var(--cr-err);
+  background: var(--err);
 }
 
-.queue-job__bar-label,
-.queue-job__gap-label {
-  @include cr.mono;
-
-  position: absolute;
-  top: 22px;
-  left: 0;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.queue-job__bar-label {
-  @apply text-gray-700 dark:text-gray-300;
-}
-
-// The last bar's label sits under its right edge: no clipping at the end.
-.queue-job__bar--end .queue-job__bar-label {
-  left: auto;
-  right: 0;
-}
-
+// A short pause has no room for its words: they are in the row of the try.
 .queue-job__gap {
-  border-bottom: 1px dashed var(--cr-future);
-  height: 9px;
+  height: 11px;
+  border-bottom: 1px dashed var(--text-3);
+  container: pause / inline-size;
 }
 
-.queue-job__gap-label {
-  @apply text-gray-500 dark:text-gray-400;
+@container pause (max-width: 47px) {
+  .queue-job__label {
+    display: none;
+  }
+}
 
-  top: 12px;
+.queue-job__label {
+  position: absolute;
+  top: 24px;
   left: 50%;
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
   transform: translateX(-50%);
 }
 
-.queue-job__attempts {
-  @include cr.panel;
+.queue-job__try {
+  display: grid;
+  grid-template-columns: 52px 72px minmax(0, 1fr) auto auto;
+  gap: 2px 12px;
+  align-items: start;
+  padding: 8px 14px;
+  border-top: 1px solid var(--edge);
 
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.queue-job__attempt {
-  @apply border-b border-gray-200 dark:border-gray-700;
-
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px;
-
-  &:last-child {
-    border-bottom: 0;
-  }
-
-  p {
-    margin: 0;
+  &:first-child:last-child {
+    border-top: 0;
   }
 }
 
-.queue-job__pause {
-  @apply text-gray-500 dark:text-gray-400;
-
-  font-size: 12px;
-  font-style: italic;
-}
-
-.queue-job__attempt-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-}
-
-.queue-job__trace {
-  margin-left: auto;
-}
-
-.queue-job__errors {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.queue-job__what {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .queue-job__error {
-  @include cr.focus-ring;
-  @include cr.mono;
-
-  display: inline-block;
-  color: var(--cr-err);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-  text-decoration: none;
+  color: var(--err);
 
   &:hover {
     text-decoration: underline;
-    text-underline-offset: 2px;
+  }
+
+  &:focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--focus);
   }
 }
 
-.queue-job__note {
-  @apply text-gray-500 dark:text-gray-400;
+.queue-job__when {
+  @apply font-mono;
 
-  margin: 0;
+  color: var(--text-2);
   font-size: 12px;
+  line-height: 20px;
 }
 
-@media (max-width: 639px) {
-  .queue-job {
-    padding: 12px;
+@container (max-width: 700px) {
+  .queue-job__try {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
   }
 
-  .queue-job__trace {
-    margin-left: 0;
+  .queue-job__what {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .queue-job__when {
+    text-align: right;
   }
 }
 </style>

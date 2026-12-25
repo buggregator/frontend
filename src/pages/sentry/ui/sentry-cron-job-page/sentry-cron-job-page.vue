@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { SentryCronJob, useCronClock, useCronJob } from '@/entities/sentry'
 import { useEventsStore } from '@/shared/stores'
@@ -22,6 +22,10 @@ const { monitor, checkins, hasLoaded, loadingOlder, hasOlder, error, notFound, r
   project
 )
 const now = useCronClock()
+
+// The header names the page by the job.
+const emit = defineEmits<{ name: [name: string] }>()
+watch(monitor, (m) => m && emit('name', m.slug), { immediate: true })
 </script>
 
 <template>
