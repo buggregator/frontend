@@ -18,6 +18,7 @@ const settle = async () => {
 const sentryCounts = ref({ exceptions: 0, traces: 0, logs: 0, metrics: 0 })
 const countsLoaded = ref(true)
 const groupedItems = ref<unknown[]>([])
+const groupsTotal = ref(0)
 const fetchList = vi.fn()
 
 vi.mock('@/entities/sentry/lib', async () => ({
@@ -29,7 +30,7 @@ vi.mock('@/entities/sentry/lib', async () => ({
     hasLoaded: ref(true),
     error: ref(''),
     isInitialLoading: ref(false),
-    total: ref(0),
+    total: groupsTotal,
     page: ref(1),
     filters: { level: null },
     fetchList,
@@ -61,6 +62,7 @@ describe('SentryExceptionsPage', () => {
     sentryCounts.value = { exceptions: 0, traces: 0, logs: 0, metrics: 0 }
     countsLoaded.value = true
     groupedItems.value = []
+    groupsTotal.value = 0
   })
   afterEach(() => {
     setShell(null)
@@ -211,6 +213,17 @@ describe('SentryExceptionsPage', () => {
     useSentryFilters().exceptionsView = 'grouped'
     await settle()
     expect(wrapper.emitted('count')?.slice(1)).toEqual([[{ shown: 3, total: 23 }], [null]])
+  })
+
+  it.each([[2, '2 groups'], [250, 'The 2 most frequent of 250 groups']])('of %i groups the server gave two: «%s»', async (all, text) => {
+    groupedItems.value = ['a', 'b'].map((id) => ({ fingerprint: id, sample_event_id: id, count: 2, last_seen: '2026-12-25T10:00:00Z' }))
+    groupsTotal.value = all
+    useSentryFilters().exceptionsView = 'grouped'
+    const wrapper = mount(SentryExceptionsPage, {
+      global: { stubs: { SentryExceptionGroupCard: true, RouterLink: RouterLinkStub } }
+    })
+    await settle()
+    expect(wrapper.get('.sentry-exceptions-page__footer').text()).toMatch(new RegExp(`^${text}\\.`))
   })
 
   // #9237: traces or logs arrived but no exception: say so, link there.

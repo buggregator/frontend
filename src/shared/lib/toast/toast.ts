@@ -1,82 +1,85 @@
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 
-// The one short notice of the app, drawn by the shell. It may offer an action,
-// «Undo»: `onGone` is called when the line goes without it, by time or because
-// another notice takes its place.
-export type ToastAction = { label: string; run: () => void; onGone?: () => void }
+// The short notices of the app, drawn by the shell: one plain line, and above
+// it the lines that offer something, «Undo». A plain notice never takes the
+// place of an offer: that one goes by its own time, or when it is used.
+export type ToastOffer = {
+  id: number
+  message: string
+  label: string
+  run: () => void
+  // The time is over and nobody used it.
+  onGone?: () => void
+}
 
 export const toastMessage = ref('')
-export const toastAction = shallowRef<ToastAction | null>(null)
+// The newest last.
+export const toastOffers = shallowRef<ToastOffer[]>([])
+export const lastOffer = computed(() => toastOffers.value.at(-1) ?? null)
 
-let timer: ReturnType<typeof setTimeout> | null = null
-let lasts = 0
-// The pointer and the focus: the time runs while neither is on the notice.
+type Clock = { timer: ReturnType<typeof setTimeout> | null; lasts: number; end: () => void }
+const NOTICE = 'notice'
+const clocks = new Map<ToastOffer | typeof NOTICE, Clock>()
+// The pointer and the focus: the time runs while neither is on the notices.
 const holds = new Set<string>()
-// Said once the notice with an action is gone.
-let next: { message: string; duration: number } | null = null
 
-const stopTimer = () => {
-  if (timer) clearTimeout(timer)
-  timer = null
+const stop = (clock?: Clock) => {
+  if (clock?.timer) clearTimeout(clock.timer)
+}
+const start = (clock: Clock) => {
+  stop(clock)
+  clock.timer = holds.size ? null : setTimeout(clock.end, clock.lasts)
+}
+const setClock = (key: ToastOffer | typeof NOTICE, lasts: number, end: () => void) => {
+  stop(clocks.get(key))
+  const clock = { timer: null, lasts, end }
+  clocks.set(key, clock)
+  start(clock)
+}
+const dropClock = (key: ToastOffer | typeof NOTICE) => {
+  stop(clocks.get(key))
+  clocks.delete(key)
 }
 
-const close = () => {
-  stopTimer()
-  holds.clear()
-  const action = toastAction.value
-  toastMessage.value = ''
-  toastAction.value = null
-  return action
-}
-
-const sayNext = () => {
-  if (!next || toastMessage.value) return
-  const { message, duration } = next
-  next = null
-  showToast(message, duration)
-}
-
-const startTimer = () => {
-  stopTimer()
-  timer = setTimeout(() => {
-    close()?.onGone?.()
-    sayNext()
-  }, lasts)
-}
-
-export function showToast(message: string, duration = 2000, action: ToastAction | null = null) {
-  const replaced = close()
+export function showToast(message: string, duration = 2000) {
   toastMessage.value = message
-  toastAction.value = action
-  lasts = duration
-  startTimer()
-  replaced?.onGone?.()
+  setClock(NOTICE, duration, () => {
+    dropClock(NOTICE)
+    toastMessage.value = ''
+  })
 }
 
-// Does not take the place of an «Undo» that is still offered.
-export const showToastAfterAction = (message: string, duration = 2000) => {
-  if (!toastAction.value) return showToast(message, duration)
-  next = { message, duration }
+// The line goes, nobody is told. False: it was gone already.
+export const dropOffer = (offer: ToastOffer) => {
+  if (!toastOffers.value.includes(offer)) return false
+  dropClock(offer)
+  toastOffers.value = toastOffers.value.filter((o) => o !== offer)
+  // What had the pointer or the focus is gone, and says nothing of leaving.
+  if (holds.size) {
+    holds.clear()
+    clocks.forEach(start)
+  }
+  return true
 }
 
-export const runToastAction = () => {
-  close()?.run()
-  sayNext()
+// Also for one that is on screen: it is said anew and its time starts again.
+export const showOffer = (offer: ToastOffer, duration: number) => {
+  toastOffers.value = [...toastOffers.value.filter((o) => o !== offer), offer]
+  setClock(offer, duration, () => {
+    if (dropOffer(offer)) offer.onGone?.()
+  })
 }
 
-// Its action no longer holds: the line goes, nobody is told.
-export const dropToast = (action: ToastAction) => {
-  if (toastAction.value !== action) return
-  close()
-  sayNext()
+export const runOffer = (offer: ToastOffer | null = lastOffer.value) => {
+  if (offer && dropOffer(offer)) offer.run()
 }
 
 export const holdToast = (by: 'pointer' | 'focus') => {
   holds.add(by)
-  stopTimer()
+  clocks.forEach((clock) => stop(clock))
 }
-// Then its time starts again.
+// Then the time starts again.
 export const releaseToast = (by: 'pointer' | 'focus') => {
   holds.delete(by)
-  if (toastMessage.value && !holds.size) startTimer()
+  if (!holds.size) clocks.forEach(start)
 }

@@ -9,7 +9,7 @@ import {
   type Component,
   type InjectionKey
 } from 'vue'
-import { showToastAfterAction } from '../toast'
+import { showToast } from '../toast'
 import { giveUpOthers, holdKeys, swallowUntilPause } from './held-keys'
 
 const TYPED_KEYS: InjectionKey<() => string> = Symbol('typed keys')
@@ -49,7 +49,7 @@ export const lazyWindow = <T extends Component>(load: () => Promise<T>): T => {
           },
           () => {
             if (isGone) return
-            showToastAfterAction('Could not open it. Check the connection and try again', 4000)
+            showToast('Could not open it. Check the connection and try again', 4000)
             swallowUntilPause()
             close()
           }

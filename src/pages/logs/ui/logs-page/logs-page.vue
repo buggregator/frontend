@@ -217,7 +217,7 @@ const rowKey = (line: LogLine) => `log-${line.source}-${line.id}`
 const keys = computed(() => rows.value.map(rowKey))
 // A line shows only the clock.
 const today = useToday()
-const lines = computed(() => withDays(rows.value, rowKey, ({ timestamp }) => new Date(timestamp), today.value))
+const lines = computed(() => withDays(rows.value, rowKey, ({ timestamp }) => new Date(timestamp), today()))
 const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(
   computed(() => lines.value.map(({ key }) => key)),
   { estimate: 30, firstPage: 60 }

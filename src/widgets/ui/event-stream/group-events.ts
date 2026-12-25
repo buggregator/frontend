@@ -42,16 +42,17 @@ export const groupEvents = (
     const at = event.timestamp || near
     near = at
     const traceId = traceIdOf(event)
-    // Projects never mix, even in one trace.
+    // One request, one group, also when its parts were sent to several projects:
+    // with one project chosen the list has only its events.
     // Not the bare uuid: whoever looks for the row of an event would get the group.
-    const key = byTrace && traceId ? `t:${event.project ?? ''}:${traceId}` : `e:${event.uuid}`
+    const key = byTrace && traceId ? `t:${traceId}` : `e:${event.uuid}`
     const group = groups.get(key)
     if (group) {
       group.events.unshift(event)
       group.startedAt = Math.min(group.startedAt, at)
       group.lastAt = Math.max(group.lastAt, at)
     } else {
-      groups.set(key, { key, traceId, project: event.project, events: [event], lines: [], startedAt: at, lastAt: at })
+      groups.set(key, { key, traceId, events: [event], lines: [], startedAt: at, lastAt: at })
     }
   }
   for (const group of groups.values()) {

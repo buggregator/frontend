@@ -1,12 +1,18 @@
 import { useIntervalFn } from '@vueuse/core'
 import { shallowRef } from 'vue'
 
-/** The day it is, for a page that stays open past midnight: changes with the day only. */
+/**
+ * The time now, for what names days: a computed that calls it runs again when
+ * the day changes, so a page that stays open past midnight says the right one.
+ */
 export const useToday = () => {
-  const today = shallowRef(new Date())
+  const day = shallowRef(new Date().toDateString())
   useIntervalFn(() => {
-    const now = new Date()
-    if (now.toDateString() !== today.value.toDateString()) today.value = now
+    day.value = new Date().toDateString()
   }, 60_000)
-  return today
+  // The clock itself, not the last tick: a new event may come right after midnight.
+  return () => {
+    void day.value
+    return new Date()
+  }
 }
