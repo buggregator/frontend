@@ -109,17 +109,77 @@ describe('lazyWindow', () => {
     done()
   })
 
-  it('says so when it could not load, frees the keys and asks again next time', async () => {
-    const { vm, load, page, fail, done } = await setup()
+  it('says so when it could not load, and asks again next time', async () => {
+    const { vm, load, fail, done } = await setup()
     fail()
     await flushPromises()
     expect(vm.open).toBe(false)
     expect(toastMessage.value).toMatch(/Could not open/)
-    press('j')
-    expect(page).toHaveBeenCalledTimes(1)
     vm.open = true
     await nextTick()
     expect(load).toHaveBeenCalledTimes(2)
+    done()
+  })
+
+  // Review of #538: a chunk that is gone answers in 20 ms, the word goes on.
+  it('after a failure the page has its keys back once the typing pauses, or with Esc', async () => {
+    vi.useFakeTimers()
+    const { vm, page, fail, done } = await setup()
+    press('x')
+    fail()
+    await vi.advanceTimersByTimeAsync(0)
+    press('x')
+    await vi.advanceTimersByTimeAsync(900)
+    press('d')
+    await vi.advanceTimersByTimeAsync(900)
+    press('x')
+    expect(page).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    press('j')
+    expect(page).toHaveBeenCalledTimes(1)
+
+    vm.open = true
+    await nextTick()
+    fail()
+    await vi.advanceTimersByTimeAsync(0)
+    press('Escape')
+    press('j')
+    expect(page).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+    done()
+  })
+
+  it('a click elsewhere gives it up, a click on what opened it does not', async () => {
+    const button = document.body.appendChild(document.createElement('button'))
+    button.focus()
+    const { vm, page, done } = await setup()
+    button.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(vm.open).toBe(true)
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await nextTick()
+    expect(vm.open).toBe(false)
+    press('j')
+    expect(page).toHaveBeenCalledTimes(1)
+    button.remove()
+    done()
+  })
+
+  it('the window asked for last is the one that opens and gets the text', async () => {
+    const first = await setup()
+    const second = await setup()
+    await nextTick()
+    expect(first.vm.open).toBe(false)
+    press('m')
+    second.arrive()
+    await flushPromises()
+    expect(second.win().text()).toBe('Go to:m')
+    first.done()
+    second.done()
+  })
+
+  it('leaves F5 to the browser', async () => {
+    const { done } = await setup()
+    expect(press('F5').defaultPrevented).toBe(false)
     done()
   })
 })

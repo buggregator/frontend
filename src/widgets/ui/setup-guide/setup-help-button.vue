@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
-import { lazyWindow } from '@/shared/lib/lazy-window'
 import { AppButton } from '@/shared/ui'
+import { SetupHelpPanel } from './lazy-help-panel'
 
 // «How to connect» in a section's header, when the section has events (#5941):
 // an icon button, last in the header, the words in its tooltip (#5999).
@@ -12,7 +12,6 @@ type Props = {
 
 defineProps<Props>()
 
-const SetupHelpPanel = lazyWindow(() => import('./setup-help-panel.vue').then((m) => m.default))
 const isOpen = ref(false)
 </script>
 

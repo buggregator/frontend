@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
-import { lazyWindow } from '@/shared/lib/lazy-window'
 import { AppButton, CodeSnippet } from '@/shared/ui'
 import { fillCode, fillText } from './fill'
+import { SetupHelpPanel } from './lazy-help-panel'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
 import { useSetupStack } from './use-setup-prefs'
@@ -33,7 +33,6 @@ const sample = computed(() => {
 })
 const code = computed(() => fillCode(sample.value?.code ?? '', values.value))
 
-const SetupHelpPanel = lazyWindow(() => import('./setup-help-panel.vue').then((m) => m.default))
 const isOpen = ref(false)
 </script>
 
