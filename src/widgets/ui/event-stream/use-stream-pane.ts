@@ -39,10 +39,15 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
   // only mark a row, and what comes does not open.
   const isBeside = computed(() => pane?.isBeside.value ?? true)
 
+  // Another part of a request may be open, one this list does not have (the mail
+  // of an error). No row is marked then, so X deletes nothing; J and K go on from
+  // the row the request was opened from.
+  let cameFrom: string | undefined
   watch(
     () => [openId.value, openLine.value?.id] as const,
     ([open, row], before) => {
       if (!open) return
+      if (row) cameFrom = row
       // The open one was deleted, and the page of the next is still on its way:
       // useKeyboardNav marks the next row itself, or X would find none.
       // Another one opened, without a row: the gone row may come back, X would take it.
@@ -88,6 +93,7 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
       return line && eventLink(opens(line))
     },
     step: (by) => {
+      if (!focused() && cameFrom && rows.value.has(cameFrom)) select(cameFrom)
       step(by)
       const line = focused()
       if (line && line.id !== openLine.value?.id && (openId.value || isBeside.value)) router.push(eventLink(opens(line)))

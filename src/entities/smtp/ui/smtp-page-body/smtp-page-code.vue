@@ -9,6 +9,7 @@ defineProps<{ code: string; language: string }>()
     <CodeSnippet
       :language="language"
       :code="code"
+      wrap
     />
   </SectionCard>
 </template>

@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import EventView from './event-view.vue'
+import { provideExtraSections } from './extra-sections'
 import type { EventSection } from './types'
 
 // A part with a state of its own: a counter.
@@ -69,5 +70,15 @@ describe('EventView', () => {
     await w.findAll('[role="tab"]')[0].trigger('click')
     expect(window.location.hash).toBe('#a')
     window.history.replaceState(null, '', '/')
+  })
+
+  it('a part given from above stands before the one it names, or in the place of its namesake', () => {
+    const Page = defineComponent({
+      setup() {
+        provideExtraSections([{ ...section('near', 'side'), before: 'where' }, section('trace', 'side')])
+        return () => h(EventView, { type: 'sentry', title: 'Hi', sections: [{ ...section('trace', 'side'), component: { template: '<p>own</p>' } }, section('where', 'side')] })
+      }
+    })
+    expect(mount(Page).get('aside').text()).toBe('trace:0near:0where:0')
   })
 })

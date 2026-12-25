@@ -1,6 +1,8 @@
+import { useSessionStorage } from '@vueuse/core'
 import { shallowRef, watch, type Ref } from 'vue'
 import type { SentryErrorGroup } from '@/entities/sentry/types'
 import { useEventsStore } from '@/shared/stores'
+import { SessionStorageKeys } from '@/shared/types'
 
 /**
  * Which error a group of equal ones leads to: the newest, as the server says.
@@ -9,19 +11,27 @@ import { useEventsStore } from '@/shared/stores'
  */
 export const useGroupIds = (groups: Ref<SentryErrorGroup[]>, openId: Ref<string | undefined>) => {
   const held = shallowRef<{ fingerprint: string; id: string }>()
+  // The group of every error a row has led to: Back opens an older one again.
+  // The open one is kept over a reload.
+  const groupOf = new Map<string, string>()
+  const kept = useSessionStorage<string[]>(SessionStorageKeys.OpenGroup, [])
+  if (kept.value.length === 2) groupOf.set(kept.value[0], kept.value[1])
   watch(
     [openId, groups],
     ([id, all]) => {
-      if (id && held.value?.id === id) return
-      const group = id ? all.find((one) => one.sample_event_id === id) : undefined
-      held.value = group && { fingerprint: group.fingerprint, id: group.sample_event_id }
+      all.forEach((one) => groupOf.set(one.sample_event_id, one.fingerprint))
+      const fingerprint = groupOf.get(id ?? '')
+      held.value = id && fingerprint ? { fingerprint, id } : undefined
+      if (id && fingerprint) kept.value = [id, fingerprint]
     },
     { immediate: true, flush: 'sync' }
   )
-  // Deleted, here or elsewhere: nothing to hold.
+  // Deleted here: nothing to hold.
   useEventsStore().$onAction(({ name, args }) => {
-    if (name === 'removeAll' || (name === 'removeByIds' && (args[0] as string[]).includes(held.value?.id ?? '')))
-      held.value = undefined
+    if (name !== 'removeAll' && name !== 'removeByIds') return
+    if (name === 'removeAll') groupOf.clear()
+    else (args[0] as string[]).forEach((id) => groupOf.delete(id))
+    if (held.value && !groupOf.has(held.value.id)) held.value = undefined
   })
   return (group: SentryErrorGroup) =>
     held.value?.fingerprint === group.fingerprint ? held.value.id : group.sample_event_id

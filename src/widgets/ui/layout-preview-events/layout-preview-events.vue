@@ -8,6 +8,7 @@ import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
+import { useCameFrom } from '@/shared/lib/use-came-from'
 import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
 import { useKeyboardNav, showToast, screenshotingEventId } from '@/shared/lib/use-keyboard-nav'
@@ -96,7 +97,7 @@ const findEvent = (id: string) =>
   stickyEvents.value.find((e) => e.uuid === id) ?? visibleEvents.value.find((e) => e.uuid === id)
 
 // Never in a pane: Desk lists events by its own feed (event-feed).
-const { focusedId } = useKeyboardNav(navIds, {
+const { focusedId, focusOn } = useKeyboardNav(navIds, {
   scrollToId: (id) => {
     if (stickyIdSet.value.has(id)) {
       document.getElementById(id)?.scrollIntoView({ block: 'nearest' })
@@ -133,6 +134,14 @@ const { focusedId } = useKeyboardNav(navIds, {
       }, 50)
     }
   }
+})
+
+useCameFrom(navIds, async (id) => {
+  if (!stickyIdSet.value.has(id)) await scrollToKey(id, 'auto')
+  // Until the heights of the cards settle: a card drawn anew loses the focus.
+  await new Promise((done) => setTimeout(done, 100))
+  const now = document.activeElement
+  if (!now || now === document.body || now.id === 'main-content') focusOn(id)
 })
 
 usePaneTitle(pageTitle)

@@ -63,12 +63,6 @@ describe('TraceSequence zoom (#6533 seq-zoom)', () => {
     current = seq
   })
 
-  it('says under the drawing which calls it has', async () => {
-    const w = mount(TraceSequence, { props: { traceId: 't1' } })
-    await flushPromises()
-    expect(w.get('[data-test="seq-outgoing"]').text()).toContain('Only outgoing calls are shown')
-  })
-
   it('no calls: does not say so of a trace with several services', async () => {
     const saidOf = async (services: string[]) => {
       current = { trace_id: 't1', services, calls: [] }

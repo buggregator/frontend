@@ -135,6 +135,34 @@ describe('SentryExceptionsPage', () => {
     groupedItems.value = []
   })
 
+  it('one error deleted: its group of one goes at once, the others stay', async () => {
+    useSentryFilters().exceptionsView = 'grouped'
+    groupedItems.value = [
+      { fingerprint: 'a', count: 1, sample_event_id: 'e1' },
+      { fingerprint: 'b', count: 5, sample_event_id: 'e2' }
+    ]
+    const wrapper = mount(SentryExceptionsPage, {
+      global: { stubs: { SentryExceptionGroupCard: { template: '<i class="group" />' }, NoEventsYet: true, RouterLink: RouterLinkStub } }
+    })
+    const store = useEventsStore()
+    const pending = store.beginDelete(['e1'])
+    store.beginDelete(['e2'])
+    await settle()
+    expect(wrapper.findAll('.group')).toHaveLength(1)
+    expect(wrapper.find('[data-test="grouped-cleared"]').exists()).toBe(false)
+
+    groupedItems.value = [groupedItems.value[0]]
+    await settle()
+    expect(wrapper.get('[data-test="grouped-cleared"]').text()).toContain('Error deleted')
+    groupedItems.value = [...groupedItems.value, { fingerprint: 'b', count: 5, sample_event_id: 'e2' }]
+
+    fetchList.mockClear()
+    store.undoClear(pending)
+    await settle()
+    expect(fetchList).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('.group')).toHaveLength(2)
+  })
+
   it('a clear of another project leaves the groups of this one', async () => {
     useSentryFilters().exceptionsView = 'grouped'
     groupedItems.value = [{ fingerprint: 'a' }]

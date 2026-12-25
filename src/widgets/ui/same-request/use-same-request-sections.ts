@@ -1,5 +1,5 @@
-import { computed, toValue, type MaybeRefOrGetter } from 'vue'
-import { useRequestContext } from '@/shared/lib/request-context'
+import { computed } from 'vue'
+import type { RequestContext } from '@/shared/lib/request-context'
 import type { EventSection } from '@/shared/ui'
 import RelatedCard from './related-card.vue'
 import { nearbyRows, tiedRows } from './request-rows'
@@ -10,10 +10,8 @@ const GUESS = 'A guess: only the time is close, nothing ties these to the reques
 
 // «Same request» and, apart from it, «Around the same time», for the side of
 // any event's page. Nothing found: no parts.
-export const useSameRequestSections = (uuid: MaybeRefOrGetter<string>) => {
-  const { anchor, tied, nearby, counts, truncated, error, isLoading, reload } = useRequestContext(() => ({
-    uuid: toValue(uuid)
-  }))
+export const useSameRequestSections = (context: RequestContext) => {
+  const { anchor, tied, nearby, counts, truncated, error, isLoading, reload } = context
 
   const sections = computed<EventSection[]>(() => {
     // Above the plain facts of an error.

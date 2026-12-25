@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import { PreviewCard } from '@/shared/ui'
+import { raySummary } from '../../lib/ray-summary'
 import { rayTitle } from '../../lib/ray-title'
 import type { RayDump, RayDumpMeta } from '../../types'
 import { RayPayloads } from '../ray-payloads'
@@ -13,10 +14,14 @@ type Props = {
 const props = defineProps<Props>()
 
 const name = computed(() => rayTitle(props.event.payload.payloads ?? []))
+const summary = computed(() => raySummary(props.event.payload).title)
 </script>
 
 <template>
-  <PreviewCard :event="event">
+  <PreviewCard
+    :event="event"
+    :summary="summary"
+  >
     <RayPayloads
       class="ray-preview__payloads"
       :payloads="event.payload.payloads"

@@ -40,4 +40,6 @@ export enum SessionStorageKeys {
   LockedEvents = "locked_events",
   // The text in the search of the event lists.
   Search = "search",
+  // The open error of the grouped list, and its group.
+  OpenGroup = "open_group",
 }

@@ -1,20 +1,18 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { EventControls, KeyHintBar, PageFrame } from '@/widgets/ui'
-import { EventPageMapper, hasEventTabs } from '@/widgets/ui/event-page-mapper'
 import { PAGES_SETTINGS, eventKind } from '@/shared/constants'
 import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
-import { usePaneTitle } from '@/shared/lib/shell'
-import { useKeyHints } from '@/shared/lib/shortcuts'
+import { usePaneTitle, useShell } from '@/shared/lib/shell'
 import { useEventUpdates, useEvents } from '@/shared/lib/use-events'
 import { type EventId, type PageEventTypes, type ServerEvent, isEventType } from '@/shared/types'
 import { SkeletonLoader } from '@/shared/ui/skeleton-loader'
 import { StatusPanel } from '@/shared/ui/status-panel'
+import EventAlone from './event-alone.vue'
 
 const route = useRoute()
-const { showHintBar } = useKeyHints()
+const shell = useShell()
 // The router keeps this page when only :id changes (a desktop notification
 // opens another error while one is open), so the id is read live.
 const eventId = computed(() => route.params.id as EventId)
@@ -39,11 +37,6 @@ const title = computed(
 )
 // The type of /event/:id is known only after the event loads.
 usePaneTitle(computed(() => `${title.value || 'Event'} > ${eventId.value} | Buggregator`))
-
-// Row 1: crumbs and actions; row 2: the event's tabs, which the event's own
-// page puts there (design #6737 A). Shown with the event, so it never waits
-// empty under a load error.
-const withTabs = computed(() => !!serverEvent.value && hasEventTabs(resolvedType.value))
 
 // A missing event and a failed load are different answers: the first is
 // final (deleted, cleared, a wrong link), the second can be tried again.
@@ -103,32 +96,23 @@ watch(
 </script>
 
 <template>
-  <PageFrame
+  <component
+    :is="shell?.event ?? EventAlone"
     class="events-list-page"
-    :title="eventId.substring(0, 8)"
-    :title-hint="eventId"
-    :heading="resolvedType ? `${eventKind(resolvedType)} event` : 'Event'"
-    :crumbs="[{ label: title, to: listPath }]"
-    :toolbar="withTabs"
+    :event-id="eventId"
+    :event="serverEvent"
+    :is-missing="isMissing"
+    :list="listPath"
+    :title="title"
+    :kind="resolvedType ? eventKind(resolvedType) : 'Event'"
   >
-    <!-- Nothing to copy or delete when the event is gone. -->
-    <template
-      v-if="!isMissing"
-      #controls
-    >
-      <EventControls
-        :event-id="eventId"
-        :list="listPath"
-      />
-    </template>
-
     <SkeletonLoader
-      v-if="isLoading && !serverEvent"
+      v-if="isLoading"
       variant="event-detail"
     />
 
     <StatusPanel
-      v-if="isMissing"
+      v-else-if="isMissing"
       title="This event is gone"
       text="Somebody deleted or cleared it, or the link is not whole."
       action-label="Back to the list"
@@ -144,28 +128,11 @@ watch(
       action-label="Try again"
       @action="getEvent"
     />
-
-    <EventPageMapper
-      v-if="serverEvent"
-      :event="serverEvent"
-    />
-
-    <!-- Room for the key hint bar, so it does not cover the page end. -->
-    <div
-      v-if="showHintBar"
-      class="event-page__hint-room"
-      aria-hidden="true"
-    />
-    <KeyHintBar bar="event-page" />
-  </PageFrame>
+  </component>
 </template>
 
 <style lang="scss" scoped>
 .events-list-page {
   display: block;
-}
-
-.event-page__hint-room {
-  @apply hidden md:block h-12 flex-none;
 }
 </style>
