@@ -23,10 +23,10 @@ vi.mock('@/shared/lib/use-events', async (original) => {
   const real = await original<typeof import('@/shared/lib/use-events')>()
   return { ...real, useEvents: () => ({ ...real.useEvents(), events: { ...real.useEvents().events, removeList } }) }
 })
-const getTraces = vi.fn()
+const getTracesByIds = vi.fn()
 vi.mock('@/entities/sentry', async (original) => ({
   ...(await original<object>()),
-  useSentryRequests: () => ({ getTraces }),
+  useSentryRequests: () => ({ getTracesByIds }),
   onSentryEvent: () => {}
 }))
 
@@ -80,7 +80,7 @@ describe('EventStream', () => {
     Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
     setActivePinia(createPinia())
-    getTraces.mockReset().mockResolvedValue({ data: streamTraces })
+    getTracesByIds.mockReset().mockResolvedValue({ data: streamTraces })
     follow.value = false
   })
   afterEach(() => {
@@ -115,7 +115,7 @@ describe('EventStream', () => {
     try {
       const at = Date.now() / 1000
       const events = Array.from({ length: n }, () => ({ ...errorEvent(0, 'part', 'E', 'boom'), timestamp: at }))
-      getTraces.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
+      getTracesByIds.mockResolvedValue({ data: [{ ...streamTraces[0], trace_id: 'part', has_root: false }] })
       await open(events)
       expect(heads()[0]).toContain('running')
       const ticking = vi.getTimerCount()

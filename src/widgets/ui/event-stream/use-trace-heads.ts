@@ -11,7 +11,7 @@ type Wanted = { traceId?: string; lastAt: number }
 
 /** The stored traces of the groups on screen, by id. Unknown ones are asked again when a trace comes. */
 export const useTraceHeads = (groups: Ref<Wanted[]>) => {
-  const { getTraces } = useSentryRequests()
+  const { getTracesByIds } = useSentryRequests()
   const heads = reactive(new Map<string, SentryTrace>())
   const asked = new Set<string>()
 
@@ -23,7 +23,7 @@ export const useTraceHeads = (groups: Ref<Wanted[]>) => {
     await Promise.all(
       parts.map(async (part) => {
         try {
-          const { data } = await getTraces({ ids: part.join(','), window: 'all' })
+          const { data } = await getTracesByIds(part)
           // A server older than `ids` sends its newest traces: only ours count.
           const wanted = new Set(part)
           for (const trace of data ?? []) if (wanted.has(trace.trace_id)) heads.set(trace.trace_id, trace)
