@@ -3,16 +3,19 @@
 // modulepreloads and the stylesheets. Sizes are raw bytes after minification.
 // Each look (#12462) adds the chunk of its shell, loaded before the first page
 // with what that chunk needs: every look is counted by itself.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const DIST = process.argv[2] ?? new URL('../dist/', import.meta.url).pathname
-// js 680 -> 630: dates without moment took 62 kB off every look (the largest,
-// Desk, was 679.5 kB and is 617.8 kB). What grows past this loads with its page.
-// css 500 -> 505: the sidebar on every page gains a scrolling list, a pinned
-// footer, the menu over the page below 1280 px and the named project switcher
-// (~3.5 kB raw; was 499.7 kB).
-const BUDGET_KB = { js: 630, css: 505 }
+// Each look has its own js limit, what it takes plus 10 kB: past it, load the new
+// part with its page (`later`, `lazyWindow`) instead of raising the limit.
+const BUDGET_KB = {
+  js: { 'shell-today': 530, 'shell-calm': 530, 'shell-desk': 530 },
+  css: 265
+}
+const NAMES = { 'shell-today': 'Classic', 'shell-calm': 'Calm', 'shell-desk': 'Desk' }
+// CI: the figures as JSON, those of master to compare with, the table for the PR.
+const { FIRST_LOAD_JSON, FIRST_LOAD_BASE, FIRST_LOAD_TABLE } = process.env
 // Chunks that only pages other than the feed need.
 const LAZY_ONLY = [/@vue-flow/, /^assets\/common-/]
 
@@ -51,16 +54,31 @@ if (missing.length) {
 
 const errors = []
 const loaded = new Set(refs.map((r) => r.path))
-for (const { name, paths } of shells) {
-  const all = new Set([...loaded, ...paths])
-  for (const kind of ['js', 'css']) {
-    const kb = [...all].filter((p) => p.endsWith(`.${kind}`)).reduce((n, p) => n + statSync(join(DIST, p)).size, 0) / 1000
-    console.log(`first load ${kind}, ${name}: ${kb.toFixed(1)} kB (budget ${BUDGET_KB[kind]} kB)`)
-    if (kb > BUDGET_KB[kind]) errors.push(`${name}: ${kind} is ${kb.toFixed(1)} kB, over the ${BUDGET_KB[kind]} kB budget`)
-  }
-}
+const rows = shells.flatMap(({ name, paths }) => {
+  const all = [...new Set([...loaded, ...paths])]
+  return ['js', 'css'].map((kind) => {
+    const budget = kind === 'js' ? BUDGET_KB.js[name] : BUDGET_KB.css
+    const kb = all.filter((p) => p.endsWith(`.${kind}`)).reduce((n, p) => n + statSync(join(DIST, p)).size, 0) / 1000
+    console.log(`first load ${kind}, ${name}: ${kb.toFixed(1)} kB (budget ${budget} kB)`)
+    if (!(kb <= budget)) errors.push(`${name}: ${kind} is ${kb.toFixed(1)} kB, over the ${budget} kB budget`)
+    return { name, kind, kb, budget }
+  })
+})
 for (const path of new Set([...loaded, ...shells.flatMap((s) => s.paths)])) {
   if (LAZY_ONLY.some((re) => re.test(path))) errors.push(`${path} is loaded on start, it should load with its page`)
+}
+
+if (FIRST_LOAD_JSON) writeFileSync(FIRST_LOAD_JSON, JSON.stringify(rows))
+if (FIRST_LOAD_TABLE) {
+  const base = FIRST_LOAD_BASE && existsSync(FIRST_LOAD_BASE) ? JSON.parse(readFileSync(FIRST_LOAD_BASE, 'utf8')) : []
+  const line = ({ name, kind, kb, budget }) => {
+    const before = base.find((r) => r.name === name && r.kind === kind)?.kb
+    const change = before === undefined ? '' : `${kb < before ? '−' : '+'}${Math.abs(kb - before).toFixed(1)}`
+    const left = (budget - kb).toFixed(1)
+    return `| ${NAMES[name] ?? name}, ${kind} | ${kb.toFixed(1)} | ${change} | ${budget} | ${kb > budget ? `**over by ${(kb - budget).toFixed(1)}**` : left} |`
+  }
+  const table = ['| kB, minified | this PR | against master | limit | left |', '|---|--:|--:|--:|--:|', ...rows.map(line)]
+  writeFileSync(FIRST_LOAD_TABLE, ['## First load of each look', '', ...table, ''].join('\n'))
 }
 
 if (errors.length) {
