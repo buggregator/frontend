@@ -85,17 +85,17 @@ export const validateProxyRule = (rule: ProxyRuleInput): Record<string, string> 
     errors.delay_ms = `Delay must be between 0 and ${MAX_PROXY_DELAY_MS} ms.`
   }
   if (!inRange(rule.jitter_ms, 0, MAX_PROXY_DELAY_MS)) {
-    errors.jitter_ms = `Random extra must be between 0 and ${MAX_PROXY_DELAY_MS} ms.`
+    errors.jitter_ms = `From 0 to ${MAX_PROXY_DELAY_MS} ms.`
   }
-  if (!inRange(rule.probability, 1, 100)) errors.probability = 'Chance must be between 1 and 100 %.'
+  if (!inRange(rule.probability, 1, 100)) errors.probability = 'From 1 to 100 %.'
   return errors
 }
 
 export const ACTIONS: { value: ProxyRuleAction; label: string; hint: string }[] = [
-  { value: 'respond', label: 'Answer', hint: 'The app gets this answer. The real API is not called.' },
-  { value: 'pass', label: 'Pass on', hint: 'The real API answers. Add a delay to make it slow.' },
-  { value: 'reset', label: 'Drop connection', hint: 'The connection closes without an answer. The real API is not called.' },
-  { value: 'timeout', label: 'Never answer', hint: 'The request hangs until the app gives up. The real API is not called.' }
+  { value: 'respond', label: 'Answers itself', hint: 'Your app gets this answer. The real API is not called.' },
+  { value: 'pass', label: 'Passes it on', hint: 'The real API answers. Add a delay to make it slow.' },
+  { value: 'reset', label: 'Hangs up', hint: 'The connection closes without an answer. The real API is not called.' },
+  { value: 'timeout', label: 'Never answers', hint: 'The request hangs until the app gives up. The real API is not called.' }
 ]
 
 /** «api.stripe.com/v1/*»; any host is said in words. */

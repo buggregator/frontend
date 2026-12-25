@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { checkRuleAgainstMails, MATCH_SAMPLE, type SmtpRuleInput } from '@/entities/smtp'
+import { checkRuleAgainstMails, type SmtpRuleInput } from '@/entities/smtp'
 import type { ServerEvent } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
 
-// «Would match N of the last 20 mails» (#531, design A): the draft checked
+// «On the last 20 mails: N would be refused» (#531, design A): the draft checked
 // in the browser against the stored mails, live while it is edited.
 type Props = {
   rule: SmtpRuleInput
@@ -20,8 +20,8 @@ const title = computed(() => {
   const c = check.value
   if (!c.checked) return 'No stored mails to check the rule against yet'
   if (c.unsupported) return 'Header conditions cannot be checked here'
-  const of = c.checked < MATCH_SAMPLE ? `${c.checked}` : `the last ${c.checked}`
-  return `Would match ${c.matched.length} of ${of} ${c.checked === 1 ? 'mail' : 'mails'}`
+  const what = { reply: 'refused', disconnect: 'cut off', accept: 'held back' }[props.rule.action]
+  return `On the last ${c.checked === 1 ? 'mail' : `${c.checked} mails`}: ${c.matched.length} of ${c.checked} would be ${what}`
 })
 
 const note = computed(() => {

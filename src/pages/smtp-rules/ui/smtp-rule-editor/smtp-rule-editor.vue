@@ -4,7 +4,6 @@ import {
   CONDITION_FIELDS,
   CONDITION_OPS,
   clientSees,
-  codeMeaning,
   opTakesValue,
   QUICK_CODES,
   smtpTalk,
@@ -57,9 +56,9 @@ const id = useId()
 const root = ref<HTMLElement | null>(null)
 
 const ANSWERS = [
-  { value: 'reply' as const, label: 'Reply with error' },
-  { value: 'disconnect' as const, label: 'Drop connection' },
-  { value: 'accept' as const, label: 'Accept after delay' }
+  { value: 'reply' as const, label: 'Refuse' },
+  { value: 'disconnect' as const, label: 'Hang up' },
+  { value: 'accept' as const, label: 'Accept later' }
 ]
 const action = computed({
   get: () => draft.value.action,
@@ -134,13 +133,18 @@ onMounted(() => {
       >
         {{ backLabel }}
       </AppButton>
-      <span class="rule-editor__spacer" />
       <h2
         class="rule-editor__title"
         tabindex="-1"
       >
         {{ title }}
       </h2>
+      <span class="rule-editor__spacer" />
+      <SwitchField
+        v-model="draft.enabled"
+        label="Enabled"
+        :disabled="readOnly"
+      />
     </div>
 
     <div class="rule-editor__scroll">
@@ -177,22 +181,6 @@ onMounted(() => {
         class="rule-editor__body"
         :disabled="readOnly"
       >
-        <div class="rule-editor__row">
-          <div class="rule-field--grow">
-            <TextField
-              v-model="draft.name"
-              label="Name"
-              label-note="optional"
-              autocomplete="off"
-            />
-          </div>
-          <SwitchField
-            v-model="draft.enabled"
-            class="rule-editor__switch"
-            label="Enabled"
-          />
-        </div>
-
         <h3 class="rule-editor__section">
           When
         </h3>
@@ -201,14 +189,25 @@ onMounted(() => {
           :disabled="readOnly"
         />
 
-        <div class="smtp-editor__project">
-          <SelectField
-            v-model="draft.project"
-            label="Project"
-            size="md"
-            :options="projectOptions"
-            :disabled="readOnly"
-          />
+        <div class="rule-editor__row">
+          <div class="rule-field--grow">
+            <TextField
+              v-model="draft.name"
+              label="Name"
+              label-note="optional"
+              placeholder="Mailbox full"
+              autocomplete="off"
+            />
+          </div>
+          <div class="rule-field--grow">
+            <SelectField
+              v-model="draft.project"
+              label="Project"
+              size="md"
+              :options="projectOptions"
+              :disabled="readOnly"
+            />
+          </div>
         </div>
 
         <div
@@ -220,7 +219,7 @@ onMounted(() => {
             :id="`${id}-conds`"
             class="rule-field__label"
           >
-            Conditions <span class="rule-field__opt">all must match · none = every mail</span>
+            Conditions <span class="rule-field__opt">{{ draft.conditions.length ? 'all must match' : 'none means every mail' }}</span>
           </p>
           <div
             v-for="(c, i) in draft.conditions"
@@ -318,7 +317,7 @@ onMounted(() => {
             /> Add condition
           </button>
           <p class="rule-field__hint">
-            <code>*</code> = any text. Case does not matter.
+            <code>*</code> stands for any text. Upper and lower case are the same.
           </p>
         </div>
 
@@ -328,7 +327,7 @@ onMounted(() => {
         <div class="rule-field">
           <span
             :id="`${id}-answer`"
-            class="rule-field__label"
+            class="sr-only"
           >Answer</span>
           <SegmentedControl
             v-model="action"
@@ -350,7 +349,7 @@ onMounted(() => {
             />
             <TextField
               v-model="draft.reply.enhanced"
-              label="Enhanced code"
+              label="Second code"
               label-note="optional"
               mono
               short
@@ -370,7 +369,7 @@ onMounted(() => {
             role="group"
             aria-label="Quick codes"
           >
-            <span class="smtp-codes__label">4xx · retry later</span>
+            <span class="smtp-codes__label">Try again:</span>
             <AppButton
               v-for="q in tempCodes"
               :key="q.code"
@@ -381,7 +380,7 @@ onMounted(() => {
             >
               {{ q.code }}
             </AppButton>
-            <span class="smtp-codes__label">5xx · permanent</span>
+            <span class="smtp-codes__label">Never:</span>
             <AppButton
               v-for="q in permCodes"
               :key="q.code"
@@ -393,9 +392,6 @@ onMounted(() => {
               {{ q.code }}
             </AppButton>
           </div>
-          <p class="rule-field__hint">
-            {{ codeMeaning(draft.reply.code) }}
-          </p>
         </template>
 
         <div class="rule-editor__row">
@@ -408,7 +404,7 @@ onMounted(() => {
             @update:model-value="draft.delay_ms = $event ?? Number.NaN"
           />
           <NumberField
-            label="Chance"
+            label="How often"
             short
             suffix="%"
             :model-value="draft.probability"
@@ -418,10 +414,12 @@ onMounted(() => {
         </div>
 
         <div class="rule-field">
-          <span class="rule-field__label">Client will see</span>
+          <h3 class="rule-editor__section">
+            What your app will see
+          </h3>
           <SmtpTalk
             :lines="talk"
-            label="What the client app will see"
+            label="What your app will see"
           />
         </div>
       </fieldset>
@@ -476,10 +474,6 @@ onMounted(() => {
 <style lang="scss" scoped>
 @use 'src/shared/ui/rule-kit/rule-kit' as *;
 @use 'src/shared/ui/rule-kit/rule-editor' as *;
-
-.smtp-editor__project {
-  @apply sm:max-w-xs;
-}
 
 .smtp-conds {
   @apply flex flex-col gap-2 min-w-0;

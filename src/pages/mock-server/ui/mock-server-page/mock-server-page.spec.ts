@@ -58,6 +58,20 @@ describe('MockServerPage: empty and failed', () => {
     w.unmount()
   })
 
+  it('a new rule is switched off in the head of the form and sent so', async () => {
+    const w = await open()
+    await button(w, 'Create first rule').trigger('click')
+    const enabled = w.findAll<HTMLInputElement>('input[type="checkbox"]').find((el) => el.element.closest('label')?.textContent?.includes('Enabled'))!
+    expect(enabled.element.checked).toBe(true)
+    await enabled.setValue(false)
+    await w.get('#mock-f-path').setValue('/a')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    const post = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(JSON.parse(String(post[1]!.body))).toMatchObject({ path: '/a', enabled: false })
+    w.unmount()
+  })
+
   it('rules failed: only the error, never «No rules yet»; «Try again» loads them', async () => {
     rulesFail = true
     const w = await open()

@@ -27,9 +27,18 @@ describe('SmtpRuleEditor', () => {
 
   it('would match N of the stored mails, live while editing', async () => {
     const { w } = mountEditor({ ...emptyRule(), conditions: [{ field: 'to', op: 'equals', value: '*@full.example.com' }] })
-    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('Would match 2 of 3 mails')
+    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('On the last 3 mails: 2 of 3 would be refused')
     await w.get('input[aria-label="Condition 1: value"]').setValue('a@x')
-    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('Would match 1 of 3 mails')
+    expect(w.get('[data-test="smtp-rule-check"]').text()).toContain('1 of 3 would be refused')
+  })
+
+  // #12616, as drawn.
+  it('asks when, then the name, then the answer; what the app will see comes last', () => {
+    const { w } = mountEditor(emptyRule())
+    const text = w.get('fieldset').text()
+    const at = ['At which step of the talk', 'Name', 'Conditions', 'Refuse', 'How often', 'What your app will see'].map((said) => text.indexOf(said))
+    expect(at.every((n) => n >= 0)).toBe(true)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
   })
 
   it('a subject condition at RCPT: marked, explained, Save off; «Switch to DATA» fixes it', async () => {

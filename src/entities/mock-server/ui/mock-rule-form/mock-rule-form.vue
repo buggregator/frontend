@@ -93,28 +93,6 @@ const bodyKind = computed(() => {
 
 <template>
   <div class="mock-rule-form">
-    <div class="mock-rule-form__meta">
-      <div class="mock-rule-form__grow">
-        <TextField
-          id="mock-f-name"
-          label="Name"
-          label-note="optional"
-          :model-value="modelValue.name"
-          :placeholder="`${modelValue.method} ${modelValue.path}`"
-          :readonly="readOnly"
-          @update:model-value="patch({ name: $event })"
-        />
-      </div>
-      <div class="mock-rule-form__switch">
-        <SwitchField
-          label="Enabled"
-          :model-value="modelValue.enabled"
-          :disabled="readOnly"
-          @update:model-value="patch({ enabled: $event })"
-        />
-      </div>
-    </div>
-
     <fieldset class="mock-rule-form__section">
       <legend class="mock-rule-form__legend">
         When a request matches
@@ -147,26 +125,41 @@ const bodyKind = computed(() => {
             @update:model-value="patch({ path: $event })"
           >
             <template #hint>
-              <code>{id}</code> one segment · <code>*</code> at the end: the rest of the path · the
-              query string is ignored
+              <code>{id}</code> is one part, <code>*</code> at the end is the rest. The query string
+              is not looked at.
             </template>
           </TextField>
         </div>
       </div>
-      <SelectField
-        id="mock-f-project"
-        label="Project"
-        size="md"
-        :options="projectOptions"
-        :model-value="modelValue.project"
-        :disabled="readOnly"
-        @update:model-value="patch({ project: $event })"
-      >
-        <template #hint>
-          Taken from the <code>X-Buggregator-Project</code> header or
-          <code>http://mock:project@host</code>
-        </template>
-      </SelectField>
+      <div class="mock-rule-form__match">
+        <div class="mock-rule-form__grow">
+          <TextField
+            id="mock-f-name"
+            label="Name"
+            label-note="optional"
+            placeholder="What it stands for"
+            :model-value="modelValue.name"
+            :readonly="readOnly"
+            @update:model-value="patch({ name: $event })"
+          />
+        </div>
+        <div class="mock-rule-form__grow">
+          <SelectField
+            id="mock-f-project"
+            label="Project"
+            size="md"
+            :options="projectOptions"
+            :model-value="modelValue.project"
+            :disabled="readOnly"
+            @update:model-value="patch({ project: $event })"
+          >
+            <template #hint>
+              Taken from the <code>X-Buggregator-Project</code> header or
+              <code>http://mock:project@host</code>
+            </template>
+          </SelectField>
+        </div>
+      </div>
       <MockConditions
         :model-value="modelValue.conditions"
         :errors="errors"
@@ -177,7 +170,7 @@ const bodyKind = computed(() => {
 
     <fieldset class="mock-rule-form__section">
       <legend class="mock-rule-form__legend">
-        Respond with
+        Answer with
       </legend>
       <!-- An emptied number is NaN in the rule: its error comes from there. -->
       <div class="mock-rule-form__match">
@@ -249,7 +242,7 @@ const bodyKind = computed(() => {
             <code v-pre>{{ path "id" }}</code>, <code v-pre>{{ fake "email" | json }}</code>.
           </template>
           <template v-else>
-            Off: the body is sent as written. On: the body can use request values and fake data.
+            Off: the body is sent as it is written. On: it can use request values and fake data.
           </template>
         </p>
       </div>
@@ -296,7 +289,7 @@ const bodyKind = computed(() => {
           class="mock-rule-form__hint mock-rule-form__between"
         >
           <span>{{ bodyKind }}</span>
-          <span :class="{ 'mock-rule-form__over': bytes > MAX_BODY_BYTES }">{{ bytesText }} / 1 MB</span>
+          <span :class="{ 'mock-rule-form__over': bytes > MAX_BODY_BYTES }">{{ bytesText }} of 1 MB</span>
         </p>
       </div>
 
@@ -321,7 +314,6 @@ const bodyKind = computed(() => {
   @apply flex flex-col gap-5;
 }
 
-.mock-rule-form__meta,
 .mock-rule-form__match {
   @apply flex flex-wrap gap-3;
 }
@@ -332,15 +324,6 @@ const bodyKind = computed(() => {
 
 .mock-rule-form__method {
   @apply w-[7.5rem];
-}
-
-// In line with the field beside it, whose label is above.
-.mock-rule-form__switch {
-  @apply flex items-center self-end h-9;
-
-  @media (max-width: 639px) {
-    @apply h-11;
-  }
 }
 
 .mock-rule-form__group {
