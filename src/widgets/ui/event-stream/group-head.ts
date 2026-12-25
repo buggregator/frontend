@@ -66,7 +66,7 @@ export const groupHead = (group: StreamGroup, trace: SentryTrace | undefined, no
 }
 
 /** Its last event is so fresh that more may come. */
-export const isWaiting = (group: StreamGroup, now: number) => now - group.lastAt < SILENCE_SECONDS
+export const isWaiting = (group: Pick<StreamGroup, 'lastAt'>, now: number) => now - group.lastAt < SILENCE_SECONDS
 
 /**
  * Whether a group has a head. One event of a trace nobody stored is a row like

@@ -35,8 +35,10 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
   const isLoading = shallowRef(false)
   let asked = 0
 
-  const load = async () => {
-    const from = toValue(start)
+  // Asked again, a failure takes nothing away: what was known stays. `other`: the
+  // same request by another of its parts, when the first one may be gone.
+  const load = async (other?: RequestStart) => {
+    const from = other ?? toValue(start)
     const mine = ++asked
     isLoading.value = !!from
     if (!from) return
@@ -46,8 +48,7 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
       answer.value = isAnswer(body) ? body : null
       error.value = ''
     } catch (e) {
-      if (mine !== asked) return
-      answer.value = null
+      if (mine !== asked || answer.value) return
       error.value = e instanceof ApiError && e.unsupported ? '' : (e as Error).message
     } finally {
       if (mine === asked) isLoading.value = false
@@ -68,11 +69,16 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
     { immediate: true }
   )
 
-  const tied = computed(() => answer.value?.items.filter((i) => i.matched_by !== 'anchor') ?? [])
-  const anchor = computed(() => answer.value?.items.find((i) => i.matched_by === 'anchor') ?? null)
+  // The event it was asked for among them, by time.
+  const items = computed(() => answer.value?.items ?? [])
+  const traceIds = computed(() => answer.value?.trace_ids ?? [])
+  const tied = computed(() => items.value.filter((i) => i.matched_by !== 'anchor'))
+  const anchor = computed(() => items.value.find((i) => i.matched_by === 'anchor') ?? null)
   const nearby = computed(() => answer.value?.nearby ?? [])
   const counts = computed(() => answer.value?.counts ?? {})
   const truncated = computed(() => answer.value?.truncated ?? false)
 
-  return { anchor, tied, nearby, counts, truncated, isLoading, error, reload: load }
+  return { items, traceIds, anchor, tied, nearby, counts, truncated, isLoading, error, reload: (other?: RequestStart) => load(other) }
 }
+
+export type RequestContext = ReturnType<typeof useRequestContext>

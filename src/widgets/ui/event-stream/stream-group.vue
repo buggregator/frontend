@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { useOpenedErrors } from '@/entities/sentry'
 import type { SentryTrace } from '@/entities/sentry/types'
 import { eventLink } from '@/shared/lib/event-link'
-import { RouteName, type ServerEvent } from '@/shared/types'
+import type { ServerEvent } from '@/shared/types'
 import { AppButton, EventRow, EventTag, IconSvg } from '@/shared/ui'
 import { clock, clockHint } from './clock'
 import { unopenedError } from './fold-lines'
@@ -72,14 +72,13 @@ const rows = computed(() =>
         v-if="head.verb"
         class="stream-group__verb"
       >{{ head.verb }}</span>
-      <component
-        :is="trace ? RouterLink : 'span'"
-        v-bind="trace ? { to: { name: RouteName.SentryTraceDetail, params: { traceId: trace.trace_id } } } : {}"
+      <RouterLink
+        :to="{ ...eventLink(group.events[0]), query: { section: 'overview' } }"
         class="stream-group__name"
         :title="head.fullName"
       >
         {{ head.name }}
-      </component>
+      </RouterLink>
       <EventTag
         v-if="head.isRunning"
         tone="info"

@@ -90,6 +90,8 @@ const FIXED: Shortcut[] = [
   { id: 'stream-error', group: 'stream', keys: ['e'], label: 'Next error you have not opened', singleKey: true },
   { id: 'stream-new', group: 'stream', keys: ['n'], label: 'Show the new events', singleKey: true },
   { id: 'stream-wide', group: 'stream', keys: ['w'], label: 'Wide list / beside the open event', singleKey: true },
+  { id: 'section-prev', group: 'stream', keys: ['['], label: 'Previous section of the open event', singleKey: true },
+  { id: 'section-next', group: 'stream', keys: [']'], label: 'Next section of the open event', singleKey: true },
 
   { id: 'crumbs-prev', group: 'sentry-breadcrumbs', keys: ['k', 'ArrowUp'], caps: ['k', '↑'], label: 'Previous breadcrumb', singleKey: false },
   { id: 'crumbs-next', group: 'sentry-breadcrumbs', keys: ['j', 'ArrowDown'], caps: ['j', '↓'], label: 'Next breadcrumb', singleKey: false },

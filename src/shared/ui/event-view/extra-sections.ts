@@ -17,7 +17,8 @@ const KEY: InjectionKey<Extra> = Symbol('event-view-extra')
 
 /**
  * Parts that every type of event gets, given above the page of the type: the
- * EventView below draws them among its own. `placed`: there is such a view.
+ * EventView below draws them among its own. One with the id of an own part
+ * stands in its place. `placed`: there is such a view.
  */
 export const provideExtraSections = (sections: MaybeRefOrGetter<EventSection[]>) => {
   const views = ref(0)
@@ -35,8 +36,9 @@ export const useExtraSections = (own: MaybeRefOrGetter<EventSection[]>) => {
   return computed(() => {
     const all = [...toValue(own)]
     for (const section of toValue(extra?.sections) ?? []) {
-      const at = all.findIndex((s) => s.id === section.before)
-      all.splice(at < 0 ? all.length : at, 0, section)
+      const own = all.findIndex((s) => s.id === section.id)
+      const at = own < 0 ? all.findIndex((s) => s.id === section.before) : own
+      all.splice(at < 0 ? all.length : at, own < 0 ? 0 : 1, section)
     }
     return all
   })

@@ -22,6 +22,7 @@ const desk = (): Promise<Shell> =>
     component: m.ShellDesk,
     root: m.DeskRoot,
     feed: m.DeskFeed,
+    event: m.DeskEvent,
     navVariant: 'a',
     // Its menu shows only what is new.
     hiddenSettings: [
