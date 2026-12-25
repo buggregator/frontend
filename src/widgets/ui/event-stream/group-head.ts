@@ -51,18 +51,22 @@ const nameFromEvents = ({ events }: StreamGroup) => {
 
 /** What stands over the rows: from the stored trace, without it from the events. */
 export const groupHead = (group: StreamGroup, trace: SentryTrace | undefined, now: number): GroupHead => {
-  if (trace) {
+  // Parts of it are stored, the root is not: it may still be going on.
+  const isOpen = trace?.has_root === false
+  if (trace && !(isOpen && isWaiting(group, now))) {
     return {
       ...named(trace.transaction_name || 'Request', trace.op),
       state: stateOf(trace),
       isRunning: false,
-      duration: ms(trace.duration_ms ?? 0)
+      // A part may be shorter than what is known of the whole.
+      duration: isOpen ? `${ms(Math.max(trace.duration_ms ?? 0, (group.lastAt - group.startedAt) * 1000))}+` : ms(trace.duration_ms ?? 0)
     }
   }
   const isRunning = isWaiting(group, now)
   const lasted = ((isRunning ? now : group.lastAt) - group.startedAt) * 1000
   const time = lasted >= 1 ? ms(lasted) : ''
-  return { ...nameFromEvents(group), isRunning, duration: time && !isRunning ? `${time}+` : time }
+  const name = trace?.transaction_name ? named(trace.transaction_name, trace.op) : nameFromEvents(group)
+  return { ...name, isRunning, duration: time && !isRunning ? `${time}+` : time }
 }
 
 /** Its last event is so fresh that more may come. */

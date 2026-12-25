@@ -275,6 +275,12 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
   }
 }
 
+@media (min-width: 701px) {
+  .desk-sheet__head--narrow {
+    padding-top: 8px;
+  }
+}
+
 @media (max-width: 700px) {
   .desk-sheet__head--narrow .desk-sheet__title {
     padding: 0 8px 4px;

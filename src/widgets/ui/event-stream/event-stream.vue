@@ -7,6 +7,7 @@ import { PAGE_TYPES } from '@/shared/constants'
 import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { dayLabels } from '@/shared/lib/formats/day-label'
+import { useToday } from '@/shared/lib/formats/use-today'
 import { usePane, usePaneTitle } from '@/shared/lib/shell'
 import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
@@ -85,9 +86,14 @@ const stickyGroups = computed(() => groupEvents(stickyEvents.value, { byTrace: f
 const heads = useTraceHeads(groups)
 const headOf = ({ traceId }: Group) => (traceId ? heads.get(traceId) : undefined)
 
+// An older server does not say whether the root is there: any stored trace ends it.
+const isOver = (trace?: { has_root?: boolean }) => !!trace && trace.has_root !== false
 const isRunning = (group: Group, now: number) =>
-  !isFlat.value && !headOf(group) && hasHead(group, undefined) && isWaiting(group, now)
-const now = useSeconds((at) => groups.value.some((group) => isRunning(group, at)), groups)
+  !isFlat.value && !isOver(headOf(group)) && hasHead(group, headOf(group)) && isWaiting(group, now)
+const now = useSeconds(
+  (at) => groups.value.some((group) => isRunning(group, at)),
+  computed(() => [groups.value, ...heads.values()])
+)
 // The others get a time that stands still, so they are not drawn each second.
 const timeFor = (group: Group) => (isRunning(group, now.value) ? now.value : group.lastAt + SILENCE_SECONDS)
 
@@ -99,8 +105,9 @@ watch(scroller, (el) => {
 })
 
 // A row shows only the clock: where the day changes, a line says it.
+const today = useToday()
 const days = computed(() => {
-  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)))
+  const labels = dayLabels(groups.value.map(({ startedAt }) => new Date(startedAt * 1000 || NaN)), today.value)
   return new Map(groups.value.map(({ key }, i) => [key, labels[i]]))
 })
 
