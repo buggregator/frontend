@@ -110,7 +110,7 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
       v-else-if="!monitors.length"
       section-id="crons"
       section-title="Crons"
-      kicker="Sentry · Crons"
+      kicker="Crons"
       data-test="crons-empty"
     />
 

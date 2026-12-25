@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitContent, zoomAt } from './pan-zoom'
+import { fitContent, openContent, zoomAt } from './pan-zoom'
 
 const limits = { min: 0.2, max: 2 }
 
@@ -27,6 +27,25 @@ describe('fitContent', () => {
 
   it('returns identity for an empty box', () => {
     expect(fitContent({ width: 0, height: 0 }, { width: 100, height: 100 }, limits)).toEqual({ x: 0, y: 0, k: 1 })
+  })
+})
+
+describe('openContent', () => {
+  const box = { width: 350, height: 220 }
+
+  it('leaves what is readable as a whole', () => {
+    const small = { width: 340, height: 200 }
+    expect(openContent(box, small, limits, { k: 0.8, x: 90, y: 0 })).toEqual(fitContent(box, small, limits))
+  })
+
+  it('opens at the asked size, with the asked point in the corner', () => {
+    expect(openContent(box, { width: 1000, height: 500 }, limits, { k: 0.8, x: 240, y: 0 })).toEqual({ k: 0.8, x: 16 - 192, y: 16 })
+  })
+
+  it('never opens past the end, and centres what fits', () => {
+    const t = openContent(box, { width: 1000, height: 100 }, limits, { k: 0.8, x: 900, y: 0 })
+    expect(t.x).toBe(350 - 16 - 800)
+    expect(t.y).toBe((220 - 80) / 2)
   })
 })
 

@@ -3,6 +3,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
+  FeedControls,
   OBSERVABILITY_PHONE_QUERY,
   ObservabilityTabs,
   PageFrame,
@@ -19,7 +20,7 @@ import { SentryBar } from '../sentry-bar'
 usePaneTitle('Sentry | Buggregator')
 
 const HEADINGS: Partial<Record<string, string>> = {
-  [RouteName.SentryExceptions]: 'Sentry exceptions',
+  [RouteName.SentryExceptions]: 'Errors',
   [RouteName.SentryTraces]: 'Sentry traces',
   [RouteName.SentryLogs]: 'Sentry logs',
   [RouteName.SentryMetrics]: 'Sentry metrics',
@@ -63,7 +64,16 @@ const LISTS: Partial<Record<string, FrameLink>> = {
 const route = useRoute()
 // A page of one thing says its name once it knows it: «POST /checkout».
 const ownName = ref('')
-watch(() => route.fullPath.split('?')[0], () => (ownName.value = ''), { flush: 'sync' })
+// How many the list has, beside the title.
+const count = ref<{ shown: number; total: number } | null>(null)
+watch(
+  () => route.fullPath.split('?')[0],
+  () => {
+    ownName.value = ''
+    count.value = null
+  },
+  { flush: 'sync' }
+)
 const title = computed(() => ownName.value || (TITLES[String(route.name)] ?? 'Sentry'))
 const crumbs = computed(() => {
   const list = LISTS[String(route.name)]
@@ -111,6 +121,7 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
     :crumbs="crumbs"
     :heading="heading"
     :toolbar="isTrace"
+    :count="count?.total ? { ...count, inTabs: true } : null"
   >
     <!-- The sections; on a phone they fill row 1 and scroll sideways. -->
     <template #tabs>
@@ -122,6 +133,12 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
     </template>
 
     <template #controls>
+      <FeedControls
+        v-if="tab === 'exceptions'"
+        :type="EventTypes.Sentry"
+        title="Errors"
+        without-help
+      />
       <SetupHelpButton
         v-if="hasSentryEvents || ownSetup"
         :key="setupSection.id"
@@ -151,6 +168,7 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
         <component
           :is="Component"
           @name="ownName = $event"
+          @count="count = $event"
         />
       </RouterView>
     </div>

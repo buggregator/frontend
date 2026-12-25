@@ -31,7 +31,7 @@ describe('shortcut registry', () => {
     const digits = () =>
       shortcutsIn('everywhere').filter((s) => /^[1-9]$/.test(s.keys[0])).map((s) => `${s.keys[0]} ${s.label}`)
     expect(digits()).toHaveLength(9)
-    expect(digits()[0]).toBe('1 Sentry')
+    expect(digits()[0]).toBe('1 Errors')
     menuTargets.value = ['Stream', 'Errors', 'Traces'].map((label) => ({ id: label, label, to: '/' }))
     expect(digits()).toEqual(['1 Errors', '2 Traces'])
     expect(shortcutById('go-home')?.label).toBe('Stream')

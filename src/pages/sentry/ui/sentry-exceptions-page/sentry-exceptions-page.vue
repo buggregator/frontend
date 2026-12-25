@@ -19,7 +19,9 @@ import { EventTypes, type ServerEvent } from '@/shared/types'
 import { RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { useGroupIds } from '../../lib/use-group-ids'
 
-usePaneTitle('Sentry Exceptions | Buggregator')
+usePaneTitle('Errors | Buggregator')
+
+const emit = defineEmits<{ count: [{ shown: number; total: number } | null] }>()
 
 const {
   grouped,
@@ -68,6 +70,9 @@ useSentryShown('exceptions', () =>
   !grouped.value && feed.value.shown < feed.value.total ? feed.value.shown : undefined
 )
 
+// The groups count something else than the errors of the menu.
+watch([grouped, feed], () => emit('count', grouped.value ? null : feed.value), { immediate: true })
+
 watch(grouped, () => {
   if (grouped.value) fetchList()
 })
@@ -75,7 +80,18 @@ watch(grouped, () => {
 // Refetch on a project or period change: both are mixed into the request in
 // use-sentry-requests, but neither triggers reactivity on its own.
 const eventsStore = useEventsStore()
-const { activeProjectKey, period } = storeToRefs(eventsStore)
+const { activeProjectKey, period, clears } = storeToRefs(eventsStore)
+
+// Cleared, with «Undo» still on offer: the server has the groups until then.
+// A clear of another project, or of one of all that are shown, is not of these.
+const isCleared = computed(() =>
+  clears.value.some(
+    (c) => (!c.type || c.type === EventTypes.Sentry) && (!c.project || c.project === activeProjectKey.value)
+  )
+)
+watch(isCleared, (is) => {
+  if (!is && grouped.value) fetchList()
+})
 
 watch([activeProjectKey, period], () => {
   page.value = 1
@@ -94,7 +110,7 @@ const { isOpened } = useOpenedErrors()
 const pane = usePane()
 const idOfGroup = useGroupIds(groupedItems, computed(() => pane?.openId.value))
 const rows = computed(() =>
-  groupedItems.value
+  (isCleared.value ? [] : groupedItems.value)
     .filter((group) => group.sample_event_id)
     .map((group) => errorGroupRow({ ...group, sample_event_id: idOfGroup(group) }, isOpened))
 )
@@ -133,6 +149,13 @@ onSentryEvent(() => {
         :text="error"
         action-label="Try again"
         @action="fetchList"
+      />
+
+      <StatusPanel
+        v-else-if="isCleared"
+        title="Errors cleared"
+        text="Favorites and new errors show here once «Undo» is over."
+        data-test="grouped-cleared"
       />
 
       <RowList
@@ -196,7 +219,7 @@ onSentryEvent(() => {
       />
 
       <div
-        v-if="!isInitialLoading && total > 0"
+        v-if="!isInitialLoading && !isCleared && total > 0"
         class="sentry-exceptions-page__footer"
       >
         {{ total }} group{{ total !== 1 ? 's' : '' }}{{
@@ -211,7 +234,7 @@ onSentryEvent(() => {
     <EventFeed
       v-else
       :type="EventTypes.Sentry"
-      title="Sentry Exceptions"
+      title="Errors"
       :filter="levelFilter"
       :filter-empty="{
         title: `No ${sentryFilters.exceptionsLevel} exceptions`,

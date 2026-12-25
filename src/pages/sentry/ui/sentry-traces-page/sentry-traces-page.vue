@@ -124,7 +124,7 @@ onSentryEvent(() => {
         v-else
         section-id="traces"
         section-title="Traces"
-        kicker="Sentry · Traces"
+        kicker="Traces"
       />
 
       <div
