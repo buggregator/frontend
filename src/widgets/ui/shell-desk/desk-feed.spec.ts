@@ -21,9 +21,13 @@ describe('a part of Desk that loads later', () => {
   })
 })
 
-it('«Try again» asks anew for a stylesheet that failed, and waits for it', async () => {
+it.each([
+  ['no sheet', null],
+  // As Chrome leaves it.
+  ['a sheet that cannot be read', { get cssRules() { throw new DOMException('no access', 'SecurityError') } }]
+])('«Try again» asks anew for a stylesheet that failed (%s), and waits for it', async (_, sheet) => {
   const dead = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/part.css' })
-  Object.defineProperty(dead, 'sheet', { value: null })
+  Object.defineProperty(dead, 'sheet', { value: sheet })
   document.head.append(dead)
   const load = vi.fn().mockRejectedValueOnce(new Error('css')).mockResolvedValue({ default: { template: '<p class="part" />' } })
   const w = mount(later(load, { template: '<i />' }, 'Could not load the list'))

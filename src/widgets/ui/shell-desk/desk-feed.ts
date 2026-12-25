@@ -5,10 +5,18 @@ import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 // Vite asks for a stylesheet once: one that failed stays a dead link, and the
 // part would come without its styles.
+// Chrome gives a failed link a sheet, but one whose rules cannot be read.
+const isDead = ({ sheet }: HTMLLinkElement) => {
+  try {
+    return !sheet?.cssRules
+  } catch {
+    return true
+  }
+}
 const reviveStyles = () =>
   Promise.all(
     [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
-      .filter((link) => !link.sheet)
+      .filter(isDead)
       .map(
         (dead) =>
           new Promise<void>((done, fail) => {
