@@ -60,4 +60,17 @@ describe('useFeedFiltersRoute', () => {
 
     expect(useEventsStore().filters).toEqual([])
   })
+
+  it('the search is there again after a reload of the browser tab', async () => {
+    await start('/monolog')
+    useEventsStore().searchQuery = 'timeout'
+    await flushPromises()
+    setActivePinia(createPinia())
+    expect(useEventsStore().searchQuery).toBe('timeout')
+    await start('/monolog')
+    useEventsStore().searchQuery = ''
+    await flushPromises()
+    setActivePinia(createPinia())
+    expect(useEventsStore().searchQuery).toBe('')
+  })
 })

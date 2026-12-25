@@ -1,6 +1,7 @@
-import { ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import { PAGES_SETTINGS } from '../../constants/pages'
-import { EventTypes } from '../../types'
+import { EventTypes, RouteName } from '../../types'
 
 // The one list of keyboard shortcuts. Handlers look keys up here, and the
 // «Keyboard shortcuts» dialog lists it, so the two cannot drift apart.
@@ -17,7 +18,8 @@ export const SHORTCUT_GROUPS: { id: ShortcutGroupId, title: string }[] = [
   { id: 'filters', title: 'Filters of a list' },
 ]
 
-// Event types in the order of the digit keys 1–9 (the sidebar order).
+// Event types in the order of the digit keys 1–9 (the sidebar order), in a look
+// whose menu does not say its own.
 export const NAV_TYPES: EventTypes[] = [
   EventTypes.Sentry,
   EventTypes.Profiler,
@@ -39,15 +41,33 @@ export type Shortcut = {
   singleKey: boolean // off with the «Single-key shortcuts» setting
 }
 
-const navShortcuts: Shortcut[] = NAV_TYPES.map((type, i) => ({
-  id: `go-${type}`,
-  group: 'everywhere',
-  keys: [String(i + 1)],
+// Where a digit key goes. `type`: only while this server takes such events.
+export type NavTarget = { id: string, label: string, to: RouteLocationRaw, type?: EventTypes }
+
+const TYPE_TARGETS: NavTarget[] = NAV_TYPES.map((type) => ({
+  id: type,
   label: PAGES_SETTINGS[type].title,
-  singleKey: true,
+  to: { name: RouteName.EventList, params: { type } },
+  type,
 }))
 
-export const SHORTCUTS: Shortcut[] = [
+// The menu of the look on screen, what stands after its first entry: keys 1–9
+// (0 is the first one, all events, in every look). null: the event types.
+export const menuTargets = shallowRef<NavTarget[] | null>(null)
+const navTargets = computed(() => (menuTargets.value ?? TYPE_TARGETS).slice(0, 9))
+export const navTargetOf = (shortcutId: string) => navTargets.value.find(({ id }) => shortcutId === `go-${id}`)
+
+const navShortcuts = computed<Shortcut[]>(() =>
+  navTargets.value.map(({ id, label }, i) => ({
+    id: `go-${id}`,
+    group: 'everywhere',
+    keys: [String(i + 1)],
+    label,
+    singleKey: true,
+  }))
+)
+
+const FIXED: Shortcut[] = [
   { id: 'help', group: 'everywhere', keys: ['?'], label: 'Show this list', singleKey: true },
   // Handled by itself (it needs Ctrl or ⌘); no plain key triggers it.
   { id: 'palette', group: 'everywhere', keys: [], caps: ['Ctrl/⌘ K'], label: 'Go to a page, project, setting or action', singleKey: false },
@@ -55,7 +75,6 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'undo', group: 'everywhere', keys: [], caps: ['Ctrl/⌘ Z'], label: 'Undo a clear, while its notice is shown', singleKey: false },
   { id: 'go-home', group: 'everywhere', keys: ['0'], label: 'All events', singleKey: true },
   { id: 'go-favorites', group: 'everywhere', keys: ['f'], label: 'Favorites', singleKey: true },
-  ...navShortcuts,
   { id: 'pause', group: 'everywhere', keys: ['p'], label: 'Pause / resume live updates', singleKey: true },
 
   { id: 'list-next', group: 'event-list', keys: ['j', 'ArrowDown'], caps: ['j', '↓'], label: 'Next event', singleKey: true },
@@ -88,19 +107,24 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'filters-clear', group: 'filters', keys: ['Delete'], label: 'Reset the focused filter', singleKey: false },
 ]
 
+export const allShortcuts = (): Shortcut[] => {
+  const at = FIXED.findIndex(({ id }) => id === 'go-favorites') + 1
+  return [...FIXED.slice(0, at), ...navShortcuts.value, ...FIXED.slice(at)]
+}
+
 // How many streams are on the page: its keys do nothing without one, and the
 // dialog leaves them out.
 export const mountedStreams = ref(0)
 
 // The shortcut a key triggers in a group, or null.
 export const shortcutFor = (group: ShortcutGroupId, key: string): string | null =>
-  SHORTCUTS.find((s) => s.group === group && s.keys.includes(key))?.id ?? null
+  allShortcuts().find((s) => s.group === group && s.keys.includes(key))?.id ?? null
 
-export const shortcutsIn = (group: ShortcutGroupId): Shortcut[] => SHORTCUTS.filter((s) => s.group === group)
+export const shortcutsIn = (group: ShortcutGroupId): Shortcut[] => allShortcuts().filter((s) => s.group === group)
 
 export const capsOf = (s: Shortcut): string[] => s.caps ?? s.keys
 
-export const shortcutById = (id: string): Shortcut | undefined => SHORTCUTS.find((s) => s.id === id)
+export const shortcutById = (id: string): Shortcut | undefined => allShortcuts().find((s) => s.id === id)
 
 // Hint bars: a few keys of the page, shown when «Show key hints» is on.
 // Each hint names registry ids, so a hint cannot show a key that does nothing.
@@ -129,7 +153,7 @@ export const HINT_BARS: Record<HintBarId, HintSpec[]> = {
   ],
   'event-page': [
     { ids: ['go-home'], label: 'all events' },
-    { ids: navShortcuts.map((s) => s.id), caps: ['1–9'], label: 'event types' },
+    { ids: [], caps: ['1–9'], label: 'event types' },
     { ids: ['go-favorites'], label: 'favorites' },
     { ids: ['help'], label: 'all keys' },
   ],
