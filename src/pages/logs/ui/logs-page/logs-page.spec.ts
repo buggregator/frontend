@@ -321,6 +321,7 @@ describe('LogsPage', () => {
       await flushPromises()
     }
     const openPage = async () => {
+      Element.prototype.scrollIntoView = vi.fn()
       reply = { list: ['a', 'b', 'c'].map((id) => logLine(id, { body: `line ${id}` })), facets: {} }
       const beside = document.body.appendChild(document.createElement('aside'))
       const { wrapper } = await render('/logs', beside)

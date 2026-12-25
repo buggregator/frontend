@@ -15,8 +15,8 @@ import { pathToIDEFilePath } from '@/shared/lib/helpers/pathToIDEFilePath'
 import { usePageSide, useShell } from '@/shared/lib/shell'
 import { STICKY_LIMIT_MAX } from '@/shared/lib/sticky-events'
 import { isShortcutsOverlayOpen } from '@/shared/lib/use-global-shortcuts'
-import { type NavVariant, useSettingsStore } from '@/shared/stores'
-import type { FilePathMapping } from '@/shared/types'
+import { type NavVariant, useProfileStore, useSettingsStore } from '@/shared/stores'
+import { type FilePathMapping, RouteName } from '@/shared/types'
 import {
   AppButton,
   HeaderToolbarPortal,
@@ -119,6 +119,7 @@ const { query, matches } = search
 
 // The sections stand beside the page, in a shell that has the place.
 const { isOn: isSideOn } = usePageSide('list')
+const { isAdmin } = storeToRefs(useProfileStore())
 
 const isSearching = computed(() => query.value.trim() !== '')
 const sectionMatches = (id: string) =>
@@ -248,6 +249,15 @@ useTitle('Settings | Buggregator')
           >
             {{ section.title }}
           </a>
+          <!-- A page of its own; the design has it among the sections. -->
+          <RouterLink
+            v-if="isSideOn && isAdmin"
+            class="settings__nav-link"
+            :to="{ name: RouteName.Audit }"
+            data-test="settings-audit"
+          >
+            Audit log
+          </RouterLink>
         </nav>
       </PageSide>
 

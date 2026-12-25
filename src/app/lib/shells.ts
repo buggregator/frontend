@@ -22,6 +22,8 @@ const desk = (): Promise<Shell> =>
     component: m.ShellDesk,
     root: m.DeskRoot,
     feed: m.DeskFeed,
+    // The line of words over the head of the page.
+    above: 32,
     navVariant: 'a',
     // Its menu shows only what is new.
     hiddenSettings: [

@@ -1,10 +1,11 @@
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, nextTick, ref, shallowRef } from 'vue'
 import { useServerUpdateStore } from '@/entities/server-update'
 import { availableStatus, checkOffStatus } from '@/entities/server-update/mocks'
-import { setShell } from '@/shared/lib/shell'
-import { useSettingsStore } from '@/shared/stores'
+import { providePageSides, setShell } from '@/shared/lib/shell'
+import { useProfileStore, useSettingsStore } from '@/shared/stores'
 import { SelectField } from '@/shared/ui'
 import SettingsPageContent from './settings-page-content.vue'
 
@@ -345,5 +346,37 @@ describe('SettingsPageContent: settings of another look', () => {
     setShell(null)
     await wrapper.vm.$nextTick()
     expect(rows()).toEqual([true, true])
+  })
+})
+
+describe('SettingsPageContent: the sections beside the page', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    setActivePinia(createPinia())
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+  })
+
+  it.each([[true, 1], [false, 0]])('admin %s: the audit log stands among them %i times', async (is_admin, times) => {
+    useProfileStore().$patch({ token: 'x', profile: { is_admin } as never })
+    const place = document.body.appendChild(document.createElement('aside'))
+    const Page = defineComponent({
+      components: { SettingsPageContent },
+      setup: () =>
+        providePageSides({
+          isOn: ref(true),
+          places: { list: shallowRef(place), detail: shallowRef(null) },
+          used: { list: ref(0), detail: ref(0) }
+        }),
+      template: '<SettingsPageContent />'
+    })
+    const wrapper = mount(Page, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    await nextTick()
+    expect(place.querySelectorAll('a[href="#editor"]')).toHaveLength(1)
+    expect(wrapper.findAllComponents('[data-test="settings-audit"]')).toHaveLength(times)
+    wrapper.unmount()
   })
 })
