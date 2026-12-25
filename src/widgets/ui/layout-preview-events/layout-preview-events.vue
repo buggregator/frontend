@@ -6,6 +6,7 @@ import { copyBlobToClipboard } from '@/shared/lib/clipboard'
 import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
 import { withDays } from '@/shared/lib/formats/day-label'
+import { useToday } from '@/shared/lib/formats/use-today'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
@@ -85,8 +86,9 @@ const router = useRouter()
 const eventUuids = computed(() => visibleEvents.value.map((e) => e.uuid))
 
 // A card shows only the clock: where the day changes, a line says it.
+const today = useToday()
 const rows = computed(() =>
-  withDays(visibleEvents.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN))
+  withDays(visibleEvents.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN), today.value)
 )
 const positions = computed(() => new Map(eventUuids.value.map((id, i) => [id, i + 1])))
 
