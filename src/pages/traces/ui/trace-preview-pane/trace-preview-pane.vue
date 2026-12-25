@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
 import {
   errorText,
@@ -11,6 +10,7 @@ import {
   useTraceRelated
 } from '@/entities/sentry'
 import type { SentryTrace, SentryTraceRelatedError } from '@/entities/sentry/types'
+import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
 import { AppButton, EventTag, EventTile, IconSvg, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -29,7 +29,7 @@ const meta = computed(() =>
     formatDuration(props.trace.duration_ms ?? 0, { unit: 'ms', style: 'compact' }),
     spansLabel(props.trace.span_count ?? 0),
     ...(props.trace.services?.length ? [props.trace.services.join(', ')] : []),
-    moment(props.trace.received_at).fromNow()
+    fromNow(props.trace.received_at)
   ].join(' · ')
 )
 const status = computed(() =>
@@ -53,7 +53,7 @@ const logsLink = computed(() => ({
 // The unified stream's levels (#9258).
 const levelTone = (level: string) =>
   ({ fatal: 'err', error: 'err', warn: 'warn' })[level.toLowerCase()] ?? 'info'
-const logTime = (ts: string) => moment(ts).format('HH:mm:ss')
+const logTime = (ts: string) => formatDate(ts, 'HH:mm:ss')
 
 // «Mailer failed · app/Mailer.php:42»
 const frameText = (f: SentryTraceRelatedError['frame']) =>

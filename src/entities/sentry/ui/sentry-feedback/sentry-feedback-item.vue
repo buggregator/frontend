@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
 import { EventTag, EventTile, IconSvg } from '@/shared/ui'
 import type { SentryFeedback } from '../../types'
 
@@ -12,9 +12,8 @@ type Props = {
 
 const props = withDefaults(defineProps<Props>(), { showError: false })
 
-const when = computed(() => moment(props.item.received_at))
-const whenText = computed(() => when.value.fromNow())
-const whenTitle = computed(() => when.value.format('DD.MM.YYYY HH:mm:ss'))
+const whenText = computed(() => fromNow(props.item.received_at))
+const whenTitle = computed(() => formatDate(props.item.received_at))
 
 const who = computed(() => props.item.name || props.item.email || 'Anonymous')
 
