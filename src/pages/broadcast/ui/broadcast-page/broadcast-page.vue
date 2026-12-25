@@ -18,10 +18,12 @@ import {
   type BroadcastEvent
 } from '@/entities/broadcast'
 import { PAGES_SETTINGS } from '@/shared/constants'
+import { usePageSide } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import {
+  PageSide,
   SegmentedControl,
   SkeletonLoader,
   StatusPanel,
@@ -33,6 +35,8 @@ import {
 // unfolds in place with what changed since the previous one of its name.
 
 const TYPE = EventTypes.Broadcast
+// The channels stand beside the page, in a shell that has the place.
+const { isOn: isSideOn } = usePageSide('list')
 const TITLE = PAGES_SETTINGS[TYPE].title
 const ORDER_OPTIONS: SegmentedOption<'newest' | 'oldest'>[] = [
   { value: 'newest', label: 'Newest first' },
@@ -238,15 +242,21 @@ const count = computed(() =>
           Event {{ missingEvent }} not found among the broadcasts: deleted, or not a broadcast.
         </p>
 
-        <div class="bc-page__console">
-          <BroadcastChannelList
-            v-model:filter="channelFilter"
-            :channels="visibleChannels"
-            :selected-id="selectedRowId"
-            :total-events="shown.length"
-            :total-channels="channels.length"
-            @select="pick"
-          />
+        <div
+          class="bc-page__console"
+          :class="{ 'bc-page__console--alone': isSideOn }"
+        >
+          <PageSide>
+            <BroadcastChannelList
+              v-model:filter="channelFilter"
+              class="bc-page__channels"
+              :channels="visibleChannels"
+              :selected-id="selectedRowId"
+              :total-events="shown.length"
+              :total-channels="channels.length"
+              @select="pick"
+            />
+          </PageSide>
 
           <section
             class="bc-page__stream"
@@ -335,6 +345,15 @@ const count = computed(() =>
   gap: 14px;
   min-height: 0;
   padding: 14px;
+}
+
+// Only the events are left in it.
+.bc-page__console--alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.desk-side .bc-page__channels {
+  padding: 4px 4px 8px 12px;
 }
 
 .bc-page__missing {

@@ -24,7 +24,7 @@ import { useEvents } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
 import { type ServerEvent } from '@/shared/types'
-import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { SmtpRuleEditor } from '../smtp-rule-editor'
 import { SmtpRuleRow } from '../smtp-rule-row'
 
@@ -235,104 +235,106 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
           :data-show="mobilePane"
         >
           <!-- Rules ------------------------------------------------------ -->
-          <section
-            class="rules-page__left"
-            aria-labelledby="smtp-rules-title"
-            :aria-busy="state === 'loading'"
-          >
-            <div class="rules-page__ph">
-              <h2 id="smtp-rules-title">
-                Rules <span class="rules-page__count">{{ rules.length }}</span>
-              </h2>
-              <span class="rules-page__muted">first match wins at each stage <IconSvg
-                name="arrow-down"
-                size="xs"
-              /></span>
-            </div>
-            <div class="rules-page__scroll">
-              <SkeletonLoader
-                v-if="state === 'loading'"
-                variant="card"
-                :rows="6"
-                aria-label="Loading rules"
-              />
+          <PageSide>
+            <section
+              class="rules-page__left"
+              aria-labelledby="smtp-rules-title"
+              :aria-busy="state === 'loading'"
+            >
+              <div class="rules-page__ph">
+                <h2 id="smtp-rules-title">
+                  Rules <span class="rules-page__count">{{ rules.length }}</span>
+                </h2>
+                <span class="rules-page__muted">first match wins at each stage <IconSvg
+                  name="arrow-down"
+                  size="xs"
+                /></span>
+              </div>
+              <div class="rules-page__scroll">
+                <SkeletonLoader
+                  v-if="state === 'loading'"
+                  variant="card"
+                  :rows="6"
+                  aria-label="Loading rules"
+                />
 
-              <!-- No rules: the server accepts every mail; ready templates. -->
-              <StatusPanel
-                v-else-if="state === 'ready' && !rules.length"
-                title="No SMTP rules yet"
-                compact
-                text="The SMTP server accepts every mail now. Add a rule to answer with an error, a delay or a dropped connection, and test how your app handles it."
-                action-label="New rule"
-                action-icon="plus"
-                data-test="smtp-rules-empty"
-                @action="newRule()"
-              >
-                <div class="rules-page__templates">
-                  <button
-                    v-for="t in RULE_TEMPLATES"
-                    :key="t.id"
-                    type="button"
-                    class="rules-page__template"
-                    :data-test="`smtp-template-${t.id}`"
-                    @click="newRule(t.input())"
-                  >
-                    <code>{{ t.title }}</code>
-                    <span>{{ t.note }}</span>
-                  </button>
-                </div>
-                <p class="rules-page__muted">
-                  Or create rules from tests: <code>POST /api/smtp/rules</code>, or MCP
-                  <code>smtp_rule_create</code>.
-                </p>
-              </StatusPanel>
-
-              <template v-else-if="state === 'ready'">
-                <template v-if="configRules.length">
-                  <div class="rules-page__grp">
-                    buggregator.yaml <span class="rules-page__yaml">read only</span>
+                <!-- No rules: the server accepts every mail; ready templates. -->
+                <StatusPanel
+                  v-else-if="state === 'ready' && !rules.length"
+                  title="No SMTP rules yet"
+                  compact
+                  text="The SMTP server accepts every mail now. Add a rule to answer with an error, a delay or a dropped connection, and test how your app handles it."
+                  action-label="New rule"
+                  action-icon="plus"
+                  data-test="smtp-rules-empty"
+                  @action="newRule()"
+                >
+                  <div class="rules-page__templates">
+                    <button
+                      v-for="t in RULE_TEMPLATES"
+                      :key="t.id"
+                      type="button"
+                      class="rules-page__template"
+                      :data-test="`smtp-template-${t.id}`"
+                      @click="newRule(t.input())"
+                    >
+                      <code>{{ t.title }}</code>
+                      <span>{{ t.note }}</span>
+                    </button>
                   </div>
+                  <p class="rules-page__muted">
+                    Or create rules from tests: <code>POST /api/smtp/rules</code>, or MCP
+                    <code>smtp_rule_create</code>.
+                  </p>
+                </StatusPanel>
+
+                <template v-else-if="state === 'ready'">
+                  <template v-if="configRules.length">
+                    <div class="rules-page__grp">
+                      buggregator.yaml <span class="rules-page__yaml">read only</span>
+                    </div>
+                    <SmtpRuleRow
+                      v-for="(rule, i) in configRules"
+                      :key="rule.id"
+                      :rule="rule"
+                      :order="i + 1"
+                      :hits="hits.get(rule.id)"
+                      :selected="editing?.id === rule.id"
+                      @edit="editRule"
+                    />
+                    <div
+                      v-if="ownRules.length"
+                      class="rules-page__grp"
+                    >
+                      Your rules <span class="rules-page__muted">Alt+↑/↓ to reorder</span>
+                    </div>
+                  </template>
                   <SmtpRuleRow
-                    v-for="(rule, i) in configRules"
+                    v-for="(rule, i) in ownRules"
                     :key="rule.id"
                     :rule="rule"
-                    :order="i + 1"
+                    :order="configRules.length + i + 1"
                     :hits="hits.get(rule.id)"
                     :selected="editing?.id === rule.id"
+                    :can-move-up="i > 0"
+                    :can-move-down="i < ownRules.length - 1"
                     @edit="editRule"
+                    @toggle="(r) => runAction(() => rulesState.toggle(r))"
+                    @move="(r, d) => runAction(() => rulesState.move(r.id, d))"
                   />
-                  <div
-                    v-if="ownRules.length"
-                    class="rules-page__grp"
-                  >
-                    Your rules <span class="rules-page__muted">Alt+↑/↓ to reorder</span>
+                  <div class="rules-page__pad">
+                    <AppButton
+                      size="form"
+                      icon="plus"
+                      @click="newRule()"
+                    >
+                      New rule
+                    </AppButton>
                   </div>
                 </template>
-                <SmtpRuleRow
-                  v-for="(rule, i) in ownRules"
-                  :key="rule.id"
-                  :rule="rule"
-                  :order="configRules.length + i + 1"
-                  :hits="hits.get(rule.id)"
-                  :selected="editing?.id === rule.id"
-                  :can-move-up="i > 0"
-                  :can-move-down="i < ownRules.length - 1"
-                  @edit="editRule"
-                  @toggle="(r) => runAction(() => rulesState.toggle(r))"
-                  @move="(r, d) => runAction(() => rulesState.move(r.id, d))"
-                />
-                <div class="rules-page__pad">
-                  <AppButton
-                    size="form"
-                    icon="plus"
-                    @click="newRule()"
-                  >
-                    New rule
-                  </AppButton>
-                </div>
-              </template>
-            </div>
-          </section>
+              </div>
+            </section>
+          </PageSide>
 
           <!-- Right pane ------------------------------------------------- -->
           <section

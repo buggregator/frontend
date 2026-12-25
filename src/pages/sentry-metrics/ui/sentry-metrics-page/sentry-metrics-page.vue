@@ -3,9 +3,11 @@ import { useTitle } from '@vueuse/core'
 import { computed, nextTick, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import { useSentryShown } from '@/entities/sentry'
-import { StatusPanel } from '@/shared/ui'
+import { usePageSide } from '@/shared/lib/shell'
+import { PageSide, StatusPanel } from '@/shared/ui'
 import { provideChartHover } from '@/shared/ui/time-chart'
 import { useMetricsPage, type MetricsView } from '../../lib'
+import { MetricNames } from '../metric-names'
 import { MetricPanel } from '../metric-panel'
 import { MetricWall } from '../metric-wall'
 import { MetricsToolbar } from '../metrics-toolbar'
@@ -38,6 +40,8 @@ const {
   openNext
 } = useMetricsPage()
 const { items, state, error } = catalog
+// The names stand beside the wall only where the shell has a place for them.
+const { isOn: hasNames } = usePageSide('list')
 
 const view = computed({
   get: () => query.value.view,
@@ -71,6 +75,14 @@ watch(openItem, async (now, before) => {
       :filters="query"
       @change="setState"
     />
+    <PageSide v-if="hasNames && state === 'ready'">
+      <MetricNames
+        :items="shown"
+        :selected-id="openItem?.id ?? ''"
+        @open="open($event)"
+        @all="close"
+      />
+    </PageSide>
     <div>
       <div class="metrics-page__main">
         <div

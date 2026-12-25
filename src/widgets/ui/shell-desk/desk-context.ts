@@ -13,6 +13,8 @@ export type Desk = {
   // Something is shown beside the list; it has the h1.
   hasDetail: ComputedRef<boolean>
   step: (by: 1 | -1) => void
+  // The one width of what stands on the left, whatever page is open.
+  edge: { width: Ref<number>; min: number; max: Ref<number>; first: Ref<number> }
   back: () => void
 }
 export const DESK: InjectionKey<Desk> = Symbol('desk')

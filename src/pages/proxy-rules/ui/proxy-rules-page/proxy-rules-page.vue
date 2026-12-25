@@ -12,7 +12,7 @@ import {
 } from '@/entities/http-dump'
 import { useEvents } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
-import { AppButton, IconSvg, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { emptyProxyRule, PROXY_RULE_TEMPLATES, toInput, useProxyRules } from '../../lib'
 import { ProxyRuleEditor } from '../proxy-rule-editor'
 import { ProxyRuleRow } from '../proxy-rule-row'
@@ -220,96 +220,98 @@ const crumbs = [{ label: 'HTTP dumps', to: '/http-dump' }]
           class="rules-page__panes"
           :data-show="mobilePane"
         >
-          <section
-            class="rules-page__left"
-            aria-labelledby="proxy-rules-title"
-            :aria-busy="state === 'loading'"
-          >
-            <div class="rules-page__ph">
-              <h2 id="proxy-rules-title">
-                Rules <span class="rules-page__count">{{ rules.length }}</span>
-              </h2>
-              <span class="rules-page__muted">first match wins <IconSvg
-                name="arrow-down"
-                size="xs"
-              /></span>
-            </div>
-            <div class="rules-page__scroll">
-              <SkeletonLoader
-                v-if="state === 'loading'"
-                variant="card"
-                :rows="6"
-                aria-label="Loading rules"
-              />
+          <PageSide>
+            <section
+              class="rules-page__left"
+              aria-labelledby="proxy-rules-title"
+              :aria-busy="state === 'loading'"
+            >
+              <div class="rules-page__ph">
+                <h2 id="proxy-rules-title">
+                  Rules <span class="rules-page__count">{{ rules.length }}</span>
+                </h2>
+                <span class="rules-page__muted">first match wins <IconSvg
+                  name="arrow-down"
+                  size="xs"
+                /></span>
+              </div>
+              <div class="rules-page__scroll">
+                <SkeletonLoader
+                  v-if="state === 'loading'"
+                  variant="card"
+                  :rows="6"
+                  aria-label="Loading rules"
+                />
 
-              <StatusPanel
-                v-else-if="!rules.length"
-                title="No proxy rules yet"
-                text="Your app's calls go through the proxy to the real API. Add a rule to answer, slow down or break some of them, and see how the app copes."
-                compact
-                data-test="proxy-rules-empty"
-              >
-                <div class="rules-page__templates">
-                  <button
-                    v-for="t in PROXY_RULE_TEMPLATES"
-                    :key="t.id"
-                    type="button"
-                    class="rules-page__template"
-                    :data-test="`proxy-template-${t.id}`"
-                    @click="newRule(t.input())"
-                  >
-                    <code>{{ t.title }}</code>
-                    <span>{{ t.note }}</span>
-                  </button>
-                </div>
-              </StatusPanel>
-
-              <template v-else>
-                <template v-if="configRules.length">
-                  <div class="rules-page__grp">
-                    buggregator.yaml <span class="rules-page__yaml">read only</span>
+                <StatusPanel
+                  v-else-if="!rules.length"
+                  title="No proxy rules yet"
+                  text="Your app's calls go through the proxy to the real API. Add a rule to answer, slow down or break some of them, and see how the app copes."
+                  compact
+                  data-test="proxy-rules-empty"
+                >
+                  <div class="rules-page__templates">
+                    <button
+                      v-for="t in PROXY_RULE_TEMPLATES"
+                      :key="t.id"
+                      type="button"
+                      class="rules-page__template"
+                      :data-test="`proxy-template-${t.id}`"
+                      @click="newRule(t.input())"
+                    >
+                      <code>{{ t.title }}</code>
+                      <span>{{ t.note }}</span>
+                    </button>
                   </div>
+                </StatusPanel>
+
+                <template v-else>
+                  <template v-if="configRules.length">
+                    <div class="rules-page__grp">
+                      buggregator.yaml <span class="rules-page__yaml">read only</span>
+                    </div>
+                    <ProxyRuleRow
+                      v-for="(rule, i) in configRules"
+                      :key="rule.id"
+                      :rule="rule"
+                      :order="i + 1"
+                      :hits="hits.get(rule.id)"
+                      :selected="editing?.id === rule.id"
+                      @edit="editRule(rule)"
+                    />
+                    <div
+                      v-if="ownRules.length"
+                      class="rules-page__grp"
+                    >
+                      Your rules <span class="rules-page__muted">Alt+↑/↓ to reorder</span>
+                    </div>
+                  </template>
                   <ProxyRuleRow
-                    v-for="(rule, i) in configRules"
+                    v-for="(rule, i) in ownRules"
                     :key="rule.id"
                     :rule="rule"
-                    :order="i + 1"
+                    :order="configRules.length + i + 1"
                     :hits="hits.get(rule.id)"
                     :selected="editing?.id === rule.id"
+                    :can-move-up="i > 0"
+                    :can-move-down="i < ownRules.length - 1"
                     @edit="editRule(rule)"
+                    @toggle="runAction(() => list.toggle(rule))"
+                    @move="(delta) => runAction(() => list.move(rule.id, delta))"
                   />
-                  <div
-                    v-if="ownRules.length"
-                    class="rules-page__grp"
-                  >
-                    Your rules <span class="rules-page__muted">Alt+↑/↓ to reorder</span>
+                  <div class="rules-page__pad">
+                    <AppButton
+                      size="form"
+                      icon="plus"
+                      @click="newRule()"
+                    >
+                      New rule
+                    </AppButton>
                   </div>
                 </template>
-                <ProxyRuleRow
-                  v-for="(rule, i) in ownRules"
-                  :key="rule.id"
-                  :rule="rule"
-                  :order="configRules.length + i + 1"
-                  :hits="hits.get(rule.id)"
-                  :selected="editing?.id === rule.id"
-                  :can-move-up="i > 0"
-                  :can-move-down="i < ownRules.length - 1"
-                  @edit="editRule(rule)"
-                  @toggle="runAction(() => list.toggle(rule))"
-                  @move="(delta) => runAction(() => list.move(rule.id, delta))"
-                />
-                <div class="rules-page__pad">
-                  <AppButton
-                    size="form"
-                    icon="plus"
-                    @click="newRule()"
-                  >
-                    New rule
-                  </AppButton>
-                </div>
-              </template>
-            </div>
-          </section>
+              </div>
+            </section>
+          </PageSide>
 
           <section
             class="rules-page__right"

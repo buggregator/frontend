@@ -1,19 +1,22 @@
 <script lang="ts" setup>
 import { useMediaQuery, useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import {
   PageFrame,
   OBSERVABILITY_PHONE_QUERY,
+  LogLineDetails,
   LogLineRow,
   ObservabilityTabs,
   SetupHelpButton,
   SetupGuide
 } from '@/widgets/ui'
-import { useNavVariant } from '@/shared/lib/shell'
+import { formatDate } from '@/shared/lib/formats'
+import { useNavVariant, usePageSide } from '@/shared/lib/shell'
+import { useKeyboardNav } from '@/shared/lib/use-keyboard-nav'
 import { useVirtualFeed } from '@/shared/lib/use-virtual-feed'
 import { PERIOD_OPTIONS, useEventsStore } from '@/shared/stores'
-import { AppButton, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, PageSide, PeriodSelect, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { BarHistogram } from '@/shared/ui/bar-histogram'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import {
@@ -208,12 +211,33 @@ const bars = computed(() => toLogBars(histogram.value, filters.value.window, dat
 // ---- rows ---------------------------------------------------------------------
 const rowKey = (line: LogLine) => `log-${line.source}-${line.id}`
 const keys = computed(() => rows.value.map(rowKey))
-const { scroller, range, padTop, padBottom } = useVirtualFeed(keys, { estimate: 30, firstPage: 60 })
+const { scroller, range, padTop, padBottom, scrollToKey } = useVirtualFeed(keys, { estimate: 30, firstPage: 60 })
 const rendered = computed(() => rows.value.slice(range.value.start, range.value.end))
 
 const expanded = ref(new Set<string>())
-const isExpanded = (line: LogLine) => expanded.value.has(logKey(line))
+// In a shell with a place beside the page (Desk) one line is open there, the
+// newest until another is picked; the keys go from line to line.
+const { isOn: isBeside } = usePageSide('detail')
+const picked = shallowRef<LogLine>()
+const opened = computed(() => (isBeside.value ? (picked.value ?? rows.value[0]) : undefined))
+const { focusedId, select } = useKeyboardNav(keys, {
+  ownsKey: (e) => isBeside.value && !['Enter', 'Escape'].includes(e.key),
+  scrollToId: (key) => scrollToKey(key, 'auto')
+})
+watch(focusedId, (key) => {
+  const line = key && rows.value.find((row) => rowKey(row) === key)
+  if (line) picked.value = line
+})
+// Another question is another list.
+watch(filters, () => ((picked.value = undefined), select(null)))
+const pick = (line: LogLine) => {
+  picked.value = line
+  select(rowKey(line))
+}
+const isExpanded = (line: LogLine) =>
+  opened.value ? logKey(line) === logKey(opened.value) : expanded.value.has(logKey(line))
 const setExpanded = (line: LogLine, open: boolean) => {
+  if (isBeside.value) return pick(line)
   const next = new Set(expanded.value)
   if (open) next.add(logKey(line))
   else next.delete(logKey(line))
@@ -316,6 +340,7 @@ const setExpanded = (line: LogLine, open: boolean) => {
               :line="line"
               :terms="words"
               :expanded="isExpanded(line)"
+              :is-beside="isBeside"
               @update:expanded="setExpanded(line, $event)"
             />
           </div>
@@ -331,6 +356,26 @@ const setExpanded = (line: LogLine, open: boolean) => {
             </AppButton>
           </div>
         </div>
+        <PageSide
+          v-if="isBeside && opened && view === 'list'"
+          name="detail"
+        >
+          <section
+            class="logs-page__opened"
+            aria-label="The opened line"
+            data-test="logs-opened"
+          >
+            <p class="logs-page__opened-head">
+              <b :data-level="opened.level">{{ logLevelLabel(opened.level) }}</b>
+              {{ opened.channel || opened.service_name }}
+              <time :datetime="opened.timestamp">{{ formatDate(opened.timestamp, 'DD.MM.YYYY HH:mm:ss.SSS') }}</time>
+            </p>
+            <LogLineDetails
+              :key="logKey(opened)"
+              :line="opened"
+            />
+          </section>
+        </PageSide>
       </template>
     </div>
   </PageFrame>
@@ -354,6 +399,19 @@ const setExpanded = (line: LogLine, open: boolean) => {
   @apply flex-1 min-h-0 overflow-y-auto;
   // useVirtualFeed keeps the first visible line in place itself.
   overflow-anchor: none;
+}
+
+.logs-page__opened {
+  padding: 14px 16px 24px;
+}
+
+.logs-page__opened-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-bottom: 12px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
 }
 
 .logs-page__more {

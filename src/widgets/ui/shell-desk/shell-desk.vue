@@ -24,6 +24,7 @@ const pane = usePane()
 <style lang="scss" src="./desk.scss"></style>
 <style lang="scss">
 .desk-page {
+  display: flex;
   flex: 1;
   min-width: 0;
   height: 100%;
