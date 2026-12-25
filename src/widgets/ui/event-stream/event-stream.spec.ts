@@ -11,7 +11,7 @@ import EventStream from './event-stream.vue'
 import { errorEvent, logEvent, mailEvent, streamEvents, streamTraces } from './stream-mocks'
 import { useStreamPrefs } from './use-stream-prefs'
 
-const router = { push: vi.fn(), replace: vi.fn() }
+const router = { push: vi.fn(), replace: vi.fn(), beforeEach: () => () => {}, afterEach: () => () => {}, onError: () => () => {} }
 vi.mock('vue-router', async (original) => ({
   ...(await original<object>()),
   useRouter: () => router,
@@ -76,6 +76,7 @@ const bar = () => wrapper.find('[data-test="new-events-bar"]')
 describe('EventStream', () => {
   beforeEach(() => {
     localStorage.clear()
+    Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
     setActivePinia(createPinia())
     getTraces.mockReset().mockResolvedValue({ data: streamTraces })

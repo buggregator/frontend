@@ -22,6 +22,9 @@ import StreamGroup from './stream-group.vue'
 import type { StreamGroup as Group, StreamLine } from './types'
 import { useFollowNewest } from './use-follow-newest'
 import { useHeldEvents } from './use-held-events'
+import { useKeepInSight } from './use-keep-in-sight'
+import { usePendingNavigation } from './use-pending-navigation'
+import { useReveal } from './use-reveal'
 import { useSeconds } from './use-seconds'
 import { useStreamKeys } from './use-stream-keys'
 import { useStreamNews } from './use-stream-news'
@@ -123,19 +126,13 @@ const onTarget = (id: string, act: (uuid: string) => unknown) => {
   if (target) act(target.uuid)
 }
 
-// Heights of rows that were never on screen are a guess: a long jump may miss
-// at first, and hits once the rows around are measured.
-const reveal = async (id: string) => {
+const { reveal, revealAtOnce } = useReveal(async (id) => {
   const key = lines.value.get(id)?.key
-  for (let i = 0; key && i < 4 && !document.getElementById(id); i++) {
-    await scrollToKey(key, 'auto')
-    await new Promise(requestAnimationFrame)
-  }
-  document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' })
-}
+  if (key) await scrollToKey(key, 'auto')
+})
 const { focusedId, focusOn, select, step } = useKeyboardNav(lineIds, {
   ownsKey: usePane()?.ownsKey,
-  scrollToId: reveal,
+  scrollToId: revealAtOnce,
   onOpen: (id) => open(lines.value.get(id)?.line),
   onDelete: (id) => removeLine(lines.value.get(id)?.line),
   onLock: (id) => onTarget(id, toggleFavorite),
@@ -158,14 +155,20 @@ useStreamKeys({ nextError, showNew })
 // ---- beside the open event ----
 const isLoading = computed(() => listState.value === 'loading')
 const isReady = computed(() => listState.value === 'ready')
-const { openId, openLine, canShow } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
+const { openId, openLine, isBeside } = useStreamPane({ rows: lines, opens, reveal, isLoading, focusedId, select, step })
 
+useKeepInSight(scroller, () => openLine.value?.id)
 useFollowNewest({
   groups,
   asked,
   isReady,
-  // Not a step in the history of the browser: they may come by the second.
-  show: (line) => canShow() && router.replace(eventLink(opens(line)))
+  isBlocked: usePendingNavigation(),
+  show: (line) => {
+    if (!isBeside.value) return
+    // Not a step in the history of the browser: they may come by the second.
+    router.replace(eventLink(opens(line)))
+    reveal(line.id)
+  }
 })
 const { fresh, note } = useStreamNews({ events: visibleEvents, asked, isReady, openLine })
 </script>

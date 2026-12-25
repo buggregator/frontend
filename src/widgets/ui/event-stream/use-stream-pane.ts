@@ -37,7 +37,7 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
 
   // A list that takes the whole screen is not left by itself: there the keys
   // only mark a row, and what comes does not open.
-  const canShow = () => !!openId.value || (pane?.isBeside.value ?? true)
+  const isBeside = computed(() => pane?.isBeside.value ?? true)
 
   watch(
     () => [openId.value, openLine.value?.id] as const,
@@ -81,9 +81,9 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
     step: (by) => {
       step(by)
       const line = focused()
-      if (line && line.id !== openLine.value?.id && canShow()) router.push(eventLink(opens(line)))
+      if (line && line.id !== openLine.value?.id && (openId.value || isBeside.value)) router.push(eventLink(opens(line)))
     }
   }))
 
-  return { openId, openLine, canShow }
+  return { openId, openLine, isBeside }
 }

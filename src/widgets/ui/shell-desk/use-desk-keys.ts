@@ -42,7 +42,9 @@ export const useDeskKeys = (o: Options) => {
     if (e.defaultPrevented) return false
     const id = shortcutFor('event-list', e.key)
     // Moving, Enter and Esc are handled below, for lists of any kind.
-    if (id === 'list-next' || id === 'list-prev' || id === 'list-clear') return false
+    if (id === 'list-next' || id === 'list-prev') return false
+    // In a wide list nothing is open: Esc clears the mark.
+    if (id === 'list-clear') return o.isWide.value
     if (id === 'list-open') return (o.isPhone.value || o.isWide.value) && !isIn(o.detailEl)
     if (id) return true
     return !(isIn(o.detailEl) && hasSearch(o.detailEl))
@@ -89,7 +91,9 @@ export const useDeskKeys = (o: Options) => {
   // The focused row is open already: Enter has nothing to open.
   const isOnOpenRow = () => {
     const row = o.openId.value && !o.passive.value && rowOf(o.openId.value)
-    return !!row && row === document.activeElement
+    const el = document.activeElement
+    // A click leaves the focus on the link in the row.
+    return !!row && (row === el || (row.contains(el) && !!el?.matches('a[href]')))
   }
 
   // On the window: after what listens on the document, so a key it used is known.

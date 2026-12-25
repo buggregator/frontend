@@ -43,7 +43,8 @@ export const groupEvents = (
     near = at
     const traceId = traceIdOf(event)
     // Projects never mix, even in one trace.
-    const key = byTrace && traceId ? `t:${event.project ?? ''}:${traceId}` : event.uuid
+    // Not the bare uuid: whoever looks for the row of an event would get the group.
+    const key = byTrace && traceId ? `t:${event.project ?? ''}:${traceId}` : `e:${event.uuid}`
     const group = groups.get(key)
     if (group) {
       group.events.unshift(event)
