@@ -4,6 +4,7 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { isCommandPaletteOpen, paletteKeyCaption } from '@/shared/lib/command-palette'
+import { lazyWindow } from '@/shared/lib/lazy-window'
 import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar } from '@/shared/ui'
@@ -13,7 +14,7 @@ import type { ShownWord } from './use-desk-words'
 import { useFitting } from './use-fitting'
 
 // Comes when it is opened: the first load does without it.
-const DeskWordList = defineAsyncComponent(() => import('./desk-word-list.vue'))
+const DeskWordList = lazyWindow(() => import('./desk-word-list.vue').then((m) => m.default))
 
 // The menu of «Desk»: one line of words. What does not fit is under «More».
 const props = defineProps<{ words: ShownWord[]; waiting: ShownWord[]; menu: ReturnType<typeof useMenu> }>()

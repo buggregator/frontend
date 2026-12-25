@@ -8,6 +8,8 @@ export const PAGE_TYPES = {
   ALL_EVENT_TYPES,
 } as const
 
+// The one list of names: the menus, the filter «Type», the keys, the titles and
+// the empty pages all say these.
 export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title: string, sidebarTitle: string, iconName: string, eventType: EventTypes | typeof ALL_EVENT_TYPES }} = {
   [PAGE_TYPES.ALL_EVENT_TYPES]: {
     title: 'Home',
@@ -16,7 +18,8 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     eventType: ALL_EVENT_TYPES,
   },
   [PAGE_TYPES.Sentry]: {
-    title: 'Sentry',
+    title: 'Errors',
+    // The menu of today opens all of Sentry with it.
     sidebarTitle: 'Sentry',
     iconName: 'sentry',
     eventType: EventTypes.Sentry,
@@ -28,14 +31,14 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     eventType: EventTypes.Profiler,
   },
   [PAGE_TYPES.Smtp]: {
-    title: 'SMTP',
-    sidebarTitle: 'SMTP',
+    title: 'Mail',
+    sidebarTitle: 'Mail',
     iconName: 'smtp',
     eventType: EventTypes.Smtp,
   },
   [PAGE_TYPES.HttpDump]: {
-    title: 'Http Dump',
-    sidebarTitle: 'HTTP dumps',
+    title: 'HTTP',
+    sidebarTitle: 'HTTP',
     iconName: 'http-dump',
     eventType: EventTypes.HttpDump,
   },
@@ -46,8 +49,8 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     eventType: EventTypes.Inspector,
   },
   [PAGE_TYPES.VarDump]: {
-    title: 'Var Dump',
-    sidebarTitle: 'Var dumps',
+    title: 'Var dump',
+    sidebarTitle: 'Var dump',
     iconName: 'var-dump',
     eventType: EventTypes.VarDump,
   },
@@ -58,7 +61,7 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     eventType: EventTypes.Monolog,
   },
   [PAGE_TYPES.RayDump]: {
-    title: 'Ray Dump',
+    title: 'Ray',
     sidebarTitle: 'Ray',
     iconName: 'ray',
     eventType: EventTypes.RayDump,
@@ -100,9 +103,9 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     eventType: EventTypes.SentryLog,
   },
   [PAGE_TYPES.XdebugTrace]: {
-    title: 'Xdebug Trace',
-    // Function traces of PHP, not distributed traces (Sentry/OTel, #9237).
-    sidebarTitle: 'Xdebug function traces',
+    // Of PHP, not distributed traces (Sentry/OTel, #9237).
+    title: 'Function traces',
+    sidebarTitle: 'Function traces',
     iconName: 'call-tree',
     eventType: EventTypes.XdebugTrace,
   }

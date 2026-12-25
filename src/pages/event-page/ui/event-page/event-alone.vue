@@ -21,7 +21,7 @@ const withTabs = computed(() => hasEventTabs(props.event?.type))
   <PageFrame
     :title="eventId.substring(0, 8)"
     :title-hint="eventId"
-    :heading="`${title || 'Event'} event`"
+    :heading="kind === 'Event' ? kind : `${kind} event`"
     :crumbs="[{ label: title, to: list }]"
     :toolbar="withTabs"
   >

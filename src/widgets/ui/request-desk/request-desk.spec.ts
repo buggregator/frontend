@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { eventKind } from '@/shared/constants'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName, type ServerEvent } from '@/shared/types'
 import RequestDesk from './request-desk.vue'
@@ -24,7 +25,7 @@ const open = async (path: string) => {
   const Page = defineComponent({
     setup: () => () => {
       const id = String(router.currentRoute.value.params.id)
-      return h(RequestDesk, { eventId: id, event: EVENTS[id] ?? null, isMissing: isMissing.value, list: '/', title: 'Event' }, () => h('i', { class: 'state' }))
+      return h(RequestDesk, { eventId: id, event: EVENTS[id] ?? null, isMissing: isMissing.value, list: '/', title: 'Event', kind: EVENTS[id] ? eventKind(EVENTS[id].type) : 'Event' }, () => h('i', { class: 'state' }))
     }
   })
   const router = createRouter({

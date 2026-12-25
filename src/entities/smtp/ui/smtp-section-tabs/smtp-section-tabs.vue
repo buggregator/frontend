@@ -23,7 +23,7 @@ const tabs = computed<TabItem[]>(() => [
     as="link"
     :tabs="tabs"
     :current="current"
-    label="SMTP"
+    label="Mail"
     test-prefix="smtp-tab-"
   />
 </template>

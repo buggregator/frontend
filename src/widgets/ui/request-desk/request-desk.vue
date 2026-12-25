@@ -2,7 +2,6 @@
 import { computed, toRef, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RequestTimeline, spansWithRoot } from '@/entities/sentry'
-import { eventKind } from '@/shared/constants'
 import { eventLink } from '@/shared/lib/event-link'
 import { usePane, type OpenedEventProps } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
@@ -59,8 +58,7 @@ const events = computed(() => {
   return props.event && !own.some(({ uuid }) => uuid === props.eventId) ? [...own, props.event] : own
 })
 const head = computed(() => deskTitleOf({ items: items.value, detail: detail.value, events: events.value }, now.value))
-const kind = computed(() => (props.event ? eventKind(props.event.type) : props.title || 'Event'))
-const name = computed(() => (isRequest.value ? `${head.value.verb} ${head.value.name}`.trim() : kind.value))
+const name = computed(() => (isRequest.value ? `${head.value.verb} ${head.value.name}`.trim() : props.kind))
 const startedAt = computed(() => (isRequest.value ? head.value.startedAt : (props.event?.timestamp ?? 0)))
 
 // ---- the open section ----
@@ -294,33 +292,31 @@ const extra = computed<EventSection[]>(() => {
 </template>
 
 <style lang="scss" scoped>
+// Parts of the head itself: the names of the services give way first, then the
+// name of the request; its state and time stay whole.
 .request-desk__facts {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  max-width: 60%;
-  overflow: hidden;
+  display: contents;
   color: var(--text-2);
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+
+  > * {
+    flex: none;
+  }
+
+  > .request-desk__services {
+    flex: 0 1000 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .request-desk__running {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.request-desk__facts > :not(.request-desk__services) {
-  flex: none;
-}
-
-.request-desk__services {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .request-desk__part {
@@ -344,9 +340,11 @@ const extra = computed<EventSection[]>(() => {
 // A phone: a line of its own under the name and the buttons.
 @media (max-width: 700px) {
   .request-desk__facts {
+    display: flex;
+    gap: 12px;
+    align-items: center;
     order: 1;
     width: 100%;
-    max-width: none;
     padding: 0 8px 8px;
   }
 

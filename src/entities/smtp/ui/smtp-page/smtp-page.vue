@@ -112,7 +112,7 @@ const ruleFromMail = computed(() => mailRuleLink(mailRuleSeed(props.event.id, pa
         icon="filter"
         data-test="smtp-rule-from-mail"
       >
-        Make rule from this mail
+        Make a rule
       </AppButton>
     </template>
   </EventView>

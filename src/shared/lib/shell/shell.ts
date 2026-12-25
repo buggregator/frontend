@@ -35,8 +35,10 @@ export type OpenedEventProps = {
   isMissing: boolean
   // The page it was opened from, by its address.
   list: string
-  // Of the type, in the header.
+  // The page of its type, for the way back.
   title: string
+  // What one event of its type is called; «Event» until the type is known.
+  kind: string
 }
 
 const current = shallowRef<Shell | null>(null)

@@ -85,7 +85,7 @@ describe('SentryQueuesPage', () => {
     answer(() => list([]), () => json(summary(0)))
     const guide = (await render()).get('[data-test="queues-empty"]')
     expect(guide.attributes('data-section')).toBe('queues')
-    expect(guide.attributes('data-kicker')).toBe('Sentry · Queues')
+    expect(guide.attributes('data-kicker')).toBe('Queues')
   })
 
   it('no job in a shorter period: says so, and shows all time on request', async () => {

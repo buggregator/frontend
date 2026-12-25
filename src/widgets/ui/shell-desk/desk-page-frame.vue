@@ -21,7 +21,7 @@ const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
 
 <template>
   <div class="desk-sheet" :class="{ 'desk-sheet--full': !isDetail }">
-    <header v-if="!headless" class="desk-sheet__head app-header">
+    <header v-if="!headless" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--detail': isDetail }">
       <button
         v-if="isDetail && desk?.isPhone.value"
         type="button"
@@ -172,6 +172,13 @@ const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
 
   .desk-sheet__title {
     flex: 1;
+  }
+
+  // Beside its buttons a name would keep three letters: a line of its own.
+  .desk-sheet__head--detail .desk-sheet__title {
+    flex: 0 0 100%;
+    order: 1;
+    padding: 0 8px 4px;
   }
 
   .desk-sheet__line {

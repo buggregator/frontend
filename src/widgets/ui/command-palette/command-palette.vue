@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { type Command, filterCommands, hiddenMatch } from '@/shared/lib/command-palette'
+import { useTypedKeys } from '@/shared/lib/lazy-window'
 import { AppDialog, HighlightText, IconSvg } from '@/shared/ui'
 import { usePaletteCommands } from './use-palette-commands'
 
@@ -17,7 +18,7 @@ const listId = `${uid}-list`
 const optionId = (index: number) => `${uid}-option-${index}`
 
 const commands = usePaletteCommands()
-const query = ref('')
+const query = ref(useTypedKeys())
 const sections = computed(() => filterCommands(commands.value, query.value))
 const flat = computed(() => sections.value.flatMap((section) => section.commands))
 const activeIndex = ref(0)

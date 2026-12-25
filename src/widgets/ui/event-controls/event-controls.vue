@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { REST_API_URL } from '@/shared/lib/io'
 import { usePane } from '@/shared/lib/shell'
+import { useEventActions } from '@/shared/lib/use-event-actions'
 import { useEvents } from '@/shared/lib/use-events'
 import type { Uuid } from '@/shared/types'
 import { AppButton } from '@/shared/ui'
@@ -14,6 +15,8 @@ import { AppButton } from '@/shared/ui'
 const props = defineProps<{ eventId: Uuid; list: string; linkOnly?: boolean }>()
 
 const { events } = useEvents()
+const { isFavorite, toggleFavorite } = useEventActions()
+const starred = computed(() => isFavorite(props.eventId))
 const router = useRouter()
 // Of the pane the event is in: beside a list the address may be the list's.
 const route = useRoute()
@@ -76,6 +79,17 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
   >
     <span class="header-word">JSON</span>
   </AppButton>
+
+  <AppButton
+    v-if="!linkOnly"
+    icon="star"
+    icon-only
+    :icon-filled="starred"
+    :pressed="starred"
+    :label="starred ? 'Remove from favorites' : 'Add to favorites'"
+    data-test="event-star"
+    @click="toggleFavorite(eventId)"
+  />
 
   <AppButton
     v-if="!linkOnly"

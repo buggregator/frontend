@@ -55,7 +55,7 @@ describe('ShellToday: the header', () => {
       { title: 'checkout.pay', crumbs: [{ label: 'Traces', to: '/traces' }] },
       'Home/Traces/checkout.pay'
     ],
-    [RouteName.SmtpRules, { title: 'Rules', crumbs: [{ label: 'SMTP' }] }, 'Home/SMTP'],
+    [RouteName.SmtpRules, { title: 'Rules', crumbs: [{ label: 'Mail' }] }, 'Home/Mail'],
     [RouteName.NotFound, { title: 'Page not found' }, 'Page not found'],
     [undefined, { title: 'Page not found' }, 'Page not found']
   ])('%s: «%s» reads %s', async (name, props, text) => {

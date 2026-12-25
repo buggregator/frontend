@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import { hasCommandModifier } from '../use-keyboard-nav'
 
 const ITEMS = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]'
 
@@ -42,6 +43,8 @@ export const useMenuKeys = (root: Ref<HTMLElement | null | undefined>, onClose: 
         onClose()
         break
       default:
+        // A letter is no shortcut of the page behind: «x» would delete an event.
+        if (e.key.length === 1 && !hasCommandModifier(e)) e.stopPropagation()
         return
     }
 

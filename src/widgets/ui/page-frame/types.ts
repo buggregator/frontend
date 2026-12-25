@@ -14,7 +14,8 @@ export type PageFrameProps = {
   // The whole title, where the header shows a short one.
   titleHint?: string
   // How many the list has: «13 of 500» while filtered.
-  count?: { shown: number; total?: number | null } | null
+  // `inTabs`: the tabs of the page say it too, where a look draws them.
+  count?: { shown: number; total?: number | null; inTabs?: boolean } | null
   // A second row of the header, filled by the page's parts (HeaderToolbarPortal).
   toolbar?: boolean
   // No header: the page is a screen of its own (Home with nothing in it yet).
