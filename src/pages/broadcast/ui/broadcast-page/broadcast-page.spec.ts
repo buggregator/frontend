@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import type { BroadcastEvent } from '@/entities/broadcast'
 import { broadcastMocks, broadcastOrderStatusMock } from '@/entities/broadcast/mocks'
 import { useEventsStore } from '@/shared/stores'
@@ -15,7 +15,13 @@ const replace = vi.fn()
 
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace }) }))
 vi.mock('@/shared/lib/use-events', () => ({
-  useEvents: () => ({ events: { items, getAll, getItem } })
+  useEvents: () => ({ events: { items, getAll, getItem } }),
+  useKindList: () => ({
+    items: computed(() => items.value.filter((e) => e.type === 'broadcast')),
+    load: computed(() => ({ state: useEventsStore().listState, error: useEventsStore().listError })),
+    hasOlder: ref(false),
+    loadOlder: vi.fn()
+  })
 }))
 // The page's frame and the setup help have tests of their own.
 vi.mock('@/widgets/ui', async () => ({

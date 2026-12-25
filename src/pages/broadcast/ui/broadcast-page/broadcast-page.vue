@@ -9,6 +9,7 @@ import {
   SetupGuide
 } from '@/widgets/ui'
 import { FeedBar } from '@/widgets/ui/feed-bar'
+import { FeedOlder } from '@/widgets/ui/feed-older'
 import {
   ALL_CHANNELS,
   BroadcastChannelList,
@@ -19,7 +20,7 @@ import {
 } from '@/entities/broadcast'
 import { PAGES_SETTINGS } from '@/shared/constants'
 import { usePageSide } from '@/shared/lib/shell'
-import { useEvents } from '@/shared/lib/use-events'
+import { useEvents, useKindList } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 import {
@@ -46,13 +47,16 @@ const ORDER_OPTIONS: SegmentedOption<'newest' | 'oldest'>[] = [
 const route = useRoute()
 const router = useRouter()
 const { events } = useEvents()
-const { searchQuery, listState, listError, keptIds } = storeToRefs(useEventsStore())
+const { searchQuery, keptIds } = storeToRefs(useEventsStore())
+const { items, load, hasOlder, loadOlder } = useKindList(() => TYPE)
+const listState = computed(() => load.value.state)
+const listError = computed(() => load.value.error)
 
 // An event a link opened that the loaded list does not have (older than the
 // list, or another period): fetched by uuid and kept here.
 const fetched = ref<BroadcastEvent[]>([])
 const all = computed(() => {
-  const list = events.items.value.filter((e) => e.type === TYPE) as BroadcastEvent[]
+  const list = items.value as BroadcastEvent[]
   const known = new Set(list.map((e) => e.uuid))
   return [...list, ...fetched.value.filter((e) => !known.has(e.uuid))]
 })
@@ -317,6 +321,12 @@ const count = computed(() =>
                   compact
                   :title="`No event here matches “${query.trim()}”`"
                   data-test="bc-no-match"
+                />
+                <!-- By the button only: a channel may have few of them. -->
+                <FeedOlder
+                  v-if="hasOlder"
+                  is-narrowed
+                  @load="loadOlder"
                 />
               </div>
             </template>

@@ -6,12 +6,14 @@ import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
 import { usePaneTitle, useShell } from '@/shared/lib/shell'
 import { useEventUpdates, useEvents } from '@/shared/lib/use-events'
+import { useEventsStore } from '@/shared/stores'
 import { type EventId, type PageEventTypes, type ServerEvent, isEventType } from '@/shared/types'
 import { SkeletonLoader } from '@/shared/ui/skeleton-loader'
 import { StatusPanel } from '@/shared/ui/status-panel'
 import EventAlone from './event-alone.vue'
 
 const route = useRoute()
+const eventsStore = useEventsStore()
 const shell = useShell()
 // The router keeps this page when only :id changes (a desktop notification
 // opens another error while one is open), so the id is read live.
@@ -88,6 +90,7 @@ watch(
   (id, old) => {
     // Leaving for another page also changes the route: nothing to load then.
     if (!id) return
+    eventsStore.openedId = id
     if (old !== undefined) serverEvent.value = null
     getEvent()
   },

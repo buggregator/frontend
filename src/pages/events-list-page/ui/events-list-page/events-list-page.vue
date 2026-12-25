@@ -15,7 +15,7 @@ import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { useNavVariant } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
-import { useSettingsStore } from '@/shared/stores'
+import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import {
   EventTypes,
   RouteName,
@@ -47,10 +47,9 @@ const isSmtp = computed(() => type.value === EventTypes.Smtp && !isFavorites.val
 // HTTP dumps: Requests | Proxy rules tabs, on a server that has the rules.
 const isHttpDump = computed(() => type.value === EventTypes.HttpDump && !isFavorites.value)
 const { events, getItemsCount } = useEvents()
-const httpDumps = computed(
-  () => events.items.value.filter((e) => e.type === EventTypes.HttpDump).length
-)
-const smtpStatus = useSmtpFeedStatus(events.items)
+const eventsStore = useEventsStore()
+const httpDumps = computed(() => getItemsCount.value(EventTypes.HttpDump))
+const smtpStatus = useSmtpFeedStatus(computed(() => eventsStore.eventsOf(EventTypes.Smtp)))
 const smtpStatusValue = smtpStatus.status
 
 // The page's own filters, in the address: ?type=sentry&type=monolog on All

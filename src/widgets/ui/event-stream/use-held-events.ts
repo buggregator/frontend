@@ -9,11 +9,13 @@ import type { ServerEvent } from '@/shared/types'
 export const useHeldEvents = (
   events: Ref<ServerEvent<unknown>[]>,
   isReading: Ref<boolean>,
-  question: Ref<unknown>
+  question: Ref<unknown>,
+  // Older ones loaded meanwhile are not held.
+  isOlder: (id: string) => boolean = () => false
 ) => {
   // The events there were when the reading began; null: nothing is held.
   const kept = shallowRef<Set<string> | null>(null)
-  const isHeld = ({ uuid }: ServerEvent<unknown>) => !!kept.value && !kept.value.has(uuid)
+  const isHeld = ({ uuid }: ServerEvent<unknown>) => !!kept.value && !kept.value.has(uuid) && !isOlder(uuid)
 
   const held = computed(() => events.value.filter(isHeld))
   const shown = computed(() => (held.value.length ? events.value.filter((e) => !isHeld(e)) : events.value))

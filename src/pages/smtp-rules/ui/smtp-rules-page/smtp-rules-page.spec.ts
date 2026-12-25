@@ -12,7 +12,7 @@ const mails = [
 ]
 
 vi.mock('@/shared/lib/use-events', () => ({
-  useEvents: () => ({ events: { items: computed(() => mails) } })
+  useKindList: () => ({ items: computed(() => mails) })
 }))
 
 vi.mock('@/widgets/ui', async () => ({

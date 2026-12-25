@@ -26,6 +26,9 @@ const FeedFilterHiddenNote = defineAsyncComponent(
   () => import('../feed-bar/feed-filter-hidden-note.vue')
 )
 
+// Only a list that does not end needs it.
+const FeedOlder = defineAsyncComponent(() => import('../feed-older').then((m) => m.FeedOlder))
+
 const props = withDefaults(defineProps<FeedProps>(), {
   title: '',
   favoritesOnly: false,
@@ -40,10 +43,10 @@ const emit = defineEmits<{ 'clear-filter': []; count: [shown: number, total: num
 const { events } = useEvents()
 const eventsStore = useEventsStore()
 const settingsStore = useSettingsStore()
-const { listState, listError, keptIds, filters: feedFilters } = storeToRefs(eventsStore)
+const { keptIds, filters: feedFilters } = storeToRefs(eventsStore)
 
 const { remove, toggleFavorite, toggleSticky, copyPayload } = useEventActions()
-const { pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
+const { load, older, pageTitle, stickyEvents, stickyIdSet, visibleEvents, total, debouncedSearch } = useFeedEvents(props)
 
 // Feed filters (frontend#225) are mirrored in the page address.
 useFeedFiltersRoute()
@@ -156,11 +159,11 @@ usePaneTitle(pageTitle)
 
     <!-- Above the cards: live events keep coming after a failed load. -->
     <StatusPanel
-      v-if="listState === 'error'"
+      v-if="load.state === 'error'"
       tone="error"
       :compact="visibleEvents.length > 0"
       title="Could not load events"
-      :text="listError"
+      :text="load.error"
       action-label="Try again"
       @action="events.getAll()"
     />
@@ -223,6 +226,11 @@ usePaneTitle(pageTitle)
           }"
         />
       </div>
+      <FeedOlder
+        v-if="older"
+        v-bind="older"
+        :root="scroller"
+      />
       <!-- Room for the key hint bar, so it does not cover the last card. -->
       <div
         v-if="showHintBar"
@@ -232,7 +240,7 @@ usePaneTitle(pageTitle)
     </div>
 
     <FeedEmpty
-      v-else-if="listState !== 'error'"
+      v-else-if="load.state !== 'error'"
       v-bind="props"
       :search="debouncedSearch"
       :has-sticky="stickyEvents.length > 0"
@@ -245,6 +253,10 @@ usePaneTitle(pageTitle)
         <slot name="empty" />
       </template>
     </FeedEmpty>
+    <FeedOlder
+      v-if="older && !visibleEvents.length"
+      v-bind="older"
+    />
   </div>
 </template>
 

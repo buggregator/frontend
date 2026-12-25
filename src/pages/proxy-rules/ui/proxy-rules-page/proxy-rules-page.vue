@@ -10,8 +10,9 @@ import {
   type ProxyRule,
   type ProxyRuleInput
 } from '@/entities/http-dump'
-import { useEvents } from '@/shared/lib/use-events'
+import { useKindList } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
+import { EventTypes } from '@/shared/types'
 import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { emptyProxyRule, PROXY_RULE_TEMPLATES, toInput, useProxyRules } from '../../lib'
 import { ProxyRuleEditor } from '../proxy-rule-editor'
@@ -28,8 +29,7 @@ const router = useRouter()
 
 const list = useProxyRules()
 const { rules, configRules, ownRules, state } = list
-const { events } = useEvents()
-const dumps = computed(() => events.items.value.filter((e) => e.type === 'http-dump'))
+const { items: dumps } = useKindList(() => EventTypes.HttpDump)
 const hits = computed(() => proxyRuleHits(dumps.value))
 
 // ---- right pane ---------------------------------------------------------

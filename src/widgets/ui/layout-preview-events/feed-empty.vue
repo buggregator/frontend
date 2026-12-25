@@ -16,7 +16,7 @@ const emit = defineEmits<{ 'clear-filter': [] }>()
 
 const router = useRouter()
 const eventsStore = useEventsStore()
-const { events, searchQuery, listState, filters: feedFilters, period } = storeToRefs(eventsStore)
+const { events, searchQuery, filters: feedFilters, period } = storeToRefs(eventsStore)
 
 const feedFiltersText = computed(() =>
   feedFilters.value.map((f) => `${facetLabel(f.key)} ${f.not ? '≠' : '='} ${f.value}`).join(' · ')
@@ -42,7 +42,10 @@ const nothingYet = computed(() => {
 // A search is checked before Favorites: pinned events that do not match the
 // search are still favorites.
 const emptyView = computed(() => {
-  if (listState.value === 'loading' && !events.value.length) return 'loading'
+  // Of its own kind: nobody knows yet whether the server has some.
+  const { state } = eventsStore.feedLoad(props.type)
+  const isKnown = eventsStore.listState === 'loading' && events.value.length > 0
+  if (state === 'loading' && !isKnown) return 'loading'
   if (props.search.trim()) return 'no-match'
   if (props.favoritesOnly) return 'no-favorites'
   if (feedFilters.value.length) return 'no-feed-filter-match'

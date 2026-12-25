@@ -7,6 +7,7 @@ import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { type Pane, type PaneList, type PaneName, providePageSides, type PageSides } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
+import type { EventId } from '@/shared/types'
 import { useStreamPrefs } from '../event-stream/use-stream-prefs'
 import { useMenu } from '../menu'
 import { ShellOverlays, useShellFeed } from '../shell-parts'
@@ -199,10 +200,10 @@ useEventsStore().$onAction(({ name, args, store, after }) => {
   if (name !== 'removeByIds' && name !== 'removeAll') return
   const id = openId.value
   if (place.value !== 'detail' || !id) return
-  const wasThere = store.events.some(({ uuid }) => uuid === id)
+  const wasThere = store.has(id as EventId)
   const offers = paneList.value?.offers ?? []
   after(() => {
-    const there = new Set(store.events.map(({ uuid }) => uuid))
+    const there = new Set(store.allEvents().map(({ uuid }) => uuid))
     const isAsked = name === 'removeByIds' && (args[0] as string[]).includes(id)
     if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id)) return
     const next = nextOf(offers, id, (other) => there.has(other as never))

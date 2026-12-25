@@ -21,6 +21,7 @@ vi.mock('@/shared/lib/use-events', () => ({
       ]),
       clear,
     },
+    getItemsCount: computed(() => () => 2),
     lockedIds: { items: pinnedIds },
   }),
 }))

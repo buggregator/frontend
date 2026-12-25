@@ -16,7 +16,7 @@ const captured = [
 ]
 
 let dumps: unknown[] = captured
-vi.mock('@/shared/lib/use-events', () => ({ useEvents: () => ({ events: { items: computed(() => dumps) } }) }))
+vi.mock('@/shared/lib/use-events', () => ({ useKindList: () => ({ items: computed(() => dumps) }) }))
 vi.mock('@/widgets/ui', async () => ({
   SetupGuide: (await import('@/widgets/ui/setup-guide')).SetupGuide,
   SetupHelpButton: (await import('@/widgets/ui/setup-guide')).SetupHelpButton,
