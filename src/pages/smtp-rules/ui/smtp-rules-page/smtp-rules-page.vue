@@ -30,7 +30,7 @@ import { SmtpRuleRow } from '../smtp-rule-row'
 
 // The Rules tab of the SMTP section (#531, design A): the rules on the left,
 // the editor or the latest replies on the right.
-useTitle('SMTP rules | Buggregator')
+useTitle('Mail rules | Buggregator')
 
 const route = useRoute()
 const router = useRouter()
@@ -165,13 +165,13 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
 })
 
-const crumbs = [{ label: 'SMTP', to: '/smtp' }]
+const crumbs = [{ label: 'Mail', to: '/smtp' }]
 </script>
 
 <template>
   <PageFrame
     title="Rules"
-    heading="SMTP rules"
+    heading="Mail rules"
     :crumbs="crumbs"
   >
     <template #tabs>
@@ -205,7 +205,7 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
 
       <StatusPanel
         v-if="state === 'unsupported'"
-        title="This server has no SMTP rules"
+        title="This server has no mail rules"
         text="SMTP mock rules came with a newer Buggregator server. Update the server to use them."
         data-test="smtp-rules-unsupported"
       />
@@ -213,7 +213,7 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
       <StatusPanel
         v-else-if="state === 'error'"
         tone="error"
-        title="Could not load the SMTP rules"
+        title="Could not load the mail rules"
         text="Is the server reachable? Your rules are safe on the server."
         action-label="Try again"
         data-test="smtp-rules-error"
@@ -260,7 +260,7 @@ const crumbs = [{ label: 'SMTP', to: '/smtp' }]
               <!-- No rules: the server accepts every mail; ready templates. -->
               <StatusPanel
                 v-else-if="state === 'ready' && !rules.length"
-                title="No SMTP rules yet"
+                title="No mail rules yet"
                 compact
                 text="The SMTP server accepts every mail now. Add a rule to answer with an error, a delay or a dropped connection, and test how your app handles it."
                 action-label="New rule"

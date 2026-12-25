@@ -57,17 +57,18 @@ describe('SentryExceptionsPage', () => {
     reloadSentryFilters()
     sentryCounts.value = { exceptions: 0, traces: 0, logs: 0, metrics: 0 }
     countsLoaded.value = true
+    groupedItems.value = []
   })
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
   // Audit 5.16: the timeline feed wrote «Events: N» over the page title.
-  it('names its timeline feed «Sentry Exceptions»', () => {
+  it('names its timeline feed «Errors»', () => {
     const wrapper = mount(SentryExceptionsPage, {
       global: { stubs: { LayoutPreviewEvents: true } },
     })
-    expect(wrapper.findComponent(LayoutPreviewEvents).props('title')).toBe('Sentry Exceptions')
+    expect(wrapper.findComponent(LayoutPreviewEvents).props('title')).toBe('Errors')
   })
 
   // #5980: the level is set in the header; the timeline matches it in the browser.
@@ -123,12 +124,32 @@ describe('SentryExceptionsPage', () => {
     const clear = store.beginClear(EventTypes.Sentry)
     await settle()
     expect(wrapper.findAll('.group')).toHaveLength(0)
+    expect(wrapper.get('[data-test="grouped-cleared"]').text()).toContain('once «Undo» is over')
 
     fetchList.mockClear()
     store.undoClear(clear)
     await settle()
     expect(fetchList).toHaveBeenCalledTimes(1)
     expect(wrapper.findAll('.group')).toHaveLength(1)
+    groupedItems.value = []
+  })
+
+  it('a clear of another project leaves the groups of this one', async () => {
+    useSentryFilters().exceptionsView = 'grouped'
+    groupedItems.value = [{ fingerprint: 'a' }]
+    const store = useEventsStore()
+    store.beginClear(EventTypes.Sentry).project = 'warehouse'
+    const wrapper = mount(SentryExceptionsPage, {
+      global: { stubs: { SentryExceptionGroupCard: { template: '<i class="group" />' }, NoEventsYet: true, RouterLink: RouterLinkStub } }
+    })
+    for (const project of ['storefront', '*']) {
+      store.selectProject(project)
+      await settle()
+      expect(wrapper.findAll('.group')).toHaveLength(1)
+    }
+    store.selectProject('warehouse')
+    await settle()
+    expect(wrapper.findAll('.group')).toHaveLength(0)
     groupedItems.value = []
   })
 

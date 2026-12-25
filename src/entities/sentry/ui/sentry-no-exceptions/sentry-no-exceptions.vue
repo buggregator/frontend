@@ -21,7 +21,7 @@ const arrived = computed(() =>
 
 <template>
   <StatusPanel
-    title="No exceptions yet"
+    title="No errors yet"
     :text="`${arrived} arrived.`"
     data-test="sentry-no-exceptions"
   >

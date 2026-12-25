@@ -150,6 +150,19 @@ describe('CommandPalette', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['ray dump', 'page-ray'],
+    ['var dumps', 'page-var-dump'],
+    ['sentry exceptions', 'page-errors'],
+    ['sentry', 'page-errors'],
+    ['http dumps', 'page-http-dump']
+  ])('the old name «%s» finds %s', async (word, id) => {
+    const { wrapper, type } = await setup()
+    await type(word)
+    expect(document.querySelector(`[data-command="${id}"]`)).not.toBeNull()
+    wrapper.unmount()
+  })
+
   it('names Xdebug traces as function traces', async () => {
     const { wrapper, type } = await setup()
 

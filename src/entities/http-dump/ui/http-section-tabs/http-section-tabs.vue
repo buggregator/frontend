@@ -28,7 +28,7 @@ const isShown = computed(() => props.current === 'rules' || proxyRulesOn.value !
     as="link"
     :tabs="tabs"
     :current="current"
-    label="HTTP dumps"
+    label="HTTP"
     test-prefix="http-tab-"
   />
 </template>

@@ -18,7 +18,7 @@ import { menuEntry, type MenuEntryId } from '../menu/registry'
 type PageRow = { id: MenuEntryId; words?: string[] }
 const PAGES: PageRow[] = [
   { id: 'home', words: ['home'] },
-  { id: 'errors', words: ['sentry', 'exceptions', 'crash'] },
+  { id: 'errors', words: ['sentry exceptions', 'exceptions', 'crash'] },
   { id: 'traces', words: ['trace', 'span', 'otel', 'opentelemetry', 'sentry'] },
   { id: 'logs', words: ['monolog', 'search', 'lines', 'otel', 'opentelemetry', 'sentry', 'trace'] },
   { id: 'metrics', words: ['numbers', 'otel', 'opentelemetry', 'sentry'] },
@@ -30,8 +30,8 @@ const PAGES: PageRow[] = [
   { id: 'smtp', words: ['smtp', 'email'] },
   { id: 'sms', words: ['text message', 'phone'] },
   { id: 'http-dump', words: ['request', 'webhook', 'http dumps'] },
-  { id: 'ray', words: ['debug', 'spatie'] },
-  { id: 'var-dump', words: ['dump', 'symfony'] },
+  { id: 'ray', words: ['ray dump', 'debug', 'spatie'] },
+  { id: 'var-dump', words: ['var dumps', 'symfony'] },
   { id: 'html' },
   { id: 'monolog', words: ['logs', 'logging'] },
   { id: 'broadcast', words: ['pusher', 'reverb', 'websocket', 'echo', 'channels'] },

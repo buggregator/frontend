@@ -111,7 +111,7 @@ const edgeLabel = (e: MapEdge) =>
 
 // The whole map in view while it can be read (down to 70 %); a bigger one pans.
 // As tall as the window leaves: over it the header, the period and the words,
-// under it the list with a line for each place to look at.
+// under it the list with a line for each place to look at. 2: its border.
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const scroller = ref<HTMLElement>()
 const { width: room } = useElementSize(scroller)
@@ -119,7 +119,7 @@ const { height: windowHeight } = useWindowSize()
 const maxHeight = computed(() => Math.max(360, windowHeight.value - 220 - hot.value.length * 38))
 const scale = computed(() =>
   model.value && room.value
-    ? Math.max(0.7, Math.min(1, room.value / model.value.width, maxHeight.value / model.value.height))
+    ? Math.max(0.7, Math.min(1, room.value / model.value.width, (maxHeight.value - 2) / model.value.height))
     : 1
 )
 // More of it below: the edge fades until it is scrolled there.
@@ -407,8 +407,17 @@ const box = (at: { x: number; y: number }) => ({
   background: var(--code-bg);
 }
 
-.svc-map__scroller--more {
-  mask-image: linear-gradient(#000 calc(100% - 56px), transparent);
+// Inside, so the scrollbar under it stays whole.
+.svc-map__scroller--more::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  display: block;
+  height: 56px;
+  margin-top: -56px;
+  background: linear-gradient(transparent, var(--code-bg));
+  pointer-events: none;
 }
 
 .svc-map__stage {
