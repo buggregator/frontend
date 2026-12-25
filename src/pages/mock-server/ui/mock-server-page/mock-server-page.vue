@@ -162,7 +162,10 @@ const createFromRequest = (input: MockRuleInput, from: string) => openEditor(nul
 const duplicate = (rule: MockRule) =>
   openEditor(null, { ...toInput(rule), name: rule.name ? `${rule.name} (copy)` : '' })
 
-useReturnFocus(() => (view.value.kind === 'edit' ? formKey.value : null))
+useReturnFocus(() => {
+  if (view.value.kind === 'import') return 'import'
+  return view.value.kind === 'edit' ? formKey.value : null
+})
 const closeEditor = () => {
   view.value = (view.value.kind === 'edit' && view.value.back) || { kind: 'traffic' }
 }

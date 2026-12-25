@@ -197,6 +197,14 @@ const copyCode = () => {
           @dblclick="toggleView"
         />
 
+        <!-- On a narrow card the head has no room for it. -->
+        <p
+          v-if="isCollapsed && (title || subtitle)"
+          class="preview-card__folded"
+        >
+          {{ title || subtitle }}
+        </p>
+
         <div
           v-if="!isCollapsed"
           class="preview-card__body"
@@ -302,7 +310,26 @@ const copyCode = () => {
   -webkit-line-clamp: 6;
 }
 
+.preview-card__folded {
+  display: none;
+}
+
 @container card (max-width: 640px) {
+  // In line with the type and the time, whatever the shape of the tile.
+  .preview-card__tile {
+    align-self: center;
+  }
+
+  .preview-card__folded {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 4px 4px 0 0;
+    overflow: hidden;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .preview-card__in {
     gap: 0 10px;
     padding: 8px 6px 10px 10px;

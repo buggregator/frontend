@@ -1,11 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { collapsedCardIds } from './collapsed-cards'
 import PreviewCardFooter from './preview-card-footer.vue'
 import PreviewCard from './preview-card.vue'
 
 vi.mock('../../lib/use-events', () => ({
-  useEvents: () => ({ events: { removeById: vi.fn(), getItem: vi.fn() }, lockedIds: { items: ref([]) } }),
+  useEvents: () => ({ events: { removeList: vi.fn(), getItem: vi.fn() }, lockedIds: { items: ref([]) } }),
 }))
 
 const event = { id: 'ev1', type: 'smtp', labels: [], date: null, origin: null, serverName: '', payload: {} }
@@ -36,6 +37,19 @@ describe('PreviewCard', () => {
     expect(again.find('.body').exists()).toBe(false)
     await again.get('.toggle').trigger('click')
     expect(again.find('.body').exists()).toBe(true)
+  })
+
+  // #12616: at 390 px a folded card said only its type and the time.
+  it('says its title under the head when it is folded', async () => {
+    collapsedCardIds.value.clear()
+    const wrapper = mount(PreviewCard, {
+      props: { event, title: 'Order 1024 paid' } as never,
+      global: { stubs: { PreviewCardHeader: { template: '<button class="toggle" @click="$emit(\'toggle-view\')"/>' }, PreviewCardFooter: true, RouterLink: true } },
+    })
+    expect(wrapper.find('.preview-card__folded').exists()).toBe(false)
+    await wrapper.get('.toggle').trigger('click')
+    expect(wrapper.get('.preview-card__folded').text()).toBe('Order 1024 paid')
+    collapsedCardIds.value.clear()
   })
 
   // Audit 5.12: a Sentry message without an environment showed «env null».
