@@ -1,5 +1,5 @@
 import { useEventListener } from '@vueuse/core'
-import { nextTick, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, type Ref } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import type { PaneList } from '@/shared/lib/shell'
 import { shortcutFor } from '@/shared/lib/shortcuts'
@@ -79,6 +79,27 @@ export const useDeskKeys = (o: Options) => {
   }
   const focusList = (id = o.openId.value) =>
     ((id && rowOf(id)) || o.listEl.value)?.focus({ preventScroll: true })
+  // Its row in sight, once the list has loaded it.
+  let stopReveal = () => {}
+  const reveal = (id: string) => {
+    stopReveal()
+    const el = o.listEl.value
+    if (!el) return
+    const show = () => {
+      const row = rowOf(id)
+      row?.scrollIntoView({ block: 'nearest' })
+      return !!row
+    }
+    if (show()) return
+    const observer = new MutationObserver(() => show() && stopReveal())
+    observer.observe(el, { childList: true, subtree: true })
+    const timer = setTimeout(() => stopReveal(), 5000)
+    stopReveal = () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+  }
+  onBeforeUnmount(() => stopReveal())
   // The focused row is open already: Enter has nothing to open.
   const isOnOpenRow = () => {
     const row = o.openId.value && !o.passive.value && rowOf(o.openId.value)
@@ -109,5 +130,5 @@ export const useDeskKeys = (o: Options) => {
     }
   })
 
-  return { listOwns, detailOwns, step, focusDetail, focusList }
+  return { listOwns, detailOwns, step, focusDetail, focusList, reveal }
 }

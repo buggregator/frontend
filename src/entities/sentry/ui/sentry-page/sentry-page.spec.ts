@@ -1,8 +1,11 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ServerEvent } from '@/shared/types'
+import { computed, defineComponent, h, ref, shallowRef } from 'vue'
+import { providePane } from '@/shared/lib/shell'
+import type { EventId, ServerEvent } from '@/shared/types'
 import { useSentry } from '../../lib'
+import { useOpenedErrors } from '../../lib/use-opened-errors'
 import { mockTraceDetail, sentryGoMessageMock, sentryLaravelMock } from '../../mocks'
 import type { Sentry } from '../../types'
 import SentryPage from './sentry-page.vue'
@@ -35,6 +38,34 @@ describe('SentryPage: tabs (#6737 A)', () => {
     // The other panels stay mounted, hidden: their state survives a switch.
     expect(w.get('[data-section="exceptions"]').isVisible()).toBe(false)
     expect(w.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe(request.attributes('id'))
+    w.unmount()
+  })
+})
+
+describe('SentryPage beside a list (#12593)', () => {
+  it('an error nobody picked is not opened yet', async () => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"data":[]}'))))
+    const event = { ...normalizeSentryEvent(sentryLaravelMock as unknown as ServerEvent<Sentry>), id: 'nobody-picked' as EventId }
+    const isPicked = ref(false)
+    const w = mount(
+      defineComponent({
+        setup() {
+          providePane({
+            name: 'detail', width: ref(900), openId: computed(() => event.id),
+            isAddressed: computed(() => false), isPicked: computed(() => isPicked.value),
+            list: shallowRef(), ownsKey: () => true
+          })
+          return () => h(SentryPage, { event })
+        }
+      }),
+      { global: { stubs: { SentryEventFeedback: true, SentryException: true, SentryPageBreadcrumbs: true, SentryPageRequest: true } } }
+    )
+    const { isOpened } = useOpenedErrors()
+    expect(isOpened(event.id)).toBe(false)
+    isPicked.value = true
+    await flushPromises()
+    expect(isOpened(event.id)).toBe(true)
     w.unmount()
   })
 })

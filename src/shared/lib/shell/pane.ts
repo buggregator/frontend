@@ -34,6 +34,8 @@ export type Pane = {
   openId: ComputedRef<string | undefined>
   // The address is of this pane's page: it names the browser tab.
   isAddressed: ComputedRef<boolean>
+  // The person chose what is in the pane, or acted in it: the shell alone did not.
+  isPicked: ComputedRef<boolean>
   // Filled by the list while it is on screen.
   list: ShallowRef<PaneList | undefined>
   // Both panes listen for the same keys on the document: which one acts.
