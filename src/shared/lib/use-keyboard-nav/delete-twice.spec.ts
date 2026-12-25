@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref, type Ref } from 'vue'
 import { useKeyboardNav } from './use-keyboard-nav'
 
@@ -8,6 +8,7 @@ const press = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown
 let focused: Ref<string | null>
 const ids = ref<string[]>([])
 const deleted: string[] = []
+let isKept = false
 let wrapper: ReturnType<typeof mount>
 beforeEach(() => {
   const m = new Map<string, string>()
@@ -17,8 +18,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   ids.value = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ']
   deleted.length = 0
+  isKept = false
   wrapper = mount(defineComponent({ setup() {
-    focused = useKeyboardNav(ids, { scrollToId: () => {}, onDelete: (id) => { if (ids.value.includes(id)) deleted.push(id); ids.value = ids.value.filter((x) => x !== id) } }).focusedId
+    focused = useKeyboardNav(ids, { scrollToId: () => {}, onDelete: (id) => { if (isKept) return; if (ids.value.includes(id)) deleted.push(id); ids.value = ids.value.filter((x) => x !== id) } }).focusedId
     return () => h('div')
   } }), { attachTo: document.body })
 })
@@ -44,4 +46,29 @@ it('two X after new events came above', () => {
   press('x'); vi.advanceTimersByTime(150); press('x'); vi.advanceTimersByTime(1000)
   expect(deleted).toEqual(['d'])
   expect(focused.value).toBe('e')
+})
+
+describe('X pressed twice on an event that is not deleted, a favorite, stays on it', () => {
+  const chosen = () => {
+    ids.value = ['a', 'b', 'c']
+    press('j'); press('j'); press('j')
+    isKept = true
+    press('x')
+  }
+  const again = () => {
+    vi.advanceTimersByTime(1000)
+    expect(focused.value).toBe('c')
+    isKept = false
+    press('x')
+    expect(deleted).toEqual(['c'])
+  }
+  it('the last one of the list', () => {
+    chosen()
+    again()
+  })
+  it('while new events come above it', () => {
+    chosen()
+    ids.value = ['1', ...ids.value, 'd']
+    again()
+  })
 })
