@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed, watch } from 'vue'
+import { toDate } from '@/shared/lib/formats/date-time'
 import { usePane } from '@/shared/lib/shell'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventTag, EventView } from '@/shared/ui'
@@ -46,7 +46,7 @@ const tone = computed(() => TONES[level.value as keyof typeof TONES])
 const date = computed(() => {
   const ts = payload.value.timestamp
   if (!ts) return null
-  return (typeof ts === 'number' ? moment.unix(ts) : moment(ts)).toDate()
+  return toDate(typeof ts === 'number' ? ts * 1000 : ts)
 })
 </script>
 

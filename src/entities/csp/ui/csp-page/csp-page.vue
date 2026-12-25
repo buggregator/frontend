@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventTag, EventView, type EventSection } from '@/shared/ui'
 import { reportTitle } from '../../lib/csp-report'
@@ -20,7 +20,7 @@ const title = computed(() =>
 const format = computed(() =>
   props.event.payload.format === 'reports+json' ? 'Reporting API' : 'report-uri (csp-report)'
 )
-const time = computed(() => (props.event.date ? moment(props.event.date).format('DD.MM.YYYY HH:mm:ss') : ''))
+const time = computed(() => (props.event.date ? formatDate(props.event.date) : ''))
 
 const sections = computed<EventSection[]>(() =>
   reports.value.map((report, i) => ({

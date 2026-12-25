@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
 import { RouteName } from '@/shared/types'
 import { EventTag, type TagTone } from '@/shared/ui'
 import { errorText, errorTitle } from '../../lib/error-title'
@@ -39,8 +39,8 @@ const target = computed(() =>
 )
 const isNew = computed(() => !!target.value && !isOpened(props.group.sample_event_id))
 
-const time = (ts: string) => (ts ? moment(ts).format('DD.MM.YYYY HH:mm:ss') : '')
-const when = computed(() => (props.group.last_seen ? moment(props.group.last_seen).fromNow() : ''))
+const time = (ts: string) => (ts ? formatDate(ts) : '')
+const when = computed(() => (props.group.last_seen ? fromNow(props.group.last_seen) : ''))
 const hint = computed(
   () =>
     `First ${time(props.group.first_seen)}, last ${time(props.group.last_seen)}, group ${props.group.fingerprint}`

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventNote, EventTag, EventView, FactLine } from '@/shared/ui'
 import { errorsOf, hostText, resultOf } from '../../lib/inspector-details'
@@ -32,7 +32,7 @@ const facts = computed(() => {
 // When it began, by the clock of the app.
 const time = computed(() => {
   const date = inspectorTimestampToDate(transaction.value.timestamp) ?? props.event.date
-  return date ? moment(date).format('DD.MM.YYYY HH:mm:ss') : ''
+  return date ? formatDate(date) : ''
 })
 </script>
 
