@@ -12,12 +12,10 @@ import {
   type FrameLink
 } from '@/widgets/ui'
 import { SentrySubNav, type SentryTab } from '@/entities/sentry'
-import { useNavVariant, usePane, usePaneTitle } from '@/shared/lib/shell'
+import { useNavVariant, usePane, usePaneTitle, useShell } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
 import { EventTypes, RouteName } from '@/shared/types'
 import { SentryBar } from '../sentry-bar'
-
-usePaneTitle('Sentry | Buggregator')
 
 const HEADINGS: Partial<Record<string, string>> = {
   [RouteName.SentryExceptions]: 'Errors',
@@ -89,6 +87,12 @@ const isObservability = computed(
 )
 const isPhone = useMediaQuery(OBSERVABILITY_PHONE_QUERY)
 const isTrace = computed(() => route.name === RouteName.SentryTraceDetail)
+const traceId = computed(() => String(route.params?.traceId ?? ''))
+usePaneTitle(
+  computed(() => `${isTrace.value ? `Trace ${traceId.value}` : 'Sentry'} | Buggregator`)
+)
+// A shell that shows an event with all its request did shows a trace so too.
+const shell = useShell()
 
 // The lists with a bar of this page. Metrics and Queues have their own; cron
 // jobs and the pages of one job are of no period.
@@ -115,7 +119,19 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
 </script>
 
 <template>
+  <component
+    :is="shell.event"
+    v-if="isTrace && shell?.event"
+    event-id=""
+    :trace-id="traceId"
+    :event="null"
+    :is-missing="false"
+    list="/traces"
+    title="Traces"
+    kind="Trace"
+  />
   <PageFrame
+    v-else
     :title="title"
     :title-hint="ownName || undefined"
     :crumbs="crumbs"
@@ -162,7 +178,7 @@ const setupSection = computed(() => ownSetup.value ?? { id: 'sentry', title: 'Se
       />
       <!-- Beside a list one trace follows another: each is a page anew. -->
       <RouterView
-        :key="String(route.params?.traceId ?? '')"
+        :key="traceId"
         v-slot="{ Component }"
       >
         <component

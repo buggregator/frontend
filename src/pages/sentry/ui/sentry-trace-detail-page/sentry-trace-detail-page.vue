@@ -3,7 +3,7 @@ import { useTitle } from '@vueuse/core'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TraceRelatedLogs } from '@/widgets/ui'
-import { TraceViews } from '@/widgets/ui/trace-views'
+import { TRACE_VIEWS, TraceViews } from '@/widgets/ui/trace-views'
 import {
   SOURCE_LABEL,
   spanLane,
@@ -60,10 +60,7 @@ const views = useTemplateRef<InstanceType<typeof TraceViews>>('views')
 // The views of a trace, then what else was sent with it.
 const viewTabs = computed<TabItem[]>(() => [
   { id: 'request', label: 'Request' },
-  { id: 'waterfall', label: 'Waterfall' },
-  { id: 'flame', label: 'Flame graph' },
-  { id: 'graph', label: 'Call graph' },
-  { id: 'sequence', label: 'Sequence' },
+  ...TRACE_VIEWS,
   ...(detail.value?.related_errors.length
     ? [{ id: 'errors', label: 'Errors', count: detail.value.related_errors.length }]
     : []),

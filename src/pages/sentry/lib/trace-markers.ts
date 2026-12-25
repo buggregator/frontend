@@ -78,8 +78,10 @@ export const traceMarkers = (
   logs: LogLine[]
 ): TimelineMarker[] => {
   const start = ms(startTs) ?? 0
+  // The server names an error twice: among the events and as an error of the trace.
+  const known = new Set(errors.map(({ id }) => id))
   return [
-    ...events.map((e) => eventMarker(e, start)),
+    ...events.filter(({ uuid }) => !known.has(uuid)).map((e) => eventMarker(e, start)),
     ...errors.map((e) => ({
       id: e.id,
       lane: 'events' as const,

@@ -27,7 +27,12 @@ const isAnswer = (body: RelatedAnswer | null): body is RelatedAnswer =>
  * 404 or, 2.23 and before, with the page of the app.
  * `error` stays while it is asked again.
  */
-export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) => {
+// `known`: an answer about the same request read a moment ago; it stands there
+// until the new one comes.
+export const useRequestContext = (
+  start: MaybeRefOrGetter<RequestStart | null>,
+  known: () => RelatedAnswer | null = () => null
+) => {
   const request = useApiRequest()
   const answer = shallowRef<RelatedAnswer | null>(null)
   const error = shallowRef('')
@@ -61,7 +66,7 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
       return from && urlOf(from)
     },
     () => {
-      answer.value = null
+      answer.value = known()
       error.value = ''
       load()
     },
@@ -83,7 +88,7 @@ export const useRequestContext = (start: MaybeRefOrGetter<RequestStart | null>) 
   const counts = computed(() => answer.value?.counts ?? {})
   const truncated = computed(() => answer.value?.truncated ?? false)
 
-  return { items, traceIds, anchor, tied, nearby, counts, truncated, isLoading, error, reload: (other?: RequestStart) => load(other) }
+  return { answer, items, traceIds, anchor, tied, nearby, counts, truncated, isLoading, error, reload: (other?: RequestStart) => load(other) }
 }
 
 export type RequestContext = ReturnType<typeof useRequestContext>

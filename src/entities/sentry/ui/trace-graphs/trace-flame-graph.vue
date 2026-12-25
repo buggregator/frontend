@@ -130,7 +130,7 @@ onBeforeUnmount(destroy)
   <div class="trace-flame">
     <section
       class="trace-flame__card"
-      aria-label="Flame graph"
+      aria-label="Flame"
     >
       <div
         ref="box"
@@ -141,7 +141,7 @@ onBeforeUnmount(destroy)
         <canvas
           ref="canvas"
           role="img"
-          :aria-label="`Flame graph of ${spans.length} spans. The list «Where the time went» opens a span with the keyboard.`"
+          :aria-label="`Flame, ${spans.length} spans. The list «Where the time went» opens a span with the keyboard.`"
         />
       </div>
       <p
