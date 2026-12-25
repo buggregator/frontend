@@ -11,6 +11,7 @@ import {
   lastRun,
   monitorStatus,
   nextRun,
+  summarizeMonitors,
   type CronTone
 } from './crons'
 import { errorText, errorTitle } from './error-title'
@@ -86,6 +87,26 @@ export const cronRows = (monitors: CronMonitor[], now: number): ListRow[] => {
       tag: { text: status.label, tone: TAG_TONES[status.tone], hint: status.hint }
     }
   })
+}
+
+/** Over the jobs: the table of all of them, and how many want a look. */
+export const allCronsRow = (monitors: CronMonitor[], now: number): ListRow => {
+  const { attention } = summarizeMonitors(monitors, now)
+  return {
+    id: 'all',
+    to: { name: RouteName.SentryCrons, query: { view: 'all' } },
+    type: 'cron',
+    summary: {
+      kind: 'Table',
+      title: 'All crons',
+      line: [
+        `${monitors.length} ${monitors.length === 1 ? 'job' : 'jobs'}`,
+        attention && `${attention} ${attention === 1 ? 'needs' : 'need'} a look`
+      ]
+        .filter(Boolean)
+        .join(', ')
+    }
+  }
 }
 
 export const queueRows = (jobs: QueueJob[], now: number): ListRow[] =>

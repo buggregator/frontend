@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent, h, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import { providePane, type PaneList, type PaneName } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import SentryCronsPage from './sentry-crons-page.vue'
@@ -148,5 +150,45 @@ describe('SentryCronsPage', () => {
     await flushPromises()
     expect(w.findAll('[data-test="cron-row"]')).toHaveLength(2)
     expect((w.get('.search-field__input').element as HTMLInputElement).value).toBe('')
+  })
+
+  // Desk: the list and what is opened from it, each in a pane.
+  const renderInPane = async (name: PaneName, query = '') => {
+    await router.push(`/crons${query}`)
+    const list = shallowRef<PaneList>()
+    const Pane = defineComponent(() => {
+      providePane({
+        name, list, width: ref(400), openId: computed(() => 'all'), isAddressed: computed(() => true),
+        isPicked: computed(() => true), isBeside: computed(() => true), ownsKey: () => true
+      })
+      return () => h(SentryCronsPage)
+    })
+    const w = mount(Pane, { global: { plugins: [router] } })
+    await settle()
+    return { w, list }
+  }
+  const answer = () => fetchMock.mockImplementation(async () => new Response(JSON.stringify({ data: [monitor('backup', 'error'), monitor('report')] })))
+
+  it('beside its jobs the list has «All crons» first, so it opens by itself', async () => {
+    answer()
+    const { w, list } = await renderInPane('list')
+    const first = w.get('.event-row')
+    expect(first.text()).toMatch(/All crons\s*2 jobs, 1 needs a look/)
+    expect(first.classes()).toContain('event-row--selected')
+    expect(list.value?.offers.map(({ id }) => id)).toEqual(['all', 'default/backup', 'default/report'])
+  })
+
+  it('a search leaves only the jobs it finds', async () => {
+    answer()
+    const { list } = await renderInPane('list', '?q=rep')
+    expect(list.value?.offers.map(({ id }) => id)).toEqual(['default/report'])
+  })
+
+  it('opened, it is the table of all jobs without filters', async () => {
+    answer()
+    const { w, list } = await renderInPane('detail', '?view=all')
+    expect(w.findAll('[data-test="cron-row"]')).toHaveLength(2)
+    expect(w.find('.filter-bar').exists()).toBe(false)
+    expect(list.value).toBeUndefined()
   })
 })
