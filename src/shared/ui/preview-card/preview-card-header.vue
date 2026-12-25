@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { eventKind } from '../../constants'
+import { formatDate, fromNow } from '../../lib/formats/date-time'
 import { type EventType, type LabelColor, type NormalizedEvent, RouteName } from '../../types'
 import { AppButton } from '../app-button'
 import { EventTag, type TagTone } from '../event-tag'
@@ -52,12 +52,11 @@ const link = computed(() => ({
   params: { type: props.eventType, id: props.eventId }
 }))
 
-const time = computed(() => (props.eventDate ? moment(props.eventDate).format('HH:mm:ss') : ''))
+const time = computed(() => (props.eventDate ? formatDate(props.eventDate, 'HH:mm:ss') : ''))
 // Read when the pointer comes, so «5 minutes ago» is right then.
 const timeHint = ref('')
 const readTime = () => {
-  const at = moment(props.eventDate)
-  timeHint.value = `${at.format('DD.MM.YYYY HH:mm:ss')}, ${at.fromNow()}`
+  timeHint.value = `${formatDate(props.eventDate)}, ${fromNow(props.eventDate)}`
 }
 
 const TONES: Partial<Record<LabelColor, TagTone>> = {

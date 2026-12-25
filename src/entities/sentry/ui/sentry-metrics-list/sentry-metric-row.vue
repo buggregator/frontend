@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import moment from 'moment'
 import { computed, ref } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { RouteName } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
 import type { SentryMetric } from '../../types'
@@ -28,7 +28,7 @@ const typeClass = computed(() => {
 
 const formattedTime = computed(() => {
   if (!props.metric.metric_ts) return ''
-  return moment(props.metric.metric_ts).format('HH:mm:ss.SSS')
+  return formatDate(props.metric.metric_ts, 'HH:mm:ss.SSS')
 })
 
 const formattedValue = computed(() => {

@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { copyBlobToClipboard } from '@/shared/lib/clipboard'
 import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
-import { usePane, usePaneList, usePaneTitle } from '@/shared/lib/shell'
+import { usePaneTitle } from '@/shared/lib/shell'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { toBlob } from '@/shared/lib/snapshot'
 import { useEventActions } from '@/shared/lib/use-event-actions'
@@ -95,11 +95,8 @@ const navIds = computed(() => [...stickyEvents.value.map(({ uuid }) => uuid), ..
 const findEvent = (id: string) =>
   stickyEvents.value.find((e) => e.uuid === id) ?? visibleEvents.value.find((e) => e.uuid === id)
 
-// Beside the list a shell may show the open event (Desk).
-const pane = usePane()
-
-const { focusedId, select, step } = useKeyboardNav(navIds, {
-  ownsKey: pane?.ownsKey,
+// Never in a pane: Desk lists events by its own feed (event-feed).
+const { focusedId } = useKeyboardNav(navIds, {
   scrollToId: (id) => {
     if (stickyIdSet.value.has(id)) {
       document.getElementById(id)?.scrollIntoView({ block: 'nearest' })
@@ -137,35 +134,6 @@ const { focusedId, select, step } = useKeyboardNav(navIds, {
     }
   }
 })
-
-if (pane?.name === 'list') {
-  watch(pane.openId, (id) => select(id ?? null), { immediate: true })
-  // Opened by a link, or after a reload: its row is in sight.
-  const stop = watch(
-    [scroller, eventUuids],
-    async () => {
-      const id = pane.openId.value
-      if (!scroller.value) return
-      await nextTick()
-      stop()
-      if (id && pane.isAddressed.value === false) await scrollToKey(id, 'auto')
-    },
-    { flush: 'post' }
-  )
-}
-// Events kept on top come last: the newest one is offered first.
-usePaneList(() => ({
-  offers: [...visibleEvents.value, ...stickyEvents.value].map((event) => ({
-    id: event.uuid,
-    to: eventLink(event)
-  })),
-  isLoading: listState.value === 'loading',
-  step: (by) => {
-    step(by)
-    const event = focusedId.value && findEvent(focusedId.value)
-    if (event && event.uuid !== pane?.openId.value) router.push(eventLink(event))
-  }
-}))
 
 usePaneTitle(pageTitle)
 </script>

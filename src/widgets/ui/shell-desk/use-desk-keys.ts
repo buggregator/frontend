@@ -1,5 +1,5 @@
 import { useEventListener } from '@vueuse/core'
-import { nextTick, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, type Ref } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import type { PaneList } from '@/shared/lib/shell'
 import { shortcutFor } from '@/shared/lib/shortcuts'
@@ -88,6 +88,39 @@ export const useDeskKeys = (o: Options) => {
   }
   const focusList = (id = o.openId.value) =>
     ((id && rowOf(id)) || o.listEl.value)?.focus({ preventScroll: true })
+  // Its row in sight, once the list has loaded it and until its heights settle.
+  let stopReveal = () => {}
+  const reveal = (id: string) => {
+    stopReveal()
+    const el = o.listEl.value
+    if (!el) return
+    const show = () => {
+      const row = rowOf(id)
+      row?.scrollIntoView({ block: 'nearest' })
+      return !!row
+    }
+    let timer = setTimeout(() => stopReveal(), 5000)
+    let isFound = false
+    const again = () => {
+      if (!show() || isFound) return
+      isFound = true
+      clearTimeout(timer)
+      timer = setTimeout(() => stopReveal(), 1000)
+    }
+    const observer = new MutationObserver(again)
+    observer.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+    // The person moves the list: it is theirs.
+    const HANDS = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+    const stop = () => stopReveal()
+    HANDS.forEach((name) => el.addEventListener(name, stop, { passive: true }))
+    stopReveal = () => {
+      observer.disconnect()
+      clearTimeout(timer)
+      HANDS.forEach((name) => el.removeEventListener(name, stop))
+    }
+    again()
+  }
+  onBeforeUnmount(() => stopReveal())
   // The focused row is open already: Enter has nothing to open.
   const isOnOpenRow = () => {
     const row = o.openId.value && !o.passive.value && rowOf(o.openId.value)
@@ -123,5 +156,5 @@ export const useDeskKeys = (o: Options) => {
     }
   })
 
-  return { listOwns, detailOwns, step, focusDetail, focusList }
+  return { listOwns, detailOwns, step, focusDetail, focusList, reveal }
 }

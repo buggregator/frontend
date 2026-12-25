@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { useElementSize, useLocalStorage } from '@vueuse/core'
-import moment from 'moment'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
+import { formatDate } from '@/shared/lib/formats/date-time'
 import { useSettingsStore } from '@/shared/stores'
 import { AppButton, SectionCard, SegmentedControl } from '@/shared/ui'
 import {
@@ -76,7 +76,7 @@ const title = computed(() => {
     : 'On the phone'
 })
 
-const clock = computed(() => (props.message.date ? moment(props.message.date).format('HH:mm') : ''))
+const clock = computed(() => (props.message.date ? formatDate(props.message.date, 'HH:mm') : ''))
 const frame = computed(() => ({
   os: os.value,
   theme: theme.value,

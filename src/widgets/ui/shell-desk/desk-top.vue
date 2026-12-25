@@ -9,9 +9,11 @@ import { RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar } from '@/shared/ui'
 import { entryOfRoute, menuEntry, ProjectMenu, UserMenu, type MenuEntryId, type useMenu } from '../menu'
 import { deskName } from './desk-layout'
-import DeskWordList from './desk-word-list.vue'
 import type { ShownWord } from './use-desk-words'
 import { useFitting } from './use-fitting'
+
+// Comes when it is opened: the first load does without it.
+const DeskWordList = defineAsyncComponent(() => import('./desk-word-list.vue'))
 
 // The menu of «Desk»: one line of words. What does not fit is under «More».
 const props = defineProps<{ words: ShownWord[]; waiting: ShownWord[]; menu: ReturnType<typeof useMenu> }>()
