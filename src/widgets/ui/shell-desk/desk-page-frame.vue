@@ -156,6 +156,7 @@ const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
   }
 
   .desk-sheet__head {
+    flex-wrap: wrap;
     min-height: 52px;
     padding: 0 8px 0 10px;
 
@@ -167,6 +168,10 @@ const tag = computed(() => (props.heading === '' ? 'p' : 'h1'))
       min-width: 40px;
       height: 40px;
     }
+  }
+
+  .desk-sheet__title {
+    flex: 1;
   }
 
   .desk-sheet__line {

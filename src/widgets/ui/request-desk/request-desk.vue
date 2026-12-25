@@ -326,4 +326,17 @@ const extra = computed<EventSection[]>(() => {
   max-height: 260px;
   overflow-y: auto;
 }
+
+// A phone: a line of its own under the name and the buttons.
+@media (max-width: 700px) {
+  .request-desk__facts {
+    order: 1;
+    width: 100%;
+    padding: 0 8px 8px;
+  }
+
+  .request-desk__part {
+    padding: 14px 12px 0;
+  }
+}
 </style>

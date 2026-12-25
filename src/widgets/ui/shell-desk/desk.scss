@@ -89,6 +89,8 @@
 @media (max-width: 700px) {
   .desk__list {
     flex: 1;
+    // Its filters stay under the event that lies over it.
+    isolation: isolate;
   }
 
   .desk__detail {

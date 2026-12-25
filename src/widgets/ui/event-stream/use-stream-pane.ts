@@ -41,7 +41,13 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
 
   watch(
     () => [openId.value, openLine.value?.id] as const,
-    ([open, row]) => open && select(row ?? null),
+    ([open, row]) => {
+      if (!open) return
+      // Another part of the request is open, one this list does not have (the mail
+      // of an error): the keys go on from the row it was opened from.
+      const isKept = !!focusedId.value && rows.value.has(focusedId.value)
+      if (row || !isKept) select(row ?? null)
+    },
     { immediate: true }
   )
 
