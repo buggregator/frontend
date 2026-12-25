@@ -3,7 +3,6 @@ import { VueFlow, useVueFlow } from '@vue-flow/core'
 import { computed, ref, useId, watch } from 'vue'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
-import { NARROW } from '@/shared/lib/use-pan-zoom'
 import type { CallGraph } from '../../lib/call-graph'
 import { formatCost } from '../../lib/metric-format'
 import { countText, useProfileTraits } from '../../lib/profile-traits'
@@ -63,8 +62,8 @@ const center = (id: string, zoom = 1) => {
   setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, { zoom, duration: 300 })
 }
 
-// On a phone the whole of a graph is too small to read: it opens at the start of
-// the longest path, at a size that can be read. «Fit» shows the whole.
+// The whole of a big graph is too small to read: it opens at the start of the
+// longest path, at a size that can be read. «Fit» shows the whole.
 const READABLE = 0.8
 // What a new width does: opens it again, fits it again, or nothing once the
 // person has moved it.
@@ -76,7 +75,7 @@ const open = async () => {
   const { width } = dimensions.value
   // Moved meanwhile.
   if (mode !== 'open') return
-  if (viewport.value.zoom >= READABLE || width >= NARROW) return
+  if (viewport.value.zoom >= READABLE) return
   const first = nodes.find((n) => n.id === props.path[0]) ?? [...nodes].sort((a, b) => a.position.y - b.position.y)[0]
   if (!first) return
   setViewport({

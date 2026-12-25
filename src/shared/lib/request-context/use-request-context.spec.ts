@@ -43,7 +43,7 @@ describe('useRequestContext', () => {
     expect(context.tied.value.map((i) => i.id)).toEqual(['a'])
     expect(context.nearby.value.map((i) => i.id)).toEqual(['n'])
     expect(context.isLoading.value).toBe(false)
-    expect(fetchMock.mock.calls[0][0]).toContain('/api/related?uuid=me&window_sec=5&limit=300')
+    expect(fetchMock.mock.calls[0][0]).toContain('/api/related?uuid=me&window_sec=2&limit=300')
   })
 
   it('starts from a trace too, and asks nothing without a start', async () => {

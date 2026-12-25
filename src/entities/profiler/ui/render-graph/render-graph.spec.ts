@@ -59,11 +59,11 @@ describe('RenderGraph: how it opens', () => {
     expect(viewport.value).toEqual({ zoom: 0.8, x: 195 - 500 * 0.8, y: 24 })
   })
 
-  it('a wide pane shows the whole, and opens again once a side column makes it narrow', async () => {
+  it('a wide pane too, and again once a side column makes it narrow', async () => {
     await openAt(982)
-    expect(viewport.value.zoom).toBe(0.21)
+    expect(viewport.value).toMatchObject({ zoom: 0.8, x: 491 - 500 * 0.8 })
     await resize(654)
-    expect(viewport.value.zoom).toBe(0.8)
+    expect(viewport.value).toMatchObject({ zoom: 0.8, x: 327 - 500 * 0.8 })
   })
 
   it('after «Fit» a new width fits again', async () => {
