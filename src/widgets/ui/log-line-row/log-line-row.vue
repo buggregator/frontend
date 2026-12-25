@@ -218,6 +218,8 @@ const copy = async () => {
 
 <style lang="scss" scoped>
 .log-row {
+  container: log-row / inline-size;
+
   @apply py-1.5 border-l-2 border-l-transparent;
 }
 
@@ -301,7 +303,8 @@ const copy = async () => {
   @apply grid gap-3 pb-1;
 }
 
-@media (min-width: 1024px) {
+// Two columns where the row has room for both: in a pane the window says nothing.
+@container log-row (min-width: 700px) {
   .log-row__details {
     grid-template-columns: minmax(0, 1fr) 18rem;
   }

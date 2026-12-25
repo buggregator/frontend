@@ -16,10 +16,10 @@ type Props = {
 const props = defineProps<Props>()
 
 const { markOpened } = useOpenedErrors()
-// Shown beside the list by itself it is not opened yet.
+// Shown beside the list by itself it is not opened yet: its mark stays.
 const pane = usePane()
 watch(
-  () => (pane?.isAddressed.value === false ? undefined : props.event.id),
+  () => (pane?.isPicked.value === false ? undefined : props.event.id),
   (id) => id && markOpened(id),
   { immediate: true }
 )

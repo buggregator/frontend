@@ -24,12 +24,14 @@ const List = defineComponent({
 })
 const Page = { template: '<p />' }
 let open: () => void = () => {}
-const Slow = () => new Promise<typeof Page>((r) => (open = () => r(Page)))
+let fail: () => void = () => {}
+const Slow = () => new Promise<typeof Page>((r, no) => {
+  open = () => r(Page)
+  fail = () => no(new Error('no network'))
+})
 
-it.each([
-  ['a new event does not take its place', ['new3', 'new2', 'new1', 'b', 'c'], 'b'],
-  ['deleted too, it gives its place to the one after it', ['new2', 'new1', 'c'], 'c']
-])('the page of the next one still loads: %s', async (_, then, shown) => {
+// The list with its first event beside it.
+const start = async () => {
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
   vi.stubGlobal('matchMedia', (media: string) => ({ matches: false, media, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   setActivePinia(createPinia())
@@ -49,6 +51,14 @@ it.each([
   const page = mount(DeskRoot, { global: { plugins: [router], stubs: { ShellOverlays: true } } })
   await flushPromises()
   expect(page.find('.open').text()).toBe('a')
+  return page
+}
+
+it.each([
+  ['a new event does not take its place', ['new3', 'new2', 'new1', 'b', 'c'], 'b'],
+  ['deleted too, it gives its place to the one after it', ['new2', 'new1', 'c'], 'c']
+])('the page of the next one still loads: %s', async (_, then, shown) => {
+  const page = await start()
   ids.value = ['new2', 'new1', 'a', 'b', 'c']
   await flushPromises()
   expect(page.find('.open').text()).toBe('a')
@@ -59,5 +69,18 @@ it.each([
   open()
   await flushPromises()
   expect(page.find('.open').text()).toBe(shown)
+  page.unmount()
+})
+
+it('a page that did not load is tried again with the next change of the list', async () => {
+  const page = await start()
+  ids.value = ['b', 'c']
+  await flushPromises()
+  fail()
+  await flushPromises()
+  expect(page.find('.open').text()).toBe('')
+  ids.value = ['new1', 'b', 'c']
+  await flushPromises()
+  expect(page.find('.open').text()).toBe('new1')
   page.unmount()
 })
