@@ -25,9 +25,11 @@ const start = () => {
           rows,
           opens: (line) => line.events[0] as ServerEvent<unknown>,
           reveal: vi.fn(),
+          headKey: ref(undefined),
           isLoading: ref(false),
           focusedId,
           select: (id) => (focusedId.value = id),
+          focusOn: vi.fn(),
           step: vi.fn()
         })
         return () => null

@@ -39,7 +39,7 @@ const box = (n: CallNode) => ({
   <div class="trace-calls">
     <section
       class="trace-calls__card"
-      aria-label="Call graph"
+      aria-label="Services"
     >
       <div
         class="trace-calls__stage"

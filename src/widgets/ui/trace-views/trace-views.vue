@@ -12,9 +12,8 @@ import {
 import type { SentryTraceDetail } from '@/entities/sentry/types'
 import TraceRelatedLogs from '../trace-related-logs/trace-related-logs.vue'
 
-// The spans of a trace, drawn four ways: on the page of a trace and in the
-// request it belongs to (Desk).
-export type TraceView = 'waterfall' | 'flame' | 'graph' | 'sequence'
+// The spans of a trace, drawn four ways (views.ts): on the page of a trace and in
+// the request it belongs to (Desk).
 
 const props = defineProps<{ detail: SentryTraceDetail; view: string }>()
 // «errors» and «logs» too: a span leads to what was sent within it.

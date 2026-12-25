@@ -48,6 +48,17 @@ describe('useHeldEvents', () => {
     expect(ids(s.shown.value)).toBe('b')
   })
 
+  // #12650: deleted, then the reading began, then «Undo»: it was «1 new event».
+  it('one that was in the list before does not wait when it comes back', async () => {
+    const s = setup()
+    s.events.value = list('a')
+    await nextTick()
+    s.isReading.value = true
+    s.events.value = list('c', 'b', 'a')
+    expect(ids(s.shown.value)).toBe('ba')
+    expect(ids(s.held.value)).toBe('c')
+  })
+
   it('after the last waiting one was deleted nothing is held back', async () => {
     const s = setup(true)
     s.events.value = list('c', 'b', 'a')
