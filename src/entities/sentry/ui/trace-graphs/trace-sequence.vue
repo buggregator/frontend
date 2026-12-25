@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, useId, watch } from 'vue'
+import { describeLoadError } from '@/shared/lib/io'
 import { usePanZoom } from '@/shared/lib/use-pan-zoom'
 import { AppButton } from '@/shared/ui'
 import { useSentryRequests } from '../../lib'
@@ -24,7 +25,7 @@ const load = async () => {
     sequence.value = await getTraceSequence(props.traceId)
   } catch (e) {
     sequence.value = null
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = describeLoadError(e)
   } finally {
     loading.value = false
   }
@@ -59,7 +60,13 @@ const contentSize = computed(() =>
 )
 // As tall as the calls, at most most of the window: then it pans.
 const canvasHeight = computed(() => `min(70vh, ${Math.max(220, contentSize.value?.height ?? 0)}px)`)
-const { transform, percent, dragging, zoomIn, zoomOut, fit: fitView, onKeydown } = usePanZoom(box, contentSize)
+// A phone opens at the first call, at a size that can be read.
+const opening = () => {
+  const first = layout.value?.arrows[0]
+  return first ? { k: 0.85, x: Math.min(first.fromX, first.toX) - 70, y: 0 } : null
+}
+const { transform, percent, dragging, zoomIn, zoomOut, fit: fitView, onKeydown } =
+  usePanZoom(box, contentSize, undefined, opening)
 
 const uid = useId()
 const mk = { call: `seq-${uid}-call`, err: `seq-${uid}-err`, reply: `seq-${uid}-reply`, replyErr: `seq-${uid}-reply-err` }
@@ -98,41 +105,6 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
       data-test="seq-canvas"
       @keydown="onKeydown"
     >
-      <div
-        v-if="contentSize"
-        class="trace-seq__zoom"
-        role="toolbar"
-        aria-label="Zoom"
-      >
-        <AppButton
-          icon="minus"
-          icon-only
-          label="Zoom out"
-          title="Zoom out (−)"
-          data-test="seq-zoom-out"
-          @click="zoomOut"
-        />
-        <span
-          class="trace-seq__zoom-value"
-          data-test="seq-zoom-value"
-        >{{ percent }}%</span>
-        <AppButton
-          icon="plus"
-          icon-only
-          label="Zoom in"
-          title="Zoom in (+)"
-          data-test="seq-zoom-in"
-          @click="zoomIn"
-        />
-        <AppButton
-          variant="quiet"
-          title="Fit to view (0)"
-          data-test="seq-zoom-fit"
-          @click="fitView"
-        >
-          Fit
-        </AppButton>
-      </div>
       <p
         v-if="loading && !layout"
         class="trace-seq__state"
@@ -305,6 +277,44 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
       </svg>
     </div>
 
+    <!-- Under the drawing: over it they would cover the names of the services. -->
+    <div
+      v-if="contentSize"
+      class="trace-seq__zoom"
+      role="toolbar"
+      aria-label="Zoom"
+      @keydown="onKeydown"
+    >
+      <AppButton
+        icon="minus"
+        icon-only
+        label="Zoom out"
+        title="Zoom out (−)"
+        data-test="seq-zoom-out"
+        @click="zoomOut"
+      />
+      <span
+        class="trace-seq__zoom-value"
+        data-test="seq-zoom-value"
+      >{{ percent }}%</span>
+      <AppButton
+        icon="plus"
+        icon-only
+        label="Zoom in"
+        title="Zoom in (+)"
+        data-test="seq-zoom-in"
+        @click="zoomIn"
+      />
+      <AppButton
+        variant="quiet"
+        title="Fit to view (0)"
+        data-test="seq-zoom-fit"
+        @click="fitView"
+      >
+        Fit
+      </AppButton>
+    </div>
+
     <footer class="trace-seq__foot">
       <span><svg
         width="34"
@@ -418,18 +428,12 @@ const selfLoop = (x: number, y: number) => `M ${x} ${y - 6} h 36 v 12 h -29`
 }
 
 .trace-seq__zoom {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
   display: flex;
   gap: 2px;
   align-items: center;
-  padding: 2px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  background: var(--card);
-  cursor: default;
+  justify-content: flex-end;
+  padding: 2px 8px;
+  border-top: 1px solid var(--edge);
 }
 
 .trace-seq__zoom-value {

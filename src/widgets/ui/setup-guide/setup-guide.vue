@@ -17,7 +17,7 @@ type Props = {
   sectionId: string
   sectionTitle: string
   variant?: 'page' | 'panel'
-  // «Sentry · Exceptions» where the section has sub-pages.
+  // The page's name over the heading.
   kicker?: string
 }
 

@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { eventKind } from '../../constants'
 import { formatDate, fromNow } from '../../lib/formats/date-time'
+import { lazyWindow } from '../../lib/lazy-window'
 import { type EventType, type LabelColor, type NormalizedEvent, RouteName } from '../../types'
 import { AppButton } from '../app-button'
 import { EventTag, type TagTone } from '../event-tag'
@@ -9,7 +10,7 @@ import { HighlightText } from '../highlight-text'
 import { type CardMenuItem, DownloadType } from './types'
 
 // Opened by a click: not in the first load.
-const CardMenu = defineAsyncComponent(() => import('./card-menu.vue'))
+const CardMenu = lazyWindow(() => import('./card-menu.vue').then((m) => m.default))
 
 type Props = {
   eventType: EventType | 'unknown'

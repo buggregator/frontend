@@ -186,7 +186,7 @@ describe('ChannelPanel', () => {
     expect(wrapper.get('[data-test="channel-http-proxy"]').find('a').exists()).toBe(false)
 
     const help = smtp.get('[data-test="channel-help"]')
-    expect(help.attributes('aria-label')).toBe('How to connect SMTP')
+    expect(help.attributes('aria-label')).toBe('How to connect Mail')
     await help.trigger('click')
     await vi.waitFor(() => expect(document.body.querySelector('dialog[open]')).not.toBeNull())
     wrapper.unmount()
@@ -222,7 +222,7 @@ describe('ChannelPanel', () => {
     const smtp = wrapper.get('[data-test="channel-smtp"]')
     expect(smtp.get('.channel-card__address-start').text()).toBe('smtp://localhost')
     expect(smtp.get('.channel-card__address-tail').text()).toBe(':1025')
-    const copy = smtp.get('[aria-label="Copy the SMTP address"]')
+    const copy = smtp.get('[aria-label="Copy the address for Mail"]')
     await copy.trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith('smtp://localhost:1025')

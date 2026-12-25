@@ -70,7 +70,7 @@ const title = computed(() => head.value.title ?? props.title)
     </template>
 
     <slot name="title" />
-    <HeaderCount v-if="count" :shown="count.shown" :total="count.total" />
+    <HeaderCount v-if="count && !count.inTabs" :shown="count.shown" :total="count.total" />
 
     <template v-if="$slots.tabs" #tabs>
       <slot name="tabs" />

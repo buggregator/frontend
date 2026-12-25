@@ -9,7 +9,8 @@ type Clear = {
 
 // «SMTP events of every project cleared, favorites stay»: how far a clear went.
 export const clearedText = ({ what, everyProject, isNarrowed, favoritesStay }: Clear) => {
-  const events = what ? `${what} events` : 'events'
+  // «CSP reports» are the events themselves.
+  const events = what ? (what.endsWith('s') ? what : `${what} events`) : 'events'
   const where = everyProject ? ' of every project' : ''
   const said = isNarrowed
     ? `All ${events}${where || ' of the project'} cleared, also those not shown`
