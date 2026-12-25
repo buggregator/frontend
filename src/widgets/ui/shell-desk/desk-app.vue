@@ -58,17 +58,28 @@ const isPassive = computed(() => place.value === 'list' && !!passive.value && is
 const detail = computed(() => (place.value === 'detail' ? route.value : isPassive.value ? passive.value : undefined))
 const openId = computed(() => detail.value && idOf(detail.value))
 
+// What takes the place of a deleted one: the next of the list, else the one before.
+const nextOf = (offers: PaneList['offers'], id: string, isThere: (id: string) => boolean) => {
+  const at = offers.findIndex((offer) => offer.id === id)
+  if (at < 0) return undefined
+  return [...offers.slice(at + 1), ...offers.slice(0, at).reverse()].find((offer) => isThere(offer.id))
+}
+
 // It stays while it is in the list: a new event does not push it away.
 let lastPick = 0
+// The one picked last, its page may still be loading.
+let held: string | undefined
 watch(
   [paneList, place, () => list.value?.path, isWide],
-  async ([shown, , path], [, , oldPath]) => {
+  async ([shown, , path], [oldShown, , oldPath]) => {
     if (place.value !== 'list' || isWide.value) return
     const offers = shown?.offers ?? []
-    const held = passive.value && idOf(passive.value)
-    if (path === oldPath && held && offers.some(({ id }) => id === held)) return
-    const first = offers[0]
+    const isIn = (id: string) => offers.some((offer) => offer.id === id)
+    if (path === oldPath && held && isIn(held)) return
+    const next = path === oldPath && held ? nextOf(oldShown?.offers ?? [], held, isIn) : undefined
+    const first = next ?? offers[0]
     const pick = ++lastPick
+    held = first?.id
     if (!first) {
       passive.value = undefined
       return
@@ -166,9 +177,7 @@ useEventsStore().$onAction(({ name, args, store, after }) => {
     const there = new Set(store.events.map(({ uuid }) => uuid))
     const isAsked = name === 'removeByIds' && (args[0] as string[]).includes(id)
     if (there.has(id) || !(wasThere || isAsked) || store.lockedIds.includes(id)) return
-    const at = offers.findIndex((offer) => offer.id === id)
-    const rest = [...offers.slice(at + 1), ...offers.slice(0, Math.max(0, at)).reverse()]
-    const next = at < 0 ? undefined : rest.find((offer) => there.has(offer.id))
+    const next = nextOf(offers, id, (other) => there.has(other as never))
     router.replace(next && !isPhone.value ? next.to : (list.value?.fullPath ?? '/'))
   })
 })
