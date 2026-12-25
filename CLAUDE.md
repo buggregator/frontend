@@ -17,6 +17,7 @@
   - Новый тип: нормализатор в `event-normalizers`, карточка и страница в мапперах, при вкладках ещё `tabbed-types.ts`, строка списка в `event-summary`.
 - Строка списка у всех типов одна: `EventRow`. Что в ней сказано, тип отдаёт простой функцией `<тип>Summary(payload)`: `kind`, `title`, `line`, `state` с `tone`. Читает её `eventSummary(event)`.
 - Список событий на странице ставь через `EventFeed`: оболочка подставит свой (`Shell.feed`, у «Desk» это `EventStream`, строки по запросам), без него будут карточки `LayoutPreviewEvents`. Ссылку на событие даёт `eventLink(event)`.
+- Открытое событие рисует `EventAlone`, а оболочка может подставить своё (`Shell.event`). У «Desk» это `RequestDesk`: весь запрос события, по разделам. Раздел события открывает его адрес, у раздела без события (`Trace`, `Queries`) в адресе `?section=`. Новый тип события впиши в `SECTION_OF` (`request-desk/request-parts.ts`), иначе раздел назовётся именем типа.
 - Вид читают только `src/app`, оболочки и `settings-look`. Правило ESLint `look/no-look` это проверяет.
 - `index.html` ставит тему и скин до первой отрисовки; `src/app/lib/first-paint.spec.ts` держит его равным сторам.
 
