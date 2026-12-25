@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { SetupGuide } from '@/widgets/ui'
 import {
+  allCronsRow,
   cronRows,
   SentryCronTable,
   monitorStatus,
@@ -12,7 +13,7 @@ import {
   useSentryShown
 } from '@/entities/sentry'
 import type { CronMonitor } from '@/entities/sentry/types'
-import { usePaneTitle, useRowList } from '@/shared/lib/shell'
+import { usePane, usePaneTitle, useRowList } from '@/shared/lib/shell'
 import { RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { FilterBar, type BarFilter, type BarPatch } from '@/shared/ui/fields/filter-bar'
 import { useQueryFilters } from '@/shared/ui/fields/filter-bar/use-query-filters'
@@ -23,6 +24,8 @@ usePaneTitle('Sentry Crons | Buggregator')
 // `cron`, and on coming back to the browser tab.
 const { monitors, isInitialLoading, error, unsupported, fetchMonitors } = useCronMonitors()
 const now = useCronClock()
+// Beside the list (Desk): the table of all jobs, whatever the list is narrowed to.
+const isDetail = usePane()?.name === 'detail'
 
 const summary = computed(() => summarizeMonitors(monitors.value, now.value))
 
@@ -60,10 +63,14 @@ const shown = computed(() => {
       (!show.value.length || isPicked(m))
   )
 })
-useSentryShown('crons', () =>
-  query.value.trim() || show.value.length ? shown.value.length : undefined
-)
-const rows = computed(() => cronRows(shown.value, now.value))
+const isNarrowed = computed(() => !!query.value.trim() || show.value.length > 0)
+if (!isDetail) useSentryShown('crons', () => (isNarrowed.value ? shown.value.length : undefined))
+// It stands first, so it is what opens by itself.
+const rows = computed(() => [
+  // Without a job there is nothing to open: the page has the whole width then.
+  ...(isNarrowed.value || !monitors.value.length ? [] : [allCronsRow(monitors.value, now.value)]),
+  ...cronRows(shown.value, now.value)
+])
 const asRows = useRowList(() => rows.value, () => isInitialLoading.value)
 const clearFilter = () => apply({ search: '', filters: { show: { value: [], not: [] } } })
 </script>
@@ -71,7 +78,7 @@ const clearFilter = () => apply({ search: '', filters: { show: { value: [], not:
 <template>
   <div class="crons-page">
     <FilterBar
-      v-if="monitors.length"
+      v-if="monitors.length && !isDetail"
       v-model:search="query"
       label="cron jobs"
       placeholder="Search jobs"

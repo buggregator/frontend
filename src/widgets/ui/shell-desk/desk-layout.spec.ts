@@ -64,6 +64,12 @@ describe('the tabs over a list', () => {
     expect(section?.current).toBe(RouteName.SmtpRules)
   })
 
+  it('the table of all crons is opened from their list', () => {
+    const all = at(RouteName.SentryCrons, {}, { view: 'all' })
+    expect(placeOf(at(RouteName.SentryCrons))).toBe('list')
+    expect([placeOf(all), idOf(all), listOf(all)]).toEqual(['detail', 'all', { name: RouteName.SentryCrons }])
+  })
+
   it('List and Map are tabs of both pages', () => {
     for (const query of [{}, { view: 'map' }]) {
       const section = deskTabs(at(RouteName.Traces, {}, query), all)
