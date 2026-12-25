@@ -88,7 +88,7 @@ const eventUuids = computed(() => visibleEvents.value.map((e) => e.uuid))
 // A card shows only the clock: where the day changes, a line says it.
 const today = useToday()
 const rows = computed(() =>
-  withDays(visibleEvents.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN), today.value)
+  withDays(visibleEvents.value, ({ uuid }) => uuid, ({ timestamp }) => new Date(timestamp * 1000 || NaN), today())
 )
 const positions = computed(() => new Map(eventUuids.value.map((id, i) => [id, i + 1])))
 
