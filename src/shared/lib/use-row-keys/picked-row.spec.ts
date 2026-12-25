@@ -38,3 +38,40 @@ it('back from the page of a row: goes on from that row', () => {
   wrapper.unmount()
   window.history.replaceState(null, '')
 })
+
+it('back from the page of a row: that row goes before the one the page picked by itself', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  setActivePinia(createPinia())
+  window.history.replaceState({ forward: '/traces/3' }, '')
+  const wrapper = mount(defineComponent({
+    setup() {
+      const root = ref<HTMLElement | null>(null)
+      useRowKeys(root, '.row')
+      return { root }
+    },
+    template: '<div ref="root"><a v-for="i in 4" :id="`r${i}`" :key="i" class="row" :href="`/traces/${i}`" :aria-current="i === 1 ? \'true\' : undefined">{{ i }}</a></div>'
+  }), { attachTo: document.body })
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true }))
+  expect(document.activeElement?.id).toBe('r4')
+  wrapper.unmount()
+  window.history.replaceState(null, '')
+})
+
+it('back from the page of a row: after a click the picked row counts again', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  setActivePinia(createPinia())
+  window.history.replaceState({ forward: '/traces/3' }, '')
+  const wrapper = mount(defineComponent({
+    setup() {
+      const root = ref<HTMLElement | null>(null)
+      useRowKeys(root, '.row')
+      return { root }
+    },
+    template: '<div ref="root"><a v-for="i in 4" :id="`r${i}`" :key="i" class="row" :href="`/traces/${i}`" :aria-current="i === 1 ? \'true\' : undefined">{{ i }}</a></div>'
+  }), { attachTo: document.body })
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true }))
+  expect(document.activeElement?.id).toBe('r2')
+  wrapper.unmount()
+  window.history.replaceState(null, '')
+})
