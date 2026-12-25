@@ -38,4 +38,6 @@ export enum LocalStorageKeys {
 export enum SessionStorageKeys {
   Project = "project",
   LockedEvents = "locked_events",
+  // The text in the search of the event lists.
+  Search = "search",
 }

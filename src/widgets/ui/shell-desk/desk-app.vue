@@ -20,6 +20,7 @@ import DeskTop from './desk-top.vue'
 import { useDeskKeys } from './use-desk-keys'
 import { useDeskPlaces } from './use-desk-places'
 import { ENTRY_IS_THERE, useDeskWords } from './use-desk-words'
+import { useWordKeys } from './use-word-keys'
 
 // «Desk» (design #12460): one line of words on top, the list on the left, what
 // is opened from it on the right. The list stays while the right side changes.
@@ -34,6 +35,7 @@ const menu = useMenu(
 )
 const { words, waiting, isThere } = useDeskWords(menu)
 provide(ENTRY_IS_THERE, isThere)
+useWordKeys(words)
 
 const { isLostWS } = storeToRefs(useConnectionStore())
 const update = useServerUpdateStore()

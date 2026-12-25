@@ -45,10 +45,15 @@ export const useStreamPane = ({ rows, opens, reveal, isLoading, focusedId, selec
   let cameFrom: string | undefined
   watch(
     () => [openId.value, openLine.value?.id] as const,
-    ([open, row]) => {
+    ([open, row], before) => {
       if (!open) return
       if (row) cameFrom = row
-      select(row ?? null)
+      // The open one was deleted, and the page of the next is still on its way:
+      // useKeyboardNav marks the next row itself, or X would find none.
+      // Another one opened, without a row: the gone row may come back, X would take it.
+      const isGone =
+        !row && open === before?.[0] && !!focusedId.value && !rows.value.has(focusedId.value)
+      if (!isGone) select(row ?? null)
     },
     { immediate: true }
   )

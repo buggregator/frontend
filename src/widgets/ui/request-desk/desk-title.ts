@@ -1,4 +1,4 @@
-import { spansWithRoot, waterfallScale } from '@/entities/sentry'
+import { spansWithRoot, traceMs } from '@/entities/sentry'
 import type { SentryTrace, SentryTraceDetail } from '@/entities/sentry/types'
 import type { RelatedItem } from '@/shared/lib/request-context'
 import type { ServerEvent } from '@/shared/types'
@@ -23,7 +23,7 @@ export const deskTitleOf = ({ items, detail, events }: Known, now: number) => {
     status: detail.transaction.status,
     root_status: detail.transaction.status,
     // Work that outlasts the request is a part of it, as in the list.
-    duration_ms: waterfallScale(spans, detail.transaction.duration_ms)
+    duration_ms: traceMs(spans, detail.transaction.duration_ms)
   }
   const group = {
     key: '',
