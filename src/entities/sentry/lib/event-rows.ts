@@ -34,19 +34,22 @@ const USER_LABELS: Record<string, string> = {
   geo: 'Location'
 }
 
-// The known fields first, then whatever else the app put on the user. PHP sends
-// an empty map as []: neither it nor an empty `data` is worth a row.
+// PHP sends an empty map as []. `{{auto}}` is a mark of the browser SDK, not an
+// address: Sentry's own server puts the address there.
+const isSent = (value: unknown) =>
+  value !== undefined && value !== null && value !== '' && value !== '{{auto}}' &&
+  (typeof value !== 'object' || Object.keys(value).length > 0)
+
+// The known fields first, then whatever else the app put on the user, those
+// inside `data` too.
 export const userRows = (payload: Sentry) => {
-  const user = (payload.user ?? {}) as Record<string, unknown>
-  const { data, ...own } = user
-  const isMap = !!data && typeof data === 'object'
-  const all: Record<string, unknown> = { ...(isMap ? data : { data }), ...own }
-  const keys = [...new Set([...Object.keys(USER_LABELS), ...Object.keys(all)])]
-  return rows(
-    keys
-      .filter((key) => !(all[key] && typeof all[key] === 'object' && !Object.keys(all[key] as object).length))
-      .map((key) => [USER_LABELS[key] ?? key, all[key]])
+  const { data, ...own } = (payload.user ?? {}) as Record<string, unknown>
+  const inner = data && typeof data === 'object' ? Object.entries(data) : [['data', data] as const]
+  const all: Record<string, unknown> = Object.fromEntries(
+    [...inner, ...Object.entries(own)].filter(([, value]) => isSent(value))
   )
+  const keys = new Set([...Object.keys(USER_LABELS), ...Object.keys(all)])
+  return rows([...keys].map((key) => [USER_LABELS[key] ?? key, all[key]]))
 }
 
 export const tagRows = (payload: Sentry) => sentRows(Object.entries(payload.tags ?? {}))

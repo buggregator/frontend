@@ -21,4 +21,12 @@ describe('userRows (#12369)', () => {
     expect(rowsOf([])).toEqual([])
     expect(rowsOf({ id: null, email: '', data: [], geo: {} })).toEqual([])
   })
+
+  it('the mark of the browser SDK is no address', () => {
+    expect(rowsOf({ ip_address: '{{auto}}' })).toEqual([])
+  })
+
+  it('an empty own field does not hide the one inside data', () => {
+    expect(rowsOf({ id: null, data: { id: 7 } })).toEqual([['ID', 7]])
+  })
 })
