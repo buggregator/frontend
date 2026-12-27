@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { usePane } from '../../lib/shell'
 import { HeaderToolbarPortal } from '../app-header'
 import { Tabs, tabIdOf, type TabItem } from '../tabs'
@@ -48,6 +48,15 @@ const select = (id: string) => {
 }
 
 watch(active, (id) => emit('change', id), { immediate: true })
+
+// Opened from a button of the page: it may go away with the switch, so the
+// focus goes to the tab.
+const open = async (id: string) => {
+  select(id)
+  await nextTick()
+  document.getElementById(tabIdOf(panelId, id))?.focus()
+}
+defineExpose({ open })
 </script>
 
 <template>

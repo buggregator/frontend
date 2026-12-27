@@ -8,12 +8,20 @@ const HTML_PARTS = ['text/watch-html', 'text/x-amp-html', 'text/html']
 
 export const isHtmlPart = (type: string) => HTML_PARTS.includes(type.toLowerCase())
 
+export const isWatchPart = (type: string) => type.toLowerCase() === 'text/watch-html'
+
 export const isCalendarPart = (type: string) => type.toLowerCase() === 'text/calendar'
 
 export const partTabId = (index: number) => `part-${index}`
 
 export const partTabs = (parts: SMTP['parts']) =>
   (parts ?? []).map((part, index) => ({ id: partTabId(index), label: part.label || part.type }))
+
+/** The tab of the invite: its part, or one of its own when it came as a file. */
+export const calendarTabId = (parts: SMTP['parts']) => {
+  const index = (parts ?? []).findIndex((part) => isCalendarPart(part.type))
+  return index < 0 ? 'calendar' : partTabId(index)
+}
 
 export type InviteState = 'invite' | 'cancelled' | 'reply' | 'event'
 
@@ -50,7 +58,8 @@ export const listBadges = (payload: Pick<SMTP, 'parts' | 'calendar'>): string[] 
 
 type FormatOptions = { timeZone?: string; locale?: string }
 
-const OFFSET = /(Z|[+-]\d{2}:?\d{2})$/i
+// A time with an offset is a moment; without one it is the sender's clock.
+export const hasOffset = (value: string) => /(Z|[+-]\d{2}:?\d{2})$/i.test(value)
 const LOCAL = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/
 
 const partsOf = (date: Date, timeZone: string, locale: string) => {
@@ -73,7 +82,7 @@ const partsOf = (date: Date, timeZone: string, locale: string) => {
   }
 }
 
-const parseLocal = (value: string) => {
+export const parseLocal = (value: string) => {
   const m = LOCAL.exec(value)
   if (!m) return null
   const [, y, mo, d, h = '0', mi = '0', s = '0'] = m
@@ -108,7 +117,7 @@ export const formatInviteWhen = (calendar: SMTPCalendar, options: FormatOptions 
     return last === first ? `${first}, all day` : `${first} – ${last}, all day`
   }
 
-  if (OFFSET.test(start)) {
+  if (hasOffset(start)) {
     const from = new Date(start)
     if (Number.isNaN(from.getTime())) return start
     const timeZone = options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone

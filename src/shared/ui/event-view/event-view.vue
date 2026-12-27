@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { formatDate, isValidDate, toDate } from '../../lib/formats/date-time'
 import { BreakableName } from '../breakable-name'
 import { EventTabs } from '../event-tabs'
 import { EventTile } from '../event-tile'
 import type { TabItem } from '../tabs'
 import { useExtraSections } from './extra-sections'
+import { provideSectionTabs } from './section-tabs'
 import type { EventSection } from './types'
 
 // The page of one event, the same for every type: what it is, then its parts.
@@ -34,9 +35,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const time = computed(() => {
   const at = toDate(props.date)
-  return isValidDate(at)
-    ? { text: formatDate(at), iso: at.toISOString() }
-    : null
+  return isValidDate(at) ? { text: formatDate(at), iso: at.toISOString() } : null
 })
 
 const all = useExtraSections(() => props.sections)
@@ -48,6 +47,10 @@ const side = computed(() => at('side'))
 const tabs = computed<TabItem[]>(() =>
   main.value.map(({ id, label, count }) => ({ id, label, count }))
 )
+
+const openId = ref('')
+const eventTabs = ref<InstanceType<typeof EventTabs> | null>(null)
+provideSectionTabs({ openId, open: (id) => eventTabs.value?.open(id) })
 </script>
 
 <template>
@@ -124,10 +127,12 @@ const tabs = computed<TabItem[]>(() =>
              in it survive a switch. A lazy one is there only while it is open. -->
         <EventTabs
           v-else-if="main.length"
+          ref="eventTabs"
           v-slot="{ tab }"
           :tabs="tabs"
           :label="tabsLabel"
           :url-fragment="urlFragment"
+          @change="openId = $event"
         >
           <template
             v-for="section in main"

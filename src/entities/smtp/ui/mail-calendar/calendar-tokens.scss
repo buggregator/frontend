@@ -1,0 +1,38 @@
+// Colours of the drawn calendar only (design #13593). It has its own theme:
+// these follow its class, not the page's `.dark`.
+@mixin tokens {
+  --c-bg: #fff;
+  --c-text: #1b1f27;
+  --c-2: #545c6b;
+  --c-line: #e4e7ee;
+  --c-soft: #f6f7fa;
+  --c-ev: #0f766e;
+  --c-on: #fff;
+  --c-ink: #0b5f58;
+  --c-pale: #e3f4f1;
+  --c-off: #5b6372;
+  --c-offbg: #eceef2;
+  --c-pop: #fff;
+  --c-ok: #14693b;
+  --c-bad: #b81237;
+  --c-may: #7a5200;
+  --c-link: #0b5f58;
+
+  &.mail-cal--dark {
+    --c-bg: #17191e;
+    --c-text: #f1f3f7;
+    --c-2: #a9b0bd;
+    --c-line: #2c3038;
+    --c-soft: #1d2026;
+    --c-ev: #187a71;
+    --c-ink: #7fdcd0;
+    --c-pale: #143532;
+    --c-off: #a9b0bd;
+    --c-offbg: #262a32;
+    --c-pop: #23262d;
+    --c-ok: #5cdb95;
+    --c-bad: #ff8095;
+    --c-may: #facc4b;
+    --c-link: #7fdcd0;
+  }
+}
