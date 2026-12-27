@@ -1,5 +1,7 @@
+import { isDetectedHeader } from '@/shared/lib/detected-header'
 import type { HttpDump } from '../../types'
 import { cutNotes } from './cut-request'
+import { isOwnHeader } from './own-headers'
 
 // Wraps a value in single quotes for a POSIX shell.
 const sq = (value: string) => `'${value.replace(/'/g, "'\\''")}'`
@@ -38,6 +40,15 @@ const queryString = (query: Record<string, unknown> | undefined) => {
 // replay. Only http/https, whatever the payload says.
 export const sentUrl = (payload: HttpDump): string | null =>
   (payload.proxy || payload.replayed_from) && /^https?:\/\//i.test(payload.url ?? '') ? payload.url! : null
+
+/**
+ * Which captured headers a copy of the request leaves out. Sent to Buggregator
+ * again, it needs `X-Buggregator-Event`, `X-Buggregator-Project` or `mock:shop@`:
+ * without them a GET gets the page of the UI and a POST lands in `default`. A
+ * real API gets none of them.
+ */
+export const isLeftOut = (payload: HttpDump, name: string, value: string[] | string): boolean =>
+  sentUrl(payload) || payload.proxy ? isOwnHeader(name, value) : isDetectedHeader(name)
 
 // These dumps keep the body decoded, and the connection headers are the
 // client's own business.
@@ -82,7 +93,7 @@ export const buildCurlCommand = (payload: HttpDump, origin?: string): string => 
 
   for (const [key, val] of Object.entries(headers)) {
     const name = key.toLowerCase()
-    if (SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
+    if (isLeftOut(payload, key, val) || SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
     // curl writes its own multipart Content-Type with a fresh boundary.
     if (multipart && name === 'content-type') continue
     for (const v of [val].flat()) parts.push(`-H ${sq(`${key}: ${v}`)}`)

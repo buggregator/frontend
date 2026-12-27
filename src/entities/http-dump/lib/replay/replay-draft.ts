@@ -1,5 +1,6 @@
 import type { HttpDump, HttpReplayInput } from '../../types'
 import { encodePath, sentUrl } from '../use-http-dump/build-curl-command'
+import { isOwnHeader } from '../use-http-dump/own-headers'
 
 // The replay form's draft and what of it is sent: only the changes, so the
 // server repeats the rest as captured (modules/httpdumps/replay.go).
@@ -13,26 +14,13 @@ const DROPPED = new Set([
   'host', 'content-length', 'content-encoding', 'connection', 'proxy-connection', 'proxy-authenticate',
   'proxy-authorization', 'keep-alive', 'te', 'trailer', 'transfer-encoding', 'upgrade'
 ])
-const isDropped = (name: string) => DROPPED.has(name) || name.startsWith('x-buggregator-')
-
-// «http://mock:shop@…» names Buggregator's project, not a user of the API: the
-// server drops it as well.
-const isProjectAuth = (name: string, value: string): boolean => {
-  const basic = name === 'authorization' && /^basic +(\S+)$/i.exec(value)
-  if (!basic) return false
-  try {
-    return /^(mock|http-dump):/.test(atob(basic[1]))
-  } catch {
-    return false
-  }
-}
 
 const TRUNCATED = '\n[truncated]'
 
 const capturedHeaders = (payload: HttpDump): HeaderRow[] =>
   Object.entries(payload.request.headers ?? {})
+    .filter(([name, value]) => !DROPPED.has(name.toLowerCase()) && !isOwnHeader(name, value))
     .map(([name, value]) => ({ name, value: [value].flat().join(', ') }))
-    .filter(({ name, value }) => !isDropped(name.toLowerCase()) && !isProjectAuth(name.toLowerCase(), value))
 
 /** Why the stored body is not the one that was sent; '' = it is. */
 export const bodyLost = (payload: HttpDump): string => {

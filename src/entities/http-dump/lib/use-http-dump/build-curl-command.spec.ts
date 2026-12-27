@@ -33,6 +33,36 @@ describe('HTTP dump cURL command', () => {
     expect(cmd).not.toMatch(/Host:|Content-Length:/)
   })
 
+  const OWN = {
+    'X-Buggregator-Event': ['http-dump'],
+    'x-buggregator-project': ['shop'],
+    'x-buggregator-Detected-Type': ['http-dump'],
+    Authorization: [`Basic ${btoa('mock:shop')}`],
+    Accept: ['*/*']
+  }
+
+  it('sent to Buggregator again: keeps what names the type and the project, not what the server wrote itself', () => {
+    expect(curl(dump({ headers: OWN })).split(' \\\n  ').slice(1)).toEqual([
+      "-H 'X-Buggregator-Event: http-dump'",
+      "-H 'x-buggregator-project: shop'",
+      `-H 'Authorization: Basic ${btoa('mock:shop')}'`,
+      "-H 'Accept: */*'"
+    ])
+  })
+
+  it.each([
+    ['proxied', { proxy: true, url: 'https://api.test/a' }],
+    ['proxied, without a stored URL', { proxy: true, host: 'api.test' }],
+    ['replayed', { replayed_from: 'u1', url: 'https://api.test/a' }]
+  ])('sent to a real API (%s): none of the headers for Buggregator', (_, extra) => {
+    expect(curl(dump({ headers: OWN }, extra)).split(' \\\n  ').slice(1)).toEqual(["-H 'Accept: */*'"])
+  })
+
+  it.each(['mocker:x', 'alice:mock'])('Basic credentials «%s» are the API\'s own: always sent', (credentials) => {
+    const headers = { authorization: [`Basic ${btoa(credentials)}`] }
+    expect(curl(dump({ headers }, { proxy: true, url: 'https://api.test/a' }))).toContain(headers.authorization[0])
+  })
+
   it('sends the raw body with --data-raw and escapes single quotes', () => {
     const cmd = curl(dump({ headers: { 'Content-Type': ['application/json'] }, body: `{"name":"O'Brien"}` }))
     expect(cmd).toContain(`--data-raw '{"name":"O'\\''Brien"}'`)

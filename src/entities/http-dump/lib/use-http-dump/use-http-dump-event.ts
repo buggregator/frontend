@@ -7,6 +7,7 @@ import { buildCurlCommand, sentUrl } from './build-curl-command'
 import { buildRawHttp } from './build-raw-http'
 import { bodyBytes, bodyCutNote, cutNotes, formatBytes } from './cut-request'
 import { headerOf, sameFields } from './fields'
+import { withSlash } from './with-slash'
 
 export const statusTone = (code: number): TagTone => {
   if (code >= 500) return 'err'
@@ -27,7 +28,7 @@ export const requestTarget = (payload: HttpDump): string => {
   }
   // A replay went to a real API too: its path alone would not say where.
   if (payload.replayed_from) return sentUrl(payload) ?? rawUri
-  return rawUri.startsWith('/') ? rawUri : `/${rawUri}`
+  return withSlash(rawUri)
 }
 
 // What the app got: the real API's answer, or what the mock server sent
@@ -88,7 +89,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
 
   const curlCommand = computed(() => buildCurlCommand(event.value.payload, window.location.origin))
 
-  const rawHttp = computed(() => buildRawHttp(event.value.payload.request))
+  const rawHttp = computed(() => buildRawHttp(event.value.payload))
 
   const hasResponse = computed(() => !!response.value)
 
