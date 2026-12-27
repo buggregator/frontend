@@ -18,6 +18,11 @@ describe('readSegments', () => {
     expect([row.left, row.width]).toEqual([90, 10])
   })
 
+  it('leaves the end free when no part ran there', () => {
+    const [first, last] = readSegments(payload(segment('db', 0, 20), segment('view', 20, 40)))
+    expect([first.width, last.left + last.width]).toEqual([20, 60])
+  })
+
   it('leaves out other models and parts of another transaction', () => {
     const rows = readSegments(payload({ model: 'error', message: 'x' }, segment('db', 1, 1, { transaction: { hash: 'other' } })))
     expect(rows).toEqual([])

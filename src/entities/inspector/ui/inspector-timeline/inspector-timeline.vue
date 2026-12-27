@@ -174,9 +174,13 @@ const details = (row: SegmentRow) => [
   white-space: nowrap;
 }
 
+// Drawn to the end of the transaction: time no part has measured is seen too.
+// The edge colour, as a row under the pointer has the colour of a field.
 .timeline__track {
   position: relative;
   height: 10px;
+  border-radius: 2px;
+  background: var(--edge);
 }
 
 .timeline__bar {
