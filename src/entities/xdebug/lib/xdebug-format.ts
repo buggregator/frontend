@@ -45,6 +45,9 @@ export const closedReasonText = (reason: XdebugClosedReason | undefined, ideAddr
 // The script ran to its end: a normal close, not a warning.
 export const isFinished = (s: XdebugSession) => s.closed_reason === 'finished'
 
+// Finished, or let go with «Release»: the end that was asked for, no warning.
+export const isNormalEnd = (s: XdebugSession) => isFinished(s) || s.closed_reason === 'detached'
+
 // Headline of a tombstone: finished, released from here (UI, agent, idle guard), dropped by the IDE, or ended.
 export const closedTitle = (s: XdebugSession) => {
   if (isFinished(s)) return 'Finished.'

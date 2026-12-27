@@ -11,6 +11,7 @@ describe('resultOf', () => {
     [{ result: '404' }, '404', 'err'],
     [{ result: '503' }, '503', 'err'],
     [{ result: 'error' }, 'error', 'err'],
+    [{ result: 'ERROR' }, 'ERROR', 'err'],
     [{ result: 'success' }, 'success', 'ok'],
     [{}, 'success', 'ok'],
     [{ result: 'queued' }, 'queued', undefined]
@@ -80,6 +81,7 @@ describe('rows of the page', () => {
 
   it('says beside the type what it was and how it ended', () => {
     expect(inspectorLabels(of({ result: '500' }))).toEqual(['request', { text: '500', color: 'red' }])
+    expect(inspectorLabels(of({ type: 'command', result: 'ERROR' }))).toEqual(['command', { text: 'ERROR', color: 'red' }])
     expect(inspectorLabels(of({ result: '200' }))).toEqual(['request', { text: '200', color: 'green' }])
   })
 })

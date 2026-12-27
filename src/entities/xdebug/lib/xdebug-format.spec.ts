@@ -8,6 +8,7 @@ import {
   foldFrames,
   isFinished,
   isLive,
+  isNormalEnd,
   sessionTitle,
   shortFile,
   splitPath,
@@ -59,6 +60,18 @@ describe('xdebug-format', () => {
     expect(closedTitle(session({ state: 'stopped', closed_reason: 'stopped' }))).toBe('Ended.')
     expect(isFinished(session({ state: 'stopped', closed_reason: 'stopped' }))).toBe(false)
     expect(isFinished(session({ state: 'stopped' }))).toBe(false)
+  })
+
+  it.each([
+    ['finished', true],
+    ['detached', true],
+    ['idle_detached', false],
+    ['stopped', false],
+    ['ide_unreachable', false],
+    ['ide_closed', false],
+    ['engine_closed', false]
+  ] as const)('%s: a normal end is %s', (closed_reason, normal) => {
+    expect(isNormalEnd(session({ state: 'stopped', closed_reason }))).toBe(normal)
   })
 
   it('folds runs of vendor frames, keeping the selected one visible', () => {
