@@ -25,8 +25,10 @@ const onOther = (base: string) => {
   router.push(list)
 }
 
+// Two are here: the pick is over, also after «Other profile» and Back.
+if (ids.value) reset()
 // An address without two profiles: nothing to compare. Back must not lead here again.
-if (!ids.value) router.replace(list)
+else router.replace(list)
 
 const crumbs = [{ label: 'Profiler', to: list }]
 </script>

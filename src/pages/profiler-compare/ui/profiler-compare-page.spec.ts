@@ -58,6 +58,12 @@ describe('ProfilerComparePage: both profiles are in the address', () => {
     expect(compareBase.value).toBe('a')
   })
 
+  it('an open comparison ends the pick, also after «Other profile» and Back', async () => {
+    compareBase.value = 'a'
+    await open('/profiler/compare?base=a&compare=b')
+    expect(compareBase.value).toBeNull()
+  })
+
   it.each(['', '?base=a', '?compare=b', '?base=&compare=b', '?base=a&base=c&compare=b'])(
     'without two profiles («%s») it is the list, and Back does not return here',
     async (query) => {
