@@ -19,7 +19,8 @@ const makeApi = () => {
     setLocals: (list: XdebugVar[]) => { locals = list },
     getStack: vi.fn(async () => frames),
     getContexts: vi.fn(async () => [{ id: 0, name: 'Locals' }]),
-    getVariables: vi.fn(async (_id: string, { frame }: { frame: number }) => (frame === 0 ? locals : [v('$cart', 'x')])),
+    // A fresh list for every read, as from the server: the debugger adds children to it.
+    getVariables: vi.fn(async (_id: string, { frame }: { frame: number }) => (frame === 0 ? structuredClone(locals) : [v('$cart', 'x')])),
     getProperty: vi.fn(async (_id: string, name: string, _f: unknown, page = 0) => ({
       ...v(name, ''), type: 'array', numchildren: 3, pagesize: 2,
       children: page === 0 ? [v(`${name}[0]`, '0'), v(`${name}[1]`, '1')] : [v(`${name}[2]`, '2')]
@@ -422,6 +423,53 @@ describe('useXdebugDebugger', () => {
 
       expect(dbg.variables.value[0].children).toHaveLength(3)
       expect(dbg.changed.value.size).toBe(0)
+    })
+
+    // The script goes on while the open rows are read: the rest answers `not_paused`.
+    const stepTooSoon = async ({ api, session, step, dbg }: Awaited<ReturnType<typeof nested>>) => {
+      let fail = () => {}
+      api.getProperty.mockImplementationOnce(() => new Promise((_, reject) => {
+        fail = () => reject(new XdebugApiError('running', 409, 'not_paused'))
+      }))
+      await step(44)
+      session.value = { ...session.value!, state: 'running' }
+      dbg.apply({ event: 'session.status', data: { id: '1', state: 'running' } })
+      fail()
+      await flushPromises()
+    }
+
+    it('a step taken while the open rows load keeps the old rows, not half of the new ones', async () => {
+      const ctx = await nested()
+      ctx.answer('2')
+      await stepTooSoon(ctx)
+
+      expect(ctx.leaf()?.value).toBe('1')
+    })
+
+    it('marks the nested change at the pause after such a step', async () => {
+      const ctx = await nested()
+      await stepTooSoon(ctx)
+      ctx.answer('2')
+      await ctx.step(45)
+
+      expect(ctx.leaf()?.value).toBe('2')
+      expect([...ctx.dbg.changed.value]).toEqual(['$items[0][qty]'])
+    })
+
+    it('marks the change in a row that was opened while another frame was shown', async () => {
+      const { api, answer, step, leaf, dbg } = await nested()
+      dbg.toggleRow('$items[0]')
+      await step(44)
+      api.getVariables.mockResolvedValueOnce([arr('$items', 1, [arr('$items[0]', 1)])])
+      await dbg.selectFrame(1)
+      dbg.toggleRow('$items[0]')
+      await flushPromises()
+      await dbg.selectFrame(0)
+      expect(leaf()?.value).toBe('1')
+
+      answer('2')
+      await step(45)
+      expect([...dbg.changed.value]).toEqual(['$items[0][qty]'])
     })
 
     it('a closed row stays closed and is not read', async () => {

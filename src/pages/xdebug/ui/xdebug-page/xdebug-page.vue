@@ -336,7 +336,7 @@ watch(selectedId, (id) => {
                 :open="dbg.openRows.value"
                 :changed="dbg.changed.value"
                 :loading="dbg.varsState.value === 'loading'"
-                :stale="dbg.stale.value"
+                :stale="dbg.stale.value || dbg.varsState.value === 'loading'"
                 @toggle="(name) => dbg.toggleRow(name)"
                 @expand="(name, page) => dbg.expand(name, page)"
                 @show-full="(name) => dbg.showFull(name)"

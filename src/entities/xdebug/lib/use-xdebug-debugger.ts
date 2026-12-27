@@ -191,6 +191,7 @@ export const useXdebugDebugger = (
 
   // Loads the children of the open rows in `nodes`, level by level, up to the
   // page each one had in `shown`. A row that cannot be read stays without them.
+  // Throws `not_paused` when the script went on: the list would be half loaded.
   const fillOpen = async (nodes: XdebugVar[], shown: XdebugVar[], at: { frame: number; context: number }): Promise<void> => {
     const sid = id.value
     const t = tokens.vars
@@ -204,11 +205,21 @@ export const useXdebugDebugger = (
           if (t !== tokens.vars) return
           addPage(node, result, page)
         }
-      } catch {
+      } catch (e) {
+        if (isNotPaused(e)) throw e
         return
       }
       if (t === tokens.vars) await fillOpen(node.children ?? [], shown, at)
     }))
+  }
+
+  // Adds children loaded after the pause was noted. Known names keep the text
+  // they showed at the pause (a string loaded in full since then would differ).
+  const noteLoaded = (list: XdebugVar[], values: Map<string, SeenValue>, parent: string | null = null) => {
+    flattenValues(list, new Map(), parent).forEach((value, name) => {
+      const known = values.get(name)
+      values.set(name, known ? { ...value, text: known.text, whole: known.whole || value.whole } : value)
+    })
   }
 
   const loadVariables = async () => {
@@ -237,6 +248,8 @@ export const useXdebugDebugger = (
         localsBefore = localsByScope.get(scope) ?? null
         localsByScope.set(scope, values)
         localsNow = { key, values }
+      } else {
+        noteLoaded(list, localsNow.values)
       }
       changed.value = changedNames(localsBefore, localsNow.values)
     } catch (e) {
@@ -333,12 +346,7 @@ export const useXdebugDebugger = (
   const noteChildren = (node: XdebugVar) => {
     const sid = id.value
     if (!sid || frame.value !== 0 || contextId.value !== 0 || localsNow?.key !== pauseKey(sid)) return
-    const { values } = localsNow
-    const seen = values.get(node.fullname)
-    // Known names keep what they showed at the pause (a string loaded in full since then would differ).
-    flattenValues([node], new Map(), seen?.parent ?? null).forEach((value, name) => {
-      if (name === node.fullname || !values.has(name)) values.set(name, value)
-    })
+    noteLoaded([node], localsNow.values, localsNow.values.get(node.fullname)?.parent ?? null)
     changed.value = changedNames(localsBefore, localsNow.values)
   }
 
