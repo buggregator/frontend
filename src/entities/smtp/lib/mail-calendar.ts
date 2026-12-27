@@ -216,6 +216,10 @@ const answerLine = (calendar: SMTPCalendar, receiver: Receiver | null, look: Eve
     const words = guest && answer ? ` from ${guest.name || guest.email}: ${answer}` : ''
     return `This mail is an answer to an invite${words}. The event itself does not change.`
   }
+  // Delegated, or a word of the sender's own: neither a yes nor silence.
+  if (look === 'ask' && receiver?.status && receiver.status !== 'NEEDS-ACTION') {
+    return `The answer of ${who} is «${attendeeStatusLabel(receiver.status)}».`
+  }
   if (look === 'ask') return `${who} has not answered yet: calendars draw such an event as an outline.`
   if (look === 'maybe') return `${who} answered «Maybe»: calendars draw such an event hatched or pale.`
   if (look === 'no') return `${who} declined: calendars strike such an event through or hide it.`
@@ -232,7 +236,7 @@ export const calendarCaption = (
   return [
     answerLine(calendar, receiver, look),
     clockLine(calendar, place),
-    !place.allDay && place.days === 1 && place.to === null && 'The invite has no end time.',
+    !place.allDay && !calendar.end && 'The invite has no end time.',
     calendar.rrule && `Later dates follow the rule ${calendar.rrule}.`,
     'Drawn in general: every calendar looks a little different.'
   ]

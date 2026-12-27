@@ -161,7 +161,7 @@ const placeStyle = computed(() => ({
       </div>
       <p class="mail-watch__about">
         Approximate: the look depends on the watch, its version and the size of the text the person
-        chose.
+        chose. What is wider than the screen is cut off here.
       </p>
     </div>
     <p
