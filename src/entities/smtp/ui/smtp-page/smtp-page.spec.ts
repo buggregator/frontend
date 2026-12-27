@@ -230,4 +230,13 @@ describe('SmtpPage: server reply and rule from mail', () => {
     expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Server answer'])
     expect(wrapper.get('[data-test="smtp-refused-note"]').text()).toContain('The mail itself never came')
   })
+
+  it('no checks for an attempt: its text never came, nothing can be missing in it', async () => {
+    const attempt = await mountPage(smtpAttemptMock)
+    expect(attempt.text()).not.toContain('Deliverability')
+    expect(attempt.text()).not.toMatch(/Missing (Date|Message-ID|MIME-Version)/)
+    // Refused at DATA: the mail was received, so its checks stay.
+    const received = await mountPage(smtpRejectedDataMock)
+    expect(received.text()).toContain('Deliverability')
+  })
 })
