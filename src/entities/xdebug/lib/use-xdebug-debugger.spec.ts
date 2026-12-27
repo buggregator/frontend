@@ -448,6 +448,7 @@ describe('useXdebugDebugger', () => {
 
     it('marks the nested change at the pause after such a step', async () => {
       const ctx = await nested()
+      await ctx.step(43)
       await stepTooSoon(ctx)
       ctx.answer('2')
       await ctx.step(45)
