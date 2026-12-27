@@ -10,6 +10,7 @@ import {
   jobStatus,
   localTimeZone,
   QUEUE_STATUS,
+  queueWait,
   statusLine
 } from '../../lib/queues'
 import type { QueueJobDetail } from '../../types'
@@ -26,9 +27,17 @@ const meta = computed(() => QUEUE_STATUS[status.value])
 const headline = computed(() => statusLine(j.value))
 const facts = computed<Fact[]>(() => [
   { label: 'Tries', value: String(j.value.attempts) },
-  { label: 'Failed', value: j.value.failed_attempts ? String(j.value.failed_attempts) : '', tone: 'err' },
-  { label: 'Last one took', value: j.value.duration_ms === null ? '' : formatJobMs(j.value.duration_ms) },
-  { label: 'Waited', value: j.value.latency_ms === null ? '' : formatJobMs(j.value.latency_ms) },
+  {
+    label: 'Failed',
+    value: j.value.failed_attempts ? String(j.value.failed_attempts) : '',
+    tone: 'err'
+  },
+  {
+    label: 'Last one took',
+    value: j.value.duration_ms === null ? '' : formatJobMs(j.value.duration_ms)
+  },
+  // From the tries: the job's own `latency_ms` is the last try's before 2.24.0.
+  { label: 'Waited', value: j.value.attempt_list.map(queueWait).find(Boolean) ?? '' },
   { label: 'Queue', value: j.value.queue || 'default' },
   { label: 'Started', value: clock(j.value.started_at) }
 ])
@@ -53,7 +62,7 @@ const attempts = computed(() =>
       meta: QUEUE_STATUS[s],
       when: clock(a.finished_at ?? a.started_at),
       duration: formatJobMs(a.duration_ms),
-      waited: a.latency_ms === null ? '' : formatJobMs(a.latency_ms),
+      waited: queueWait(a),
       gap: a.gap_ms === null ? '' : formatJobMs(a.gap_ms)
     }
   })
@@ -171,8 +180,8 @@ const attempts = computed(() =>
       class="queue-job__faint"
       data-test="queue-retry-note"
     >
-      Your queue worker runs the retries, Buggregator only shows them. A failed job looks the same whether
-      the worker will try it again or has given up: Sentry does not say which.
+      Your queue worker runs the retries, Buggregator only shows them. A failed job looks the same
+      whether the worker will try it again or has given up: Sentry does not say which.
     </p>
   </article>
 </template>

@@ -499,7 +499,8 @@ export interface QueueJob {
   failed_attempts: number
   retried: boolean
   duration_ms: number | null
-  // Time the message waited in the queue before the last attempt.
+  // Time the job waited in the queue before its first attempt; null when that
+  // one is not stored. Before 2.24.0: the last attempt's value.
   latency_ms: number | null
   started_at: string | null
   finished_at: string | null
@@ -532,6 +533,7 @@ export interface QueueAttempt {
   status: string
   failed: boolean
   duration_ms: number | null
+  // As the SDK sent it: sentry-laravel counts a retry's from the first queuing.
   latency_ms: number | null
   started_at: string | null
   finished_at: string | null
