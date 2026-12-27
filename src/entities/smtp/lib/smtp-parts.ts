@@ -10,7 +10,9 @@ export const isHtmlPart = (type: string) => HTML_PARTS.includes(type.toLowerCase
 
 export const isWatchPart = (type: string) => type.toLowerCase() === 'text/watch-html'
 
-export const isCalendarPart = (type: string) => type.toLowerCase() === 'text/calendar'
+const CALENDAR_PARTS = ['text/calendar', 'application/ics']
+
+export const isCalendarPart = (type: string) => CALENDAR_PARTS.includes(type.toLowerCase())
 
 export const partTabId = (index: number) => `part-${index}`
 

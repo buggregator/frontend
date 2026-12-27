@@ -227,6 +227,8 @@ const view = computed({
 }
 
 .mail-cal__zone {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin-left: auto;
   color: var(--c-2);
   font-size: 12px;

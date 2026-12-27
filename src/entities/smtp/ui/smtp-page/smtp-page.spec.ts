@@ -224,6 +224,15 @@ describe('SmtpPage: other parts and the invite', () => {
     expect(tabNames(wrapper)).toEqual(['Text', 'Calendar', 'Raw'])
   })
 
+  it('an inline application/ics part is the source of the one Calendar tab', async () => {
+    const parts = [{ ...smtpInviteMock.payload.parts[0], type: 'application/ics' }]
+    const event = { ...smtpInviteMock, payload: { ...smtpInviteMock.payload, parts } }
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(event) } })
+    expect(tabNames(wrapper).filter((name) => name === 'Calendar')).toHaveLength(1)
+    await openTab(wrapper, 'Calendar')
+    expect(wrapper.find('[data-test="mail-calendar-source"]').exists()).toBe(true)
+  })
+
   it('an invite that came as a file has the calendar, without a source; a whole day is a bar', async () => {
     const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpIcsAllDayMock) } })
     expect(tabNames(wrapper)).toContain('Calendar')

@@ -44,7 +44,12 @@ const block = computed(() => {
   const { from, to } = props.place
   if (from === null) return null
   const tall = Math.max(21, ((to ?? from + 0.5) - from) * height.value - 2)
-  return { top: (from - hours.value.first) * height.value + 1, tall, isLow: tall < 34 }
+  return {
+    top: (from - hours.value.first) * height.value + 1,
+    tall,
+    isLow: tall < 34,
+    hasThreeLines: tall >= 66
+  }
 })
 const blockStyle = computed(
   () => block.value && { top: `${block.value.top}px`, height: `${block.value.tall}px` }
@@ -133,7 +138,7 @@ const popSide = computed(() => {
           :look="look"
           :title="title"
           :time="time"
-          :where="where"
+          :where="block.hasThreeLines ? where : undefined"
           :is-low="block.isLow"
           :style="blockStyle"
           data-test="calendar-block"
