@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { NormalizedEvent } from '@/shared/types'
-import { RouteName } from '@/shared/types'
 import { AppButton, FactLine, PreviewCard } from '@/shared/ui'
 import { profileFacts, profileTitle } from '../../lib/profile-facts'
 import { useProfilerCompare } from '../../lib/use-profiler-compare'
@@ -19,10 +18,8 @@ const { compareBase, isSelecting, selectForCompare, reset: resetCompare } = useP
 const isSelected = computed(() => compareBase.value === props.event.id)
 
 const onCompareClick = () => {
-  selectForCompare(props.event.id)
-  if (compareBase.value && compareBase.value !== props.event.id) {
-    router.push({ name: RouteName.ProfilerCompare })
-  }
+  const comparison = selectForCompare(props.event.id)
+  if (comparison) router.push(comparison)
 }
 </script>
 
