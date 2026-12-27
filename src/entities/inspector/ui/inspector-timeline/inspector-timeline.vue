@@ -175,12 +175,12 @@ const details = (row: SegmentRow) => [
 }
 
 // Drawn to the end of the transaction: time no part has measured is seen too.
-// The edge colour, as a row under the pointer has the colour of a field.
+// Mixed from the text, so it stays apart from a row hovered or open.
 .timeline__track {
   position: relative;
   height: 10px;
   border-radius: 2px;
-  background: var(--edge);
+  background: color-mix(in srgb, var(--text) 18%, transparent);
 }
 
 .timeline__bar {
