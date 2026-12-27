@@ -46,6 +46,13 @@ export const attemptsLabel = (j: Pick<QueueJob, 'attempts' | 'failed_attempts'>)
 export const formatJobMs = (ms: number | null | undefined): string =>
   ms === null || ms === undefined || ms < 0 ? '—' : formatDuration(ms, { unit: 'ms', style: 'compact' })
 
+/**
+ * How long try `a` waited in the queue; '' for a retry: sentry-laravel counts
+ * its latency from the first queuing, with the earlier tries and pauses in it.
+ */
+export const queueWait = (a: Pick<QueueAttempt, 'attempt' | 'latency_ms'>): string =>
+  a.attempt === 1 && a.latency_ms !== null ? formatJobMs(a.latency_ms) : ''
+
 /** The duration bar of a row: % of the slowest job shown, a sliver at least. */
 export const durationShare = (ms: number | null, max: number): number => {
   if (ms === null || ms <= 0 || max <= 0) return 0

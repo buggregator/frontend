@@ -88,6 +88,24 @@ describe('SentryQueueJob', () => {
     expect(w.findAll('[data-test="queue-attempt"]')[1].text()).toContain('No exception of this try was stored.')
   })
 
+  // sentry-laravel counts every try's latency from the first queuing. A server
+  // before 2.24.0 gives the job the last try's value, a newer one the first's.
+  it.each([['2.23.0', 19_030], ['2.24.0', 30]])('«waited» is of try 1 only, server %s', (_, latency_ms) => {
+    const list = detail().attempt_list.map((a, i) => ({ ...a, latency_ms: [30, 10_030, 19_030][i] }))
+    const w = render(detail({ latency_ms, attempt_list: list }))
+    const tries = w.findAll('[data-test="queue-attempt"]').map((t) => t.text())
+    expect(tries[0]).toContain('waited 30 ms')
+    expect(tries[1]).toContain('after a pause of 9.0 s')
+    expect(tries[1]).not.toContain('waited')
+    expect(tries[2]).not.toContain('waited')
+    expect(w.get('.queue-job__facts').text()).toContain('Waited 30 ms')
+  })
+
+  it('try 1 is not stored: no «waited» at all', () => {
+    const w = render(detail({ latency_ms: 19_030, attempt_list: detail().attempt_list.slice(1) }))
+    expect(w.text().toLowerCase()).not.toContain('waited')
+  })
+
   it('one attempt: no scale', () => {
     const w = render(
       detail({
