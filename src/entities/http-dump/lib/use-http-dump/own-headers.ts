@@ -10,8 +10,8 @@ const isProjectAuth = (name: string, value: string): boolean => {
 }
 
 /**
- * A header that only tells Buggregator what to do with the request. The server
- * leaves these out of its replays and exports (modules/httpdumps/dump_request.go).
+ * A header that only tells Buggregator what to do with the request: a real API
+ * never gets it. The server leaves these out of its replays as well.
  */
 export const isOwnHeader = (name: string, value: string[] | string): boolean => {
   const key = name.toLowerCase()

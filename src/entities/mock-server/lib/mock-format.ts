@@ -1,3 +1,4 @@
+import { isDetectedHeader } from '@/shared/lib/detected-header'
 import type { MockHttpDump, MockNearReason } from '../types'
 import { withQuery } from './mock-rule'
 
@@ -45,7 +46,7 @@ export const toCurl = (origin: string, req: MockHttpDump['request']): string => 
   const url = `${origin.replace(/\/+$/, '')}/${withQuery(req.uri.replace(/^\/+/, ''), req.query)}`
   const parts = [`curl -X ${req.method.toUpperCase()} ${quote(url)}`]
   Object.entries(req.headers || {}).forEach(([name, values]) => {
-    if (SKIP_HEADERS.has(name.toLowerCase())) return
+    if (SKIP_HEADERS.has(name.toLowerCase()) || isDetectedHeader(name)) return
     const list = Array.isArray(values) ? values : [values]
     list.forEach((v) => parts.push(`-H ${quote(`${name}: ${v}`)}`))
   })

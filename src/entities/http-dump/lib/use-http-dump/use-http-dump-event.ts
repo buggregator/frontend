@@ -89,7 +89,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
 
   const curlCommand = computed(() => buildCurlCommand(event.value.payload, window.location.origin))
 
-  const rawHttp = computed(() => buildRawHttp(event.value.payload.request))
+  const rawHttp = computed(() => buildRawHttp(event.value.payload))
 
   const hasResponse = computed(() => !!response.value)
 

@@ -25,6 +25,13 @@ describe('mock-format', () => {
     )
   })
 
+  it('the cURL command keeps the project, not what the server wrote into the request', () => {
+    const headers = { 'X-Buggregator-Project': ['shop'], 'X-Buggregator-Detected-Type': ['http-dump'] }
+    expect(toCurl('http://ui', { method: 'get', uri: '/mock/a', body: '', query: {}, headers })).toBe(
+      "curl -X GET 'http://ui/mock/a' \\\n  -H 'X-Buggregator-Project: shop'"
+    )
+  })
+
   it('formats JSON or returns null', () => {
     expect(formatJson('{"a":1}')).toBe('{\n  "a": 1\n}')
     expect(formatJson('nope')).toBeNull()

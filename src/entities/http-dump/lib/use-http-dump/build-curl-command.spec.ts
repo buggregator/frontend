@@ -33,21 +33,34 @@ describe('HTTP dump cURL command', () => {
     expect(cmd).not.toMatch(/Host:|Content-Length:/)
   })
 
-  it('leaves out the headers that only tell Buggregator what to do, in any case', () => {
-    const headers = { 'X-Buggregator-Event': ['http-dump'], 'x-buggregator-detected-type': ['http-dump'], Accept: ['*/*'] }
-    const line = "curl -X POST 'http://127.0.0.1:8000/webhooks/orders' \\\n  -H 'Accept: */*'"
-    expect(curl(dump({ headers }))).toBe(line)
-    expect(curl(dump({ headers }, { proxy: true, url: 'https://api.test/a' }))).not.toMatch(/x-buggregator/i)
+  const OWN = {
+    'X-Buggregator-Event': ['http-dump'],
+    'x-buggregator-project': ['shop'],
+    'x-buggregator-Detected-Type': ['http-dump'],
+    Authorization: [`Basic ${btoa('mock:shop')}`],
+    Accept: ['*/*']
+  }
+
+  it('sent to Buggregator again: keeps what names the type and the project, not what the server wrote itself', () => {
+    expect(curl(dump({ headers: OWN })).split(' \\\n  ').slice(1)).toEqual([
+      "-H 'X-Buggregator-Event: http-dump'",
+      "-H 'x-buggregator-project: shop'",
+      `-H 'Authorization: Basic ${btoa('mock:shop')}'`,
+      "-H 'Accept: */*'"
+    ])
   })
 
   it.each([
-    ['mock:shop', false],
-    ['http-dump:', false],
-    ['mocker:x', true],
-    ['alice:mock', true]
-  ])('Basic credentials «%s»: sent only when they are not the name of a project', (credentials, sent) => {
-    const value = `Basic ${btoa(credentials)}`
-    expect(curl(dump({ headers: { authorization: [value] } })).includes(value)).toBe(sent)
+    ['proxied', { proxy: true, url: 'https://api.test/a' }],
+    ['proxied, without a stored URL', { proxy: true, host: 'api.test' }],
+    ['replayed', { replayed_from: 'u1', url: 'https://api.test/a' }]
+  ])('sent to a real API (%s): none of the headers for Buggregator', (_, extra) => {
+    expect(curl(dump({ headers: OWN }, extra)).split(' \\\n  ').slice(1)).toEqual(["-H 'Accept: */*'"])
+  })
+
+  it.each(['mocker:x', 'alice:mock'])('Basic credentials «%s» are the API\'s own: always sent', (credentials) => {
+    const headers = { authorization: [`Basic ${btoa(credentials)}`] }
+    expect(curl(dump({ headers }, { proxy: true, url: 'https://api.test/a' }))).toContain(headers.authorization[0])
   })
 
   it('sends the raw body with --data-raw and escapes single quotes', () => {

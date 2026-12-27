@@ -1,3 +1,4 @@
+import { isDetectedHeader } from '@/shared/lib/detected-header'
 import type { HttpDump } from '../../types'
 import { cutNotes } from './cut-request'
 import { isOwnHeader } from './own-headers'
@@ -40,6 +41,15 @@ const queryString = (query: Record<string, unknown> | undefined) => {
 export const sentUrl = (payload: HttpDump): string | null =>
   (payload.proxy || payload.replayed_from) && /^https?:\/\//i.test(payload.url ?? '') ? payload.url! : null
 
+/**
+ * Which captured headers a copy of the request leaves out. Sent to Buggregator
+ * again, it needs `X-Buggregator-Event`, `X-Buggregator-Project` or `mock:shop@`:
+ * without them a GET gets the page of the UI and a POST lands in `default`. A
+ * real API gets none of them.
+ */
+export const isLeftOut = (payload: HttpDump, name: string, value: string[] | string): boolean =>
+  sentUrl(payload) || payload.proxy ? isOwnHeader(name, value) : isDetectedHeader(name)
+
 // These dumps keep the body decoded, and the connection headers are the
 // client's own business.
 const SKIP_SENT = new Set([
@@ -61,8 +71,7 @@ const SKIP_SENT = new Set([
  * `payload.host` is the fallback. A proxied or replayed request goes to its own
  * `payload.url`; without one (an older server) a proxied one keeps its host and
  * scheme (`payload.scheme`, http when missing). The server stores the decoded
- * path (with or without its leading «/») and the query apart. Buggregator's own
- * headers are left out.
+ * path (with or without its leading «/») and the query apart.
  */
 export const buildCurlCommand = (payload: HttpDump, origin?: string): string => {
   const req = payload.request
@@ -84,7 +93,7 @@ export const buildCurlCommand = (payload: HttpDump, origin?: string): string => 
 
   for (const [key, val] of Object.entries(headers)) {
     const name = key.toLowerCase()
-    if (isOwnHeader(key, val) || SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
+    if (isLeftOut(payload, key, val) || SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
     // curl writes its own multipart Content-Type with a fresh boundary.
     if (multipart && name === 'content-type') continue
     for (const v of [val].flat()) parts.push(`-H ${sq(`${key}: ${v}`)}`)
