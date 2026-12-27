@@ -33,6 +33,23 @@ describe('HTTP dump cURL command', () => {
     expect(cmd).not.toMatch(/Host:|Content-Length:/)
   })
 
+  it('leaves out the headers that only tell Buggregator what to do, in any case', () => {
+    const headers = { 'X-Buggregator-Event': ['http-dump'], 'x-buggregator-detected-type': ['http-dump'], Accept: ['*/*'] }
+    const line = "curl -X POST 'http://127.0.0.1:8000/webhooks/orders' \\\n  -H 'Accept: */*'"
+    expect(curl(dump({ headers }))).toBe(line)
+    expect(curl(dump({ headers }, { proxy: true, url: 'https://api.test/a' }))).not.toMatch(/x-buggregator/i)
+  })
+
+  it.each([
+    ['mock:shop', false],
+    ['http-dump:', false],
+    ['mocker:x', true],
+    ['alice:mock', true]
+  ])('Basic credentials «%s»: sent only when they are not the name of a project', (credentials, sent) => {
+    const value = `Basic ${btoa(credentials)}`
+    expect(curl(dump({ headers: { authorization: [value] } })).includes(value)).toBe(sent)
+  })
+
   it('sends the raw body with --data-raw and escapes single quotes', () => {
     const cmd = curl(dump({ headers: { 'Content-Type': ['application/json'] }, body: `{"name":"O'Brien"}` }))
     expect(cmd).toContain(`--data-raw '{"name":"O'\\''Brien"}'`)

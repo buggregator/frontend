@@ -1,5 +1,6 @@
 import type { HttpDump } from '../../types'
 import { cutNotes } from './cut-request'
+import { isOwnHeader } from './own-headers'
 
 // Wraps a value in single quotes for a POSIX shell.
 const sq = (value: string) => `'${value.replace(/'/g, "'\\''")}'`
@@ -60,7 +61,8 @@ const SKIP_SENT = new Set([
  * `payload.host` is the fallback. A proxied or replayed request goes to its own
  * `payload.url`; without one (an older server) a proxied one keeps its host and
  * scheme (`payload.scheme`, http when missing). The server stores the decoded
- * path (with or without its leading «/») and the query apart.
+ * path (with or without its leading «/») and the query apart. Buggregator's own
+ * headers are left out.
  */
 export const buildCurlCommand = (payload: HttpDump, origin?: string): string => {
   const req = payload.request
@@ -82,7 +84,7 @@ export const buildCurlCommand = (payload: HttpDump, origin?: string): string => 
 
   for (const [key, val] of Object.entries(headers)) {
     const name = key.toLowerCase()
-    if (SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
+    if (isOwnHeader(key, val) || SKIP_HEADERS.has(name) || (sent && SKIP_SENT.has(name)) || packed([key, val])) continue
     // curl writes its own multipart Content-Type with a fresh boundary.
     if (multipart && name === 'content-type') continue
     for (const v of [val].flat()) parts.push(`-H ${sq(`${key}: ${v}`)}`)
