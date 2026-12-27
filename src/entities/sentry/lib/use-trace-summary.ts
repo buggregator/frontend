@@ -1,6 +1,7 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { Sentry, SentrySpanPreview, SentryTraceSummary } from '../types'
 import { traceMs } from './mini-waterfall'
+import { traceSpanCount } from './trace-label'
 import { useSentryRequests } from './use-sentry-requests'
 
 const PEERS = ['db', 'http', 'cache', 'queue'] as const
@@ -22,7 +23,8 @@ export const useTraceSummary = (payload: MaybeRefOrGetter<Sentry>) => {
     summary.value = null
     if (!id) return
     try {
-      const { trace_id, transaction, spans } = await getTraceDetailOnce(id)
+      const detail = await getTraceDetailOnce(id)
+      const { trace_id, transaction, spans } = detail
       // Another event was opened meanwhile.
       if (id !== traceId.value || !spans?.length) return
       summary.value = {
@@ -31,7 +33,7 @@ export const useTraceSummary = (payload: MaybeRefOrGetter<Sentry>) => {
         op: transaction?.op ?? '',
         duration_ms: transaction?.duration_ms ?? 0,
         total_ms: traceMs(spans, transaction?.duration_ms ?? 0),
-        span_count: spans.length,
+        span_count: traceSpanCount(detail),
         preview_spans: spans.slice(0, 5).map((s) => ({
           span_id: s.span_id,
           op: s.op ?? '',

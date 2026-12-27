@@ -13,7 +13,8 @@ import {
   RequestTimeline,
   errorTitle,
   traceStatusTone,
-  traceMs
+  traceMs,
+  traceSpanCount
 } from '@/entities/sentry'
 import type { SentryTraceDetail } from '@/entities/sentry/types'
 import { fromNow } from '@/shared/lib/formats/date-time'
@@ -86,7 +87,7 @@ const serviceCount = computed(
 const ms = (n: number) => formatDuration(n, { unit: 'ms', style: 'compact' })
 const facts = computed<Fact[]>(() => {
   if (!detail.value) return []
-  const { transaction, summary, spans } = detail.value
+  const { transaction, summary } = detail.value
   const requestMs = transaction.duration_ms
   // Work that outlasts the request makes the trace longer (#9248).
   const wholeMs = traceMs(waterfallSpans.value, requestMs)
@@ -97,7 +98,7 @@ const facts = computed<Fact[]>(() => {
   return [
     { label: 'Request', value: ms(requestMs), tone: isFailed.value ? 'err' : undefined },
     { label: 'Whole trace', value: Math.round(wholeMs) > Math.round(requestMs) ? ms(wholeMs) : '' },
-    { label: 'Spans', value: String(summary?.span_count ?? spans.length) },
+    { label: 'Spans', value: String(traceSpanCount(detail.value)) },
     { label: 'Services', value: serviceCount.value ? String(serviceCount.value) : '' },
     { label: 'Failed', value: failed ? String(failed) : '', tone: 'err', hint: 'Spans that failed' },
     {
