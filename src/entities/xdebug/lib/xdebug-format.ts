@@ -93,21 +93,30 @@ export const varSummary = (v: XdebugVar): { text: string; count: string } => {
   return { text: v.value, count: '' }
 }
 
+// What one loaded node showed at a pause. `whole`: all its children were loaded.
+export type SeenValue = { text: string; parent: string | null; whole: boolean }
+
+const isWhole = (v: XdebugVar) => (v.children?.length ?? 0) >= (v.numchildren ?? 0)
+
 // fullname → printed value of every loaded node, to diff two pauses.
-export const flattenValues = (vars: XdebugVar[], into = new Map<string, string>()) => {
+export const flattenValues = (vars: XdebugVar[], into = new Map<string, SeenValue>(), parent: string | null = null) => {
   vars.forEach((v) => {
     const { text, count } = varSummary(v)
-    into.set(v.fullname, `${v.type}:${text}${count}`)
-    if (v.children) flattenValues(v.children, into)
+    into.set(v.fullname, { text: `${v.type}:${text}${count}`, parent, whole: isWhole(v) })
+    if (v.children) flattenValues(v.children, into, v.fullname)
   })
   return into
 }
 
-export const changedNames = (before: Map<string, string> | null, after: Map<string, string>) => {
+// A name not seen before is new only when all its siblings were seen: else
+// its row was just closed or on a page not loaded at the previous pause.
+export const changedNames = (before: Map<string, SeenValue> | null, after: Map<string, SeenValue>) => {
   const changed = new Set<string>()
   if (!before) return changed
-  after.forEach((value, name) => {
-    if (before.get(name) !== value) changed.add(name)
+  after.forEach(({ text, parent }, name) => {
+    const was = before.get(name)
+    const isChanged = was ? was.text !== text : parent === null || !!before.get(parent)?.whole
+    if (isChanged) changed.add(name)
   })
   return changed
 }

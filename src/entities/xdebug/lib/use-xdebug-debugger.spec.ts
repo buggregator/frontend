@@ -318,4 +318,128 @@ describe('useXdebugDebugger', () => {
     await a
     expect(dbg.breakpoints.value[0].state).toBe('pending')
   })
+
+  describe('open rows', () => {
+    const arr = (name: string, numchildren: number, children?: XdebugVar[]) =>
+      v(name, '', { type: 'array', value: undefined, numchildren, pagesize: 2, children })
+
+    // The server gives a variable with one level of children, as Xdebug does.
+    const nested = async (qty = '1') => {
+      const ctx = setup()
+      const item = (value: string) => ({ ...arr('$items[0]', 1), numchildren: 1, pagesize: 2, children: [v('$items[0][qty]', value)] })
+      const answer = (value: string) => {
+        ctx.api.setLocals([v('$a', '1'), arr('$items', 1, [arr('$items[0]', 1)])])
+        ctx.api.getProperty.mockImplementation(async () => item(value))
+      }
+      const step = async (line: number) => {
+        ctx.session.value = { ...ctx.session.value!, state: 'running' }
+        ctx.dbg.apply({ event: 'session.status', data: { id: '1', state: 'running' } })
+        ctx.session.value = { ...ctx.session.value!, state: 'break' }
+        ctx.dbg.apply({ event: 'session.status', data: { id: '1', state: 'break', line } })
+        await flushPromises()
+      }
+      answer(qty)
+      await flushPromises()
+      ctx.dbg.toggleRow('$items')
+      ctx.dbg.toggleRow('$items[0]')
+      await flushPromises()
+      const leaf = () => ctx.dbg.variables.value.find((x) => x.name === '$items')?.children?.[0].children?.[0]
+      return { ...ctx, answer, step, leaf }
+    }
+
+    it('a nested open row stays open after a step, with its new values marked', async () => {
+      const { answer, step, leaf, dbg } = await nested()
+      expect(leaf()?.value).toBe('1')
+
+      answer('2')
+      await step(44)
+
+      expect(dbg.openRows.value.has('$items[0]')).toBe(true)
+      expect(leaf()?.value).toBe('2')
+      expect([...dbg.changed.value]).toEqual(['$items[0][qty]'])
+    })
+
+    it('marks nothing inside a row opened a moment ago when nothing changed', async () => {
+      const { step, leaf, dbg } = await nested()
+      await step(44)
+
+      expect(leaf()?.value).toBe('1')
+      expect(dbg.changed.value.size).toBe(0)
+    })
+
+    it('swaps the variables only when the open rows are loaded, so no row blinks', async () => {
+      const { api, answer, step, leaf } = await nested()
+      answer('2')
+      let release = () => {}
+      api.getProperty.mockImplementationOnce(() => new Promise((r) => {
+        release = () => r({ ...arr('$items[0]', 1), children: [v('$items[0][qty]', '2')] } as never)
+      }))
+      await step(44)
+      expect(leaf()?.value).toBe('1')
+
+      release()
+      await flushPromises()
+      expect(leaf()?.value).toBe('2')
+    })
+
+    it('opens the row again when the script comes back from another function', async () => {
+      const { api, answer, step, leaf } = await nested()
+      const inner = { level: 0, where: 'Discount->rate', file: 'file:///app/Discount.php', line: 12, vendor: false }
+      api.getStack.mockResolvedValueOnce([inner, ...frames.map((f) => ({ ...f, level: f.level + 1 }))])
+      api.setLocals([v('$rate', '9')])
+      await step(12)
+      expect(leaf()).toBeUndefined()
+
+      answer('1')
+      await step(44)
+      expect(leaf()?.value).toBe('1')
+    })
+
+    it('shows the variables even when an open row cannot be read', async () => {
+      const { api, step, dbg } = await nested()
+      api.setLocals([v('$a', '7'), arr('$items', 1, [arr('$items[0]', 1)])])
+      api.getProperty.mockRejectedValue(new XdebugApiError('gone', 404, 'not_found'))
+      await step(44)
+
+      expect(dbg.varsState.value).toBe('ready')
+      expect(dbg.variables.value[0].value).toBe('7')
+    })
+
+    it('loads again the pages that were on screen', async () => {
+      const { api, session, dbg } = setup()
+      api.setLocals([arr('$items', 3)])
+      await flushPromises()
+      dbg.toggleRow('$items')
+      await flushPromises()
+      await dbg.expand('$items', 1)
+
+      session.value = { ...session.value!, state: 'running' }
+      dbg.apply({ event: 'session.status', data: { id: '1', state: 'running' } })
+      session.value = { ...session.value!, state: 'break' }
+      api.setLocals([arr('$items', 3)])
+      dbg.apply({ event: 'session.status', data: { id: '1', state: 'break', line: 44 } })
+      await flushPromises()
+
+      expect(dbg.variables.value[0].children).toHaveLength(3)
+      expect(dbg.changed.value.size).toBe(0)
+    })
+
+    it('a closed row stays closed and is not read', async () => {
+      const { api, step, dbg } = await nested()
+      dbg.toggleRow('$items[0]')
+      api.getProperty.mockClear()
+      await step(44)
+
+      expect(dbg.openRows.value.has('$items[0]')).toBe(false)
+      expect(api.getProperty).not.toHaveBeenCalled()
+    })
+
+    it('another session starts with every row closed', async () => {
+      const { session, dbg } = await nested()
+      session.value = { ...session.value!, id: '2' }
+      await flushPromises()
+
+      expect(dbg.openRows.value.size).toBe(0)
+    })
+  })
 })

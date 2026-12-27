@@ -96,6 +96,16 @@ describe('xdebug-format', () => {
     expect([...changedNames(before, after)].sort()).toEqual(['$a', '$c'])
     expect(changedNames(null, after).size).toBe(0)
   })
+
+  it('marks a new child only when all children were known before', () => {
+    const list = (numchildren: number, shown: number) => flattenValues([{
+      name: '$l', fullname: '$l', type: 'array', numchildren,
+      children: Array.from({ length: shown }, (_, i) => ({ name: `${i}`, fullname: `$l[${i}]`, type: 'int', value: '1' }))
+    }])
+    expect([...changedNames(list(1, 1), list(2, 2))]).toEqual(['$l', '$l[1]'])
+    expect(changedNames(list(2, 0), list(2, 2)).size).toBe(0)
+    expect(changedNames(list(3, 1), list(3, 2)).size).toBe(0)
+  })
 })
 
 describe('closedTitle', () => {

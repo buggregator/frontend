@@ -6,6 +6,8 @@ import type { XdebugVar } from '../../types'
 
 type Props = {
   vars: XdebugVar[]
+  // Full names of the open rows; the owner keeps them and loads their children.
+  open: Set<string>
   changed?: Set<string>
   loading?: boolean
   stale?: boolean
@@ -20,7 +22,9 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-  // Load the children of a node (page 0) or its next page.
+  // Open or close a row.
+  toggle: [fullname: string]
+  // Load the next page of a node's children.
   expand: [fullname: string, page: number]
   // Load the whole value of a cut string.
   showFull: [fullname: string]
@@ -30,26 +34,15 @@ type Row =
   | { kind: 'var'; v: XdebugVar; depth: number; parent: string | null }
   | { kind: 'more'; v: XdebugVar; depth: number; left: number }
 
-const open = ref<Set<string>>(new Set())
 const focused = ref<string | null>(null)
 const busy = ref<Set<string>>(new Set())
 const root = ref<HTMLElement | null>(null)
-
-// A new pause keeps open top-level nodes open and loads their children again.
-watch(() => props.vars, (vars) => {
-  const reopen = [...open.value].filter((name) => vars.some((v) => name === v.fullname))
-  open.value = new Set(reopen)
-  reopen.forEach((name) => {
-    const node = vars.find((v) => v.fullname === name)
-    if (node && !node.children?.length) emit('expand', name, 0)
-  })
-})
 
 const rows = computed(() => {
   const out: Row[] = []
   const walk = (list: XdebugVar[], depth: number, parent: string | null) => list.forEach((v) => {
     out.push({ kind: 'var', v, depth, parent })
-    if (!open.value.has(v.fullname) || !hasChildren(v)) return
+    if (!props.open.has(v.fullname) || !hasChildren(v)) return
     walk(v.children ?? [], depth + 1, v.fullname)
     const left = (v.numchildren ?? 0) - (v.children?.length ?? 0)
     if (v.children?.length && left > 0) out.push({ kind: 'more', v, depth: depth + 1, left })
@@ -65,15 +58,7 @@ const activeKey = computed(() => {
 })
 
 const toggle = (v: XdebugVar) => {
-  if (!hasChildren(v)) return
-  const next = new Set(open.value)
-  if (next.has(v.fullname)) {
-    next.delete(v.fullname)
-  } else {
-    next.add(v.fullname)
-    if (!v.children?.length) emit('expand', v.fullname, 0)
-  }
-  open.value = next
+  if (hasChildren(v)) emit('toggle', v.fullname)
 }
 
 // Xdebug cuts long strings; `size` is the whole length in bytes.
@@ -101,12 +86,12 @@ const onKey = (e: KeyboardEvent, index: number) => {
     case 'End': focusRow(at(rows.value.length - 1) ?? null); break
     case 'ArrowRight':
       if (row.kind === 'var' && hasChildren(row.v)) {
-        if (!open.value.has(row.v.fullname)) toggle(row.v)
+        if (!props.open.has(row.v.fullname)) toggle(row.v)
         else focusRow(at(index + 1) ?? null)
       }
       break
     case 'ArrowLeft':
-      if (row.kind === 'var' && open.value.has(row.v.fullname)) toggle(row.v)
+      if (row.kind === 'var' && props.open.has(row.v.fullname)) toggle(row.v)
       else if (row.kind === 'var' && row.parent) focusRow(row.parent)
       else if (row.kind === 'more') focusRow(row.v.fullname)
       break

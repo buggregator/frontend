@@ -333,9 +333,11 @@ watch(selectedId, (id) => {
               <XdebugVarTree
                 v-else
                 :vars="dbg.variables.value"
+                :open="dbg.openRows.value"
                 :changed="dbg.changed.value"
                 :loading="dbg.varsState.value === 'loading'"
                 :stale="dbg.stale.value"
+                @toggle="(name) => dbg.toggleRow(name)"
                 @expand="(name, page) => dbg.expand(name, page)"
                 @show-full="(name) => dbg.showFull(name)"
               />
