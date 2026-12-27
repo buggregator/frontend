@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
+import { createPinia, type Pinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { setShell } from '@/shared/lib/shell'
@@ -17,6 +17,10 @@ const memoryStorage = () => {
   }
 }
 
+// Named, not «the active one»: a late action of the test before makes its own
+// Pinia the active one again.
+let pinia: Pinia
+
 const setup = async () => {
   const page = { template: '<div/>' }
   const router = createRouter({
@@ -32,8 +36,8 @@ const setup = async () => {
     ],
   })
   await router.push('/')
-  useSettingsStore().availableEvents = Object.values(EventTypes)
-  const wrapper = mount(CommandPalette, { global: { plugins: [router] }, attachTo: document.body })
+  useSettingsStore(pinia).availableEvents = Object.values(EventTypes)
+  const wrapper = mount(CommandPalette, { global: { plugins: [router, pinia] }, attachTo: document.body })
   await flushPromises()
   const input = () => document.querySelector<HTMLInputElement>('input[role="combobox"]')!
   const type = async (text: string) => {
@@ -55,7 +59,8 @@ describe('CommandPalette', () => {
     vi.stubGlobal('localStorage', memoryStorage())
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{}', { status: 404 }))))
-    setActivePinia(createPinia())
+    pinia = createPinia()
+    setActivePinia(pinia)
   })
 
   afterEach(() => {
@@ -75,7 +80,7 @@ describe('CommandPalette', () => {
   // The server serves mocks from the http-dump module (#6019).
   it('offers no Mock server page when the server has http-dump off', async () => {
     const { wrapper, type } = await setup()
-    useSettingsStore().availableEvents = ['sentry', 'smtp']
+    useSettingsStore(pinia).availableEvents = ['sentry', 'smtp']
 
     await type('mock')
 
