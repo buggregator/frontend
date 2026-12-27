@@ -6,10 +6,14 @@ import { useSetupStack } from '@/widgets/ui/setup-guide/use-setup-prefs'
 import XdebugPage from './xdebug-page.vue'
 
 let last: ReturnType<typeof mount> | null = null
-const open = async (mode: string, addr = '127.0.0.1:9003') => {
+const openPage = async (mode: string, addr = '127.0.0.1:9003', sessions: object[] = []) => {
   const config = { enabled: true, addr, ide_addr: '127.0.0.1:9004', mode, allow_eval: false }
+  const answer = (url: string) => {
+    if (url.endsWith('/api/xdebug')) return config
+    return url.endsWith('/sessions') ? sessions : []
+  }
   vi.stubGlobal('fetch', vi.fn((url: string) =>
-    Promise.resolve(new Response(JSON.stringify(String(url).endsWith('/api/xdebug') ? config : []), {
+    Promise.resolve(new Response(JSON.stringify(answer(String(url))), {
       headers: { 'content-type': 'application/json' }
     }))
   ))
@@ -22,8 +26,10 @@ const open = async (mode: string, addr = '127.0.0.1:9003') => {
   await flushPromises()
   await vi.dynamicImportSettled()
   await flushPromises()
-  return w.get('[data-test=xdebug-waiting]').text()
+  return w
 }
+const open = async (mode: string, addr?: string) =>
+  (await openPage(mode, addr)).get('[data-test=xdebug-waiting]').text()
 
 describe('XdebugPage: no session yet', () => {
   beforeEach(() => {
@@ -70,5 +76,31 @@ describe('XdebugPage: no session yet', () => {
   it('proxy: no empty card', async () => {
     await open('proxy')
     expect(last!.find('.xdebug-waiting__card').exists()).toBe(false)
+  })
+})
+
+describe('XdebugPage: a session that ended', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const callout = async (closed_reason: string) => {
+    const session = {
+      id: '3', state: 'detached', driver: 'here', ide_connected: false, agent_calls: 0, closed_reason,
+      closed_at: new Date().toISOString()
+    }
+    return (await openPage('standalone', undefined, [session])).get('.xdebug-page__callout')
+  }
+
+  it('released from here: no warning', async () => {
+    const box = await callout('detached')
+    expect(box.text()).toContain('Released. The script runs on to the end')
+    expect(box.classes()).toContain('xdebug-page__callout--done')
+  })
+
+  it('released by the idle guard: a warning', async () => {
+    expect((await callout('idle_detached')).classes()).not.toContain('xdebug-page__callout--done')
   })
 })

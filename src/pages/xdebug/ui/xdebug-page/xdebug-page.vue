@@ -8,8 +8,8 @@ import {
   closedReasonText,
   gutterMarks,
   closedTitle,
-  isFinished,
   isLive,
+  isNormalEnd,
   sessionTitle,
   splitPath,
   useXdebugBreakpoints,
@@ -503,11 +503,11 @@ watch(selectedId, (id) => {
           >
             <div
               class="xdebug-page__callout"
-              :class="{ 'xdebug-page__callout--done': isFinished(selected) }"
+              :class="{ 'xdebug-page__callout--done': isNormalEnd(selected) }"
               role="status"
             >
               <IconSvg
-                :name="isFinished(selected) ? 'check' : 'alert'"
+                :name="isNormalEnd(selected) ? 'check' : 'alert'"
                 size="xs"
               />
               <div>

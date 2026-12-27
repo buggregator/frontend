@@ -24,9 +24,10 @@ const failureText = (command: XdebugCommand, e: unknown) => {
   return `${what}: ${e instanceof Error ? e.message : String(e)}`
 }
 
-// m:ss until the deadline, never below zero.
+// m:ss until the deadline, never below zero. Rounded: up, a server clock a
+// moment ahead would add a second to the limit.
 const countdown = (deadline: string, now: number) => {
-  const left = Math.max(0, Math.ceil((Date.parse(deadline) - now) / 1000))
+  const left = Math.max(0, Math.round((Date.parse(deadline) - now) / 1000))
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
 }
 
@@ -99,7 +100,8 @@ export const useXdebugControl = (
 
   const idleLeft = computed(() => {
     const deadline = session.value?.idle_deadline
-    return deadline ? countdown(deadline, now.value) : ''
+    // A new deadline comes between two ticks: `now` is then up to a second old.
+    return deadline ? countdown(deadline, Math.max(now.value, Date.now())) : ''
   })
 
   const lastBy = computed(() => {

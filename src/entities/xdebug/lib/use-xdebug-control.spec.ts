@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, ref } from 'vue'
 import type { XdebugCommand, XdebugSession } from '../types'
 import { PENDING_FALLBACK_MS, useXdebugControl } from './use-xdebug-control'
@@ -21,6 +21,13 @@ const setup = (session: XdebugSession | null = s(), control: Control = vi.fn(asy
 }
 
 describe('useXdebugControl', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('lets the page drive only a paused session driven here', () => {
     const { ctl, current } = setup()
     expect(ctl.canControl.value).toBe(true)
@@ -112,6 +119,21 @@ describe('useXdebugControl', () => {
 
     current.value = s({ idle_deadline: null })
     expect(ctl.idleLeft.value).toBe('')
+  })
+
+  it('never reads more than the limit after a step, though the tick is up to a second old', () => {
+    const { ctl, current } = setup()
+    const deadlineIn = (ms: number) => s({ idle_deadline: new Date(Date.now() + ms).toISOString() })
+
+    vi.setSystemTime(NOW + 900)
+    current.value = deadlineIn(600_000)
+    expect(ctl.idleLeft.value).toBe('10:00')
+
+    // The server's clock a little ahead, or the event a little late.
+    current.value = deadlineIn(600_300)
+    expect(ctl.idleLeft.value).toBe('10:00')
+    current.value = deadlineIn(599_700)
+    expect(ctl.idleLeft.value).toBe('10:00')
   })
 
   it('names who sent the last continuation', () => {
