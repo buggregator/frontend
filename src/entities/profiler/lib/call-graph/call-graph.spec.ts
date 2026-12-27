@@ -30,6 +30,15 @@ describe('longestPath', () => {
     expect(callersOf(graph, 'row').map((n) => n.id)).toEqual(['main', 'format'])
   })
 
+  // A function whose caller is under the limit is drawn without a caller.
+  it('starts from the dearest of the functions without a caller, wherever it stands', () => {
+    const graph = readCallGraph({
+      nodes: [node('pass', 0.5), node('check', 0.4), node('main', 100), node('render', 90), node('resolve', 0.2)],
+      edges: [edge('pass', 'check'), edge('main', 'render')]
+    })
+    expect(longestPath(graph)).toEqual(['main', 'render'])
+  })
+
   it('has nothing to say about an empty graph', () => {
     expect(longestPath({ nodes: [], calls: [] })).toEqual([])
   })
