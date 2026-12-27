@@ -83,7 +83,7 @@ describe('ProfilerPage: the source of any profile (#421)', () => {
 })
 
 describe('ProfilerPage: compare with another', () => {
-  const { compareBase, compareTarget, reset } = useProfilerCompare()
+  const { compareBase, reset } = useProfilerCompare()
   const click = async () => {
     const w = mount(ProfilerPage, {
       props: { event: normalizeProfilerEvent(profilerMock as never) },
@@ -99,14 +99,14 @@ describe('ProfilerPage: compare with another', () => {
 
   it('goes to the list for the other one', async () => {
     await click()
-    expect([compareBase.value, compareTarget.value]).toEqual([profilerMock.uuid, null])
+    expect(compareBase.value).toBe(profilerMock.uuid)
     expect(push).toHaveBeenCalledWith({ name: 'event-list', params: { type: 'profiler' } })
   })
 
   it('is the other one when the first was picked before', async () => {
     compareBase.value = 'first'
     await click()
-    expect([compareBase.value, compareTarget.value]).toEqual(['first', profilerMock.uuid])
-    expect(push).toHaveBeenCalledWith({ name: 'profiler-compare' })
+    expect(compareBase.value).toBeNull()
+    expect(push).toHaveBeenCalledWith({ name: 'profiler-compare', query: { base: 'first', compare: profilerMock.uuid } })
   })
 })

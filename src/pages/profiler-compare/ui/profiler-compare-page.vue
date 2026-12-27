@@ -1,32 +1,36 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
-import { ProfileCompare, useProfilerCompare } from '@/entities/profiler'
+import { comparedIds, compareRoute, ProfileCompare, useProfilerCompare } from '@/entities/profiler'
 import { RouteName } from '@/shared/types'
 import { AppButton } from '@/shared/ui'
 
+const route = useRoute()
 const router = useRouter()
-const { compareBase, compareTarget, isReady, reset, swap, pickOther } = useProfilerCompare()
+const { reset, pickOther } = useProfilerCompare()
+const ids = computed(() => comparedIds(route.query))
+const list = { name: RouteName.EventList, params: { type: 'profiler' } }
 
 useTitle('Profile Comparison | Buggregator')
 
 const onClear = () => {
   reset()
-  router.push({ name: RouteName.EventList, params: { type: 'profiler' } })
+  router.push(list)
 }
 
-const onOther = () => {
-  pickOther()
-  router.push({ name: RouteName.EventList, params: { type: 'profiler' } })
+const onOther = (base: string) => {
+  pickOther(base)
+  router.push(list)
 }
 
-// Redirect if no comparison selected
-if (!isReady.value) {
-  router.push({ name: RouteName.EventList, params: { type: 'profiler' } })
-}
+// Two are here: the pick is over, also after «Other profile» and Back.
+if (ids.value) reset()
+// An address without two profiles: nothing to compare. Back must not lead here again.
+else router.replace(list)
 
-const crumbs = [{ label: 'Profiler', to: { name: RouteName.EventList, params: { type: 'profiler' } } }]
+const crumbs = [{ label: 'Profiler', to: list }]
 </script>
 
 <template>
@@ -47,11 +51,11 @@ const crumbs = [{ label: 'Profiler', to: { name: RouteName.EventList, params: { 
     </template>
 
     <ProfileCompare
-      v-if="isReady"
-      :base-id="compareBase!"
-      :compare-id="compareTarget!"
-      @swap="swap"
-      @other="onOther"
+      v-if="ids"
+      :base-id="ids.base"
+      :compare-id="ids.compare"
+      @swap="router.replace(compareRoute(ids.compare, ids.base))"
+      @other="onOther(ids.base)"
     />
   </PageFrame>
 </template>

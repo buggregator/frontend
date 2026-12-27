@@ -29,17 +29,10 @@ const tags = computed(() => props.event.labels.map((label) => (typeof label === 
 const time = computed(() => (props.event.date ? formatDate(props.event.date) : ''))
 
 const router = useRouter()
-const { compareBase, compareTarget, pickOther } = useProfilerCompare()
+const { selectForCompare } = useProfilerCompare()
 // The other one is picked in the list; picked already on a card, this is it.
-const compare = () => {
-  if (compareBase.value && compareBase.value !== props.event.id && !compareTarget.value) {
-    compareTarget.value = props.event.id
-    router.push({ name: RouteName.ProfilerCompare })
-    return
-  }
-  pickOther(props.event.id)
-  router.push({ name: RouteName.EventList, params: { type: props.event.type } })
-}
+const compare = () =>
+  router.push(selectForCompare(props.event.id) ?? { name: RouteName.EventList, params: { type: props.event.type } })
 </script>
 
 <template>
