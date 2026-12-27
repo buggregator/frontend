@@ -12,7 +12,7 @@ import type {
   XdebugWsMessage
 } from '../types'
 import { isNotPaused, XdebugApiError, type XdebugRequests } from './use-xdebug-requests'
-import { changedNames, flattenValues } from './xdebug-format'
+import { changedNames, flattenValues, hasChildren, type SeenValue } from './xdebug-format'
 
 // Lines of source asked around the paused line.
 export const SOURCE_RADIUS = 60
@@ -67,6 +67,9 @@ export const useXdebugDebugger = (
   const stale = ref(false)
   const changed = ref<Set<string>>(new Set())
   const watches = ref<WatchRow[]>([])
+  // Full names of the variables opened in the tree. A name stays here while
+  // its variable is out of sight, so it is open again when the frame is back.
+  const openRows = ref<Set<string>>(new Set())
 
   // One token per panel: an answer is applied only while its token is current,
   // so a frame click does not drop watch replies and a context click does not
@@ -78,9 +81,9 @@ export const useXdebugDebugger = (
   // Locals of frame 0, taken once per pause, for the «changed» tags. They are
   // compared only with the last pause in the same function at the same depth:
   // a step into another function has other locals under the same names.
-  let localsNow: { key: string; values: Map<string, string> } | null = null
-  let localsBefore: Map<string, string> | null = null
-  const localsByScope = new Map<string, Map<string, string>>()
+  let localsNow: { key: string; values: Map<string, SeenValue> } | null = null
+  let localsBefore: Map<string, SeenValue> | null = null
+  const localsByScope = new Map<string, Map<string, SeenValue>>()
   const scopeOf = () => {
     const top = stack.value[0]
     return `${stack.value.length}|${top?.where ?? ''}|${top?.file ?? ''}`
@@ -169,6 +172,56 @@ export const useXdebugDebugger = (
     }
   }
 
+  const findNode = (list: XdebugVar[], fullname: string): XdebugVar | null => {
+    for (const v of list) {
+      if (v.fullname === fullname) return v
+      const hit = v.children ? findNode(v.children, fullname) : null
+      if (hit) return hit
+    }
+    return null
+  }
+
+  const addPage = (node: XdebugVar, result: XdebugVar, page: number) => {
+    const children = result.children ?? []
+    node.children = page === 0 ? children : [...(node.children ?? []), ...children]
+    node.page = page
+    node.pagesize = result.pagesize ?? node.pagesize
+    node.numchildren = result.numchildren ?? node.numchildren
+  }
+
+  // Loads the children of the open rows in `nodes`, level by level, up to the
+  // page each one had in `shown`. A row that cannot be read stays without them.
+  // Throws `not_paused` when the script went on: the list would be half loaded.
+  const fillOpen = async (nodes: XdebugVar[], shown: XdebugVar[], at: { frame: number; context: number }): Promise<void> => {
+    const sid = id.value
+    const t = tokens.vars
+    if (!sid) return
+    await Promise.all(nodes.filter((v) => openRows.value.has(v.fullname) && hasChildren(v)).map(async (node) => {
+      const lastPage = findNode(shown, node.fullname)?.page ?? 0
+      try {
+        for (let page = node.children?.length ? 1 : 0; page <= lastPage; page += 1) {
+          if (page > 0 && (node.children?.length ?? 0) >= (node.numchildren ?? 0)) break
+          const result = await api.getProperty(sid, node.fullname, at, page)
+          if (t !== tokens.vars) return
+          addPage(node, result, page)
+        }
+      } catch (e) {
+        if (isNotPaused(e)) throw e
+        return
+      }
+      if (t === tokens.vars) await fillOpen(node.children ?? [], shown, at)
+    }))
+  }
+
+  // Adds children loaded after the pause was noted. Known names keep the text
+  // they showed at the pause (a string loaded in full since then would differ).
+  const noteLoaded = (list: XdebugVar[], values: Map<string, SeenValue>, parent: string | null = null) => {
+    flattenValues(list, new Map(), parent).forEach((value, name) => {
+      const known = values.get(name)
+      values.set(name, known ? { ...value, text: known.text, whole: known.whole || value.whole } : value)
+    })
+  }
+
   const loadVariables = async () => {
     const sid = id.value
     if (!sid) return
@@ -177,6 +230,10 @@ export const useXdebugDebugger = (
     varsState.value = 'loading'
     try {
       const list = await api.getVariables(sid, at)
+      if (t !== tokens.vars) return
+      // The old rows stay on screen until the open ones are loaded: no row
+      // closes for a moment, and the keyboard focus stays where it was.
+      await fillOpen(list, variables.value, at)
       if (t !== tokens.vars) return
       variables.value = list
       varsState.value = 'ready'
@@ -191,6 +248,8 @@ export const useXdebugDebugger = (
         localsBefore = localsByScope.get(scope) ?? null
         localsByScope.set(scope, values)
         localsNow = { key, values }
+      } else {
+        noteLoaded(list, localsNow.values)
       }
       changed.value = changedNames(localsBefore, localsNow.values)
     } catch (e) {
@@ -283,13 +342,12 @@ export const useXdebugDebugger = (
     }
   }
 
-  const findNode = (list: XdebugVar[], fullname: string): XdebugVar | null => {
-    for (const v of list) {
-      if (v.fullname === fullname) return v
-      const hit = v.children ? findNode(v.children, fullname) : null
-      if (hit) return hit
-    }
-    return null
+  // Children loaded after the pause itself: known to the next pause's «changed».
+  const noteChildren = (node: XdebugVar) => {
+    const sid = id.value
+    if (!sid || frame.value !== 0 || contextId.value !== 0 || localsNow?.key !== pauseKey(sid)) return
+    noteLoaded([node], localsNow.values, localsNow.values.get(node.fullname)?.parent ?? null)
+    changed.value = changedNames(localsBefore, localsNow.values)
   }
 
   // Loads children of an object or array (page 0), or the next page.
@@ -304,15 +362,36 @@ export const useXdebugDebugger = (
       if (t !== tokens.vars) return
       const node = findNode(variables.value, fullname)
       if (!node || (page > 0 && (node.page ?? 0) >= page)) return
-      const children = result.children ?? []
-      node.children = page === 0 ? children : [...(node.children ?? []), ...children]
-      node.page = page
-      node.pagesize = result.pagesize ?? node.pagesize
-      node.numchildren = result.numchildren ?? node.numchildren
+      addPage(node, result, page)
+      noteChildren(node)
     } finally {
       pendingPages.delete(pending)
     }
   }
+
+  const toggleRow = (fullname: string) => {
+    const next = new Set(openRows.value)
+    if (!next.delete(fullname)) next.add(fullname)
+    openRows.value = next
+  }
+
+  // An open row on screen without its children (just opened, or opened while
+  // the variables were loading) loads them.
+  const emptyOpenRows = computed(() => {
+    const names: string[] = []
+    const walk = (list: XdebugVar[]) => list.forEach((v) => {
+      if (!openRows.value.has(v.fullname) || !hasChildren(v)) return
+      if (v.children) walk(v.children)
+      else names.push(v.fullname)
+    })
+    walk(variables.value)
+    return names
+  })
+  watch(emptyOpenRows, (names, before) => {
+    names.filter((name) => !before.includes(name)).forEach((name) => {
+      expand(name).catch(() => { /* The row stays without children; the next pause reads it again. */ })
+    })
+  })
 
   // A cut string: loads the value up to the server's cap (64 KB).
   const showFull = async (fullname: string) => {
@@ -363,6 +442,7 @@ export const useXdebugDebugger = (
     inflight.value = null
     stale.value = false
     changed.value = new Set()
+    openRows.value = new Set()
     showWatches()
   }
 
@@ -452,12 +532,14 @@ export const useXdebugDebugger = (
     inflight,
     stale,
     changed,
+    openRows,
     watches,
     paused,
     selectFrame,
     selectContext,
     loadPause,
     reloadBreakpoints,
+    toggleRow,
     expand,
     showFull,
     addWatch,
