@@ -200,3 +200,22 @@ describe('SentryPage: a message without a stack', () => {
     w.unmount()
   })
 })
+
+// What the SDK sends of the request and of who made it (#12369).
+describe('SentryPage: the request body and the user (#12369)', () => {
+  it('shows both', async () => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('{"error":"not found"}', { status: 404 }))))
+    const event = structuredClone(sentryLaravelMock) as unknown as ServerEvent<Sentry>
+    event.payload.request = { method: 'POST', url: 'http://shop.test/checkout', data: { card: 'visa-4242' } }
+    event.payload.user = { id: '42', email: 'ann@example.com' }
+    const w = mount(SentryPage, {
+      props: { event: normalizeSentryEvent(event) },
+      global: { stubs: { SentryEventFeedback: true, SentryException: true, SentryPageBreadcrumbs: true } }
+    })
+    await flushPromises()
+    expect(w.get('[data-section="request"]').text()).toContain('visa-4242')
+    expect(w.get('[data-section="context"]').text()).toContain('ann@example.com')
+    w.unmount()
+  })
+})
