@@ -3,7 +3,7 @@ import { formatDate } from '@/shared/lib/formats/date-time'
 import type { NormalizedEvent } from '@/shared/types'
 import type { EventSection } from '@/shared/ui'
 import { formatText, mimeText, peopleText } from '../../lib/mail-text'
-import { partTabs } from '../../lib/smtp-parts'
+import { calendarTabId, isWatchPart, partTabs } from '../../lib/smtp-parts'
 import { smtpRejectInfo } from '../../lib/smtp-reject'
 import { SMTP_RULES_PATH } from '../../lib/smtp-rules-on'
 import { STAGE_SHORT } from '../../lib/smtp-stages'
@@ -15,7 +15,9 @@ import { SmtpSideChecks, SmtpSideFiles, SmtpSideLinks, SmtpSideMessage } from '.
 
 // Only mails with other parts, an invitation or an answer of a rule need these
 // (#6829, #531).
-const SmtpInviteCard = defineAsyncComponent(() => import('../smtp-invite-card/smtp-invite-card.vue'))
+const InviteStrip = defineAsyncComponent(() => import('../invite-strip/invite-strip.vue'))
+const MailCalendar = defineAsyncComponent(() => import('../mail-calendar/mail-calendar.vue'))
+const MailWatch = defineAsyncComponent(() => import('../mail-watch/mail-watch.vue'))
 const SmtpPartView = defineAsyncComponent(() => import('../smtp-part-view/smtp-part-view.vue'))
 const SmtpPageAnswer = defineAsyncComponent(() => import('../smtp-page-answer/smtp-page-answer.vue'))
 
@@ -34,17 +36,44 @@ export const useSmtpSections = (source: MaybeRefOrGetter<NormalizedEvent<SMTP>>)
       computed(() => payload.value.subject || '')
     )
 
-  const main = computed<(EventSection | false)[]>(() => {
-    const { html, text, raw, parts = [], attempt } = payload.value
-    const tabs = partTabs(parts)
+  // Up to 1 MB each, maybe with a frame: built when opened.
+  const others = computed(() => {
+    const { parts = [], calendar, to } = payload.value
     const place = 'main' as const
+    const calendarId = calendar ? calendarTabId(parts) : ''
+    const tabs = partTabs(parts).map((tab, i) => ({ ...tab, part: parts[i], place, lazy: true }))
+    const source = tabs.find(({ id }) => id === calendarId)?.part
+    return {
+      calendar: !!calendar && {
+        id: calendarId, label: 'Calendar', component: MailCalendar, place, lazy: true,
+        props: { calendar, to, source: source?.content, isCut: source?.truncated }
+      },
+      watch: tabs.filter(({ part }) => isWatchPart(part.type)).map(({ part, ...tab }) => ({
+        ...tab, component: MailWatch, props: { part, mail: payload.value, date: event.value.date }
+      })),
+      rest: tabs.filter(({ id, part }) => id !== calendarId && !isWatchPart(part.type)).map(({ part, ...tab }) => ({
+        ...tab, component: SmtpPartView, props: { part }
+      }))
+    }
+  })
+
+  // What a receiver sees comes first, how the mail is made after it.
+  const main = computed<(EventSection | false)[]>(() => {
+    const { html, text, raw, attempt } = payload.value
+    const { calendar, watch, rest } = others.value
+    const place = 'main' as const
+    const letter = !!text && { id: 'text', label: 'Text', component: SmtpPageText, props: { text }, place }
+    // Without HTML the text is the letter, unless it is the invite itself.
+    const isTextFirst = !html && !(calendar && /^\s*BEGIN:VCALENDAR/i.test(text))
     return [
       !!reject.value && { id: 'answer', label: 'Server answer', component: SmtpPageAnswer, props: { payload: payload.value }, place },
       !!html && { id: 'html', label: 'HTML Preview', component: SmtpPageHtml, props: { html }, place },
-      !!text && { id: 'text', label: 'Text', component: SmtpPageText, props: { text }, place },
+      isTextFirst && letter,
+      calendar,
+      ...watch,
+      !isTextFirst && letter,
       !!html && { id: 'source', label: 'HTML Source', component: SmtpPageCode, props: { code: html, language: 'html' }, place },
-      // Up to 1 MB each, maybe with a frame: built when opened.
-      ...parts.map((part, i) => ({ ...tabs[i], component: SmtpPartView, props: { part }, place, lazy: true })),
+      ...rest,
       !(attempt && !raw) && { id: 'raw', label: 'Raw', component: SmtpPageCode, props: { code: raw, language: 'plaintext' }, place }
     ]
   })
@@ -82,7 +111,7 @@ export const useSmtpSections = (source: MaybeRefOrGetter<NormalizedEvent<SMTP>>)
     const side = 'side' as const
     const { calendar, attempt } = payload.value
     return [
-      !!calendar && { id: 'invite', label: 'Invitation', component: SmtpInviteCard, props: { calendar }, place: 'top' as const },
+      !!calendar && { id: 'invite', label: 'Invitation', component: InviteStrip, props: { calendar, tabId: calendarTabId(payload.value.parts) }, place: 'top' as const },
       ...main.value,
       files.value.length > 0 && { id: 'files', label: 'Files', count: files.value.length, component: SmtpSideFiles, props: { files: files.value }, place: side },
       !attempt && { id: 'checks', label: 'Checks', component: SmtpSideChecks, props: { groups: checks.value }, place: side },

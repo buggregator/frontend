@@ -106,6 +106,11 @@ export const ICONS = {
   bell: ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6', 'M9 17v1a3 3 0 0 0 6 0v-1'],
   flashlight: ['M9 3h6v4l-1.5 3v11h-3v-11l-1.5 -3z', 'M9 6h6'],
 
+  // The drawn calendar of the mail page (Tabler `map-pin`, `align-left`, `repeat`)
+  place: ['M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0', 'M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z'],
+  note: ['M4 6h16', 'M4 12h10', 'M4 18h14'],
+  repeat: ['M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3', 'M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3'],
+
   // Views of Sentry lists and traces
   'view-list': ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   'view-map': [

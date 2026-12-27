@@ -6,15 +6,16 @@ import {
   EmailPreview,
   EmailPreviewDevice,
   SectionCard,
-  SegmentedControl,
-  type SegmentedOption,
+  SegmentedControl
 } from '@/shared/ui'
+import { PART_VIEWS, type PartView } from '../../lib/part-views'
 import { isCalendarPart, isHtmlPart } from '../../lib/smtp-parts'
 import type { SMTPPart } from '../../types'
 
-// One other version of the body (#6829). Apple Watch and AMP are HTML: the
-// same sandboxed frame as the main HTML (AMP scripts do not run) and the
-// source; the calendar is iCalendar source; the rest is text.
+// One other version of the body (#6829). AMP is HTML: the same sandboxed frame
+// as the main HTML (its scripts do not run) and the source; a calendar without
+// an event is iCalendar source; the rest is text. The Apple Watch version and
+// the invite have drawings of their own: MailWatch, MailCalendar.
 type Props = {
   part: SMTPPart
 }
@@ -24,18 +25,9 @@ const props = defineProps<Props>()
 const html = computed(() => isHtmlPart(props.part.type))
 const language = computed(() => (html.value ? 'html' : 'plaintext'))
 
-type View = 'preview' | 'source'
-const view = ref<View>('preview')
-const views: SegmentedOption<View>[] = [
-  { value: 'preview', label: 'Preview' },
-  { value: 'source', label: 'Source' },
-]
+const view = ref<PartView>('preview')
 
 const isAmp = computed(() => props.part.type.toLowerCase() === 'text/x-amp-html')
-// The Apple Watch screen is narrow: the phone frame is the closest.
-const device = computed(() =>
-  props.part.type.toLowerCase() === 'text/watch-html' ? EmailPreviewDevice.Mobile : EmailPreviewDevice.Desktop
-)
 </script>
 
 <template>
@@ -55,7 +47,7 @@ const device = computed(() =>
         v-if="html"
         v-model="view"
         class="smtp-part__switch"
-        :options="views"
+        :options="PART_VIEWS"
         :label="`${part.label} view`"
         size="sm"
       />
@@ -63,7 +55,7 @@ const device = computed(() =>
 
     <EmailPreview
       v-if="html && view === 'preview'"
-      :device="device"
+      :device="EmailPreviewDevice.Desktop"
     >
       <EmailHtmlFrame
         class="smtp-part__frame"

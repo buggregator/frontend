@@ -7,6 +7,7 @@ import {
   smtpAmpMock,
   smtpAttemptMock,
   smtpCancelMock,
+  smtpIcsAllDayMock,
   smtpInviteMock,
   smtpRejectedDataMock,
   smtpWatchMock,
@@ -119,15 +120,20 @@ describe('SmtpPage: other parts and the invite', () => {
 
   const tabNames = (wrapper: ReturnType<typeof mount>) => 
     wrapper.findAll('[role="tab"]').filter((t) => !t.element.closest('[data-test="smtp-relay-setup"]')).map((t) => t.text())
-  // The invite card and the part view are async components: wait for their chunks, then for the render.
+  // The invite strip and the parts are async components: wait for their chunks, then for the render.
   const settle = async () => {
     await vi.dynamicImportSettled()
     await flushPromises()
   }
 
-  it('an Apple Watch part is a tab before Raw, with a Watch badge', () => {
+  const openTab = async (wrapper: ReturnType<typeof mount>, name: string) => {
+    await wrapper.findAll('[role="tab"]').find((t) => t.text() === name)!.trigger('click')
+    await settle()
+  }
+
+  it('an Apple Watch part is a tab after the HTML, with a Watch badge', () => {
     const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpWatchMock) } })
-    expect(tabNames(wrapper).slice(-2)).toEqual(['Apple Watch', 'Raw'])
+    expect(tabNames(wrapper)).toEqual(['HTML Preview', 'Apple Watch', 'Text', 'HTML Source', 'Raw'])
     expect(wrapper.findAll('[data-test="smtp-part-badge"]').map((b) => b.text())).toEqual(['Watch'])
   })
 
@@ -146,30 +152,90 @@ describe('SmtpPage: other parts and the invite', () => {
     wrapper.unmount()
   })
 
-  it('an invite shows a card: what, when, where, who, and a Calendar tab with the source', async () => {
-    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpInviteMock) } })
+  // The watch version is untrusted HTML too: the same sandbox, on the watch.
+  it('the watch tab draws the mail three times, in frames without scripts', async () => {
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpWatchMock) }, attachTo: document.body })
+    await openTab(wrapper, 'Apple Watch')
+    expect(wrapper.get('[data-test="watch-notification"]').text()).toMatch(/Shop.*Your order shipped/)
+    const frames = wrapper.findAll('iframe[title*="on the watch"]')
+    expect(frames).toHaveLength(2)
+    for (const frame of frames) {
+      expect(frame.attributes('sandbox')).not.toMatch(/allow-(scripts|same-origin)/)
+      expect(frame.attributes('srcdoc')).toContain('<b>Shipped</b>')
+    }
+    await wrapper.get('[data-test="mail-watch-source"]').trigger('click')
+    expect(wrapper.find('iframe[title*="on the watch"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('<b>Shipped</b>')
+    wrapper.unmount()
+  })
+
+  it('an invite is a strip over the mail; its button opens the calendar and focuses the tab', async () => {
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpInviteMock) }, attachTo: document.body })
     await settle()
-    const card = wrapper.get('.smtp-invite')
-    expect(card.text()).toContain('Invitation')
-    expect(card.text()).toContain('Release sync')
-    expect(card.text()).toContain('Room 4; floor 2')
-    expect(card.get('[data-test="invite-when"]').text()).toMatch(/1 Dec 2026/)
-    expect(tabNames(wrapper)).toContain('Calendar')
+    expect(tabNames(wrapper)).toEqual(['HTML Preview', 'Calendar', 'Text', 'HTML Source', 'Raw'])
     expect(wrapper.findAll('[data-test="smtp-part-badge"]').map((b) => b.text())).toEqual(['Invite'])
+    const strip = wrapper.get('[data-test="invite-strip"]')
+    expect(strip.text()).toContain('Invitation')
+    expect(strip.text()).toContain('Release sync')
+    expect(strip.get('[data-test="invite-when"]').text()).toMatch(/1 Dec 2026/)
+
+    await wrapper.get('[data-test="invite-open-calendar"]').trigger('click')
+    await settle()
+    expect(wrapper.find('[data-test="invite-strip"]').exists()).toBe(false)
+    expect(document.activeElement?.textContent?.trim()).toBe('Calendar')
+    expect(wrapper.text()).toContain('In the calendar of bob@example.com')
+    expect(wrapper.get('[data-test="mail-calendar"]').text()).toContain('December 2026')
+    expect(wrapper.get('[data-test="calendar-block"]').classes()).toContain('cal-event--ask')
+    expect(wrapper.get('[data-test="calendar-detail"]').text()).toContain('Room 4; floor 2')
+    wrapper.unmount()
+  })
+
+  it('the calendar has a day, a month, a theme of its own and the source', async () => {
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpInviteMock) } })
+    await openTab(wrapper, 'Calendar')
+    await wrapper.get('[data-test="mail-calendar-month"]').trigger('click')
+    expect(wrapper.findAll('.cal-month > div')).toHaveLength(35)
+    await wrapper.get('[data-test="mail-calendar-day"]').trigger('click')
+    expect(wrapper.findAll('.cal-hours__col')).toHaveLength(1)
+    const before = wrapper.get('[data-test="mail-calendar"]').classes()
+    await wrapper.get('[data-test="mail-calendar-theme"]').trigger('click')
+    expect(wrapper.get('[data-test="mail-calendar"]').classes()).not.toEqual(before)
+    await wrapper.get('[data-test="mail-calendar-source"]').trigger('click')
+    expect(wrapper.text()).toContain('BEGIN:VCALENDAR')
   })
 
   it('a cancelled invite is marked cancelled, its time in the sender zone', async () => {
     const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpCancelMock) } })
+    // Its text is the iCalendar source: the calendar opens first.
+    expect(tabNames(wrapper)).toEqual(['Calendar', 'Text', 'Raw'])
     await settle()
-    const card = wrapper.get('.smtp-invite')
-    expect(card.classes()).toContain('smtp-invite--cancelled')
-    expect(card.text()).toContain('Cancelled')
-    expect(card.get('[data-test="invite-when"]').text()).toContain('14:00 – 15:00 (W. Europe Standard Time)')
+    expect(wrapper.get('[data-test="calendar-block"]').classes()).toContain('cal-event--off')
+    expect(wrapper.get('[data-test="calendar-when"]').text()).toContain('14:00 – 15:00 (W. Europe Standard Time)')
+
+    await openTab(wrapper, 'Raw')
+    const strip = wrapper.get('[data-test="invite-strip"]')
+    expect(strip.classes()).toContain('invite-strip--off')
+    expect(strip.text()).toContain('Cancelled')
   })
 
-  it('an ordinary email has no invite card, no badges and the old tabs', () => {
+  it('a mail without HTML opens on its text, not on the calendar', () => {
+    const event = { ...smtpInviteMock, payload: { ...smtpInviteMock.payload, html: '' } }
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(event) } })
+    expect(tabNames(wrapper)).toEqual(['Text', 'Calendar', 'Raw'])
+  })
+
+  it('an invite that came as a file has the calendar, without a source; a whole day is a bar', async () => {
+    const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpIcsAllDayMock) } })
+    expect(tabNames(wrapper)).toContain('Calendar')
+    await openTab(wrapper, 'Calendar')
+    expect(wrapper.get('[data-test="calendar-bar"]').text()).toBe('Haircut')
+    expect(wrapper.find('[data-test="calendar-block"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="mail-calendar-source"]').exists()).toBe(false)
+  })
+
+  it('an ordinary email has no invite, no badges and the old tabs', () => {
     const wrapper = mount(SmtpPage, { props: { event: normalizeSmtpEvent(smtpWelcomeMock) } })
-    expect(wrapper.find('.smtp-invite').exists()).toBe(false)
+    expect(wrapper.find('[data-test="invite-strip"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="smtp-part-badge"]').exists()).toBe(false)
     expect(tabNames(wrapper)).toEqual(['HTML Preview', 'Text', 'HTML Source', 'Raw'])
   })
