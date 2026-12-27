@@ -24,6 +24,31 @@ export const contextRows = (payload: Sentry) =>
     ['Logger', payload.logger]
   ])
 
+const USER_LABELS: Record<string, string> = {
+  id: 'ID',
+  username: 'Username',
+  name: 'Name',
+  email: 'Email',
+  ip_address: 'IP address',
+  segment: 'Segment',
+  geo: 'Location'
+}
+
+// The known fields first, then whatever else the app put on the user. PHP sends
+// an empty map as []: neither it nor an empty `data` is worth a row.
+export const userRows = (payload: Sentry) => {
+  const user = (payload.user ?? {}) as Record<string, unknown>
+  const { data, ...own } = user
+  const isMap = !!data && typeof data === 'object'
+  const all: Record<string, unknown> = { ...(isMap ? data : { data }), ...own }
+  const keys = [...new Set([...Object.keys(USER_LABELS), ...Object.keys(all)])]
+  return rows(
+    keys
+      .filter((key) => !(all[key] && typeof all[key] === 'object' && !Object.keys(all[key] as object).length))
+      .map((key) => [USER_LABELS[key] ?? key, all[key]])
+  )
+}
+
 export const tagRows = (payload: Sentry) => sentRows(Object.entries(payload.tags ?? {}))
 
 export const appRows = (app: SentryContextApp) =>

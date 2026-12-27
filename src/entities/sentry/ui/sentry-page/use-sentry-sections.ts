@@ -1,7 +1,7 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import type { EventSection } from '@/shared/ui'
-import { contextRows, runtimeText, tagRows } from '../../lib/event-rows'
+import { contextRows, runtimeText, tagRows, userRows } from '../../lib/event-rows'
 import { isSentryMessage, resolveExceptionValues, sentryList } from '../../lib/resolve-exceptions'
 import { useTraceSummary } from '../../lib/use-trace-summary'
 import type { Sentry, SentryBreadcrumb } from '../../types'
@@ -30,7 +30,7 @@ export const useSentrySections = (source: MaybeRefOrGetter<NormalizedEvent<Sentr
     const exceptions = resolveExceptionValues(p)
     // {values: [...]} or a bare list (sentry-go, #7098).
     const breadcrumbs = sentryList<SentryBreadcrumb>(p.breadcrumbs)
-    const hasContext = contextRows(p).length + tagRows(p).length > 0
+    const hasContext = contextRows(p).length + tagRows(p).length + userRows(p).length > 0
     const place = 'main' as const
     return [
       { id: 'exceptions', label: 'Exception', count: exceptions.length || null, component: SentryPageExceptions, props: { exceptions, isMessage: isSentryMessage(p) }, place },
