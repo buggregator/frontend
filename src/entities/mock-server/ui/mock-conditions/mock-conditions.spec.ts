@@ -130,6 +130,12 @@ describe('MockConditions', () => {
       expect(last(w)).toEqual([auth])
     })
 
+    it('an empty value and «is present» look different', () => {
+      const w = mountList([], { offers: [{ ...email, value: '' }, { in: 'form', name: 'photo', op: 'exists' }] })
+      expect(offer(w, 0).text()).toBe('email = (empty)')
+      expect(offer(w, 1).text()).toBe('photo is present')
+    })
+
     it('a full list takes no more, but gives back', () => {
       const w = mountList([...Array.from({ length: 19 }, () => auth), email], {
         offers: [email, { ...email, name: 'name' }]

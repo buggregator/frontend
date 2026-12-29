@@ -95,6 +95,7 @@ describe('MockServerPage: empty and failed', () => {
     await w.get('#mock-f-path').setValue('/v1/customers')
     await button(w, 'Add condition').trigger('click')
     w.get('.mock-conditions__in').getComponent(SelectField).vm.$emit('update:modelValue', 'form')
+    await flushPromises()
     await w.get('.mock-conditions__name input').setValue('metadata[order_id]')
     vi.mocked(fetch).mockImplementation(
       () => json({ message: 'no', errors: { 'conditions.0': 'in must be "header" or "body"' } }, 422) as never

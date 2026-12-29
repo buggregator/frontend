@@ -1,11 +1,17 @@
 <script lang="ts" setup>
 import type { ProxyRuleInput, ProxyRuleMethod } from '@/entities/http-dump'
-import { MOCK_METHODS, MockConditions } from '@/entities/mock-server'
+import { MOCK_METHODS, MockConditions, type MockCondition } from '@/entities/mock-server'
 import { SelectField, TextField } from '@/shared/ui'
 
 // «When a call matches»: method, host, path, the name of the rule and the mocks'
 // conditions.
-type Props = { rule: ProxyRuleInput; errors: Record<string, string>; readOnly?: boolean }
+type Props = {
+  rule: ProxyRuleInput
+  errors: Record<string, string>
+  // Conditions the captured request can give the rule.
+  offers?: MockCondition[]
+  readOnly?: boolean
+}
 
 defineProps<Props>()
 const emit = defineEmits<{ patch: [part: Partial<ProxyRuleInput>] }>()
@@ -79,6 +85,7 @@ const METHODS = MOCK_METHODS.map((value) => ({ value }))
   <MockConditions
     :model-value="rule.conditions"
     :errors="errors"
+    :offers="offers"
     :read-only="readOnly"
     @update:model-value="emit('patch', { conditions: $event })"
   />

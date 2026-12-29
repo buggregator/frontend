@@ -135,6 +135,23 @@ describe('formConditions', () => {
     expect(pairs('a=lon', { body_truncated: true })).toEqual([])
   })
 
+  it.each([
+    ['a raw «;»', 'email=a&note=a;b', [['email', 'a']]],
+    ['a lone «%»', 'email=a&discount=100%', [['email', 'a']]],
+    ['bytes that are no UTF-8', 'email=a&name=Ren%E9', [['email', 'a']]],
+    ['a leading «?»', '?a=1', [['?a', '1']]],
+  ])('offers only what the server reads the same: %s', (_, body, read) => {
+    expect(pairs(body)).toEqual(read)
+  })
+
+  it('offers nothing of «a=1;b=2» without a Content-Type', () => {
+    expect(pairs('a=1;b=2', { headers: {} })).toEqual([])
+  })
+
+  it('two long values of one name are one «is present»', () => {
+    expect(pairs(`a=${'x'.repeat(4097)}&a=${'y'.repeat(4097)}`)).toEqual([['a', 'exists']])
+  })
+
   it('asks only for presence when the value is too long, and skips a name no rule can hold', () => {
     expect(pairs(`a=${'x'.repeat(4097)}&${'n'.repeat(513)}=1&=2&+b=3`)).toEqual([['a', 'exists']])
   })

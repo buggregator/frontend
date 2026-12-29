@@ -87,6 +87,27 @@ describe('ProxyRulesPage', () => {
     expect(values).toContain('/v1/charges')
   })
 
+  it('«Make a rule» of a captured form offers its fields; a request that is gone, none', async () => {
+    const rules = serve([yaml])
+    const request = {
+      method: 'POST', uri: '/v1/customers', query: {}, body: 'email=a%40b.c&metadata[order_id]=1001',
+      headers: { 'Content-Type': ['application/x-www-form-urlencoded'] }
+    }
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      if (url.includes('/api/event/d1')) return json({ uuid: 'd1', type: 'http-dump', payload: { host: 'api.stripe.com', request } })
+      return url.includes('/api/event/') ? json({}, 404) : rules(url, init)
+    }))
+    const w = await mountAt('/http-dump/rules?host=api.stripe.com&method=POST&path=/v1/customers&dump=d1')
+    const offers = w.findAll('.mock-conditions__offer')
+    expect(offers.map((x) => x.text())).toEqual(['email = a@b.c', 'metadata[order_id] = 1001'])
+    await offers[0].trigger('click')
+    expect(offers[0].attributes('aria-pressed')).toBe('true')
+
+    const gone = await mountAt('/http-dump/rules?host=api.stripe.com&method=POST&path=/v1/customers&dump=d9')
+    expect(gone.find('.mock-conditions__offer').exists()).toBe(false)
+    expect(gone.findAll('input').map((x) => x.element.value)).toContain('/v1/customers')
+  })
+
   it('no rules: how to send calls through the proxy, the certificate, and templates', async () => {
     serve([])
     dumps = []

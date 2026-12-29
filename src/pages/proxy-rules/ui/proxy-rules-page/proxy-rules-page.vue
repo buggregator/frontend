@@ -7,9 +7,12 @@ import {
   HttpSectionTabs,
   proxyRuleHits,
   ruleSeed,
+  type HttpDump,
   type ProxyRule,
   type ProxyRuleInput
 } from '@/entities/http-dump'
+import { formConditions, type MockCondition } from '@/entities/mock-server'
+import { useEventsRequests } from '@/shared/lib/io'
 import { useKindList } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { EventTypes } from '@/shared/types'
@@ -61,8 +64,21 @@ const paneOptions = computed(() => [
   { value: 'right' as const, label: rightLabel.value }
 ])
 
+// The fields of the captured form, for the rule made from it. A request that is
+// gone gives none: the rule is made without them.
+const { getSingle } = useEventsRequests()
+const offers = ref<MockCondition[]>([])
+const loadOffers = async (id: unknown) => {
+  const key = editor.value?.key
+  if (typeof id !== 'string' || !id) return
+  const dump = await getSingle(id).catch(() => null)
+  const request = (dump?.payload as HttpDump | undefined)?.request
+  if (request && editor.value?.key === key) offers.value = formConditions(request)
+}
+
 const openEditor = (ruleId: string | null, initial: ProxyRuleInput) => {
   editor.value = { ruleId, initial, key: ++editKey }
+  offers.value = []
   mobilePane.value = 'right'
 }
 const newRule = (input = emptyProxyRule()) => openEditor(null, input)
@@ -81,10 +97,13 @@ const openFromRoute = () => {
   isMissing.value = !!id && !rule
   if (rule) editRule(rule)
   const seed = ruleSeed(route.query)
-  if (seed && !id) newRule({ ...emptyProxyRule(), ...seed })
+  if (seed && !id) {
+    newRule({ ...emptyProxyRule(), ...seed })
+    loadOffers(route.query.dump)
+  }
 }
 watch(
-  () => [route.query.rule, route.query.host],
+  () => [route.query.rule, route.query.host, route.query.dump],
   () => {
     if (state.value === 'ready') openFromRoute()
   }
@@ -321,6 +340,7 @@ const crumbs = [{ label: 'HTTP', to: '/http-dump' }]
               v-if="editor"
               :key="editor.key"
               :initial="editor.initial"
+              :offers="offers"
               :title="editorTitle"
               :existing="!!editor.ruleId"
               :read-only="!!editing?.read_only"

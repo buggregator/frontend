@@ -66,6 +66,8 @@ const remove = (i: number) => {
   focusName(i)
 }
 
+const offerValue = (offer: MockCondition) =>
+  needsValue(offer.op) ? `= ${offer.value || '(empty)'}` : 'is present'
 const isTaken = (offer: MockCondition) => props.modelValue.some((c) => sameCondition(c, offer))
 const toggleOffer = (offer: MockCondition) =>
   emit(
@@ -247,7 +249,7 @@ const placeOf = (c: MockCondition) => CONDITION_PLACES.find((p) => p.value === c
         :title="conditionText(offer)"
         @click="toggleOffer(offer)"
       >
-        <span class="mock-conditions__offer-text">{{ offer.name }}<template v-if="offer.value"> = {{ offer.value }}</template></span>
+        <span class="mock-conditions__offer-text">{{ offer.name }} {{ offerValue(offer) }}</span>
       </AppButton>
       <button
         v-if="shownOffers.length < offers.length"
@@ -266,7 +268,7 @@ const placeOf = (c: MockCondition) => CONDITION_PLACES.find((p) => p.value === c
       <template v-if="modelValue.length">
         Rules are tried top to bottom: keep this rule <b>above</b> a general rule for the same
         path. Header names ignore case. Body field: <code>card.token</code>,
-        <code>items.0.id</code>, <code>items.*.id</code> (any item). Form field: the name as sent,
+        <code>items.0.id</code>, <code>items.*.id</code> (any item). Form field: the name as sent, decoded,
         <code>metadata[order_id]</code>. A missing field never equals.
       </template>
       <template v-else>
@@ -380,11 +382,12 @@ const placeOf = (c: MockCondition) => CONDITION_PLACES.find((p) => p.value === c
 }
 
 .mock-conditions__offer {
-  @apply max-w-full min-w-0 font-mono;
+  @apply h-auto max-w-full min-w-0 py-1 font-mono;
 }
 
 .mock-conditions__offer-text {
-  @apply block max-w-64 truncate;
+  // the whole name of a nested field, and its value
+  @apply max-w-80 line-clamp-2 whitespace-normal break-all text-left;
 }
 
 .mock-conditions__error {

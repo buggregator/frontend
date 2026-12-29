@@ -61,18 +61,28 @@ const hasForm = ({ headers, body }: MockHttpDump['request']): boolean => {
   return type ? isForm(type) : /^[^\s{["<=&][^\s{"<=&]*=/.test(body)
 }
 
-// Each field of a captured form as a condition a rule can take. A value too
-// long to compare becomes «is present»; a body cut on the way in loses its last
-// field, which may be cut too.
+// Go's url.ParseQuery drops a pair with a raw «;» or a broken %-code, where
+// URLSearchParams takes it. The «&» in front keeps a leading «?» in the name.
+const pairsServerReads = (body: string): string =>
+  `&${body
+    .split('&')
+    .filter((pair) => !pair.includes(';') && !/%(?![0-9a-f]{2})/i.test(pair))
+    .join('&')}`
+
+// Each field of a captured form as a condition a rule can take, only those the
+// server reads the same. A value too long to compare becomes «is present»; a
+// body cut on the way in loses its last field, which may be cut too.
 export const formConditions = (req: MockHttpDump['request']): MockCondition[] => {
   if (!req.body || !hasForm(req)) return []
   const body = req.body_truncated ? req.body.slice(0, Math.max(0, req.body.lastIndexOf('&'))) : req.body
-  return Object.entries(formFields(body))
+  return Object.entries(formFields(pairsServerReads(body)))
     .flatMap(([name, value]) => [...new Set([value].flat())].map((v): MockCondition => ({ in: 'form', name, op: 'equals', value: v })))
     .map((c): MockCondition =>
       bytes(c.value ?? '') > MAX_CONDITION_VALUE_BYTES ? { in: 'form', name: c.name, op: 'exists' } : c
     )
-    .filter((c) => c.name === c.name.trim() && !conditionError(c))
+    // U+FFFD: bytes that are no UTF-8, the server compares them as they came
+    .filter((c) => c.name === c.name.trim() && !`${c.name}${c.value ?? ''}`.includes('\uFFFD') && !conditionError(c))
+    .filter((c, i, all) => all.findIndex((x) => sameCondition(x, c)) === i)
 }
 
 export const validateConditions = (list: MockCondition[]): MockRuleErrors => {

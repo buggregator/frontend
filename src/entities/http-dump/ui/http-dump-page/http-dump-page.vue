@@ -120,7 +120,7 @@ const facts = computed(() =>
         <HttpSave :event-id="String(event.id)" />
         <AppButton
           v-if="isProxy"
-          :to="ruleFromDump(event.payload)"
+          :to="ruleFromDump(event.payload, String(event.id))"
           variant="quiet"
           icon="filter"
           data-test="http-make-rule"
