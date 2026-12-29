@@ -221,7 +221,7 @@ export const Failed: StoryObj<typeof StatusPanel> = {
 Сначала переиспользуй, потом пиши новое. Перед новым элементом проверь `src/shared/ui`, `src/widgets/ui` и `setup-help.json`.
 
 - JSON, код, конфиги и команды — через `CodeSnippet` (`language` обязателен, если это не простой текст; `title` — имя файла в шапке) или `JsonTreeView`, никогда голый `<pre>`. Исходник с номерами строк — `CodeLines`. Язык по файлу или Content-Type — `languageOfFile`, `bodyCode` из `shared/lib/highlight`.
-- Пустой экран раздела (первый запуск) — `<SetupGuide section-id="…">` из слоя страницы, как в Sentry Exceptions. Текст справки — в `setup-help.json`.
+- Пустой экран раздела (первый запуск) — `<SetupGuide section-id="…">` из слоя страницы, как в Sentry Exceptions. Текст справки — в `setup-help.json`. Исключение — Mock server: там `MockStart` («Which API does your app call?»), справка открывается кнопкой с книгой.
 - «Ничего не найдено» и ошибки — `StatusPanel`; загрузка — `SkeletonLoader`.
 - Иконка — только `IconSvg` (`src/shared/ui/icon-svg`), никогда символ («→», «✕», «+ New», эмодзи). Новая — путь 24 × 24 в `icons.ts`, одно значение — одно имя. Размер — `size`: `xs`, `sm`, `md`. Следит ESLint-правило `buggregator/no-text-icons` (`eslint-rules/`); если это правда текст, отключи его для строки и напиши причину.
 - Списки «название — значение» — `TableBase` / `TableBaseRow`; блоки с заголовком — `EventDetailSection`; поле фильтра — `SearchBar`; шапка страницы события — `EventDetailLayout`.

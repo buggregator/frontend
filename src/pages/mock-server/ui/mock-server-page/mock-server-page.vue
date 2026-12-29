@@ -2,29 +2,31 @@
 import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { PageFrame, SetupGuide, SetupHelpButton } from '@/widgets/ui'
+import { PageFrame, SetupHelpButton } from '@/widgets/ui'
 import {
+  basePathOf,
   emptyDraft,
   groupHeaderAt,
+  MockAgentNote,
   MockApiError,
-  MockImportForm,
   MockRequestDetail,
   MockRequestRow,
   MockRuleForm,
   MockRuleRow,
+  MockServiceResult,
+  serviceOfGroup,
   storedGroupSizes,
   toInput,
   useMockRules,
+  useMockServices,
   useMockTraffic,
   validateRule,
   type MockCondition,
-  type MockOpenAPIErrors,
-  type MockOpenAPIImport,
-  type MockOpenAPIResult,
   type MockRequestEvent,
   type MockRule,
   type MockRuleErrors,
-  type MockRuleInput
+  type MockRuleInput,
+  type MockService
 } from '@/entities/mock-server'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
@@ -33,6 +35,9 @@ import { useEventsStore } from '@/shared/stores'
 import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel, SwitchField, useCopyCode } from '@/shared/ui'
 import { FilterBar } from '@/shared/ui/fields/filter-bar'
 import { useRequestFilter } from '../../lib/use-request-filter'
+import { MockGroupHead } from '../mock-group-head'
+import { MockMethodsDialog, type MockMethodsSaved } from '../mock-methods-dialog'
+import { MockStart } from '../mock-start'
 
 useTitle('Mock server | Buggregator')
 
@@ -41,7 +46,7 @@ const { rules, configRules, ownRules } = rulesState
 const traffic = useMockTraffic()
 const { requests, pending, freshIds, noMatchCount, hitsByRule } = traffic
 const { events } = useEvents()
-const { availableProjects, lockedIds } = storeToRefs(useEventsStore())
+const { availableProjects, activeProjectKey, lockedIds } = storeToRefs(useEventsStore())
 
 const baseUrl = `${REST_API_URL}/mock/`
 const projects = computed(() => availableProjects.value.map((p) => p.key))
@@ -51,14 +56,16 @@ type View =
   | { kind: 'traffic' }
   | { kind: 'detail'; uuid: string }
   | { kind: 'edit'; ruleId: string | null; from?: string; offers?: MockCondition[]; back?: View }
-  | { kind: 'import' }
+  | { kind: 'mocked'; made: MockMethodsSaved }
+  | { kind: 'agent' }
 
 const view = ref<View>({ kind: 'traffic' })
 const PANE_LABELS: Record<View['kind'], string> = {
   traffic: 'Requests',
   detail: 'Request details',
   edit: 'Rule editor',
-  import: 'Import OpenAPI'
+  mocked: 'Mocked service',
+  agent: 'Your AI agent'
 }
 // narrow screens show one pane at a time
 const mobilePane = ref<'rules' | 'right'>('right')
@@ -164,10 +171,7 @@ const createFromRequest = (input: MockRuleInput, from: string, offers: MockCondi
 const duplicate = (rule: MockRule) =>
   openEditor(null, { ...toInput(rule), name: rule.name ? `${rule.name} (copy)` : '' })
 
-useReturnFocus(() => {
-  if (view.value.kind === 'import') return 'import'
-  return view.value.kind === 'edit' ? formKey.value : null
-})
+useReturnFocus(() => (view.value.kind === 'edit' ? formKey.value : null))
 const closeEditor = () => {
   view.value = (view.value.kind === 'edit' && view.value.back) || { kind: 'traffic' }
 }
@@ -228,41 +232,50 @@ const removeRule = async () => {
   }
 }
 
-// ---- OpenAPI import ------------------------------------------------------------
+// ---- services and specs of one's own ----------------------------------------
 const groupSizes = computed(() => storedGroupSizes(rules.value))
-const importKey = ref(0)
-const importErrors = ref<MockOpenAPIErrors>({})
-const importError = ref('')
-const importResult = ref<MockOpenAPIResult | null>(null)
-const importing = ref(false)
-
-const openImport = () => {
-  importErrors.value = {}
-  importError.value = ''
-  importResult.value = null
-  importKey.value++
-  view.value = { kind: 'import' }
-  focusRight()
+const mocks = useMockServices({ rules: () => rules.value, addToGroup: rulesState.addToGroup })
+const { services } = mocks
+const methodsDialog = ref<InstanceType<typeof MockMethodsDialog> | null>(null)
+// How many methods a spec has: known once its list was read.
+const methodTotals = ref(new Map<string, number>())
+const countMethods = (group: string, total: number) => {
+  methodTotals.value = new Map(methodTotals.value).set(group, total)
 }
 
-const runImport = async (input: MockOpenAPIImport) => {
-  importing.value = true
-  importErrors.value = {}
-  importError.value = ''
-  try {
-    importResult.value = await rulesState.importOpenAPI(input)
-    setRule(null)
-    await focusRight()
-  } catch (e) {
-    if (e instanceof MockApiError && e.status === 422 && Object.keys(e.fields).length) {
-      importErrors.value = e.fields
-      await focusWrongField()
-    } else {
-      importError.value = e instanceof Error ? e.message : 'Request failed'
-    }
-  } finally {
-    importing.value = false
-  }
+const showMocked = (made: MockMethodsSaved) => {
+  mocks.reset()
+  // A rule being typed stays: the list and the names show what was made.
+  if (view.value.kind === 'edit') return
+  setRule(null)
+  view.value = { kind: 'mocked', made }
+  focusRight()
+}
+const pressService = async (service: MockService) => {
+  const result = await mocks.press(service)
+  if (!result) return
+  showMocked({
+    source: { input: { service: service.id }, service },
+    group: result.group,
+    name: service.name,
+    basePath: basePathOf(service, ownRules.value.filter((r) => r.group === result.group)),
+    skipped: result.skipped
+  })
+}
+const openMethods = (service: MockService, event?: Event) => {
+  mocks.reset()
+  methodsDialog.value?.openMethods({ input: { service: service.id }, service }, event)
+}
+const openOwnApi = (event?: Event) => methodsDialog.value?.openForm(event)
+const openServiceFile = (service: MockService, event?: Event) =>
+  methodsDialog.value?.openForm(event, service)
+
+const mockedRules = computed(() => {
+  const group = view.value.kind === 'mocked' ? view.value.made.group : null
+  return group ? ownRules.value.filter((r) => r.group === group) : []
+})
+const toggleAgent = () => {
+  view.value = view.value.kind === 'agent' ? { kind: 'traffic' } : { kind: 'agent' }
 }
 
 // Deletes the stored rules of a group; yaml rules of it stay.
@@ -281,6 +294,7 @@ const removeGroup = async (group: string) => {
       setRule(null)
     }
     if (view.value.kind === 'edit' && view.value.ruleId && !editing.value) showTraffic()
+    if (view.value.kind === 'mocked' && !mockedRules.value.length) showTraffic()
   })
 }
 
@@ -341,7 +355,7 @@ const loading = computed(
 const loadFailed = computed(
   () =>
     rulesState.state.value === 'error' ||
-    (traffic.state.value === 'error' && view.value.kind !== 'edit' && view.value.kind !== 'import')
+    (traffic.state.value === 'error' && view.value.kind !== 'edit')
 )
 const isEmpty = computed(
   () =>
@@ -352,12 +366,11 @@ const isEmpty = computed(
     view.value.kind === 'traffic'
 )
 
-const loadAll = () => Promise.all([rulesState.load(), traffic.load()])
+const loadAll = () => Promise.all([rulesState.load(), traffic.load(), mocks.load()])
 
 const onKey = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && view.value.kind !== 'traffic') {
     if (view.value.kind === 'edit') closeEditor()
-    else if (view.value.kind === 'import' && importing.value) return
     else showTraffic()
   }
 }
@@ -376,7 +389,7 @@ onBeforeUnmount(() => {
 <template>
   <PageFrame title="Mock server">
     <template #title>
-      <!-- Empty: the guide below shows the address with Copy. -->
+      <!-- Empty: nothing answers at the address yet. -->
       <span
         v-if="!isEmpty"
         class="mock-page__url"
@@ -391,16 +404,9 @@ onBeforeUnmount(() => {
         />
       </span>
     </template>
-    <template
-      v-if="!isEmpty"
-      #controls
-    >
+    <template #controls>
       <AppButton
-        @click="openImport"
-      >
-        Import <span class="mock-page__hide-xs">OpenAPI</span>
-      </AppButton>
-      <AppButton
+        v-if="!isEmpty"
         variant="primary"
         icon="plus"
         aria-label="New rule"
@@ -444,25 +450,15 @@ onBeforeUnmount(() => {
         v-else-if="isEmpty"
         class="rules-page__scroll"
       >
-        <SetupGuide
-          section-id="mock-server"
-          section-title="Mock server"
-        >
-          <template #actions>
-            <AppButton
-              variant="primary"
-              icon="plus"
-              @click="newRule"
-            >
-              Create first rule
-            </AppButton>
-            <AppButton
-              @click="openImport"
-            >
-              Import an OpenAPI spec
-            </AppButton>
-          </template>
-        </SetupGuide>
+        <MockStart
+          variant="page"
+          :mocks="mocks"
+          @press="pressService"
+          @methods="openMethods"
+          @own="openOwnApi"
+          @file="openServiceFile"
+          @by-hand="newRule"
+        />
       </div>
 
       <template v-else>
@@ -539,20 +535,15 @@ onBeforeUnmount(() => {
                     v-for="(rule, i) in ownRules"
                     :key="rule.id"
                   >
-                    <div
+                    <MockGroupHead
                       v-if="groupHeaderAt(ownRules, i)"
-                      class="mock-page__group"
-                    >
-                      <code :title="rule.group">{{ rule.group }}</code>
-                      <span class="rules-page__muted">{{ groupSizes.get(rule.group || '') }}</span>
-                      <span class="rules-page__spacer" />
-                      <AppButton
-                        icon="trash-bin"
-                        icon-only
-                        :label="`Delete group ${rule.group}`"
-                        @click="removeGroup(rule.group || '')"
-                      />
-                    </div>
+                      :group="rule.group || ''"
+                      :size="groupSizes.get(rule.group || '') || 0"
+                      :total="methodTotals.get(rule.group || '')"
+                      :service="serviceOfGroup(services, rule.group)"
+                      @methods="openMethods"
+                      @remove="removeGroup"
+                    />
                     <MockRuleRow
                       :rule="rule"
                       :order="configRules.length + i + 1"
@@ -581,11 +572,6 @@ onBeforeUnmount(() => {
                     >
                       New rule
                     </AppButton>
-                    <AppButton
-                      @click="openImport"
-                    >
-                      Import OpenAPI
-                    </AppButton>
                   </div>
                 </template>
               </div>
@@ -598,6 +584,17 @@ onBeforeUnmount(() => {
             class="rules-page__right"
             :aria-label="PANE_LABELS[view.kind]"
           >
+            <MockStart
+              v-if="view.kind === 'traffic' || view.kind === 'mocked' || view.kind === 'agent'"
+              :mocks="mocks"
+              :is-agent="view.kind === 'agent'"
+              @press="pressService"
+              @methods="openMethods"
+              @own="openOwnApi"
+              @file="openServiceFile"
+              @agent="toggleAgent"
+            />
+
             <!-- live requests -->
             <div
               v-if="view.kind === 'traffic'"
@@ -705,76 +702,32 @@ onBeforeUnmount(() => {
               </div>
             </template>
 
-            <!-- OpenAPI import -->
-            <template v-else-if="view.kind === 'import'">
-              <div class="rules-page__ph">
-                <AppButton
-                  variant="quiet"
-                  icon="arrow-left"
-                  @click="showTraffic"
-                >
-                  Requests
-                </AppButton>
-                <span class="rules-page__spacer" />
-                <h2
-                  class="mock-page__edit-title"
-                  tabindex="-1"
-                >
-                  Import OpenAPI
-                </h2>
-              </div>
-              <div class="mock-page__form">
-                <div class="rules-page__scroll mock-page__edit">
-                  <div
-                    v-if="importError"
-                    class="mock-page__callout"
-                    role="alert"
-                  >
-                    <span><b>Couldn't import.</b> {{ importError }}</span>
-                  </div>
-                  <MockImportForm
-                    :key="importKey"
-                    :projects="projects"
-                    :groups="groupSizes"
-                    :errors="importErrors"
-                    :busy="importing"
-                    :result="importResult"
-                    @submit="runImport"
-                  />
-                </div>
-                <div class="mock-page__foot">
-                  <span class="rules-page__spacer" />
-                  <template v-if="importResult">
-                    <AppButton
-                      @click="openImport"
-                    >
-                      Import another
-                    </AppButton>
-                    <AppButton
-                      variant="primary"
-                      @click="showTraffic"
-                    >
-                      Done
-                    </AppButton>
-                  </template>
-                  <template v-else>
-                    <AppButton
-                      @click="showTraffic"
-                    >
-                      Cancel
-                    </AppButton>
-                    <AppButton
-                      variant="primary"
-                      type="submit"
-                      form="mock-import-form"
-                      :busy="importing"
-                    >
-                      {{ importing ? 'Importing…' : 'Import' }}
-                    </AppButton>
-                  </template>
-                </div>
-              </div>
-            </template>
+            <!-- a service that answers now -->
+            <div
+              v-else-if="view.kind === 'mocked'"
+              class="rules-page__scroll mock-page__edit"
+            >
+              <MockServiceResult
+                :name="view.made.name"
+                :group="view.made.group"
+                :rules="mockedRules"
+                :service="view.made.source.service"
+                :base-path="view.made.basePath"
+                :skipped="view.made.skipped"
+                :origin="REST_API_URL"
+                :project="activeProjectKey || ''"
+                @methods="methodsDialog?.openMethods(view.made.source, $event)"
+                @create-rule="openEditor(null, $event)"
+                @close="showTraffic"
+              />
+            </div>
+
+            <div
+              v-else-if="view.kind === 'agent'"
+              class="rules-page__scroll mock-page__edit"
+            >
+              <MockAgentNote title="Or let your AI agent do it" />
+            </div>
 
             <!-- rule editor -->
             <template v-else>
@@ -824,7 +777,7 @@ onBeforeUnmount(() => {
                     v-if="editing?.group && !readOnly"
                     class="mock-page__callout mock-page__callout--note"
                   >
-                    <span>Imported into group <code>{{ editing.group }}</code>. A new import into this group replaces the rule and your changes.</span>
+                    <span>Imported into group <code>{{ editing.group }}</code>. Adding methods to the group keeps your changes; an import that replaces the group loses them.</span>
                   </div>
                   <div
                     v-if="formError"
@@ -891,6 +844,17 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </div>
+
+    <MockMethodsDialog
+      ref="methodsDialog"
+      :rules="rules"
+      :projects="projects"
+      :add-to-group="rulesState.addToGroup"
+      :remove-rules="rulesState.removeRules"
+      @saved="showMocked"
+      @counted="countMethods"
+      @failed="actionError = $event"
+    />
   </PageFrame>
 </template>
 
@@ -919,11 +883,6 @@ onBeforeUnmount(() => {
   }
 }
 
-// Hidden on phones but still read out: «New rule», «Import OpenAPI».
-.mock-page__hide-xs {
-  @apply sr-only sm:not-sr-only;
-}
-
 .mock-page__group {
   display: flex;
   align-items: center;
@@ -943,6 +902,7 @@ onBeforeUnmount(() => {
 .mock-page__row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 

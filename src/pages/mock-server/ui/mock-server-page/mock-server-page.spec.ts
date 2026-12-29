@@ -49,19 +49,20 @@ describe('MockServerPage: empty and failed', () => {
     document.body.innerHTML = ''
   })
 
-  it('empty: the guide with its two buttons; the header does not repeat them', async () => {
+  it('empty: asks which API the app calls; the header does not repeat its buttons', async () => {
     const w = await open()
-    expect(w.get('.setup-guide').text()).toContain('Create first rule')
+    expect(w.get('.mock-start--page').text()).toContain('Which API does your app call?')
+    expect(w.find('[data-test="setup-help-button"]').exists()).toBe(true)
     expect(w.find('.mock-page__url').exists()).toBe(false)
-    await button(w, 'Create first rule').trigger('click')
-    expect(w.find('.setup-guide').exists()).toBe(false)
+    await button(w, 'Write a rule by hand').trigger('click')
+    expect(w.find('.mock-start').exists()).toBe(false)
     expect(w.find('form').exists()).toBe(true)
     w.unmount()
   })
 
   it('a new rule is switched off in the head of the form and sent so', async () => {
     const w = await open()
-    await button(w, 'Create first rule').trigger('click')
+    await button(w, 'Write a rule by hand').trigger('click')
     const enabled = w.findAll<HTMLInputElement>('input[type="checkbox"]').find((el) => el.element.closest('label')?.textContent?.includes('Enabled'))!
     expect(enabled.element.checked).toBe(true)
     await enabled.setValue(false)
@@ -75,7 +76,7 @@ describe('MockServerPage: empty and failed', () => {
 
   it('the server refuses a rule: the focus goes to the first wrong field', async () => {
     const w = await open()
-    await button(w, 'Create first rule').trigger('click')
+    await button(w, 'Write a rule by hand').trigger('click')
     await w.get('#mock-f-path').setValue('/a')
     vi.mocked(fetch).mockImplementation(() => json({ message: 'no', errors: { path: 'Taken' } }, 422) as never)
     await w.get('form').trigger('submit')
@@ -91,7 +92,7 @@ describe('MockServerPage: empty and failed', () => {
 
   it('a server that knows no form conditions says so at the condition; the rule is kept', async () => {
     const w = await open()
-    await button(w, 'Create first rule').trigger('click')
+    await button(w, 'Write a rule by hand').trigger('click')
     await w.get('#mock-f-path').setValue('/v1/customers')
     await button(w, 'Add condition').trigger('click')
     w.get('.mock-conditions__in').getComponent(SelectField).vm.$emit('update:modelValue', 'form')
@@ -120,13 +121,13 @@ describe('MockServerPage: empty and failed', () => {
     await button(w, 'Try again').trigger('click')
     await flushPromises()
     expect(w.find('.status-panel--error').exists()).toBe(false)
-    expect(w.find('.setup-guide').exists()).toBe(true)
+    expect(w.find('.mock-start--page').exists()).toBe(true)
     w.unmount()
   })
 
   it('requests failed on a project switch: an open rule form stays', async () => {
     const w = await open()
-    await button(w, 'Create first rule').trigger('click')
+    await button(w, 'Write a rule by hand').trigger('click')
     requestsFail = true
     useEventsStore().setActiveProjectKey('blog')
     await flushPromises()

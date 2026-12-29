@@ -9,6 +9,15 @@ export const MAX_DELAY_MS = 30000
 
 export type PathPart = { text: string; kind: 'text' | 'param' | 'wildcard' }
 
+// A path segment with a parameter in it: `{id}`, or `{Sid}.json` as in Twilio's
+// API. null: a plain segment.
+export const paramSegment = (seg: string): { prefix: string; name: string; suffix: string } | null => {
+  // As the server: from brace to brace is one parameter, `{base}...{head}` too.
+  if (/^\{[^/]+\}$/.test(seg)) return { prefix: '', name: seg, suffix: '' }
+  const m = /^([^{}]*)\{([^{}]+)\}([^{}]*)$/.exec(seg)
+  return m && { prefix: m[1], name: `{${m[2]}}`, suffix: m[3] }
+}
+
 // Splits a rule path into plain text, `{param}` and a trailing `*`, for colouring.
 export const pathParts = (path: string): PathPart[] => {
   const parts: PathPart[] = []
@@ -22,8 +31,12 @@ export const pathParts = (path: string): PathPart[] => {
   }
 
   path.split(/(\/)/).forEach((seg) => {
-    if (/^\{[^/]+\}$/.test(seg)) push(seg, 'param')
-    else if (seg === '*') push(seg, 'wildcard')
+    const param = paramSegment(seg)
+    if (param) {
+      push(param.prefix, 'text')
+      push(param.name, 'param')
+      push(param.suffix, 'text')
+    } else if (seg === '*') push(seg, 'wildcard')
     else push(seg, 'text')
   })
 
@@ -64,8 +77,14 @@ export const matchPath = (pattern: string, path: string): boolean => {
     const p = ps[i]
     if (p === '*') return true
     if (i >= xs.length) return false
-    if (p.startsWith('{') && p.endsWith('}')) continue
-    if (p !== xs[i]) return false
+    const param = paramSegment(p)
+    if (!param) {
+      if (p !== xs[i]) return false
+      continue
+    }
+    const { prefix, suffix } = param
+    if (xs[i].length <= prefix.length + suffix.length) return false
+    if (!xs[i].startsWith(prefix) || !xs[i].endsWith(suffix)) return false
   }
   return ps.length === xs.length
 }
@@ -82,7 +101,7 @@ const pathError = (path: string): string | undefined => {
     } else if (s.includes('*')) {
       return '“*” must be a whole segment.'
     } else if (s.startsWith('{') || s.endsWith('}')) {
-      if (s.length < 3 || !s.startsWith('{') || !s.endsWith('}')) return 'Every “{” needs a closing “}”.'
+      if (!paramSegment(s)) return 'Every “{” needs a closing “}”.'
     }
   }
   return undefined

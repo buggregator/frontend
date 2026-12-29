@@ -26,7 +26,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.Traces]: { path: '/traces', empty: GUIDE },
   [RouteName.LlmCalls]: { path: '/llm-calls', empty: GUIDE },
   [RouteName.Metrics]: { path: '/metrics', empty: GUIDE },
-  [RouteName.MockServer]: { path: '/mock-server', empty: GUIDE },
+  [RouteName.MockServer]: { path: '/mock-server', empty: '.mock-start--page' },
   [RouteName.Xdebug]: { path: '/xdebug', empty: GUIDE },
   [RouteName.ProxyRules]: { path: '/http-dump/rules', empty: GUIDE },
   [RouteName.SmtpRules]: { path: '/smtp/rules', empty: PANEL },

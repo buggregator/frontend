@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import type { MockOpenAPIImport, MockOpenAPIResult, MockRule, MockRuleInput } from '../types'
 import { cleanConditions } from './mock-conditions'
-import { useMockRequests } from './use-mock-requests'
+import { MockApiError, useMockRequests } from './use-mock-requests'
 import type { LoadState } from './use-mock-traffic'
 
 export const toInput = (rule: MockRule): MockRuleInput => ({
@@ -72,11 +72,27 @@ export const useMockRules = () => {
     rules.value = await api.reorderRules(ids)
   }
 
-  // A re-import of a group replaces its stored rules on the server.
-  const importOpenAPI = async (input: MockOpenAPIImport): Promise<MockOpenAPIResult> => {
-    const result = await api.importOpenAPI(input)
-    await refresh()
-    return result
+  // Adds the operations the group lacks: the rules it has stay as they are.
+  const addToGroup = async (input: MockOpenAPIImport, signal?: AbortSignal): Promise<MockOpenAPIResult> => {
+    try {
+      return await api.importOpenAPI({ ...input, add: true }, signal)
+    } finally {
+      // A stopped import may have stored its rules already.
+      await refresh().catch(() => undefined)
+    }
+  }
+
+  // One already deleted elsewhere is as wanted.
+  const removeRules = async (ids: string[]) => {
+    try {
+      for (const id of ids) {
+        await api.deleteRule(id).catch((e) => {
+          if (!(e instanceof MockApiError && e.status === 404)) throw e
+        })
+      }
+    } finally {
+      await refresh().catch(() => undefined)
+    }
   }
 
   const removeGroup = async (group: string) => {
@@ -94,7 +110,8 @@ export const useMockRules = () => {
     remove,
     toggle,
     move,
-    importOpenAPI,
+    addToGroup,
+    removeRules,
     removeGroup
   }
 }
