@@ -9,7 +9,7 @@ type Props = {
   title: string
   // The body is a form: Enter in a field and a submit button emit `submit`.
   form?: boolean
-  width?: 'sm' | 'md' | 'lg'
+  width?: 'sm' | 'md' | 'lg' | 'xl'
   // A panel at the right edge, as high as the window.
   side?: boolean
   // Without the header and the padding: the content draws it all. It is still
@@ -121,6 +121,25 @@ defineExpose({ open, close, el: dialog })
 
 .app-dialog--lg {
   width: min(var(--dlg-w, 44rem), calc(100% - 2rem));
+}
+
+// Two columns side by side; as high as the window, so each scrolls by itself.
+.app-dialog--xl {
+  width: min(80rem, calc(100% - 2rem));
+
+  @media (min-width: 1000px) {
+    height: calc(100dvh - 2rem);
+    margin-top: auto;
+
+    .app-dialog__box {
+      height: 100%;
+      max-height: none;
+    }
+
+    .app-dialog__body {
+      flex: 1;
+    }
+  }
 }
 
 .app-dialog--sm {

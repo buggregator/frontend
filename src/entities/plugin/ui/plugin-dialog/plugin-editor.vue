@@ -64,71 +64,77 @@ const outcomeId = useId()
 
 <template>
   <div class="plugin-editor">
-    <TextField
+    <div
       v-if="!existing"
-      v-model="name"
       class="plugin-editor__name"
-      label="Name"
-      mono
-      suffix=".lua"
-      spellcheck="false"
-      autocomplete="off"
-      :error="isNameShown ? nameError : ''"
-      data-test="plugin-name-field"
-    />
-
-    <CodeArea
-      v-model="source"
-      label="Text of the plugin"
-      :bad-line="badLine"
-      :invalid="!!badLine"
-      :described-by="outcomeId"
-      data-test="plugin-source"
-    />
-
-    <div
-      v-if="samples.length"
-      class="plugin-editor__try"
     >
-      <b>Try on</b>
-      <SegmentedControl
-        v-if="samples.length > 1"
-        v-model="picked"
-        :options="options"
-        label="Try on"
-        class="plugin-editor__samples"
+      <TextField
+        v-model="name"
+        label="Name"
+        mono
+        suffix=".lua"
+        spellcheck="false"
+        autocomplete="off"
+        :error="isNameShown ? nameError : ''"
+        data-test="plugin-name-field"
       />
-      <span v-else>{{ samples[0].label }}</span>
-      <span
-        class="plugin-editor__verdict"
-        :class="summary && !isTrying && `plugin-editor__verdict--${summary.tone}`"
-        role="status"
-        data-test="plugin-verdict"
-      >
-        <template v-if="isTrying">Trying it…</template>
-        <template v-else-if="summary"><IconSvg
-          :name="summary.icon"
-          size="xs"
-        />{{ summary.text }}</template>
-      </span>
     </div>
-    <p
-      v-else
-      class="plugin-editor__hint"
-    >
-      There is no caught request to try it on. The file is still checked when you save it.
-    </p>
 
-    <div
-      :id="outcomeId"
-      class="plugin-editor__outcome"
-      :aria-busy="isTrying"
-    >
-      <PluginOutcome
-        v-if="outcome"
-        :outcome="outcome"
-        :name="name"
+    <div class="plugin-editor__panes">
+      <CodeArea
+        v-model="source"
+        label="Text of the plugin"
+        :bad-line="badLine"
+        :invalid="!!badLine"
+        :described-by="outcomeId"
+        data-test="plugin-source"
       />
+      <div class="plugin-editor__right">
+        <div
+          v-if="samples.length"
+          class="plugin-editor__try"
+        >
+          <b>Try on</b>
+          <SegmentedControl
+            v-if="samples.length > 1"
+            v-model="picked"
+            :options="options"
+            label="Try on"
+            class="plugin-editor__samples"
+          />
+          <span v-else>{{ samples[0].label }}</span>
+          <span
+            class="plugin-editor__verdict"
+            :class="summary && !isTrying && `plugin-editor__verdict--${summary.tone}`"
+            role="status"
+            data-test="plugin-verdict"
+          >
+            <template v-if="isTrying">Trying it…</template>
+            <template v-else-if="summary"><IconSvg
+              :name="summary.icon"
+              size="xs"
+            />{{ summary.text }}</template>
+          </span>
+        </div>
+        <p
+          v-else
+          class="plugin-editor__hint"
+        >
+          There is no caught request to try it on. The file is still checked when you save it.
+        </p>
+
+        <div
+          :id="outcomeId"
+          class="plugin-editor__outcome"
+          :aria-busy="isTrying"
+        >
+          <PluginOutcome
+            v-if="outcome"
+            :outcome="outcome"
+            :name="name"
+          />
+        </div>
+      </div>
     </div>
 
     <div class="plugin-editor__foot">
@@ -181,7 +187,7 @@ const outcomeId = useId()
 }
 
 .plugin-editor__name {
-  max-width: 22rem;
+  width: min(22rem, 100%);
 }
 
 .plugin-editor__try {
@@ -190,6 +196,45 @@ const outcomeId = useId()
   align-items: center;
   gap: 8px;
   font-size: 13px;
+}
+
+// Code on the left, its card on the right; each scrolls by itself. Under
+// 1000 px one stands under the other and the window scrolls.
+.plugin-editor__panes,
+.plugin-editor__right {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+}
+
+@media (min-width: 1000px) {
+  .plugin-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .plugin-editor__panes {
+    --code-area-h: 100%;
+
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .plugin-editor__right {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .plugin-editor__outcome {
+    overflow: auto;
+  }
 }
 
 // Many requests: their row scrolls, not the window.

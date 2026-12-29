@@ -70,13 +70,14 @@ const sentence = computed(() =>
   askForCard({ eventId: props.request.id, method: props.request.method, path: props.request.path, name: name.value })
 )
 const isOff = computed(() => state.value === 'unsupported' || listing.value?.enabled === false)
+const isEditorShown = computed(() => how.value === 'hand' && !saved.value && !isOff.value && state.value !== 'error')
 </script>
 
 <template>
   <AppDialog
     ref="dialog"
     title="Make a card of this request"
-    width="lg"
+    :width="isEditorShown ? 'xl' : 'lg'"
     data-test="plugin-make-dialog"
     @closed="isOpen = false"
   >
@@ -131,7 +132,7 @@ const isOff = computed(() => state.value === 'unsupported' || listing.value?.ena
       />
       <template v-else>
         <p class="plugin-make__lead">
-          This is a small working plugin for your request. Change what you like and look at the card below.
+          This is a small working plugin for your request. Change what you like: the card follows.
         </p>
         <PluginEditor
           v-model:name="name"

@@ -27,7 +27,7 @@ defineExpose({ open })
   <AppDialog
     ref="dialog"
     :title="`Edit ${name}`"
-    width="lg"
+    width="xl"
     data-test="plugin-edit-dialog"
   >
     <PluginEditor
