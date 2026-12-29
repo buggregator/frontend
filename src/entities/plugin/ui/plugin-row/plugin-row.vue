@@ -37,6 +37,7 @@ const isOn = computed(() => props.plugin.state !== 'off')
       <code class="plugin-row__title">{{ plugin.name }}</code>
       <span class="plugin-row__sub">
         <PluginMark :plugin="plugin" />
+        <span v-if="plugin.listen">port {{ plugin.listen.port }}</span>
         <span>{{ pluginUse(plugin) }}</span>
       </span>
     </button>

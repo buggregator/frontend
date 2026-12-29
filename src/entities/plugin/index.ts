@@ -4,6 +4,7 @@ export type {
   PluginBlock,
   PluginFile,
   PluginFileText,
+  PluginListen,
   PluginListing,
   PluginPayload,
   PluginSample,

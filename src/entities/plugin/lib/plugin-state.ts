@@ -10,7 +10,7 @@ const times = (n: number) => (n === 1 ? 'once' : `${n} times`)
 export const pluginMark = (plugin: PluginFile): Mark => {
   switch (plugin.state) {
     case 'error':
-      return { tone: 'err', icon: 'error', text: 'Does not work' }
+      return { tone: 'err', icon: 'error', text: plugin.listen?.reason ? 'Port is not open' : 'Does not work' }
     case 'paused':
       return {
         tone: 'warn',

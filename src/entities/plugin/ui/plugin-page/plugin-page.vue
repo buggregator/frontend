@@ -5,6 +5,8 @@ import { EventNote, EventTag, EventView, type EventSection } from '@/shared/ui'
 import { labelTone } from '../../lib'
 import type { PluginPayload } from '../../types'
 import { PluginBlockCard } from '../plugin-block'
+import PluginFailed from './plugin-failed.vue'
+import PluginMessageCard from './plugin-message.vue'
 import PluginRequestCard from './plugin-request.vue'
 
 type Props = {
@@ -13,7 +15,8 @@ type Props = {
 
 const props = defineProps<Props>()
 
-const blocks = computed(() => props.event.payload.blocks ?? [])
+// The blocks of a failed message say what the note and the message below say.
+const blocks = computed(() => (props.event.payload.error ? [] : (props.event.payload.blocks ?? [])))
 
 const sections = computed<EventSection[]>(() => {
   const { request } = props.event.payload
@@ -25,10 +28,11 @@ const sections = computed<EventSection[]>(() => {
     place: 'main'
   }))
   if (request) {
+    const isMessage = request.method === 'TCP'
     parts.push({
       id: 'request',
-      label: 'Request as sent',
-      component: PluginRequestCard,
+      label: isMessage ? 'Message as sent' : 'Request as sent',
+      component: isMessage ? PluginMessageCard : PluginRequestCard,
       props: { request },
       place: 'main'
     })
@@ -49,7 +53,15 @@ const sections = computed<EventSection[]>(() => {
       v-if="!blocks.length"
       #note
     >
+      <PluginFailed
+        v-if="event.payload.error"
+        class="plugin-page__note"
+        :plugin="event.payload.plugin"
+        :error="event.payload.error"
+        :event-id="String(event.id)"
+      />
       <EventNote
+        v-else
         class="plugin-page__note"
         data-test="plugin-empty"
       >

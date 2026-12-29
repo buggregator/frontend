@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askForCard, askToFix, errorLine, plainError } from './index'
+import { askForCard, askForPort, askToFix, askToFixMessage, errorLine, plainError, plainMessageError } from './index'
 
 const NIL = "grafana.lua:10: attempt to index a non-table object(nil) with key 'summary'"
 
@@ -56,5 +56,19 @@ describe('the words about plugins', () => {
     )
     expect(askToFix({ plugin: 'grafana', message: NIL })).toContain('failed: grafana.lua')
     expect(askForCard({ eventId: '7d8c', method: 'POST', path: '/webhooks/orders', name: 'orders' })).toContain('7d8c (POST /webhooks/orders)')
+  })
+
+  it.each([
+    ['syslog.lua:21: not an RFC 5424 message', 'The plugin says: not an RFC 5424 message.'],
+    [NIL, 'On this message the plugin looked for «summary» in a part that is not there.'],
+    ['not run: 16 events already wait for the plugin', 'Too many messages were waiting for the plugin.'],
+    ['the message is over 1024 KB', 'The message is over 1024 KB.']
+  ])('a message on a port always has words: %s', (message, words) => {
+    expect(plainMessageError(message)).toBe(words)
+  })
+
+  it('an agent gets the message or the port to work on', () => {
+    expect(askToFixMessage({ plugin: 'syslog', message: 'boom', eventId: '50e1' })).toContain('could not read the message 50e1 on its port: boom.')
+    expect(askForPort({ port: 4010, sender: ' ' })).toContain('Ask me what will send the messages')
   })
 })

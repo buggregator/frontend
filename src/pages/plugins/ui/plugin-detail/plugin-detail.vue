@@ -4,16 +4,21 @@ import { EventCardMapper } from '@/widgets/ui'
 import {
   aboutParts,
   PluginAbout,
+  isPortPlugin,
   pluginUse,
   PluginEditDialog,
   PluginMark,
+  PluginPublishNote,
+  portLine,
   takesLines,
+  withoutPlugin,
   usePluginsApi,
   type PluginFile,
   type PluginFileText,
   type PluginSample
 } from '@/entities/plugin'
 import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
+import { askToChange, askToFix, askToFixMessage, askToRepair } from '@/shared/lib/plugin-words'
 import type { ServerEvent } from '@/shared/types'
 import { AppButton, CodeSnippet, EventNote, KeyValues, SectionCard } from '@/shared/ui'
 import { SwitchField } from '@/shared/ui/fields'
@@ -27,38 +32,64 @@ type Props = {
   dir: string
   // Its own cards, the newest first.
   cards: ServerEvent<unknown>[]
+  // The server runs in a container: a port has to be published.
+  container?: boolean
+  // A message to open «Edit» on.
+  tryOn?: string
 }
 const props = defineProps<Props>()
-const emit = defineEmits<{ toggle: [isOn: boolean]; remove: []; changed: [] }>()
+const emit = defineEmits<{ toggle: [isOn: boolean]; remove: []; changed: []; tried: [] }>()
 
 const api = usePluginsApi()
 const file = ref<PluginFileText | null>(null)
 const textError = ref('')
-let asked = 0
+let loads = 0
 const loadText = async () => {
-  const mine = ++asked
+  const mine = ++loads
   try {
     const next = await api.get(props.plugin.name)
-    if (mine !== asked) return
+    if (mine !== loads) return
     file.value = next
     textError.value = ''
   } catch (e) {
-    if (mine === asked) textError.value = e instanceof Error ? e.message : 'The text did not load'
+    if (mine === loads) textError.value = e instanceof Error ? e.message : 'The text did not load'
   }
 }
 watch(() => props.plugin.modified_at, loadText, { immediate: true })
 
 const isOn = computed(() => props.plugin.state !== 'off')
-const hasTrouble = computed(
-  () => isOn.value && (!!props.plugin.error || !!props.plugin.last_error)
-)
+const hasTrouble = computed(() => isOn.value && (!!props.plugin.error || !!props.plugin.last_error))
+const hasPort = computed(() => isPortPlugin(props.plugin, file.value?.source))
+const takes = computed(() => {
+  const { listen } = props.plugin
+  // A plugin may have a port and take requests too.
+  const requests =
+    props.plugin.takes || !hasPort.value
+      ? [{ label: 'Takes requests', value: takesLines(props.plugin).join('\n') || '—' }]
+      : []
+  if (!listen) return requests
+  return [
+    { label: 'Listens on port', value: portLine(props.plugin) },
+    { label: 'Connected now', value: listen.connections },
+    ...(listen.refused
+      ? [{ label: 'Turned away', value: `${listen.refused}, over 64 connections at once` }]
+      : []),
+    ...requests
+  ]
+})
 const about = computed(() => [
-  { label: 'Takes requests', value: takesLines(props.plugin).join('\n') || '—' },
+  ...takes.value,
   { label: 'Cards made', value: props.plugin.taken },
   { label: 'Failed', value: props.plugin.failed },
-  { label: 'Last card', value: props.plugin.last_taken_at ? fromNow(props.plugin.last_taken_at) : 'none yet' },
+  {
+    label: 'Last card',
+    value: props.plugin.last_taken_at ? fromNow(props.plugin.last_taken_at) : 'none yet'
+  },
   { label: 'Saved', value: formatDate(props.plugin.modified_at) },
-  { label: 'File', value: `${props.dir.replace(/[\\/]$/, '')}/${props.plugin.name}.lua${isOn.value ? '' : '.off'}` }
+  {
+    label: 'File',
+    value: `${props.dir.replace(/[\\/]$/, '')}/${props.plugin.name}.lua${isOn.value ? '' : '.off'}`
+  }
 ])
 
 // How to send, from the text of the file: before the first card it is the next
@@ -73,12 +104,33 @@ const howTo = computed(() => {
 })
 
 // ---- edit -----------------------------------------------------------------
+// Kept while «Edit» lives: the address forgets it at once.
+const asked = ref('')
 const samples = computed<PluginSample[]>(() => {
   const failed = props.plugin.last_error?.event
-  return [
-    ...(failed ? [{ id: failed, label: 'The one it failed on' }] : []),
-    ...props.cards.slice(0, 4).map((e) => ({ id: String(e.uuid), label: formatDate(e.timestamp * 1000, 'HH:mm:ss') }))
+  // A failed message of a port is a card too: it stands here once.
+  const others = props.cards.map((e) => ({
+    id: String(e.uuid),
+    label: formatDate(e.timestamp * 1000, 'HH:mm:ss')
+  }))
+  const first = [
+    ...(asked.value && asked.value !== failed
+      ? [{ id: asked.value, label: 'The one you came from' }]
+      : []),
+    ...(failed ? [{ id: failed, label: 'The one it failed on' }] : [])
   ]
+  return [...first, ...others.filter(({ id }) => !first.some((f) => f.id === id)).slice(0, 4)]
+})
+const sentence = computed(() => {
+  if (!hasPort.value) return ''
+  const { name, state, error, last_error: failed } = props.plugin
+  if (state !== 'error' && failed) {
+    const ask = failed.via === 'http' ? askToFix : askToFixMessage
+    return ask({ plugin: name, message: failed.message, eventId: failed.event })
+  }
+  return error && !props.plugin.listen
+    ? askToRepair({ plugin: name, message: error })
+    : askToChange(name, samples.value[0]?.id)
 })
 const editButton = ref<InstanceType<typeof AppButton> | null>(null)
 const dialog = ref<{ open: (event?: Event) => void } | null>(null)
@@ -88,6 +140,17 @@ const edit = () => {
   if (isEditing.value) dialog.value?.open()
   isEditing.value = true
 }
+
+watch(
+  [() => props.tryOn, file],
+  ([event]) => {
+    if (!event || !file.value) return
+    asked.value = event
+    edit()
+    emit('tried')
+  },
+  { immediate: true }
+)
 
 const changed = () => {
   loadText()
@@ -136,10 +199,15 @@ const changed = () => {
       v-if="hasTrouble"
       :plugin="plugin"
       :source="file?.modified_at === plugin.modified_at ? file.source : ''"
+      @fix="edit"
     />
     <EventNote v-else-if="!isOn">
-      Turned off. Its requests are kept under HTTP.
+      Turned off. {{ withoutPlugin(plugin, hasPort) }}
     </EventNote>
+    <PluginPublishNote
+      v-if="container && isOn && plugin.listen"
+      :port="plugin.listen.port"
+    />
     <EventNote
       v-if="plugin.warnings?.length"
       tone="warn"
@@ -224,6 +292,8 @@ const changed = () => {
       :name="plugin.name"
       :source="file.source"
       :samples="samples"
+      :port="hasPort"
+      :sentence="sentence"
       @saved="changed"
     />
   </article>

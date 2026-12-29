@@ -7,7 +7,7 @@ defineProps<{ sentence: string }>()
 
 <template>
   <p class="plugin-agent__lead">
-    Your agent reads this request, writes the plugin, tries it and shows you the card.
+    <slot />
   </p>
   <CodeSnippet
     title="Say this to your AI agent"
@@ -23,7 +23,8 @@ defineProps<{ sentence: string }>()
     >How to connect <IconSvg
       name="external"
       size="xs"
-    /><span class="sr-only"> (opens in a new tab)</span></a>
+    /><span class="sr-only">
+      (opens in a new tab)</span></a>
   </p>
   <p
     class="plugin-agent__wait"

@@ -5,8 +5,17 @@ import { fromNow } from '@/shared/lib/formats/date-time'
 import { AppButton, IconSvg, SectionCard, StatusPanel } from '@/shared/ui'
 
 // No plugins yet: what one is, and the caught requests to make one from.
-defineProps<{ listing: PluginListing; caught: CaughtGroup[]; ready: ReadyPlugin[]; adding: string }>()
-const emit = defineEmits<{ add: [name: string] }>()
+type Props = {
+  listing: PluginListing
+  caught: CaughtGroup[]
+  // Of the server, not in the folder yet.
+  ready: ReadyPlugin[]
+  // The ready one that is being turned on.
+  adding: string
+  ports: boolean
+}
+defineProps<Props>()
+const emit = defineEmits<{ port: []; add: [name: string] }>()
 
 const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plugins'
 </script>
@@ -55,8 +64,28 @@ const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plu
       v-else
       class="plugins-start__hint"
     >
-      No JSON is caught yet. Point a webhook of any service at Buggregator, and its requests show up here.
+      No JSON is caught yet. Point a webhook of any service at Buggregator, and its requests show up
+      here.
     </p>
+
+    <SectionCard
+      v-if="ports"
+      title="Not HTTP? A plugin can have a port of its own"
+    >
+      <div class="plugins-start__port">
+        <p>
+          A device, a log or a protocol of your own sends to it over TCP. The plugin makes the cards
+          and can answer.
+        </p>
+        <AppButton
+          icon="plus"
+          data-test="plugin-new-port"
+          @click="emit('port')"
+        >
+          New plugin with a port
+        </AppButton>
+      </div>
+    </SectionCard>
 
     <p class="plugins-start__hint">
       Plugins are plain files in <code>{{ listing.dir }}</code>.
@@ -65,10 +94,11 @@ const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plu
         :href="EXAMPLES"
         target="_blank"
         rel="noopener noreferrer"
-      >Ready ones for Stripe, Grafana and GitHub Actions <IconSvg
-        name="external"
-        size="xs"
-      /><span class="sr-only"> (opens in a new tab)</span></a>
+      >Ready ones for Stripe, Grafana, GitHub Actions, syslog and Redis
+        <IconSvg
+          name="external"
+          size="xs"
+        /><span class="sr-only"> (opens in a new tab)</span></a>
     </p>
     <PluginKeepNote :listing="listing" />
   </div>
@@ -94,6 +124,18 @@ const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plu
 
   & + & {
     border-top: 1px solid var(--edge);
+  }
+}
+
+.plugins-start__port {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 13px;
+
+  p {
+    flex: 1 1 18rem;
   }
 }
 
