@@ -31,7 +31,7 @@ const missingPart = (message: string, key: string, source: string): string => {
   const text = (source.split('\n')[(errorLine(message) ?? 0) - 1] ?? '')
     .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""')
     .replace(/--.*/, '')
-  const isKeyInBrackets = /\[\s*["A-Za-z_][^\]]*\](?!\s*=[^=])/.test(text)
+  const isKeyInBrackets = /[\w\])]\s*\[\s*["A-Za-z_][^\]]*\](?!\s*=\s*\{)/.test(text)
   if (!/^\w+$/.test(key) || isKeyInBrackets || new RegExp(`\\.${key}\\s*=(?!=)`).test(text)) return ''
   const reads = text.matchAll(new RegExp(`(\\.?)([A-Za-z_]\\w*|[\\])])\\.${key}\\b`, 'g'))
   const parts = new Set([...reads].map(([, dot, part]) => (dot ? part : '')))

@@ -29,12 +29,16 @@ describe('the words about plugins', () => {
     )
   })
 
-  it.each(['local s = a.summary', 'x = a.first.summary .. a.second.summary', 'x = a.first.summary .. b.summary', 'x = list[1].summary', 'x = a["summary"] .. "--" -- a.b.summary', 'x = a.first[k] or a.b.summary', 'a.b.summary = 1', ''])(
+  it.each(['local s = a.summary', 'x = a.first.summary .. a.second.summary', 'x = a.first.summary .. b.summary', 'x = list[1].summary', 'x = a["summary"] .. "--" -- a.b.summary', 'x = a.first[k] or a.b.summary', 'card.meta["summary"] = a.labels.summary', 'row[k] = a.labels.summary', 'a.b.summary = 1', ''])(
     'does not guess the part: %s',
     (line) => {
       expect(on(line)).toBe('On the last one the plugin looked for «summary» in a part that is not there.')
     }
   )
+
+  it('a key of a new table is no doubt', () => {
+    expect(on('rows[i] = { ["Summary"] = a.annotations.summary }')).toContain('found no «annotations»')
+  })
 
   it.each(['queue-jobs', 'memory-alerts', 'timeouts'])('the name of the file is no reason: %s', (name) => {
     expect(plainError(`${name}.lua:5: boom`)).toBe('')
