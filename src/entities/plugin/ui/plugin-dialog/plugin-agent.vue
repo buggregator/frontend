@@ -10,6 +10,7 @@ defineProps<{ sentence: string }>()
     <slot />
   </p>
   <CodeSnippet
+    class="plugin-agent__sentence"
     title="Say this to your AI agent"
     :code="sentence"
     wrap
@@ -42,6 +43,11 @@ defineProps<{ sentence: string }>()
 </template>
 
 <style lang="scss" scoped>
+// The window scrolls, the sentence is not squeezed.
+.plugin-agent__sentence {
+  flex: none;
+}
+
 .plugin-agent__lead {
   font-size: 13px;
 }

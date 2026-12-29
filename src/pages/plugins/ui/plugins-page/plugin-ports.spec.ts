@@ -193,6 +193,7 @@ describe('a new plugin with a port', () => {
     listing = { ...listing, plugins: [portPluginMock, { ...portPluginMock, name: 'gps', listen: { ...portPluginMock.listen!, port: 4010 } }] }
     await wait(2000)
     expect(page.get('[data-test="plugin-saved"]').text()).toContain('«gps» is saved and listens on port 4010')
+    expect(page.get('[data-test="plugin-saved"]').text()).not.toContain('nc ')
   })
 
   it('by hand: the starter is tried on a line and saved', async () => {
@@ -204,5 +205,6 @@ describe('a new plugin with a port', () => {
     await page.get('[data-test="plugin-save"]').trigger('click')
     await settle()
     expect(page.get('[data-test="plugin-saved"]').text()).toContain('«my-port» is saved')
+    expect(page.get('[data-test="plugin-saved"]').text()).toContain("printf 'hello\\n' | nc ")
   })
 })

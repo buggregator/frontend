@@ -327,6 +327,11 @@ const outcomeId = useId()
   font-size: 12.5px;
 }
 
+// What takes the focus is not left under the foot.
+.plugin-editor__right :deep(:is(input, textarea, button, summary)) {
+  scroll-margin-bottom: 80px;
+}
+
 // Under the text at every height of the window.
 .plugin-editor__foot {
   position: sticky;

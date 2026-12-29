@@ -124,6 +124,7 @@ const close = () => dialog.value?.close()
 onMounted(() => open())
 defineExpose({ open })
 
+// A line of text: what the starter reads. An agent's plugin may want other bytes.
 const hello = computed(
   () => `printf 'hello\\n' | nc ${window.location.hostname} ${saved.value?.listen?.port}`
 )
@@ -160,8 +161,9 @@ const isEditorShown = computed(
         icon="check"
       >
         <b>The plugin «{{ savedName }}» is saved and listens on port {{ saved.listen.port }}.</b>
-        Every message it gets comes as a card. Send one to see it:
+        Every message it gets comes as a card.
         <CodeSnippet
+          v-if="how === 'hand'"
           class="plugin-port__hello"
           language="bash"
           :code="hello"
