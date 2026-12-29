@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { EventCardMapper } from '@/widgets/ui'
 import {
+  aboutParts,
+  PluginAbout,
   pluginUse,
   PluginEditDialog,
   PluginMark,
@@ -59,6 +61,17 @@ const about = computed(() => [
   { label: 'File', value: `${props.dir.replace(/[\\/]$/, '')}/${props.plugin.name}.lua${isOn.value ? '' : '.off'}` }
 ])
 
+// How to send, from the text of the file: before the first card it is the next
+// thing to do and stands above the facts, after it below the last card.
+const heading = ref<HTMLElement | null>(null)
+defineExpose({ focus: () => heading.value?.focus() })
+const isNew = computed(() => !props.plugin.taken && !props.cards.length)
+const howTo = computed(() => {
+  const source = file.value?.source ?? ''
+  const isSaid = aboutParts(source).some(({ type }) => type === 'command')
+  return isOn.value && (isSaid || (isNew.value && !!props.plugin.takes)) ? source : ''
+})
+
 // ---- edit -----------------------------------------------------------------
 const samples = computed<PluginSample[]>(() => {
   const failed = props.plugin.last_error?.event
@@ -85,7 +98,12 @@ const changed = () => {
 <template>
   <article class="plugin-detail">
     <header class="plugin-detail__head">
-      <h2>{{ plugin.name }}</h2>
+      <h2
+        ref="heading"
+        tabindex="-1"
+      >
+        {{ plugin.name }}
+      </h2>
       <PluginMark :plugin="plugin" />
       <div class="plugin-detail__actions">
         <SwitchField
@@ -130,6 +148,17 @@ const changed = () => {
     </EventNote>
 
     <SectionCard
+      v-if="howTo && isNew"
+      title="What to do next"
+      data-test="plugin-next"
+    >
+      <PluginAbout
+        :source="howTo"
+        :http="!!plugin.takes"
+      />
+    </SectionCard>
+
+    <SectionCard
       title="About"
       flush
     >
@@ -155,6 +184,17 @@ const changed = () => {
     >
       {{ pluginUse(plugin) }}. None of them is stored any more.
     </p>
+
+    <SectionCard
+      v-if="howTo && !isNew"
+      title="How to send"
+      data-test="plugin-how-to"
+    >
+      <PluginAbout
+        :source="howTo"
+        :http="!!plugin.takes"
+      />
+    </SectionCard>
 
     <CodeSnippet
       v-if="file"

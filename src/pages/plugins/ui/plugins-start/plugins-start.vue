@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-import type { CaughtGroup, PluginListing } from '@/entities/plugin'
-import { PluginKeepNote } from '@/entities/plugin'
+import type { CaughtGroup, PluginListing, ReadyPlugin } from '@/entities/plugin'
+import { PluginKeepNote, ReadyPlugins } from '@/entities/plugin'
 import { fromNow } from '@/shared/lib/formats/date-time'
 import { AppButton, IconSvg, SectionCard, StatusPanel } from '@/shared/ui'
 
 // No plugins yet: what one is, and the caught requests to make one from.
-defineProps<{ listing: PluginListing; caught: CaughtGroup[] }>()
+defineProps<{ listing: PluginListing; caught: CaughtGroup[]; ready: ReadyPlugin[]; adding: string }>()
+const emit = defineEmits<{ add: [name: string] }>()
 
 const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plugins'
 </script>
@@ -15,7 +16,14 @@ const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plu
     <StatusPanel
       compact
       title="No plugins yet"
-      text="A plugin turns JSON of any service into a readable card. An AI agent can write it for you. Start from a request Buggregator has caught."
+      :text="`A plugin turns what a service or a tool sends into a readable card. ${ready.length ? 'Turn on a ready one, or let' : 'Let'} an AI agent write yours from a request Buggregator has caught.`"
+    />
+
+    <ReadyPlugins
+      v-if="ready.length"
+      :plugins="ready"
+      :adding="adding"
+      @add="emit('add', $event)"
     />
 
     <SectionCard
@@ -53,6 +61,7 @@ const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plu
     <p class="plugins-start__hint">
       Plugins are plain files in <code>{{ listing.dir }}</code>.
       <a
+        v-if="!ready.length"
         :href="EXAMPLES"
         target="_blank"
         rel="noopener noreferrer"

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
 import {
@@ -8,7 +8,9 @@ import {
   PluginKeepNote,
   PluginRow,
   PluginSectionTabs,
+  ReadyPlugins,
   usePlugins,
+  useReadyPlugins,
   type PluginPayload
 } from '@/entities/plugin'
 import { useKindList } from '@/shared/lib/use-events'
@@ -25,8 +27,9 @@ useTitle('Plugins | Buggregator')
 const route = useRoute()
 const router = useRouter()
 
-const { listing, plugins, state, load, refresh, turn, remove } = usePlugins()
+const { listing, plugins, state, load, refresh, turn, addReady, remove } = usePlugins()
 onMounted(load)
+const { ready } = useReadyPlugins(plugins, () => state.value === 'ready' && !!listing.value?.enabled)
 
 const { items: cards } = useKindList(() => EventTypes.Plugin)
 const store = useEventsStore()
@@ -56,7 +59,7 @@ const PANES = computed(() => [
 ])
 const open = (name: string) => {
   pane.value = 'right'
-  if (name !== asked.value) router.replace({ query: { ...route.query, plugin: name } })
+  if (name !== asked.value) return router.replace({ query: { ...route.query, plugin: name } })
 }
 
 // ---- actions ---------------------------------------------------------------
@@ -69,6 +72,18 @@ const act = async (what: () => Promise<unknown>) => {
     actionError.value = e instanceof Error ? e.message : 'Request failed'
     refresh()
   }
+}
+// Turned on, it opens on the right with what to do next; the focus goes there too.
+const detail = ref<{ focus: () => void } | null>(null)
+const adding = ref('')
+const add = async (name: string) => {
+  adding.value = name
+  await act(async () => {
+    await open((await addReady(name)).name)
+    await nextTick()
+    detail.value?.focus()
+  })
+  adding.value = ''
 }
 const removeCurrent = (name: string) => {
   if (!window.confirm(`Delete the plugin ${name}? Its requests are kept under HTTP again.`)) return
@@ -141,6 +156,9 @@ const removeCurrent = (name: string) => {
         <PluginsStart
           :listing="listing"
           :caught="caught"
+          :ready="ready"
+          :adding="adding"
+          @add="add"
         />
       </div>
 
@@ -185,6 +203,13 @@ const removeCurrent = (name: string) => {
                     @open="open(plugin.name)"
                     @toggle="act(() => turn(plugin.name, plugin.state === 'off'))"
                   />
+                  <ReadyPlugins
+                    v-if="ready.length"
+                    class="plugins-page__ready"
+                    :plugins="ready"
+                    :adding="adding"
+                    @add="add"
+                  />
                 </template>
               </div>
             </section>
@@ -200,6 +225,7 @@ const removeCurrent = (name: string) => {
                 <PluginDetail
                   v-if="current && listing"
                   :key="current.name"
+                  ref="detail"
                   :plugin="current"
                   :dir="listing.dir"
                   :cards="ownCards"
@@ -226,6 +252,10 @@ const removeCurrent = (name: string) => {
 <style lang="scss" scoped>
 @use 'src/shared/ui/rule-kit/rule-kit' as *;
 @use 'src/shared/ui/rule-kit/rule-page' as *;
+
+.plugins-page__ready {
+  margin: 14px 12px;
+}
 
 .plugins-page__reason {
   @apply font-mono;

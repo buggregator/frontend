@@ -1,6 +1,6 @@
 import { ApiError, useApiRequest } from '@/shared/lib/api-request'
 import { REST_API_URL } from '@/shared/lib/io'
-import type { PluginFile, PluginFileText, PluginListing, PluginTry } from '../types'
+import type { PluginFile, PluginFileText, PluginListing, PluginTry, ReadyPlugin } from '../types'
 
 export { ApiError as PluginApiError }
 
@@ -21,6 +21,12 @@ export const usePluginsApi = () => {
       request<PluginFileText>(version ? `${one(name)}?version=${encodeURIComponent(version)}` : one(name)),
     save: (name: string, source: string, overwrite: boolean) =>
       request<PluginFile>(BASE, 'POST', { name, source, overwrite }),
+    // Empty for an older server, which answers with the page's HTML.
+    examples: async (): Promise<ReadyPlugin[]> => {
+      const body = await request<{ examples?: ReadyPlugin[] } | null>(`${REST_API_URL}/api/plugin-examples`)
+      return body?.examples ?? []
+    },
+    addExample: (example: string) => request<PluginFile>(BASE, 'POST', { example }),
     turn: (name: string, isOn: boolean) => request<PluginFile>(`${one(name)}/${isOn ? 'on' : 'off'}`, 'POST'),
     remove: (name: string) => request<null>(one(name), 'DELETE'),
     tryOut: (name: string, source: string, event: string) =>

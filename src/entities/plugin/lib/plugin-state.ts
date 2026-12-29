@@ -46,6 +46,7 @@ export const takesLines = ({ takes, has_match }: Pick<PluginFile, 'takes' | 'has
   const place = [takes?.method, takes?.path].filter(Boolean).join(' ')
   return [
     ...(place ? [place] : []),
+    ...(takes?.format === 'xml' ? ['with XML'] : takes?.format === 'any' ? ['with JSON or XML'] : []),
     ...conditions(takes?.headers, (what) => `with the header ${what}`),
     ...conditions(takes?.body, (what) => `with ${what} in the JSON`, jsonPath),
     ...(has_match ? ['and only if its own check (match) says yes'] : [])
