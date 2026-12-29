@@ -22,6 +22,8 @@ const REASONS: [RegExp, (on: string) => string][] = [
   [/ran longer than/, () => 'The plugin took too long.'],
   [/used more than \d+ MB of memory/, () => 'The plugin took too much memory.'],
   [/events already wait for|busy with other events/, () => 'Too many requests were waiting for the plugin.'],
+  // Of what was sent, so before the mistakes in the file.
+  [/XML syntax error/, () => 'The XML that came is broken or cut off.'],
   [/syntax error|parse error|near '/, () => 'There is a mistake in its text.']
 ]
 

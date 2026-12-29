@@ -72,3 +72,9 @@ describe('the words about plugins', () => {
     expect(askForPort({ port: 4010, sender: ' ' })).toContain('Ask me what will send the messages')
   })
 })
+
+it('broken XML of a sender is no mistake in the text of the plugin', () => {
+  const words = 'The XML that came is broken or cut off.'
+  expect(plainError('the body: xml: XML syntax error on line 1: unexpected EOF')).toBe(words)
+  expect(plainMessageError('reports.lua:274: the report is not whole: xml: XML syntax error on line 9: unexpected EOF')).toBe(words)
+})
