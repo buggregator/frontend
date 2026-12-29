@@ -5,6 +5,7 @@ import {
   conditionsCountText,
   conditionText,
   emptyCondition,
+  formConditions,
   needsValue,
   validateConditions,
 } from './mock-conditions'
@@ -44,6 +45,12 @@ describe('validateConditions', () => {
     ).toEqual({})
   })
 
+  it('takes the name of a form field as it is sent, brackets and all', () => {
+    const names = ['email', 'metadata[order_id]', 'expand[0]', 'a..b', 'items[]', 'full name']
+    expect(validateConditions(names.map((name) => ({ in: 'form', name, op: 'exists' })))).toEqual({})
+    expect(validateConditions([{ in: 'form', name: ' ', op: 'exists' }])).toEqual({ 'conditions.0': 'Name is required.' })
+  })
+
   it('keys each error by the condition index', () => {
     const errors = validateConditions([header(), header({ name: '  ' }), header({ name: 'X Bad:' })])
     expect(errors).toEqual({
@@ -80,6 +87,9 @@ describe('conditionText', () => {
     expect(conditionText({ in: 'body', name: 'id', op: 'not_exists', value: 'stale' })).toBe(
       'body id is missing',
     )
+    expect(conditionText({ in: 'form', name: 'metadata[order_id]', op: 'equals', value: '1001' })).toBe(
+      'form metadata[order_id] = 1001',
+    )
   })
 })
 
@@ -88,5 +98,63 @@ describe('conditionsCountText', () => {
     expect(conditionsCountText(0)).toBe('')
     expect(conditionsCountText(1)).toBe('+1 condition')
     expect(conditionsCountText(3)).toBe('+3 conditions')
+  })
+})
+
+describe('formConditions', () => {
+  const FORM = { 'Content-Type': ['application/x-www-form-urlencoded; charset=utf-8'] }
+  const request = (body: string, over = {}) => ({ method: 'POST', uri: 'mock/v1/customers', headers: FORM, body, query: {}, ...over })
+  const pairs = (body: string, over = {}) => formConditions(request(body, over)).map((c) => [c.name, c.value ?? c.op])
+
+  it('gives a condition for each field, names and values decoded', () => {
+    expect(formConditions(request('name=Jane+Doe&email=jane.doe%40example.com&metadata%5Border_id%5D=1001'))).toEqual([
+      { in: 'form', name: 'name', op: 'equals', value: 'Jane Doe' },
+      { in: 'form', name: 'email', op: 'equals', value: 'jane.doe@example.com' },
+      { in: 'form', name: 'metadata[order_id]', op: 'equals', value: '1001' },
+    ])
+  })
+
+  it('has one for each value of a repeated name, the same value once', () => {
+    expect(pairs('tag=a&tag=b&tag=a')).toEqual([['tag', 'a'], ['tag', 'b']])
+  })
+
+  it('reads the header in any case, and only a form', () => {
+    expect(pairs('a=1', { headers: { 'content-type': ['Application/X-WWW-Form-Urlencoded'] } })).toEqual([['a', '1']])
+    expect(pairs('a=1', { headers: { 'Content-Type': ['application/json'] } })).toEqual([])
+    expect(pairs('')).toEqual([])
+  })
+
+  it('without a Content-Type takes a body that looks like a form', () => {
+    expect(pairs('metadata[id]=1&b=2', { headers: {} })).toEqual([['metadata[id]', '1'], ['b', '2']])
+    expect(pairs('{"a":"b=c"}', { headers: {} })).toEqual([])
+    expect(pairs('<a href="x=1">', { headers: {} })).toEqual([])
+  })
+
+  it('leaves out the last field of a cut body', () => {
+    expect(pairs('a=1&b=lon', { body_truncated: true })).toEqual([['a', '1']])
+    expect(pairs('a=lon', { body_truncated: true })).toEqual([])
+    // the proxy says it in the body itself
+    expect(pairs('a=1&city=Lo\n[truncated]')).toEqual([['a', '1']])
+  })
+
+  it.each([
+    ['a raw «;»', 'email=a&note=a;b', [['email', 'a']]],
+    ['a lone «%»', 'email=a&discount=100%', [['email', 'a']]],
+    ['bytes that are no UTF-8', 'email=a&name=Ren%E9', [['email', 'a']]],
+    ['a leading «?»', '?a=1', [['?a', '1']]],
+  ])('offers only what the server reads the same: %s', (_, body, read) => {
+    expect(pairs(body)).toEqual(read)
+  })
+
+  it('offers nothing of «a=1;b=2» without a Content-Type', () => {
+    expect(pairs('a=1;b=2', { headers: {} })).toEqual([])
+  })
+
+  it('two long values of one name are one «is present»', () => {
+    expect(pairs(`a=${'x'.repeat(4097)}&a=${'y'.repeat(4097)}`)).toEqual([['a', 'exists']])
+  })
+
+  it('asks only for presence when the value is too long, and skips a name no rule can hold', () => {
+    expect(pairs(`a=${'x'.repeat(4097)}&${'n'.repeat(513)}=1&=2&+b=3`)).toEqual([['a', 'exists']])
   })
 })

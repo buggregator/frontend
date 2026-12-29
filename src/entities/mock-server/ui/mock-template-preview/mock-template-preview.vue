@@ -22,6 +22,8 @@ const routeFits = computed(
     matchPath(props.rule.path, sample.value.path)
 )
 
+const takesForm = computed(() => props.rule.conditions.some((c) => c.in === 'form'))
+
 const methods = MOCK_METHODS.filter((m) => m !== 'ANY').map((value) => ({ value }))
 // Phones: the width goes to the path, not to its prefix.
 const isPhone = useMediaQuery('(max-width: 639px)')
@@ -103,7 +105,7 @@ const body = computed(() => {
             mono
             rows="3"
             spellcheck="false"
-            placeholder="{&quot;user&quot;: {&quot;email&quot;: &quot;jane@example.com&quot;}}"
+            :placeholder="takesForm ? 'email=jane@example.com&metadata[order_id]=1001' : '{&quot;user&quot;: {&quot;email&quot;: &quot;jane@example.com&quot;}}'"
           />
         </div>
       </details>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fieldRows, formFields, headerOf, sameFields } from './fields'
+import { formFields } from '@/shared/lib/form-body'
+import { fieldRows, headerOf, sameFields } from './fields'
 
 const FORM = 'application/x-www-form-urlencoded'
 

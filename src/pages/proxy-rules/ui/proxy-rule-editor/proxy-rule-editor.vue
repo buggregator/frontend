@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
 import type { ProxyRuleInput } from '@/entities/http-dump'
+import type { MockCondition } from '@/entities/mock-server'
 import { useRuleDraft } from '@/shared/lib/rules'
 import { AppButton, NumberField, SegmentedControl, SwitchField } from '@/shared/ui'
 import { ACTIONS, validateProxyRule } from '../../lib'
@@ -12,6 +13,8 @@ import ProxyRuleMatch from './proxy-rule-match.vue'
 type Props = {
   initial: ProxyRuleInput
   title: string
+  // Conditions the captured request can give the rule.
+  offers?: MockCondition[]
   // An existing rule: Delete is offered.
   existing?: boolean
   readOnly?: boolean
@@ -127,6 +130,7 @@ onMounted(() => {
         <ProxyRuleMatch
           :rule="rule"
           :errors="errors"
+          :offers="offers"
           :read-only="readOnly"
           @patch="patch"
         />

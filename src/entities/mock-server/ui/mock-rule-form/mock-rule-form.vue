@@ -5,7 +5,7 @@ import { HeaderRows } from '@/shared/ui/header-rows'
 import { formatJson } from '../../lib/mock-format'
 import { bodyBytes, MAX_BODY_BYTES } from '../../lib/mock-rule'
 import { insertAt } from '../../lib/mock-template'
-import { MOCK_METHODS, type MockRuleErrors, type MockRuleInput } from '../../types'
+import { MOCK_METHODS, type MockCondition, type MockRuleErrors, type MockRuleInput } from '../../types'
 import MockConditions from '../mock-conditions/mock-conditions.vue'
 import MockTemplateHelpers from '../mock-template-helpers/mock-template-helpers.vue'
 import MockTemplatePreview from '../mock-template-preview/mock-template-preview.vue'
@@ -15,13 +15,16 @@ type Props = {
   errors?: MockRuleErrors
   readOnly?: boolean
   projects?: string[]
+  // Conditions the captured request can give the rule.
+  offers?: MockCondition[]
   baseUrl: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   errors: () => ({}),
   readOnly: false,
-  projects: () => []
+  projects: () => [],
+  offers: () => []
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: MockRuleInput] }>()
@@ -164,6 +167,7 @@ const bodyKind = computed(() => {
       <MockConditions
         :model-value="modelValue.conditions"
         :errors="errors"
+        :offers="offers"
         :read-only="readOnly"
         @update:model-value="patch({ conditions: $event })"
       />

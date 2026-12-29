@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useEventsStore } from '@/shared/stores'
+import { SelectField } from '@/shared/ui'
 import MockServerPage from './mock-server-page.vue'
 
 const json = (body: unknown, status = 200) =>
@@ -85,6 +86,28 @@ describe('MockServerPage: empty and failed', () => {
     await w.get('form').trigger('submit')
     await flushPromises()
     expect(w.get('form').text()).toContain('At most 200 rules')
+    w.unmount()
+  })
+
+  it('a server that knows no form conditions says so at the condition; the rule is kept', async () => {
+    const w = await open()
+    await button(w, 'Create first rule').trigger('click')
+    await w.get('#mock-f-path').setValue('/v1/customers')
+    await button(w, 'Add condition').trigger('click')
+    w.get('.mock-conditions__in').getComponent(SelectField).vm.$emit('update:modelValue', 'form')
+    await flushPromises()
+    await w.get('.mock-conditions__name input').setValue('metadata[order_id]')
+    vi.mocked(fetch).mockImplementation(
+      () => json({ message: 'no', errors: { 'conditions.0': 'in must be "header" or "body"' } }, 422) as never
+    )
+    await w.get('form').trigger('submit')
+    await flushPromises()
+
+    const post = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(JSON.parse(String(post[1]!.body)).conditions).toEqual([{ in: 'form', name: 'metadata[order_id]', op: 'equals', value: '' }])
+    expect(w.get('#mock-err-conditions-0').text()).toContain('in must be "header" or "body"')
+    expect(w.get('[role="alert"]').text()).toContain('The server rejected the rule')
+    expect(w.get<HTMLInputElement>('.mock-conditions__name input').element.value).toBe('metadata[order_id]')
     w.unmount()
   })
 
