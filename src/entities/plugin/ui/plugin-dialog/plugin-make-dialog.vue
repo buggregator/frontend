@@ -1,0 +1,184 @@
+<script lang="ts" setup>
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { askForCard, pluginLink } from '@/shared/lib/plugin-words'
+import { AppButton, AppDialog, EventNote, SegmentedControl, StatusPanel } from '@/shared/ui'
+import { starterPlugin, suggestName, usePlugins, type CaughtRequest } from '../../lib'
+import type { PluginFile, PluginSample } from '../../types'
+import { PluginKeepNote } from '../plugin-keep-note'
+import PluginAgent from './plugin-agent.vue'
+import PluginEditor from './plugin-editor.vue'
+
+// «Make a card» of a caught request: an AI agent does it, or a person starts
+// from a small working text. The parent gives a `key` per request; what was
+// typed stays when the window is closed and opened again.
+type Props = { request: CaughtRequest; samples: PluginSample[] }
+const props = defineProps<Props>()
+
+const HOW = [
+  { value: 'agent' as const, label: 'With an AI agent' },
+  { value: 'hand' as const, label: 'By hand' }
+]
+const how = ref<'agent' | 'hand'>('agent')
+
+const { listing, plugins, state, load } = usePlugins({ every: 2000 })
+const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
+const isOpen = ref(false)
+
+const firstName = suggestName(props.request.path)
+const name = ref(firstName)
+const source = ref(starterPlugin(props.request))
+const saved = ref<PluginFile | null>(null)
+
+// What was there when the window opened: a new or changed file is the agent's.
+let known: Map<string, string> | null = null
+const remember = (list: PluginFile[]) => (known = new Map(list.map((p) => [p.name, p.modified_at])))
+
+watch(plugins, (list) => {
+  if (state.value !== 'ready' || !isOpen.value) return
+  if (!known) {
+    remember(list)
+    if (name.value === firstName) name.value = suggestName(props.request.path, list.map((p) => p.name))
+    return
+  }
+  const before = known
+  const made = list.find((p) => before.get(p.name) !== p.modified_at && p.state === 'ok')
+  // Somebody typing here is not thrown out by a file of somebody else.
+  if (made && how.value === 'agent' && !saved.value) done(made)
+})
+
+const said = ref<HTMLElement | null>(null)
+const done = async (plugin: PluginFile) => {
+  const hadFocus = dialog.value?.el?.contains(document.activeElement)
+  saved.value = plugin
+  await nextTick()
+  if (hadFocus) said.value?.focus()
+}
+
+const open = async (event?: Event) => {
+  saved.value = null
+  known = null
+  isOpen.value = true
+  dialog.value?.open(event, '[aria-pressed="true"]')
+  await load()
+}
+const close = () => dialog.value?.close()
+// Loaded by the first press, so it opens itself.
+onMounted(() => open())
+defineExpose({ open })
+
+const sentence = computed(() =>
+  askForCard({ eventId: props.request.id, method: props.request.method, path: props.request.path, name: name.value })
+)
+const isOff = computed(() => state.value === 'unsupported' || listing.value?.enabled === false)
+</script>
+
+<template>
+  <AppDialog
+    ref="dialog"
+    title="Make a card of this request"
+    width="lg"
+    data-test="plugin-make-dialog"
+    @closed="isOpen = false"
+  >
+    <template v-if="saved">
+      <div
+        ref="said"
+        class="plugin-make__done"
+        tabindex="-1"
+        role="status"
+        data-test="plugin-saved"
+      >
+        <EventNote icon="check">
+          <b>The plugin «{{ saved.name }}» is saved and works.</b>
+          The next request it takes comes as a card. This one stays as it is.
+        </EventNote>
+        <EventNote
+          v-if="request.isMarked"
+          tone="warn"
+        >
+          This request names its type itself (<code>http-dump</code>), and plugins are not asked about such
+          requests. Send it to Buggregator without that name.
+        </EventNote>
+        <PluginKeepNote :listing="listing" />
+      </div>
+    </template>
+    <StatusPanel
+      v-else-if="isOff"
+      compact
+      title="Plugins are off"
+      text="Buggregator was started with PLUGINS_ENABLED=false. Start it without that setting to make cards."
+    />
+    <StatusPanel
+      v-else-if="state === 'error'"
+      compact
+      tone="error"
+      title="Could not load the plugins"
+      text="Buggregator did not answer."
+      action-label="Try again"
+      @action="load"
+    />
+    <template v-else>
+      <SegmentedControl
+        v-model="how"
+        :options="HOW"
+        label="How"
+        class="plugin-make__how"
+        test-prefix="plugin-how-"
+      />
+      <PluginAgent
+        v-if="how === 'agent'"
+        :sentence="sentence"
+      />
+      <template v-else>
+        <p class="plugin-make__lead">
+          This is a small working plugin for your request. Change what you like and look at the card below.
+        </p>
+        <PluginEditor
+          v-model:name="name"
+          v-model:source="source"
+          :samples="samples"
+          @saved="done"
+        />
+      </template>
+    </template>
+
+    <template
+      v-if="saved"
+      #footer
+    >
+      <AppButton
+        size="form"
+        @click="close"
+      >
+        Close
+      </AppButton>
+      <AppButton
+        size="form"
+        variant="primary"
+        :to="pluginLink(saved.name)"
+        data-test="plugin-open-saved"
+      >
+        Open the plugin
+      </AppButton>
+    </template>
+  </AppDialog>
+</template>
+
+<style lang="scss" scoped>
+.plugin-make__how {
+  align-self: flex-start;
+}
+
+.plugin-make__lead {
+  font-size: 13px;
+}
+
+.plugin-make__done {
+  display: grid;
+  gap: 8px;
+
+  &:focus {
+    outline: none;
+  }
+}
+</style>

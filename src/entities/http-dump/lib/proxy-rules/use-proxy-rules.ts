@@ -1,7 +1,7 @@
 import { REST_API_URL } from '@/shared/lib/io'
 import { createRulesOn, useRuleApi } from '@/shared/lib/rules'
 import type { ServerEvent } from '@/shared/types'
-import type { HttpDumpServer, ProxyRule, ProxyRuleAction, ProxyRuleInput } from '../../types'
+import type { HttpDumpServer, ProxyRule, ProxyRuleInput } from '../../types'
 
 // HTTP proxy rules (server #11558): the proxy answers, delays or breaks an
 // app's outgoing request by rule. The page is pages/proxy-rules; here is what
@@ -16,14 +16,6 @@ export const useProxyRulesApi = () => useRuleApi<ProxyRule, ProxyRuleInput>(`${R
 const rulesOn = createRulesOn(() => useProxyRulesApi().list())
 export const proxyRulesOn = rulesOn.on
 export const loadProxyRulesOn = rulesOn.load
-
-/** What the rule did, in the words of the dump page and the feed. */
-export const RULE_ACTION_TEXT: Record<ProxyRuleAction, string> = {
-  respond: 'answered',
-  pass: 'passed on',
-  reset: 'dropped',
-  timeout: 'no answer'
-}
 
 type DumpEvent = ServerEvent<Partial<HttpDumpServer>>
 

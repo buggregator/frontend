@@ -17,6 +17,7 @@ import { useRequestContext } from '@/shared/lib/request-context'
 import { type ServerEvent, EventTypes } from '@/shared/types'
 import { provideExtraSections, type EventSection } from '@/shared/ui'
 import { useNormalizedEvent } from '../event-normalizers'
+import { MakeCard } from '../make-card'
 import { PreviewCardDefault } from '../preview-card-default'
 import { useSameRequestSections } from '../same-request'
 
@@ -60,7 +61,17 @@ const { placed } = provideExtraSections(sections)
   <component
     :is="view"
     :event="normalized"
-  />
+  >
+    <template
+      v-if="event.type === EventTypes.HttpDump"
+      #actions
+    >
+      <MakeCard
+        :key="String(event.uuid)"
+        :event="event"
+      />
+    </template>
+  </component>
   <!-- A page that is not built of sections yet: under it. -->
   <aside
     v-if="!placed && sections.length"

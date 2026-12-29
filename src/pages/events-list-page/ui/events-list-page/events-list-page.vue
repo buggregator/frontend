@@ -11,6 +11,7 @@ import {
   useEmptyHome
 } from '@/widgets/ui'
 import { HttpSectionTabs } from '@/entities/http-dump'
+import { PluginSectionTabs } from '@/entities/plugin'
 import { SmtpSectionTabs, useSmtpFeedStatus } from '@/entities/smtp'
 import { ALL_EVENT_TYPES, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { useNavVariant } from '@/shared/lib/shell'
@@ -144,6 +145,12 @@ const sectionTabs = computed(() => {
       props: { current: 'inbox' as const, mails: smtpStatus.options.value[0].count }
     }
   }
+  if (type.value === EventTypes.Plugin && !isFavorites.value) {
+    return {
+      is: PluginSectionTabs,
+      props: { current: 'cards' as const, cards: getItemsCount.value(EventTypes.Plugin) }
+    }
+  }
   return isHttpDump.value
     ? { is: HttpSectionTabs, props: { current: 'requests' as const, requests: httpDumps.value } }
     : null
@@ -164,7 +171,10 @@ const count = ref({ shown: 0, total: 0 })
     :headless="showChannels"
     :count="count.total ? count : null"
   >
-    <template v-if="sectionTabs" #tabs>
+    <template
+      v-if="sectionTabs"
+      #tabs
+    >
       <component
         :is="sectionTabs.is"
         v-bind="sectionTabs.props"
@@ -172,10 +182,16 @@ const count = ref({ shown: 0, total: 0 })
       />
     </template>
     <template #controls>
-      <FeedControls :type="type" :title="title" />
+      <FeedControls
+        :type="type"
+        :title="title"
+      />
     </template>
 
-    <ChannelPanel v-if="showChannels" @open-list="openList" />
+    <ChannelPanel
+      v-if="showChannels"
+      @open-list="openList"
+    />
     <!-- A bar per page: its undo is not for the next one. -->
     <FeedBar
       v-if="!showChannels"

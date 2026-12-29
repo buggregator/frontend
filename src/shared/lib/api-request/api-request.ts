@@ -36,7 +36,7 @@ export const useApiRequest = () => {
     }
     const body = await res.json().catch(() => null)
     if (!res.ok) {
-      throw new ApiError(body?.message || `Request failed: ${res.status}`, res.status, body?.errors || {})
+      throw new ApiError(body?.message || body?.error || `Request failed: ${res.status}`, res.status, body?.errors || {})
     }
     return body as T
   }

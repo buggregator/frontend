@@ -1,3 +1,11 @@
 export * from './ui'
 export * from './lib'
-export type { PluginBlock, PluginPayload } from './types'
+export type {
+  PluginBlock,
+  PluginFile,
+  PluginFileText,
+  PluginListing,
+  PluginPayload,
+  PluginSample,
+  PluginVersion
+} from './types'

@@ -15,6 +15,8 @@ const MockServerPage = () => import('@/pages/mock-server').then((m) => m.MockSer
 const SmtpRulesPage = () => import('@/pages/smtp-rules').then((m) => m.SmtpRulesPage)
 // The Proxy rules tab of HTTP dumps: its own chunk.
 const ProxyRulesPage = () => import('@/pages/proxy-rules').then((m) => m.ProxyRulesPage)
+// The files behind the cards of plugins: its own chunk.
+const PluginsPage = () => import('@/pages/plugins').then((m) => m.PluginsPage)
 const NotFoundPage = () => import('@/pages/not-found').then((m) => m.NotFoundPage)
 const ProfilerComparePage = () =>
   import('@/pages/profiler-compare').then((m) => m.ProfilerComparePage)
@@ -111,6 +113,14 @@ export const routes = [
     path: '/:type(http-dump)/rules',
     name: RouteName.ProxyRules,
     component: ProxyRulesPage,
+    meta: {
+      middleware: [auth]
+    }
+  },
+  {
+    path: '/plugins',
+    name: RouteName.Plugins,
+    component: PluginsPage,
     meta: {
       middleware: [auth]
     }

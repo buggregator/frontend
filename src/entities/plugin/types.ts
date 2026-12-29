@@ -32,3 +32,63 @@ export type PluginPayload = {
   // Only on the event itself, not in the feed.
   request?: PluginRequest
 }
+
+// ---- The files behind the cards (/api/plugins) -----------------------------
+
+// `true`: is there; a text, a number or false: is exactly this.
+export type PluginCondition = string | number | boolean
+
+export type PluginTakes = {
+  method?: string
+  path?: string
+  headers?: Record<string, PluginCondition>
+  body?: Record<string, PluginCondition>
+}
+
+export type PluginError = { message: string; at: string; event: string }
+
+export type PluginVersion = { id: string; at: string }
+
+export type PluginFile = {
+  name: string
+  // error: the file cannot be used; stopped: by the server, after failures in a
+  // row; off: by a person.
+  state: 'ok' | 'error' | 'paused' | 'stopped' | 'off'
+  // Why, for error, paused and stopped.
+  error: string
+  paused_until?: string
+  warnings: string[]
+  takes: PluginTakes | null
+  has_match: boolean
+  modified_at: string
+  // Both since the server started.
+  taken: number
+  failed: number
+  last_taken_at: string | null
+  last_error: PluginError | null
+}
+
+export type PluginFileText = PluginFile & { source: string; versions: PluginVersion[] }
+
+export type PluginListing = {
+  enabled: boolean
+  dir: string
+  // The folder cannot be read.
+  error?: string
+  // false: they go away with the container. Left out when not known.
+  kept?: boolean
+  plugins: PluginFile[]
+}
+
+export type PluginTry = {
+  taken: boolean
+  // What did not hold: «method», «headers.stripe-signature», «match».
+  why: string
+  card: Pick<PluginPayload, 'title' | 'labels' | 'blocks'> | null
+  error: string
+  warnings: string[]
+  duration_ms: number
+}
+
+// A caught request to try a text on.
+export type PluginSample = { id: string; label: string }

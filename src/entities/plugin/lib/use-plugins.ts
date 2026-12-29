@@ -1,0 +1,63 @@
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
+import { computed, ref } from 'vue'
+import type { PluginFile, PluginListing } from '../types'
+import { PluginApiError, usePluginsApi } from './use-plugins-api'
+
+export type PluginsState = 'loading' | 'ready' | 'error' | 'unsupported'
+
+/**
+ * The plugins of the server. A file may change without this page, by an agent
+ * or in the folder, so the list is asked again every `every` ms while the page
+ * is on screen.
+ */
+export const usePlugins = ({ every = 5000 } = {}) => {
+  const api = usePluginsApi()
+  const listing = ref<PluginListing | null>(null)
+  const state = ref<PluginsState>('loading')
+  const plugins = computed(() => listing.value?.plugins ?? [])
+
+  // Only the newest answer counts: one asked before a switch would turn it back.
+  let asked = 0
+  const refresh = async () => {
+    const mine = ++asked
+    try {
+      const next = await api.list()
+      if (mine !== asked) return
+      listing.value = next
+      state.value = 'ready'
+    } catch (e) {
+      if (mine !== asked) return
+      if (e instanceof PluginApiError && e.unsupported) state.value = 'unsupported'
+      // A list on screen stays through one lost answer.
+      else if (!listing.value) state.value = 'error'
+    }
+  }
+  const load = () => {
+    state.value = 'loading'
+    return refresh()
+  }
+
+  const isVisible = useDocumentVisibility()
+  useIntervalFn(() => {
+    if (isVisible.value === 'visible' && state.value === 'ready') refresh()
+  }, every)
+
+  const put = (plugin: PluginFile) => {
+    if (!listing.value) return
+    const others = plugins.value.filter((p) => p.name !== plugin.name)
+    listing.value = { ...listing.value, plugins: [...others, plugin].sort((a, b) => (a.name < b.name ? -1 : 1)) }
+  }
+
+  const turn = async (name: string, isOn: boolean) => {
+    const plugin = await api.turn(name, isOn)
+    asked++
+    put(plugin)
+  }
+  const remove = async (name: string) => {
+    await api.remove(name)
+    asked++
+    if (listing.value) listing.value = { ...listing.value, plugins: plugins.value.filter((p) => p.name !== name) }
+  }
+
+  return { listing, plugins, state, load, refresh, turn, remove }
+}

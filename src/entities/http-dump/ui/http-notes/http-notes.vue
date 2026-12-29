@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
-import { EventNote } from '@/shared/ui'
+import { askToFix, plainError, pluginLink } from '@/shared/lib/plugin-words'
+import { AppButton, CopyButton, EventNote } from '@/shared/ui'
 import { PROXY_RULES_PATH } from '../../lib'
 import type { HttpDump, HttpDumpProxyRule } from '../../types'
 
 // Who really answered: a proxy rule, the mock server, nobody. A rule may be
 // gone by now: the rules page says so.
-const props = defineProps<{ payload: HttpDump }>()
+const props = defineProps<{ payload: HttpDump; eventId?: string }>()
 
 const DID: Record<HttpDumpProxyRule['action'], string> = {
   respond: 'answered',
@@ -92,15 +93,36 @@ const delayOf = (ms?: number) =>
       data-test="http-plugin-error"
     >
       <b>The plugin «{{ payload.plugin_error.plugin }}» failed,</b> so the request is shown as it
-      came.
+      came. {{ plainError(payload.plugin_error.message) }}
       <p class="http-notes__failed">
         {{ payload.plugin_error.message }}
       </p>
+      <div class="http-notes__actions">
+        <AppButton
+          icon="plug"
+          :to="pluginLink(payload.plugin_error.plugin)"
+          data-test="http-open-plugin"
+        >
+          Open the plugin
+        </AppButton>
+        <CopyButton
+          icon="agent"
+          label="Copy for your AI agent"
+          :text="askToFix({ ...payload.plugin_error, eventId })"
+        />
+      </div>
     </EventNote>
   </div>
 </template>
 
 <style lang="scss" scoped>
+.http-notes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .http-notes__failed {
   @apply font-mono;
 

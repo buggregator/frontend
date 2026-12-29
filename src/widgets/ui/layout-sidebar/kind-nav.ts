@@ -56,7 +56,7 @@ const APP_FEED_KINDS: FeedKind[] = [
   { id: 'http', label: 'HTTP requests', icon: 'http-dump', types: [EventTypes.HttpDump] },
   { id: 'function-traces', label: 'Function traces', icon: 'call-tree', types: [EventTypes.XdebugTrace] },
   { id: 'html', label: 'HTML pages', icon: 'html-page', types: [EventTypes.Html] },
-  { id: 'plugins', label: 'Plugins', icon: 'plug', types: [EventTypes.Plugin] },
+  { id: 'plugins', label: 'Plugins', icon: 'plug', types: [EventTypes.Plugin], routes: [RouteName.Plugins] },
   { id: 'security', label: 'Security reports', icon: 'shield', types: [EventTypes.Csp] },
   { id: 'inspector', label: 'Inspector', icon: 'inspector', types: [EventTypes.Inspector] }
 ]
