@@ -15,9 +15,11 @@ import {
   usePluginsApi,
   type PluginFile,
   type PluginFileText,
+  type PluginPayload,
   type PluginSample
 } from '@/entities/plugin'
 import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
+import { previewText } from '@/shared/lib/formats/preview-text'
 import { askToChange, askToFix, askToFixMessage, askToRepair } from '@/shared/lib/plugin-words'
 import type { ServerEvent } from '@/shared/types'
 import { AppButton, CodeSnippet, EventNote, KeyValues, SectionCard } from '@/shared/ui'
@@ -109,10 +111,15 @@ const asked = ref('')
 const samples = computed<PluginSample[]>(() => {
   const failed = props.plugin.last_error?.event
   // A failed message of a port is a card too: it stands here once.
-  const others = props.cards.map((e) => ({
-    id: String(e.uuid),
-    label: formatDate(e.timestamp * 1000, 'HH:mm:ss')
-  }))
+  // Messages of a port come in bursts: they are told apart by their titles.
+  const titles = new Set<string>()
+  const others = props.cards
+    .map((e) => {
+      const time = formatDate(e.timestamp * 1000, 'HH:mm:ss')
+      const title = previewText((e.payload as PluginPayload).title, 24)
+      return { id: String(e.uuid), label: (hasPort.value && title) || time }
+    })
+    .filter(({ label }) => !hasPort.value || (!titles.has(label) && titles.add(label)))
   const first = [
     ...(asked.value && asked.value !== failed
       ? [{ id: asked.value, label: 'The one you came from' }]
