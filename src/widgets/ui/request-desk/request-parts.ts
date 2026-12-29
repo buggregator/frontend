@@ -26,6 +26,7 @@ const SECTION_OF: Partial<Record<string, string>> = {
   [EventTypes.VarDump]: 'dumps',
   [EventTypes.RayDump]: 'dumps',
   [EventTypes.Html]: 'dumps',
+  [EventTypes.Plugin]: 'dumps',
   [EventTypes.Profiler]: 'profile',
   [EventTypes.XdebugTrace]: 'functions',
   [EventTypes.Inspector]: 'inspector'

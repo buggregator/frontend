@@ -18,7 +18,8 @@ const PLURALS: Partial<Record<string, string>> = {
   [EventTypes.Inspector]: 'transactions',
   [EventTypes.XdebugTrace]: 'function traces',
   [EventTypes.Csp]: 'browser reports',
-  [EventTypes.Html]: 'HTML pages'
+  [EventTypes.Html]: 'HTML pages',
+  [EventTypes.Plugin]: 'plugin cards'
 }
 /** «mails», «HTTP calls»: many of one type. */
 export const plural = (type: string) => PLURALS[type] ?? `${type} events`
