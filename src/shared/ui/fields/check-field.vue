@@ -5,8 +5,11 @@ import { IconSvg } from '../icon-svg'
 // hideLabel: the row names it already.
 // locked: cannot be changed now, and describedBy says why; unlike a disabled
 // one it keeps its place in the Tab order.
+// half: a part of what it stands for is on. The slot draws the row beside the
+// box in place of the label: the whole of it is the target.
 type Props = {
   label: string
+  half?: boolean
   hideLabel?: boolean
   disabled?: boolean
   locked?: boolean
@@ -33,6 +36,7 @@ const set = async (value: boolean) => {
       ref="input"
       type="checkbox"
       :checked="model"
+      :indeterminate="half"
       :disabled="disabled"
       :aria-disabled="locked || undefined"
       :aria-describedby="describedBy"
@@ -40,14 +44,14 @@ const set = async (value: boolean) => {
     >
     <span
       class="check-field__box"
-      :class="{ 'check-field__box--on': model }"
+      :class="{ 'check-field__box--on': model || half }"
       aria-hidden="true"
     ><IconSvg
-      v-if="model"
-      name="check"
+      v-if="model || half"
+      :name="half ? 'minus' : 'check'"
       size="xs"
     /></span>
-    <span :class="{ 'sr-only': hideLabel }">{{ label }}</span>
+    <slot><span :class="{ 'sr-only': hideLabel }">{{ label }}</span></slot>
   </label>
 </template>
 

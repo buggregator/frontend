@@ -140,6 +140,16 @@ describe('CheckField, RadioField, SwitchField', () => {
     expect(box.element.checked).toBe(true)
   })
 
+  it('half: a part of its rows is on, one press turns all on; the slot is its name', async () => {
+    const w = mount(CheckField, { props: { label: 'All of Refunds', half: true }, slots: { default: '<b>Refunds</b>' } })
+    const box = w.get<HTMLInputElement>('input')
+    expect(box.element.indeterminate).toBe(true)
+    expect(w.find('[data-icon="minus"]').exists()).toBe(true)
+    expect(w.get('label').text()).toBe('Refunds')
+    await box.trigger('change')
+    expect(w.emitted('update:modelValue')).toEqual([[true]])
+  })
+
   it.each([CheckField, SwitchField])('a refused change leaves the box as the page has it', async (Field) => {
     // Controlled: the page keeps false whatever the field asks for.
     const w = mount(Field, { props: { label: 'Enabled', modelValue: false, 'onUpdate:modelValue': () => {} } })

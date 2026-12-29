@@ -45,7 +45,7 @@ describe('useMockRules: OpenAPI groups', () => {
   it('imports a spec and reloads the list', async () => {
     const r = useMockRules()
     await r.load()
-    const res = await r.importOpenAPI({ spec: 'openapi: 3.0.0' })
+    const res = await r.addToGroup({ spec: 'openapi: 3.0.0' })
 
     expect(res.rules).toHaveLength(2)
     expect(res.skipped[0].reason).toBe('bad')
@@ -54,7 +54,7 @@ describe('useMockRules: OpenAPI groups', () => {
 
   it('hands the field errors of a refused import to the form', async () => {
     const r = useMockRules()
-    const err = await r.importOpenAPI({ url: 'https://x' }).catch((e) => e)
+    const err = await r.addToGroup({ url: 'https://x' }).catch((e) => e)
     expect(err).toBeInstanceOf(MockApiError)
     expect(err.status).toBe(422)
     expect(err.fields).toEqual({ spec: 'the spec has no paths' })
