@@ -50,6 +50,8 @@ export interface HttpDumpServer {
   },
   duration_ms?: number,
   error?: string,
+  // A Lua plugin was to make a card of the request and failed.
+  plugin_error?: { plugin: string, message: string },
   response?: HttpDumpResponse,
   request: {
     method: string,

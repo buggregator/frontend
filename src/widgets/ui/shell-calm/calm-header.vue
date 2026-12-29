@@ -6,7 +6,7 @@ import { APP_HEADER_TOOLBAR_ID, AppButton, HeaderCount, IconSvg, Tabs } from '@/
 import { PauseButton } from '@/shared/ui/pause-button'
 import { useLiveState, useSidebarDrawer } from '../layout-sidebar'
 import type { PageFrameProps } from '../page-frame'
-import { calmHead, calmRules, calmSection } from './calm-layout'
+import { calmBeside, calmHead, calmSection } from './calm-layout'
 
 // The header of «Calm»: the title with its count and the actions; under it one
 // line, the tabs of the page. The filters of a list are its first line of
@@ -16,7 +16,7 @@ const props = defineProps<PageFrameProps>()
 const route = useRoute()
 const head = computed(() => calmHead(route, { title: props.title, crumbs: props.crumbs ?? [] }))
 const section = computed(() => calmSection(route.name))
-const rules = computed(() => calmRules(route))
+const beside = computed(() => calmBeside(route))
 
 // Only while the server updates itself.
 const update = useServerUpdateStore()
@@ -72,8 +72,8 @@ const live = useLiveState()
       <div class="calm-top__actions">
         <UpdatePill v-if="update.isActive" />
         <PauseButton />
-        <AppButton v-if="rules" :to="{ name: rules }" icon="filter" title="Rules" data-test="calm-rules">
-          <span class="header-word">Rules</span>
+        <AppButton v-if="beside" :to="beside.to" :icon="beside.icon" :title="beside.label" data-test="calm-rules">
+          <span class="header-word">{{ beside.label }}</span>
         </AppButton>
         <slot name="controls" />
       </div>

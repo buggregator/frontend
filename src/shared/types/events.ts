@@ -16,6 +16,8 @@ export enum EventTypes {
   XdebugTrace = "xdebug-trace",
   Csp = "csp",
   Html = "html",
+  // A card a Lua plugin of the server made.
+  Plugin = "plugin",
 }
 
 // TODO: add T prefix to all types

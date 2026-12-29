@@ -6,6 +6,7 @@ import { PreviewCard as PreviewHtml } from '@/entities/html'
 import { PreviewCard as PreviewHttpDump } from '@/entities/http-dump'
 import { PreviewCard as PreviewInspector } from '@/entities/inspector'
 import { PreviewCard as PreviewMonolog } from '@/entities/monolog'
+import { PreviewCard as PreviewPlugin } from '@/entities/plugin'
 import { PreviewCard as PreviewProfiler } from '@/entities/profiler'
 import { PreviewCard as PreviewRay } from '@/entities/ray'
 import { PreviewCard as PreviewSentry } from '@/entities/sentry'
@@ -38,7 +39,8 @@ const CARDS: Partial<Record<string, Component>> = {
   [EventTypes.Broadcast]: PreviewBroadcast,
   [EventTypes.XdebugTrace]: PreviewXdebugTrace,
   [EventTypes.Csp]: PreviewCsp,
-  [EventTypes.Html]: PreviewHtml
+  [EventTypes.Html]: PreviewHtml,
+  [EventTypes.Plugin]: PreviewPlugin
 }
 
 const normalize = useNormalizedEvent()

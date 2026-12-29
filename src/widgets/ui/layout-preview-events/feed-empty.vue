@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { PAGES_SETTINGS } from '@/shared/constants'
 import { facetLabel } from '@/shared/lib/feed-filters'
@@ -9,6 +9,8 @@ import { EventTypes, RouteName } from '@/shared/types'
 import { EventTile, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { NoEventsYet, hasSetupHelp } from '../setup-guide'
 import type { FeedProps } from './use-feed-events'
+
+const NoPluginCards = defineAsyncComponent(() => import('./no-plugin-cards.vue'))
 
 // What stands in place of a list of events that has nothing to show, and why.
 const props = defineProps<FeedProps & { search: string; hasSticky?: boolean; skeleton?: 'card' | 'rows' }>()
@@ -119,6 +121,8 @@ const emptyView = computed(() => {
     v-else-if="$slots.empty"
     name="empty"
   />
+
+  <NoPluginCards v-else-if="type === EventTypes.Plugin" />
 
   <!-- «How to connect» opens the setup help of the section (#5941). -->
   <NoEventsYet

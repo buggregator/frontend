@@ -5,6 +5,7 @@ import { HtmlPage } from '@/entities/html'
 import { HttpDumpPage } from '@/entities/http-dump'
 import { InspectorPage } from '@/entities/inspector'
 import { MonologPage } from '@/entities/monolog'
+import { PluginPage } from '@/entities/plugin'
 import { ProfilerPage } from '@/entities/profiler'
 import { RayPage } from '@/entities/ray'
 import { SentryPage } from '@/entities/sentry'
@@ -16,6 +17,7 @@ import { useRequestContext } from '@/shared/lib/request-context'
 import { type ServerEvent, EventTypes } from '@/shared/types'
 import { provideExtraSections, type EventSection } from '@/shared/ui'
 import { useNormalizedEvent } from '../event-normalizers'
+import { MakeCard } from '../make-card'
 import { PreviewCardDefault } from '../preview-card-default'
 import { useSameRequestSections } from '../same-request'
 
@@ -39,7 +41,8 @@ const PAGES: Partial<Record<string, Component>> = {
   [EventTypes.Sms]: SmsPage,
   [EventTypes.XdebugTrace]: XdebugTracePage,
   [EventTypes.Csp]: CspPage,
-  [EventTypes.Html]: HtmlPage
+  [EventTypes.Html]: HtmlPage,
+  [EventTypes.Plugin]: PluginPage
 }
 
 const normalize = useNormalizedEvent()
@@ -58,7 +61,17 @@ const { placed } = provideExtraSections(sections)
   <component
     :is="view"
     :event="normalized"
-  />
+  >
+    <template
+      v-if="event.type === EventTypes.HttpDump"
+      #actions
+    >
+      <MakeCard
+        :key="String(event.uuid)"
+        :event="event"
+      />
+    </template>
+  </component>
   <!-- A page that is not built of sections yet: under it. -->
   <aside
     v-if="!placed && sections.length"

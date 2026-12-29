@@ -1,0 +1,117 @@
+{
+  "uuid": "6f0d5a0e-51b6-4d0e-8c51-5b0c3f1f7a11",
+  "type": "plugin",
+  "project": "default",
+  "timestamp": 1798500000,
+  "payload": {
+    "plugin": "edge-cases",
+    "title": "Title averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylon",
+    "labels": [
+      {
+        "text": "averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutsp",
+        "color": "yellow"
+      },
+      {
+        "text": "odd",
+        "color": "pink"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "title": "Long text",
+        "text": "A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. A long sentence that a person wrote and nobody cut. \n\naverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspaces"
+      },
+      {
+        "type": "labels",
+        "title": "Long labels",
+        "labels": [
+          {
+            "text": "averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutsp",
+            "color": "green"
+          },
+          {
+            "text": "averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutsp",
+            "color": "gray"
+          }
+        ]
+      },
+      {
+        "type": "keyvalue",
+        "title": "Long values",
+        "items": [
+          {
+            "key": "averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesav",
+            "value": "averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspaces"
+          },
+          {
+            "key": "Empty",
+            "value": ""
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Wide table",
+        "columns": [
+          "Column 1",
+          "Column 2",
+          "Column 3",
+          "Column 4",
+          "Column 5",
+          "Column 6",
+          "Column 7",
+          "Column 8",
+          "Column 9",
+          "Column 10",
+          "Column 11",
+          "Column 12"
+        ],
+        "rows": [
+          [
+            "averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspaces",
+            "cell 2",
+            "cell 3",
+            "cell 4",
+            "cell 5",
+            "cell 6",
+            "cell 7",
+            "cell 8",
+            "cell 9",
+            "cell 10",
+            "cell 11",
+            "cell 12"
+          ],
+          ["", "", "", "", "", "", "", "", "", "", "", ""]
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Empty table",
+        "columns": ["Item"],
+        "rows": []
+      },
+      {
+        "type": "keyvalue",
+        "title": "Empty values",
+        "items": []
+      },
+      {
+        "type": "labels",
+        "title": "Empty labels",
+        "labels": []
+      },
+      {
+        "type": "code",
+        "title": "Long line",
+        "language": "no-such-language",
+        "code": "averylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspacesaverylongwordwithoutspaces"
+      },
+      {
+        "type": "chart",
+        "title": "From a newer server",
+        "points": [1, 2, 3]
+      }
+    ]
+  }
+}

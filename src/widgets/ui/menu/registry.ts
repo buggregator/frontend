@@ -77,6 +77,7 @@ export const MENU_ENTRIES = {
   ray: typeEntry(EventTypes.RayDump),
   'var-dump': typeEntry(EventTypes.VarDump),
   html: typeEntry(EventTypes.Html),
+  plugin: typeEntry(EventTypes.Plugin, [RouteName.Plugins]),
   monolog: typeEntry(EventTypes.Monolog),
   broadcast: typeEntry(EventTypes.Broadcast, [RouteName.Broadcast]),
   profiler: typeEntry(EventTypes.Profiler, [RouteName.ProfilerCompare]),

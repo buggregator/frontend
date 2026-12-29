@@ -85,6 +85,7 @@ export const DESK_WORDS: DeskWord[] = [
   { id: 'sms', label: 'SMS', entries: ['sms'], group: 2 },
   { id: 'http', label: 'HTTP', entries: ['http-dump'], group: 2 },
   { id: 'dumps', label: 'Dumps', entries: ['ray', 'var-dump', 'html'], group: 2 },
+  { id: 'plugins', label: 'Plugins', entries: ['plugin'], group: 2 },
   { id: 'llm', label: 'LLM', entries: ['llm-calls'], group: 2 },
   { id: 'profiles', label: 'Profiles', entries: ['profiler', 'xdebug-trace'], group: 3 },
   { id: 'jobs', label: 'Jobs', entries: ['crons'], group: 3 },
@@ -95,8 +96,9 @@ export const DESK_WORDS: DeskWord[] = [
   { id: 'xdebug', label: 'Xdebug', entries: ['xdebug'], group: 4 }
 ]
 
-// Tools: they store nothing, so their word does not wait for data.
-const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug']
+// Their word does not wait for data: tools store nothing, and a plugin has to
+// be made before there is a card of it.
+const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin']
 
 const KINDS: Partial<Record<MenuEntryId, string[]>> = {
   errors: ['sentry', 'feedback'],
@@ -130,6 +132,7 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
   { label: 'Logs', tabs: [page(RouteName.Logs, 'All logs'), type('monolog', 'Monolog')] },
   { label: 'Mail', tabs: [type('smtp', 'Inbox'), page(RouteName.SmtpRules, 'Rules')] },
   { label: 'HTTP', tabs: [type('http-dump', 'All'), page(RouteName.ProxyRules, 'Rules')] },
+  { label: 'Plugins', tabs: [type('plugin', 'Cards'), page(RouteName.Plugins, 'Plugins')] },
   { label: 'Dumps', tabs: [type('ray', 'Ray'), type('var-dump', 'Dump'), type('html', 'HTML')] },
   { label: 'Profiles', tabs: [type('profiler', 'Profiles'), type('xdebug-trace', 'Functions')] },
   { label: 'Jobs', tabs: [page(RouteName.SentryCrons, 'Crons'), page(RouteName.SentryQueues, 'Queues')] }

@@ -5,7 +5,7 @@ import { entryOfRoute, menuEntry, type MenuEntryId } from '../menu'
 // Where the registry's entries stand in the menu of «Calm» (design #12459).
 export const CALM_OBSERVE: MenuEntryId[] = ['errors', 'traces', 'logs', 'metrics', 'crons', 'llm-calls']
 export const CALM_TYPES: MenuEntryId[] = [
-  'smtp', 'sms', 'http-dump', 'ray', 'var-dump', 'html', 'monolog',
+  'smtp', 'sms', 'http-dump', 'ray', 'var-dump', 'html', 'plugin', 'monolog',
   'broadcast', 'profiler', 'inspector', 'csp', 'xdebug-trace', 'mock-server', 'xdebug'
 ]
 
@@ -61,10 +61,16 @@ const SECTIONS: { place: 'title' | 'line'; tabs: CalmTab[] }[] = [
 export const calmSection = (name: unknown) =>
   SECTIONS.find((section) => section.tabs.some((t) => t.id === name))
 
-// The rules of a list: a button in its header instead of a tab.
-const RULES: Partial<Record<string, RouteName>> = {
-  smtp: RouteName.SmtpRules,
-  'http-dump': RouteName.ProxyRules
+// What stands beside a list: a button in its header instead of a tab.
+type Beside = { to: RouteLocationRaw; label: string; icon: 'filter' | 'plug' }
+const rules = (name: RouteName): Beside => ({ to: { name }, label: 'Rules', icon: 'filter' })
+const BESIDE: Partial<Record<string, Beside>> = {
+  smtp: rules(RouteName.SmtpRules),
+  'http-dump': rules(RouteName.ProxyRules),
+  plugin: { to: { name: RouteName.Plugins }, label: 'Plugins', icon: 'plug' }
 }
-export const calmRules = (route: RouteLike): RouteName | undefined =>
-  route.name === RouteName.EventList ? RULES[String(route.params.type)] : undefined
+export const calmBeside = (route: RouteLike): Beside | undefined => {
+  // From the files of plugins back to their cards.
+  if (route.name === RouteName.Plugins) return { to: menuEntry('plugin').to, label: 'Cards', icon: 'plug' }
+  return route.name === RouteName.EventList ? BESIDE[String(route.params.type)] : undefined
+}

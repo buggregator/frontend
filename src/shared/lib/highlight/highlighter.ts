@@ -5,6 +5,7 @@ import go from 'highlight.js/lib/languages/go'
 import ini from 'highlight.js/lib/languages/ini'
 import javascript from 'highlight.js/lib/languages/javascript'
 import json from 'highlight.js/lib/languages/json'
+import lua from 'highlight.js/lib/languages/lua'
 import php from 'highlight.js/lib/languages/php'
 import plaintext from 'highlight.js/lib/languages/plaintext'
 import python from 'highlight.js/lib/languages/python'
@@ -17,7 +18,7 @@ import { dotenv, http } from './grammars'
 // first code snippet, not with the app. The languages the app asks for
 // itself (event payloads, HTTP bodies, SQL, curl, setup examples) come with it; `xml` also
 // answers to `html`.
-const BUNDLED = { bash, css, dotenv, go, http, ini, javascript, json, php, plaintext, python, sql, xml, yaml }
+const BUNDLED = { bash, css, dotenv, go, http, ini, javascript, json, lua, php, plaintext, python, sql, xml, yaml }
 for (const [name, language] of Object.entries(BUNDLED)) {
   if (!hljs.getLanguage(name)) hljs.registerLanguage(name, language)
 }

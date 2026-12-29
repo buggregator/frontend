@@ -105,6 +105,8 @@ const facts = computed(() =>
         :event-id="String(event.id)"
         :payload="event.payload"
       />
+      <!-- What another part of the app does with a request. -->
+      <slot name="actions" />
       <CopyButton
         :text="curlCommand"
         label="Copy cURL"

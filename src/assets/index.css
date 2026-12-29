@@ -6,15 +6,15 @@
    of a table). Popovers of the sidebar live in <body> (Teleport), so they
    are above the header whatever the layout does. */
 :root {
-  --z-sticky: 20;   /* sticky strips inside the page */
-  --z-sidebar: 30;  /* the left menu */
-  --z-header: 40;   /* the page header (both rows) and its own popovers */
-  --z-banner: 45;   /* the connection banner at the top */
-  --z-overlay: 50;  /* the menu open over the page, side panels, phone sheets */
-  --z-popover: 60;  /* menus and tooltips put in <body>: also over an open menu */
-  --z-modal: 70;    /* command palette, shortcuts, full-screen views */
-  --z-toast: 80;    /* short notices */
-  --z-skip: 90;     /* «Skip to content» link */
+  --z-sticky: 20; /* sticky strips inside the page */
+  --z-sidebar: 30; /* the left menu */
+  --z-header: 40; /* the page header (both rows) and its own popovers */
+  --z-banner: 45; /* the connection banner at the top */
+  --z-overlay: 50; /* the menu open over the page, side panels, phone sheets */
+  --z-popover: 60; /* menus and tooltips put in <body>: also over an open menu */
+  --z-modal: 70; /* command palette, shortcuts, full-screen views */
+  --z-toast: 80; /* short notices */
+  --z-skip: 90; /* «Skip to content» link */
 }
 
 /* ---- The kit (#11754, #12477) ----
@@ -120,6 +120,7 @@
   --type-ray: #06b6d4;
   --type-var-dump: #0ea5e9;
   --type-html: #64748b;
+  --type-plugin: #6366f1;
   --type-monolog: #14b8a6;
   --type-broadcast: #64748b;
   --type-profiler: #8b5cf6;

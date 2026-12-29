@@ -78,6 +78,12 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     iconName: 'html-page',
     eventType: EventTypes.Html,
   },
+  [PAGE_TYPES.Plugin]: {
+    title: 'Plugins',
+    sidebarTitle: 'Plugins',
+    iconName: 'plug',
+    eventType: EventTypes.Plugin,
+  },
   [PAGE_TYPES.Sms]: {
     title: 'SMS',
     sidebarTitle: 'SMS',
@@ -127,6 +133,7 @@ const KIND_OF: Partial<Record<string, string>> = {
   [EventTypes.RayDump]: 'Ray',
   [EventTypes.VarDump]: 'Var dump',
   [EventTypes.Html]: 'HTML page',
+  [EventTypes.Plugin]: 'Plugin',
   [EventTypes.Csp]: 'CSP report',
   [EventTypes.XdebugTrace]: 'Function trace'
 }

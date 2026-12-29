@@ -11,6 +11,8 @@ type Props = {
   label: string
   icon?: IconName
   iconOnly?: boolean
+  // The main action of its place.
+  primary?: boolean
   // More about what is copied, for the pointer.
   hint?: string
 }
@@ -29,7 +31,7 @@ const shownIcon = computed(
 <template>
   <span class="copy-button">
     <AppButton
-      :variant="iconOnly ? 'quiet' : 'plain'"
+      :variant="primary ? 'primary' : iconOnly ? 'quiet' : 'plain'"
       :icon="shownIcon"
       :icon-only="iconOnly"
       :label="said"

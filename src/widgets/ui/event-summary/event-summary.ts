@@ -5,6 +5,7 @@ import { htmlSummary } from '@/entities/html'
 import { httpDumpSummary } from '@/entities/http-dump'
 import { inspectorSummary } from '@/entities/inspector'
 import { monologSummary } from '@/entities/monolog'
+import { pluginSummary } from '@/entities/plugin'
 import { profilerSummary } from '@/entities/profiler'
 import { raySummary } from '@/entities/ray'
 import { sentrySummary } from '@/entities/sentry'
@@ -32,7 +33,8 @@ export const SUMMARIES: Partial<Record<string, Summarize>> = {
   [EventTypes.Sms]: smsSummary,
   [EventTypes.Broadcast]: broadcastSummary,
   [EventTypes.Csp]: cspSummary,
-  [EventTypes.Html]: htmlSummary
+  [EventTypes.Html]: htmlSummary,
+  [EventTypes.Plugin]: pluginSummary
 }
 
 const unknown = ({ type }: ServerEvent<unknown>): EventSummary => ({

@@ -40,6 +40,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('HttpDumpPage: a plugin that failed', () => {
+  it('says which one and why, as text', () => {
+    const w = open(httpDumpMock, { plugin_error: { plugin: 'stripe', message: 'stripe.lua:9: <b>nil</b>' } })
+    const note = w.get('[data-test="http-plugin-error"]')
+    expect(note.text()).toContain('This request did not become a card.')
+    expect(note.text()).toContain('«stripe»')
+    expect(note.get('details').attributes('open')).toBeUndefined()
+    expect(note.get('details').text()).toContain('stripe.lua:9: <b>nil</b>')
+    expect(open().find('[data-test="http-plugin-error"]').exists()).toBe(false)
+  })
+})
+
 describe('HttpDumpPage: tabs', () => {
   it('Request and Raw; an answered request opens on Response', () => {
     expect(tabs(open()).map((t) => t.text())).toEqual(['Request', 'Raw'])
