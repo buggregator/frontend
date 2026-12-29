@@ -42,8 +42,9 @@ const panelId = `${useId()}-agent`
       v-if="mcp.state === 'off'"
       class="connect-agent__text"
     >
-      MCP is turned off on this server. To let an AI agent in, remove
-      <code>MCP_ENABLED=false</code> from the server’s settings and restart it.
+      MCP is turned off on this server, by <code>MCP_ENABLED=false</code> or by
+      <code>enabled: false</code> under <code>mcp</code> in <code>buggregator.yaml</code>. To let an
+      AI agent in, remove that and restart the server.
     </p>
     <p
       v-else-if="mcp.state === 'token_required'"
@@ -58,6 +59,10 @@ const panelId = `${useId()}-agent`
         Your AI agent can look into this server itself: errors, mails, logs, dumps.
         <template v-if="mcp.read_only">
           Here it can only look, not change anything (<code>MCP_READ_ONLY</code> is on).
+        </template>
+        <template v-else>
+          It can also delete events and change mocks and rules; with
+          <code>MCP_READ_ONLY=true</code> on the server it only looks.
         </template>
       </p>
 
@@ -138,7 +143,7 @@ const panelId = `${useId()}-agent`
 
 <style lang="scss" scoped>
 .connect-agent {
-  @apply mt-8 pt-6 border-t border-gray-200 dark:border-gray-700;
+  @apply mt-8 pt-6 text-sm border-t border-gray-200 dark:border-gray-700;
 
   code {
     @apply font-mono text-gray-900 dark:text-gray-100;

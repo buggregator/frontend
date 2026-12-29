@@ -30,10 +30,10 @@ describe('ConnectAgent', () => {
     const wrapper = render({})
 
     expect(wrapper.get('h3').text()).toBe('Connect an agent')
-    expect(wrapper.get('code').text()).toBe(
+    expect(wrapper.get('.code-snippet code').text()).toBe(
       `claude mcp add --transport http buggregator ${window.location.origin}/mcp`
     )
-    expect(wrapper.text()).not.toMatch(/token|read-only/i)
+    expect(wrapper.text()).not.toMatch(/token/i)
   })
 
   // The host typed in the guide is how the app sees the server («buggregator»
@@ -41,7 +41,7 @@ describe('ConnectAgent', () => {
   it('keeps the address of the page when the app has another host', () => {
     useSetupHost().setHost('buggregator')
 
-    expect(render({}).get('code').text()).toContain(`${window.location.origin}/mcp`)
+    expect(render({}).get('.code-snippet code').text()).toContain(`${window.location.origin}/mcp`)
   })
 
   it('an arrow goes on to Codex, then to Cursor with its button', async () => {
@@ -51,28 +51,34 @@ describe('ConnectAgent', () => {
     expect(tabs.map((t) => t.text())).toEqual(['Claude Code', 'Codex', 'Cursor'])
     expect(wrapper.find('a[href^="cursor:"]').exists()).toBe(false)
     await tabs[0].trigger('keydown', { key: 'ArrowRight' })
-    expect(wrapper.get('code').text()).toContain('codex mcp add buggregator --url')
+    expect(wrapper.get('.code-snippet code').text()).toContain('codex mcp add buggregator --url')
     await tabs[1].trigger('keydown', { key: 'ArrowRight' })
     expect(wrapper.get('a[href^="cursor:"]').text()).toBe('Add to Cursor')
-    expect(wrapper.get('code').text()).toContain('mcpServers')
+    expect(wrapper.get('.code-snippet code').text()).toContain('mcpServers')
   })
 
   it('token: a placeholder in the line, and where the token comes from', () => {
     const wrapper = render({ auth: 'token' })
 
-    expect(wrapper.get('code').text()).toContain('Bearer <MCP_AUTH_TOKEN>')
+    expect(wrapper.get('.code-snippet code').text()).toContain('Bearer <MCP_AUTH_TOKEN>')
     expect(wrapper.text()).toContain('Whoever runs this server has the token')
+  })
+
+  it('not read-only: says what else the agent can do and how to stop it', () => {
+    expect(render({}).text()).toMatch(/delete events and change mocks and rules.*MCP_READ_ONLY=true/s)
   })
 
   it('read-only: says so beside the line', () => {
     const wrapper = render({ read_only: true })
 
-    expect(wrapper.find('code').exists()).toBe(true)
-    expect(wrapper.text()).toContain('MCP_READ_ONLY')
+    expect(wrapper.find('.code-snippet').exists()).toBe(true)
+    expect(wrapper.text()).toContain('only look, not change anything')
+    expect(wrapper.text()).not.toContain('delete events')
   })
 
   it.each([
-    ['off', 'MCP_ENABLED'],
+    ['off', 'MCP_ENABLED=false'],
+    ['off', 'buggregator.yaml'],
     ['token_required', 'MCP_AUTH_TOKEN']
   ] as const)('%s: no line to copy, the setting is named', (state, setting) => {
     const wrapper = render({ state })
