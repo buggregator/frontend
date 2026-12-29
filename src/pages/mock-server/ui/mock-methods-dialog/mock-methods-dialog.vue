@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import {
   failureOf,
   MockApiError,
@@ -92,6 +92,9 @@ const list = async (): Promise<boolean> => {
     if (!service.value && !picker.stored.size && found.operations.length <= picker.fits) picker.tickAll()
     emit('counted', found.group, found.operations.length)
     step.value = 'methods'
+    // The panel opened on «Close», there was no field yet.
+    await nextTick()
+    dialog.value?.el?.querySelector<HTMLElement>('.mock-method-list input')?.focus()
     return true
   } catch (e) {
     if (request !== mine) return false
@@ -280,7 +283,7 @@ defineExpose({ openMethods, openForm })
           </template>
           <template v-else-if="picker.ticked.size">
             <b>{{ plural(picker.ticked.size, 'rule') }}.</b>
-            With your {{ picker.others }}: {{ picker.ticked.size + picker.others }} of 500
+            {{ picker.others ? `With your ${picker.others}: ` : '' }}{{ picker.ticked.size + picker.others }} of 500
           </template>
           <template v-else-if="picker.stored.size">
             Nothing ticked. To remove {{ title }}, delete its group.

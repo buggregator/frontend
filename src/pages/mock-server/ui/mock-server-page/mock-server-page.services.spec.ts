@@ -110,6 +110,7 @@ describe('MockServerPage: a service in one press', () => {
     await press(w, 'stripe')
     expect(calls.map((c) => c.path)).toEqual(['/api/mocks/import/openapi/operations'])
     expect(saveButton(w).text()).toBe('No changes')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Find a method')
 
     await box(w, 'List all customers').setValue(true)
     await button(w, 'Payment intents').trigger('click')
