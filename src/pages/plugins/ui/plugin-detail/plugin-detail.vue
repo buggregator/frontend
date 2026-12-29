@@ -106,9 +106,11 @@ const howTo = computed(() => {
 })
 
 // ---- edit -----------------------------------------------------------------
-// Kept while «Edit» lives: the address forgets it at once.
-const asked = ref('')
-const samples = computed<PluginSample[]>(() => {
+// Taken when «Edit» opens: new messages must not change what a person tries on.
+const samples = ref<PluginSample[]>([])
+// The one «Edit» opens on; a new object each time it is asked for.
+const start = ref<{ id: string } | null>(null)
+const samplesNow = (asked: string): PluginSample[] => {
   const failed = props.plugin.last_error?.event
   // A failed message of a port is a card too: it stands here once.
   // Messages of a port come in bursts: they are told apart by their titles.
@@ -121,13 +123,11 @@ const samples = computed<PluginSample[]>(() => {
     })
     .filter(({ label }) => !hasPort.value || (!titles.has(label) && titles.add(label)))
   const first = [
-    ...(asked.value && asked.value !== failed
-      ? [{ id: asked.value, label: 'The one you came from' }]
-      : []),
+    ...(asked && asked !== failed ? [{ id: asked, label: 'The one you came from' }] : []),
     ...(failed ? [{ id: failed, label: 'The one it failed on' }] : [])
   ]
   return [...first, ...others.filter(({ id }) => !first.some((f) => f.id === id)).slice(0, 4)]
-})
+}
 const sentence = computed(() => {
   if (!hasPort.value) return ''
   const { name, state, error, last_error: failed } = props.plugin
@@ -142,7 +142,9 @@ const sentence = computed(() => {
 const editButton = ref<InstanceType<typeof AppButton> | null>(null)
 const dialog = ref<{ open: (event?: Event) => void } | null>(null)
 const isEditing = ref(false)
-const edit = () => {
+const edit = (on = '') => {
+  samples.value = samplesNow(on)
+  start.value = on ? { id: on } : null
   editButton.value?.focus()
   if (isEditing.value) dialog.value?.open()
   isEditing.value = true
@@ -152,11 +154,11 @@ watch(
   [() => props.tryOn, file],
   ([event]) => {
     if (!event || !file.value) return
-    asked.value = event
-    edit()
+    edit(event)
     emit('tried')
   },
-  { immediate: true }
+  // «Edit» takes the focus back when the window closes, so it must be enabled.
+  { immediate: true, flush: 'post' }
 )
 
 const changed = () => {
@@ -187,7 +189,7 @@ const changed = () => {
           icon="edit"
           :disabled="!file"
           data-test="plugin-edit"
-          @click="edit"
+          @click="edit()"
         >
           Edit
         </AppButton>
@@ -206,7 +208,7 @@ const changed = () => {
       v-if="hasTrouble"
       :plugin="plugin"
       :source="file?.modified_at === plugin.modified_at ? file.source : ''"
-      @fix="edit"
+      @fix="edit(plugin.last_error?.event)"
     />
     <EventNote v-else-if="!isOn">
       Turned off. {{ withoutPlugin(plugin, hasPort) }}
@@ -299,6 +301,7 @@ const changed = () => {
       :name="plugin.name"
       :source="file.source"
       :samples="samples"
+      :start="start"
       :port="hasPort"
       :sentence="sentence"
       @saved="changed"

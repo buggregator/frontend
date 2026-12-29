@@ -19,7 +19,7 @@ describe('bytes of a port', () => {
     expect(wireBytes('0J/RgNC40LLQtdGC')).toMatchObject({ size: 12, text: 'Привет' })
   })
 
-  it.each([['AARQSU5H', 'a control byte'], ['//4=', 'not UTF-8']])('%s is hex: %s', (base64) => {
+  it.each([['AARQSU5H', 'a control byte'], ['QULD', 'ends inside a character'], ['//4=', 'not UTF-8']])('%s is hex: %s', (base64) => {
     expect(wireBytes(base64).text).toBeNull()
   })
 
@@ -60,8 +60,10 @@ describe('the port of a plugin in words', () => {
 
   it('a file that does not load is known by its text', () => {
     expect(isPortPlugin(portPluginMock)).toBe(true)
-    expect(isPortPlugin({}, 'return {\n  listen = { port = 1 },')).toBe(true)
-    expect(isPortPlugin({}, 'return {\n  -- listen = 1\n  takes = {},')).toBe(false)
+    expect(isPortPlugin({ state: 'error' }, 'return {\n  listen = { port = 1 },')).toBe(true)
+    expect(isPortPlugin({ state: 'error' }, 'return {\n  -- listen = 1\n  takes = {},')).toBe(false)
+    // One that loads and has no `listen` reads requests, whatever its text says.
+    expect(isPortPlugin({ state: 'ok' }, 'local listen = req.body.listen')).toBe(false)
   })
 
   it('a free port to begin with', () => {

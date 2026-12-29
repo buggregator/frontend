@@ -29,6 +29,7 @@ import PluginEditor from './plugin-editor.vue'
 // from. An AI agent writes it, or a person starts from a small working text.
 // What was typed stays when the window is closed and opened again.
 const props = defineProps<{ present: PluginFile[] }>()
+const emit = defineEmits<{ saved: [] }>()
 
 const HOW = [
   { value: 'agent' as const, label: 'With an AI agent' },
@@ -74,10 +75,13 @@ watch(port, (now) => {
 
 // ---- the file is there ------------------------------------------------------
 const saved = computed(() => plugins.value.find((p) => p.name === savedName.value))
+// The page behind has a list of its own: the link waits until the plugin is in it.
+const isListed = computed(() => props.present.some((p) => p.name === savedName.value))
 const said = ref<HTMLElement | null>(null)
 const done = async (plugin: PluginFile) => {
   const hadFocus = dialog.value?.el?.contains(document.activeElement)
   savedName.value = plugin.name
+  emit('saved')
   await nextTick()
   if (hadFocus) said.value?.focus()
 }
@@ -237,7 +241,7 @@ const isEditorShown = computed(
     </template>
 
     <template
-      v-if="savedName"
+      v-if="savedName && isListed"
       #footer
     >
       <AppButton
