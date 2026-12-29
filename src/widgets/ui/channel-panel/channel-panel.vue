@@ -295,7 +295,10 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
     </div>
 
     <!-- After the app's own first step and the list its button opens. -->
-    <ConnectAgent class="channel-panel__agent" />
+    <ConnectAgent
+      title-tag="h2"
+      class="channel-panel__agent"
+    />
 
     <nav
       class="channel-panel__foot"

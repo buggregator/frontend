@@ -8,6 +8,9 @@ import { agentSetups, TOKEN_VARIABLE } from './agent-commands'
 
 // «Connect an agent»: one line that gives an AI agent this server's events
 // over MCP (#14262). Nothing on a server that does not say how (before 2.24.0).
+// `title-tag`: the heading level the place needs, h3 inside a guide.
+const { titleTag = 'h3' } = defineProps<{ titleTag?: 'h2' | 'h3' }>()
+
 const DOCS = 'https://docs.buggregator.dev/config/mcp.html'
 
 const { mcp } = storeToRefs(useSettingsStore())
@@ -31,12 +34,13 @@ const panelId = `${useId()}-agent`
     :aria-labelledby="`${panelId}-title`"
     data-test="connect-agent"
   >
-    <h3
+    <component
+      :is="titleTag"
       :id="`${panelId}-title`"
       class="connect-agent__title"
     >
       Connect an agent
-    </h3>
+    </component>
 
     <p
       v-if="mcp.state === 'off'"
