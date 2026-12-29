@@ -97,6 +97,9 @@ export const usePaletteCommands = () => {
     ...(availableEvents.value.includes(EventTypes.HttpDump)
       ? [subPage(RouteName.ProxyRules, 'Proxy rules', 'filters', ['http', 'delay', 'error', 'mock'])]
       : []),
+    ...(availableEvents.value.includes(EventTypes.Plugin)
+      ? [subPage(RouteName.Plugins, 'Lua plugins', 'plug', ['json', 'card', 'webhook', 'errors'])]
+      : []),
     ...(availableEvents.value.includes(EventTypes.Sentry)
       ? [subPage(RouteName.SentryQueues, 'Queues', 'queue', ['jobs', 'worker', 'sentry'])]
       : []),

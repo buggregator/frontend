@@ -64,6 +64,13 @@ describe('the tabs over a list', () => {
     expect(section?.current).toBe(RouteName.SmtpRules)
   })
 
+  it('the cards of plugins and their files, each one click from the other', () => {
+    for (const route of [at(RouteName.EventList, { type: 'plugin' }), at(RouteName.Plugins)]) {
+      expect(deskTabs(route, all)?.tabs.map(({ label }) => label)).toEqual(['Cards', 'Plugins'])
+    }
+    expect(hasData('plugin', new Set(['smtp']))).toBe(true)
+  })
+
   it('the table of all crons is opened from their list', () => {
     const all = at(RouteName.SentryCrons, {}, { view: 'all' })
     expect(placeOf(at(RouteName.SentryCrons))).toBe('list')
