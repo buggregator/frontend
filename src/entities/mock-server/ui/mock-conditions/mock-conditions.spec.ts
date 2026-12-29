@@ -105,4 +105,51 @@ describe('MockConditions', () => {
     expect(w.find('.mock-conditions__add').exists()).toBe(false)
     expect(w.find('[aria-label^="Remove condition"]').exists()).toBe(false)
   })
+
+  it('offers a form field with its own name and example', async () => {
+    const w = mountList([auth])
+    await pick(w, '.mock-conditions__in', 'form')
+    expect(last(w)[0].in).toBe('form')
+    expect(w.get('.mock-conditions__in').text()).toContain('Form field')
+    const name = w.get('.mock-conditions__name')
+    expect(name.get('input').attributes('placeholder')).toBe('metadata[order_id]')
+    expect(name.html()).toContain('Condition 1 form field name')
+  })
+
+  describe('fields of the captured request', () => {
+    const email: MockCondition = { in: 'form', name: 'email', op: 'equals', value: 'jane@example.com' }
+    const offer = (w: ReturnType<typeof mountList>, i = 0) => w.findAll('.mock-conditions__offer')[i]
+
+    it('a click takes the field, a second one gives it back', async () => {
+      const w = mountList([auth], { offers: [email] })
+      expect(offer(w).attributes('aria-pressed')).toBe('false')
+      await offer(w).trigger('click')
+      expect(last(w)).toEqual([auth, email])
+      expect(offer(w).attributes('aria-pressed')).toBe('true')
+      await offer(w).trigger('click')
+      expect(last(w)).toEqual([auth])
+    })
+
+    it('a full list takes no more, but gives back', () => {
+      const w = mountList([...Array.from({ length: 19 }, () => auth), email], {
+        offers: [email, { ...email, name: 'name' }]
+      })
+      expect(offer(w, 0).attributes('disabled')).toBeUndefined()
+      expect(offer(w, 1).attributes('disabled')).toBeDefined()
+    })
+
+    it('shows 12 of a long form, then all, with the focus on the next one', async () => {
+      const w = mountList([], { offers: Array.from({ length: 15 }, (_, i) => ({ ...email, name: `f${i}` })) })
+      expect(w.findAll('.mock-conditions__offer')).toHaveLength(12)
+      await w.get('.mock-conditions__offers .mock-conditions__add').trigger('click')
+      await w.vm.$nextTick()
+      expect(w.findAll('.mock-conditions__offer')).toHaveLength(15)
+      expect(document.activeElement).toBe(offer(w, 12).element)
+    })
+
+    it('are not there without a form or in a yaml rule', () => {
+      expect(mountList([]).find('.mock-conditions__offers').exists()).toBe(false)
+      expect(mountList([auth], { offers: [email], readOnly: true }).find('.mock-conditions__offers').exists()).toBe(false)
+    })
+  })
 })

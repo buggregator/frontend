@@ -17,6 +17,7 @@ import {
   useMockRules,
   useMockTraffic,
   validateRule,
+  type MockCondition,
   type MockOpenAPIErrors,
   type MockOpenAPIImport,
   type MockOpenAPIResult,
@@ -49,7 +50,7 @@ const projects = computed(() => availableProjects.value.map((p) => p.key))
 type View =
   | { kind: 'traffic' }
   | { kind: 'detail'; uuid: string }
-  | { kind: 'edit'; ruleId: string | null; from?: string; back?: View }
+  | { kind: 'edit'; ruleId: string | null; from?: string; offers?: MockCondition[]; back?: View }
   | { kind: 'import' }
 
 const view = ref<View>({ kind: 'traffic' })
@@ -146,19 +147,20 @@ const errors = ref<MockRuleErrors>({})
 const formError = ref('')
 const saving = ref(false)
 
-const openEditor = (ruleId: string | null, input: MockRuleInput, from?: string) => {
+const openEditor = (ruleId: string | null, input: MockRuleInput, from?: string, offers?: MockCondition[]) => {
   const back = view.value.kind === 'edit' ? view.value.back : view.value
   draft.value = input
   errors.value = {}
   formError.value = ''
   formKey.value++
-  view.value = { kind: 'edit', ruleId, from, back }
+  view.value = { kind: 'edit', ruleId, from, offers, back }
   focusRight()
 }
 
 const newRule = () => openEditor(null, emptyDraft())
 const editRule = (rule: MockRule) => openEditor(rule.id, toInput(rule))
-const createFromRequest = (input: MockRuleInput, from: string) => openEditor(null, input, from)
+const createFromRequest = (input: MockRuleInput, from: string, offers: MockCondition[]) =>
+  openEditor(null, input, from, offers)
 const duplicate = (rule: MockRule) =>
   openEditor(null, { ...toInput(rule), name: rule.name ? `${rule.name} (copy)` : '' })
 
@@ -836,6 +838,7 @@ onBeforeUnmount(() => {
                     v-model="draft"
                     :errors="errors"
                     :read-only="readOnly"
+                    :offers="view.offers"
                     :projects="projects"
                     :base-url="baseUrl"
                   />

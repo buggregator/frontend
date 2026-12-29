@@ -1,4 +1,5 @@
-import type { MockCondition, MockConditionIn, MockConditionOp, MockRuleErrors } from '../types'
+import { formFields, isForm } from '@/shared/lib/form-body'
+import type { MockCondition, MockConditionIn, MockConditionOp, MockHttpDump, MockRuleErrors } from '../types'
 
 // Mirrors the server's checks (modules/httpdumps/mock_conditions.go), so the
 // form can show the error before a round trip; the server's 422 still wins.
@@ -6,9 +7,16 @@ export const MAX_CONDITIONS = 20
 export const MAX_CONDITION_VALUE_BYTES = 4096
 const MAX_CONDITION_NAME_BYTES = 512
 
-export const CONDITION_PLACES: { value: MockConditionIn; label: string }[] = [
-  { value: 'header', label: 'Header' },
-  { value: 'body', label: 'Body field' },
+export const CONDITION_PLACES: {
+  value: MockConditionIn
+  label: string
+  // The name field: what it asks for, and an example.
+  nameLabel: string
+  example: string
+}[] = [
+  { value: 'header', label: 'Header', nameLabel: 'header name', example: 'Authorization' },
+  { value: 'body', label: 'Body field', nameLabel: 'body field path', example: 'card.token' },
+  { value: 'form', label: 'Form field', nameLabel: 'form field name', example: 'metadata[order_id]' },
 ]
 
 export const CONDITION_OPS: { value: MockConditionOp; label: string; sign: string }[] = [
@@ -39,6 +47,32 @@ const conditionError = (c: MockCondition): string | undefined => {
   if (c.in === 'body' && !isBodyPath(name)) return 'Use a field path like card.token, items.0.id or items.*.id.'
   if (needsValue(c.op) && bytes(c.value ?? '') > MAX_CONDITION_VALUE_BYTES) return 'Value must be at most 4 KB.'
   return undefined
+}
+
+export const sameCondition = (a: MockCondition, b: MockCondition): boolean =>
+  a.in === b.in && a.name === b.name && a.op === b.op && (!needsValue(a.op) || a.value === b.value)
+
+const contentType = (headers: MockHttpDump['request']['headers']): string | null =>
+  Object.entries(headers || {}).find(([name]) => name.toLowerCase() === 'content-type')?.[1]?.[0]?.toLowerCase() ?? null
+
+// As the server reads it: a request without a Content-Type may be a form too.
+const hasForm = ({ headers, body }: MockHttpDump['request']): boolean => {
+  const type = contentType(headers)
+  return type ? isForm(type) : /^[^\s{["<=&][^\s{"<=&]*=/.test(body)
+}
+
+// Each field of a captured form as a condition a rule can take. A value too
+// long to compare becomes «is present»; a body cut on the way in loses its last
+// field, which may be cut too.
+export const formConditions = (req: MockHttpDump['request']): MockCondition[] => {
+  if (!req.body || !hasForm(req)) return []
+  const body = req.body_truncated ? req.body.slice(0, Math.max(0, req.body.lastIndexOf('&'))) : req.body
+  return Object.entries(formFields(body))
+    .flatMap(([name, value]) => [...new Set([value].flat())].map((v): MockCondition => ({ in: 'form', name, op: 'equals', value: v })))
+    .map((c): MockCondition =>
+      bytes(c.value ?? '') > MAX_CONDITION_VALUE_BYTES ? { in: 'form', name: c.name, op: 'exists' } : c
+    )
+    .filter((c) => c.name === c.name.trim() && !conditionError(c))
 }
 
 export const validateConditions = (list: MockCondition[]): MockRuleErrors => {

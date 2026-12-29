@@ -3,9 +3,10 @@ import { computed, ref } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
 import { bodyCode } from '@/shared/lib/highlight'
 import { AppButton, CodeSnippet, IconSvg } from '@/shared/ui'
+import { formConditions } from '../../lib/mock-conditions'
 import { delayText, NEAR_REASON_TEXT, toCurl } from '../../lib/mock-format'
 import { draftFromRequest, requestPath, withQuery } from '../../lib/mock-rule'
-import type { MockRequestEvent, MockRule, MockRuleInput } from '../../types'
+import type { MockCondition, MockRequestEvent, MockRule, MockRuleInput } from '../../types'
 import { MockBadge } from '../mock-badge'
 import { MockPath } from '../mock-path'
 
@@ -20,7 +21,7 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{
   'edit-rule': [rule: MockRule]
-  'create-rule': [draft: MockRuleInput, from: string]
+  'create-rule': [draft: MockRuleInput, from: string, offers: MockCondition[]]
 }>()
 
 const req = computed(() => props.event.payload.request)
@@ -175,7 +176,7 @@ const copyCurl = async () => {
           class="mock-request-detail__create"
           :title="`Create rule for ${draft.method} ${draft.path}`"
           data-test="mock-create-rule"
-          @click="emit('create-rule', draft, `${req.method.toUpperCase()} /mock${path}`)"
+          @click="emit('create-rule', draft, `${req.method.toUpperCase()} /mock${path}`, formConditions(req))"
         >
           <span class="mock-request-detail__create-text">Create rule for {{ draft.method }} {{ draft.path }}</span>
         </AppButton>

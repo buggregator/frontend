@@ -89,9 +89,9 @@ export type ProxyRuleAction = 'respond' | 'pass' | 'reset' | 'timeout'
 
 export type ProxyRuleMethod = 'ANY' | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
 
-// The same conditions as an HTTP mock's: a header or a JSON body field.
+// The same conditions as an HTTP mock's: a header, a JSON body field or a form field.
 export interface ProxyRuleCondition {
-  in: 'header' | 'body'
+  in: 'header' | 'body' | 'form'
   name: string
   op: 'equals' | 'not_equals' | 'exists' | 'not_exists'
   value?: string

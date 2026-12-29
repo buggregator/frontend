@@ -43,6 +43,16 @@ describe('MockRequestDetail', () => {
     expect(from).toBe('DELETE /mock/users/7')
   })
 
+  it('gives the fields of a form along with the new rule', async () => {
+    const e = event({})
+    Object.assign(e.payload.request, { headers: { 'Content-Type': ['application/x-www-form-urlencoded'] }, body: 'email=a%40b.c' })
+    const w = mountDetail(e, [])
+    await w.get('[data-test="mock-create-rule"]').trigger('click')
+    const [draft, , offers] = w.emitted('create-rule')![0] as [{ conditions: unknown[] }, string, unknown[]]
+    expect(draft.conditions).toEqual([])
+    expect(offers).toEqual([{ in: 'form', name: 'email', op: 'equals', value: 'a@b.c' }])
+  })
+
   it('names the condition that failed', () => {
     const w = mountDetail(
       event({ near: [{ rule_id: 'a', rule_name: '', reason: 'conditions', detail: 'header Authorization equals' }] }),

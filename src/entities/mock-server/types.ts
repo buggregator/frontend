@@ -4,9 +4,9 @@ export type MockMethod = 'ANY' | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | '
 
 export const MOCK_METHODS: MockMethod[] = ['ANY', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
-// A request condition (#512): a header or a JSON body field the request must
-// have, besides method, path and project. A missing field never equals.
-export type MockConditionIn = 'header' | 'body'
+// A request condition (#512, #556): a header, a JSON body field or a field of a
+// form (`a=1&b=2`) the request must have, besides method, path and project. A missing field never equals.
+export type MockConditionIn = 'header' | 'body' | 'form'
 export type MockConditionOp = 'equals' | 'not_equals' | 'exists' | 'not_exists'
 
 export interface MockCondition {
@@ -91,6 +91,8 @@ export interface MockHttpDump {
     uri: string
     headers: Record<string, string[]>
     body: string
+    // Only the start of the body was kept.
+    body_truncated?: boolean
     query: Record<string, unknown>
   }
   mock: MockSnapshot

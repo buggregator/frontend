@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { computed, toRef } from 'vue'
+import { formFields, isForm } from '@/shared/lib/form-body'
 import { languageOfType } from '@/shared/lib/highlight'
 import { useAttachments } from '@/shared/lib/io'
 import type { NormalizedEvent } from '@/shared/types'
 import { FileAttachment, SectionCard } from '@/shared/ui'
-import { formFields, isForm, useHttpDumpEvent } from '../../lib'
+import { useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
 import { CutNote } from '../cut-note'
 import { HttpBodyCard } from '../http-body-card'

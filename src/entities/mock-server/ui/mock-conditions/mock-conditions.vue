@@ -6,19 +6,24 @@ import {
   CONDITION_OPS,
   CONDITION_PLACES,
   MAX_CONDITIONS,
+  conditionText,
   emptyCondition,
-  needsValue
+  needsValue,
+  sameCondition
 } from '../../lib/mock-conditions'
 import type { MockCondition, MockRuleErrors } from '../../types'
 
 type Props = {
   modelValue: MockCondition[]
   errors?: MockRuleErrors
+  // Conditions ready to take, from the request the rule is made of.
+  offers?: MockCondition[]
   readOnly?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   errors: () => ({}),
+  offers: () => [],
   readOnly: false
 })
 
@@ -61,14 +66,30 @@ const remove = (i: number) => {
   focusName(i)
 }
 
+const isTaken = (offer: MockCondition) => props.modelValue.some((c) => sameCondition(c, offer))
+const toggleOffer = (offer: MockCondition) =>
+  emit(
+    'update:modelValue',
+    isTaken(offer) ? props.modelValue.filter((c) => !sameCondition(c, offer)) : [...props.modelValue, { ...offer }]
+  )
+
+// A long form shows its first fields; the rest on a click.
+const OFFERS_SHOWN = 12
+const allOffers = ref(false)
+const shownOffers = computed(() => (allOffers.value ? props.offers : props.offers.slice(0, OFFERS_SHOWN)))
+const offersRow = ref<HTMLElement | null>(null)
+const showAllOffers = async () => {
+  allOffers.value = true
+  await nextTick()
+  offersRow.value?.querySelectorAll('button')[OFFERS_SHOWN]?.focus()
+}
+
 const errorOf = (i: number) => props.errors[`conditions.${i}`]
 // The server words a value error "value must be …"; everything else is the name's.
 const valueError = (i: number) => /^value/i.test(errorOf(i) ?? '')
 const errorId = (i: number) => `mock-err-conditions-${i}`
 
-const namePlaceholder = (c: MockCondition) => (c.in === 'header' ? 'Authorization' : 'card.token')
-const nameLabel = (c: MockCondition, i: number) =>
-  `Condition ${i + 1} ${c.in === 'header' ? 'header name' : 'body field path'}`
+const placeOf = (c: MockCondition) => CONDITION_PLACES.find((p) => p.value === c.in) ?? CONDITION_PLACES[0]
 </script>
 
 <template>
@@ -110,11 +131,11 @@ const nameLabel = (c: MockCondition, i: number) =>
         </div>
         <div class="mock-conditions__name">
           <TextField
-            :label="nameLabel(c, i)"
+            :label="`Condition ${i + 1} ${placeOf(c).nameLabel}`"
             hide-label
             mono
             :model-value="c.name"
-            :placeholder="namePlaceholder(c)"
+            :placeholder="placeOf(c).example"
             :readonly="readOnly"
             :invalid="!!errorOf(i) && !valueError(i)"
             :aria-describedby="errorOf(i) ? errorId(i) : undefined"
@@ -206,6 +227,38 @@ const nameLabel = (c: MockCondition, i: number) =>
       >(at most {{ MAX_CONDITIONS }})</span>
     </button>
 
+    <div
+      v-if="!readOnly && offers.length"
+      ref="offersRow"
+      class="mock-conditions__offers"
+      role="group"
+      aria-labelledby="mock-conditions-offers"
+    >
+      <span
+        id="mock-conditions-offers"
+        class="mock-conditions__hint"
+      >Form fields of the request</span>
+      <AppButton
+        v-for="offer in shownOffers"
+        :key="conditionText(offer)"
+        class="mock-conditions__offer"
+        :pressed="isTaken(offer)"
+        :disabled="!isTaken(offer) && modelValue.length >= MAX_CONDITIONS"
+        :title="conditionText(offer)"
+        @click="toggleOffer(offer)"
+      >
+        <span class="mock-conditions__offer-text">{{ offer.name }}<template v-if="offer.value"> = {{ offer.value }}</template></span>
+      </AppButton>
+      <button
+        v-if="shownOffers.length < offers.length"
+        type="button"
+        class="mock-conditions__add"
+        @click="showAllOffers"
+      >
+        Show all {{ offers.length }}
+      </button>
+    </div>
+
     <p
       id="mock-conditions-hint"
       class="mock-conditions__hint"
@@ -213,12 +266,12 @@ const nameLabel = (c: MockCondition, i: number) =>
       <template v-if="modelValue.length">
         Rules are tried top to bottom: keep this rule <b>above</b> a general rule for the same
         path. Header names ignore case. Body field: <code>card.token</code>,
-        <code>items.0.id</code>, <code>items.*.id</code> (any item). A missing field never
-        equals.
+        <code>items.0.id</code>, <code>items.*.id</code> (any item). Form field: the name as sent,
+        <code>metadata[order_id]</code>. A missing field never equals.
       </template>
       <template v-else>
-        Match a request header or a JSON body field too, e.g. <code>Authorization</code> equals
-        <code>Bearer good</code>.
+        Match a request header, a JSON body field or a form field too, e.g.
+        <code>Authorization</code> equals <code>Bearer good</code>.
       </template>
     </p>
   </div>
@@ -320,6 +373,18 @@ const nameLabel = (c: MockCondition, i: number) =>
   .mock-conditions--stacked & {
     @apply hidden;
   }
+}
+
+.mock-conditions__offers {
+  @apply flex flex-wrap items-center gap-1 min-w-0;
+}
+
+.mock-conditions__offer {
+  @apply max-w-full min-w-0 font-mono;
+}
+
+.mock-conditions__offer-text {
+  @apply block max-w-64 truncate;
 }
 
 .mock-conditions__error {
