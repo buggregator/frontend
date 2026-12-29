@@ -81,7 +81,7 @@ const says = computed(() => {
   if (closed.value) {
     return {
       tone: 'err' as const,
-      head: `Port ${closed.value.port} is not open, so nothing reaches the plugin.`,
+      head: `Port ${closed.value.port} is not open, so ${isBoth ? 'no messages reach the plugin. Its requests still do' : 'nothing reaches the plugin'}.`,
       text: `${whyPortClosed(closed.value)} Buggregator tries again every few seconds by itself.`
     }
   }
