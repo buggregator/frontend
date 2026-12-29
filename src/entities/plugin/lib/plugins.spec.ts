@@ -43,6 +43,8 @@ describe('the state of a plugin in words', () => {
     expect(takesLines({ has_match: false, takes: null })).toEqual([])
     expect(pluginUse({ ...pluginFileMock, taken: 0 })).toBe('no cards yet')
     expect(pluginUse({ ...pluginFileMock, taken: 1, last_taken_at: null })).toBe('1 card')
+    // The server says the same of a header with another value.
+    expect(notTakenWhy('headers.x-github-event')).toContain('or has another value')
     expect(notTakenWhy('body.data.object.id')).toContain('data.object.id')
   })
 })

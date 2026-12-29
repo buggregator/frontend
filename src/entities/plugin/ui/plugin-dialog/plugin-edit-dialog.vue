@@ -1,10 +1,11 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
-import { AppDialog } from '@/shared/ui'
+import { onMounted, ref, watch } from 'vue'
+import { AppButton, AppDialog, EventNote } from '@/shared/ui'
 import type { PluginFile, PluginSample } from '../../types'
 import PluginEditor from './plugin-editor.vue'
 
-// The text of a saved plugin. The parent gives a `key` per text it opens.
+// The text of a saved plugin. Somebody else, an agent too, may save the same
+// file meanwhile: what is typed here stays, and the window says so.
 type Props = { name: string; source: string; samples: PluginSample[] }
 const props = defineProps<Props>()
 const emit = defineEmits<{ saved: [plugin: PluginFile] }>()
@@ -13,7 +14,24 @@ const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 const name = ref(props.name)
 const text = ref(props.source)
 
+// The text this one was started from.
+let base = props.source
+const isChanged = ref(false)
+const takeNew = () => {
+  base = text.value = props.source
+  isChanged.value = false
+}
+watch(
+  () => props.source,
+  (source) => {
+    if (text.value === base || text.value === source) takeNew()
+    else isChanged.value = true
+  }
+)
+
 const onSaved = (plugin: PluginFile) => {
+  base = text.value
+  isChanged.value = false
   dialog.value?.close()
   emit('saved', plugin)
 }
@@ -30,6 +48,18 @@ defineExpose({ open })
     width="xl"
     data-test="plugin-edit-dialog"
   >
+    <EventNote
+      v-if="isChanged"
+      tone="warn"
+      role="status"
+      data-test="plugin-changed"
+    >
+      <b>The file has changed since you opened it.</b> Your text is kept. Saving it replaces the new one, which
+      stays among the earlier versions.
+      <AppButton @click="takeNew">
+        Drop mine, show the new one
+      </AppButton>
+    </EventNote>
     <PluginEditor
       v-model:name="name"
       v-model:source="text"

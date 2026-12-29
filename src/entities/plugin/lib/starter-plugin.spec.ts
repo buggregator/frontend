@@ -18,7 +18,9 @@ return {
     local part1 = body.order or {}
     local rows = {}
     for i, row in ipairs(part1.items or {}) do
-      rows[i] = { row.sku, row.title, row.price }
+      if i <= 500 and type(row) == "table" then
+        rows[#rows + 1] = { row.sku, row.title, row.price }
+      end
     end
     return {
       title = body.event,
@@ -46,9 +48,14 @@ return {
   })
 
   it('posted to «/»: the JSON tells it from the others', () => {
-    expect(starterPlugin({ method: 'POST', path: '/', body: { a: 1, 'b.c': 1, d: null, e: 2 } })).toContain(
+    expect(starterPlugin({ method: 'POST', path: '/', body: { '': 1, a: 1, 'b.c': 1, d: null, e: 2 } })).toContain(
       'path = "/", body = { ["a"] = true, ["e"] = true }'
     )
+  })
+
+  it('a title too long for a card is not one', () => {
+    const body = { subject: 'x'.repeat(301), type: 'mail' }
+    expect(starterPlugin({ method: 'POST', path: '/a', body })).toContain('title = body.type')
   })
 
   it('a text from outside stays a text', () => {

@@ -24,6 +24,8 @@ export const usePluginsApi = () => {
     turn: (name: string, isOn: boolean) => request<PluginFile>(`${one(name)}/${isOn ? 'on' : 'off'}`, 'POST'),
     remove: (name: string) => request<null>(one(name), 'DELETE'),
     tryOut: (name: string, source: string, event: string) =>
-      request<PluginTry>(`${BASE}/try`, 'POST', { name, source, event })
+      request<PluginTry>(`${BASE}/try`, 'POST', { name, source, event }),
+    // The saved file, as it is.
+    trySaved: (name: string, event: string) => request<PluginTry>(`${BASE}/try`, 'POST', { name, event })
   }
 }

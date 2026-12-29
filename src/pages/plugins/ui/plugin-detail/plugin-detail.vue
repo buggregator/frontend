@@ -75,8 +75,6 @@ const edit = () => {
   if (isEditing.value) dialog.value?.open()
   isEditing.value = true
 }
-// Another text: the window starts again from it.
-watch(() => file.value?.modified_at, () => (isEditing.value = false))
 
 const changed = () => {
   loadText()

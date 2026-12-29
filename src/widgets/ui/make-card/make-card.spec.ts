@@ -15,6 +15,8 @@ const event = (payload: object = {}, headers: object = {}) =>
 
 const CARD = { taken: true, why: '', card: { title: 'paid', labels: [], blocks: [] }, error: '', warnings: [], duration_ms: 1 }
 let plugins: (typeof pluginFileMock)[]
+let takers: string[]
+let lists: number
 let saves: { overwrite: boolean; name: string }[]
 
 const render = async (of = event(), query = '') => {
@@ -36,11 +38,17 @@ describe('MakeCard', () => {
     useSettingsStore().availableEvents = ['http-dump', 'plugin']
     plugins = []
     saves = []
+    takers = ['orders']
+    lists = 0
     // happy-dom and jsdom have no modal dialogs.
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : null
-      if (url.endsWith('/try')) return new Response(JSON.stringify(CARD))
+      if (url.endsWith('/try')) {
+        // A saved file is tried by its name alone.
+        const isTaken = 'source' in body || takers.includes(body.name)
+        return new Response(JSON.stringify(isTaken ? CARD : { ...CARD, taken: false, why: 'path', card: null }))
+      }
       if (init?.method === 'POST') {
         saves.push(body)
         if (plugins.some((p) => p.name === body.name) && !body.overwrite) {
@@ -48,6 +56,7 @@ describe('MakeCard', () => {
         }
         return new Response(JSON.stringify({ ...pluginFileMock, name: body.name }))
       }
+      lists++
       return new Response(JSON.stringify({ enabled: true, dir: '/plugins', api: 1, plugins }))
     }))
   })
@@ -80,6 +89,33 @@ describe('MakeCard', () => {
     vi.advanceTimersByTime(2000)
     await settle()
     expect(wrapper.get('[data-test="plugin-saved"]').text()).toContain('«orders» is saved and works')
+  })
+
+  it('a file for other requests does not end the wait', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const { wrapper } = await render(event(), '?make=card')
+    plugins = [{ ...pluginFileMock, name: 'unrelated' }]
+    vi.advanceTimersByTime(2000)
+    await settle()
+    expect(wrapper.find('[data-test="plugin-saved"]').exists()).toBe(false)
+    plugins = [{ ...pluginFileMock, name: 'orders' }, ...plugins]
+    vi.advanceTimersByTime(2000)
+    await settle()
+    expect(wrapper.get('[data-test="plugin-saved"]').text()).toContain('«orders»')
+  })
+
+  it('closed while the agent works: silent, and knows the file when opened again', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const { wrapper } = await render(event(), '?make=card')
+    wrapper.get('dialog').element.dispatchEvent(new Event('close'))
+    const asked = lists
+    plugins = [{ ...pluginFileMock, name: 'orders' }]
+    vi.advanceTimersByTime(6000)
+    await settle()
+    expect(lists).toBe(asked)
+    await wrapper.get('[data-test="http-make-card"]').trigger('click')
+    await settle()
+    expect(wrapper.get('[data-test="plugin-saved"]').text()).toContain('«orders»')
   })
 
   it('by hand: a name that is taken is replaced only after a second yes', async () => {

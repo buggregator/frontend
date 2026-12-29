@@ -34,7 +34,16 @@ const caught = computed(() => caughtGroups(store.eventsOf(EventTypes.HttpDump)))
 
 // ---- the picked one, in the address ----------------------------------------
 const asked = computed(() => (typeof route.query.plugin === 'string' ? route.query.plugin : ''))
-const current = computed(() => plugins.value.find((p) => p.name === asked.value) ?? (asked.value ? undefined : plugins.value[0]))
+// Nothing asked for: the first one, and it stays when a new file comes before it.
+const first = ref('')
+watch(
+  plugins,
+  (list) => {
+    if (!list.some((p) => p.name === first.value)) first.value = list[0]?.name ?? ''
+  },
+  { flush: 'sync' }
+)
+const current = computed(() => plugins.value.find((p) => p.name === (asked.value || first.value)))
 const ownCards = computed(() =>
   cards.value.filter((e) => (e.payload as PluginPayload)?.plugin === current.value?.name)
 )

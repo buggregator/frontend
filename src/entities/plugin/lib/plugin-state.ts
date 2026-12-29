@@ -57,7 +57,7 @@ export const notTakenWhy = (why: string): string => {
   const name = rest.join('.')
   if (part === 'method') return 'The method in takes is another one.'
   if (part === 'path') return 'The path in takes is another one.'
-  if (part === 'headers') return `This request has no such header: ${name}.`
+  if (part === 'headers') return `The header ${name} is not there, or has another value than takes asks for.`
   if (part === 'body') return `The JSON does not have what takes asks for: ${name}.`
   if (part === 'match') return 'Its match function said no.'
   return why

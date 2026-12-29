@@ -9,7 +9,9 @@ type Input = { method: string; path: string; body: unknown }
 
 const MAX_FIELDS = 8
 const MAX_COLUMNS = 5
-const TITLES = ['title', 'subject', 'event', 'type', 'action', 'name', 'message', 'status']
+const TITLES = ['title', 'subject', 'event', 'type', 'action', 'name', 'status']
+// A card takes 300 characters; the next request may bring a longer one.
+const MAX_TITLE = 120
 
 const isObject = (value: unknown): value is Json => !!value && typeof value === 'object' && !Array.isArray(value)
 const isPlain = (value: unknown) => ['string', 'number', 'boolean'].includes(typeof value)
@@ -48,7 +50,7 @@ const findRows = (body: unknown, nested: [string, Json][]) => {
 const takesOf = ({ method, path, body }: Input) => {
   const parts = [`method = ${luaString(method.toUpperCase())}`, `path = ${luaString(path)}`]
   // Many services post to «/»: by the path alone it would take them all.
-  const keys = path === '/' && isObject(body) ? Object.keys(body).filter((key) => body[key] != null && !key.includes('.')) : []
+  const keys = path === '/' && isObject(body) ? Object.keys(body).filter((key) => key && body[key] != null && !key.includes('.')) : []
   if (keys.length) parts.push(`body = { ${keys.slice(0, 2).map((key) => `[${luaString(key)}] = true`).join(', ')} }`)
   return parts.join(', ')
 }
@@ -61,7 +63,7 @@ export const starterPlugin = (input: Input): string => {
     .slice(0, 3)
   const rows = findRows(body, nested)
   const columns = rows ? plainKeys(rows.first).slice(0, MAX_COLUMNS) : []
-  const title = TITLES.find((key) => typeof root[key] === 'string' && root[key])
+  const title = TITLES.find((key) => typeof root[key] === 'string' && root[key] && String(root[key]).length <= MAX_TITLE)
 
   const parts: Part[] = [
     { name: 'Main', from: 'body', value: root },
@@ -80,7 +82,10 @@ export const starterPlugin = (input: Input): string => {
       ? [
           '    local rows = {}',
           `    for i, row in ipairs(${rows.from} or {}) do`,
-          `      rows[i] = { ${columns.map((key) => `row${luaKey(key)}`).join(', ')} }`,
+          // The cap of a card, and a list that mixes rows with something else.
+          '      if i <= 500 and type(row) == "table" then',
+          `        rows[#rows + 1] = { ${columns.map((key) => `row${luaKey(key)}`).join(', ')} }`,
+          '      end',
           '    end'
         ]
       : []),

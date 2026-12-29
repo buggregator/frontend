@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { askForCard, pluginLink } from '@/shared/lib/plugin-words'
 import { AppButton, AppDialog, EventNote, SegmentedControl, StatusPanel } from '@/shared/ui'
-import { starterPlugin, suggestName, usePlugins, type CaughtRequest } from '../../lib'
+import { starterPlugin, suggestName, usePlugins, usePluginsApi, type CaughtRequest } from '../../lib'
 import type { PluginFile, PluginSample } from '../../types'
 import { PluginKeepNote } from '../plugin-keep-note'
 import PluginAgent from './plugin-agent.vue'
@@ -20,30 +20,48 @@ const HOW = [
 ]
 const how = ref<'agent' | 'hand'>('agent')
 
-const { listing, plugins, state, load } = usePlugins({ every: 2000 })
-const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 const isOpen = ref(false)
+const saved = ref<PluginFile | null>(null)
+const api = usePluginsApi()
+const { listing, plugins, state, load } = usePlugins({ every: 2000, isActive: () => isOpen.value && !saved.value })
+const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 
 const firstName = suggestName(props.request.path)
 const name = ref(firstName)
 const source = ref(starterPlugin(props.request))
-const saved = ref<PluginFile | null>(null)
 
-// What was there when the window opened: a new or changed file is the agent's.
-let known: Map<string, string> | null = null
-const remember = (list: PluginFile[]) => (known = new Map(list.map((p) => [p.name, p.modified_at])))
-
-watch(plugins, (list) => {
-  if (state.value !== 'ready' || !isOpen.value) return
-  if (!known) {
-    remember(list)
-    if (name.value === firstName) name.value = suggestName(props.request.path, list.map((p) => p.name))
-    return
+// The agent's file is the one that takes this request, whatever its name: each
+// new or changed file is tried on it once.
+let judged = new Map<string, string>()
+let isJudging = false
+const findOurs = async () => {
+  if (isJudging) return
+  isJudging = true
+  const mine = judged
+  for (const plugin of plugins.value) {
+    if (plugin.state !== 'ok' || mine.get(plugin.name) === plugin.modified_at) continue
+    try {
+      const { taken, error } = await api.trySaved(plugin.name, props.request.id)
+      mine.set(plugin.name, plugin.modified_at)
+      // Somebody typing here is not thrown out, nor is a window opened again.
+      if (mine !== judged || !isOpen.value || saved.value || how.value !== 'agent') break
+      if (taken && !error) {
+        done(plugin)
+        break
+      }
+    } catch {
+      // Asked again with the next list.
+    }
   }
-  const before = known
-  const made = list.find((p) => before.get(p.name) !== p.modified_at && p.state === 'ok')
-  // Somebody typing here is not thrown out by a file of somebody else.
-  if (made && how.value === 'agent' && !saved.value) done(made)
+  isJudging = false
+}
+
+let isNamed = false
+watch([plugins, how], ([list]) => {
+  if (state.value !== 'ready' || !isOpen.value) return
+  if (!isNamed && name.value === firstName) name.value = suggestName(props.request.path, list.map((p) => p.name))
+  isNamed = true
+  if (how.value === 'agent' && !saved.value) findOurs()
 })
 
 const said = ref<HTMLElement | null>(null)
@@ -56,7 +74,7 @@ const done = async (plugin: PluginFile) => {
 
 const open = async (event?: Event) => {
   saved.value = null
-  known = null
+  judged = new Map()
   isOpen.value = true
   dialog.value?.open(event, '[aria-pressed="true"]')
   await load()

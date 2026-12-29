@@ -8,9 +8,9 @@ export type PluginsState = 'loading' | 'ready' | 'error' | 'unsupported'
 /**
  * The plugins of the server. A file may change without this page, by an agent
  * or in the folder, so the list is asked again every `every` ms while the page
- * is on screen.
+ * is on screen and `isActive`.
  */
-export const usePlugins = ({ every = 5000 } = {}) => {
+export const usePlugins = ({ every = 5000, isActive = () => true }: { every?: number; isActive?: () => boolean } = {}) => {
   const api = usePluginsApi()
   const listing = ref<PluginListing | null>(null)
   const state = ref<PluginsState>('loading')
@@ -38,8 +38,13 @@ export const usePlugins = ({ every = 5000 } = {}) => {
   }
 
   const isVisible = useDocumentVisibility()
-  useIntervalFn(() => {
-    if (isVisible.value === 'visible' && state.value === 'ready') refresh()
+  // One at a time: a slow answer would be dropped by the next question for ever.
+  let isPolling = false
+  useIntervalFn(async () => {
+    if (isPolling || !isActive() || isVisible.value !== 'visible' || state.value !== 'ready') return
+    isPolling = true
+    await refresh()
+    isPolling = false
   }, every)
 
   const put = (plugin: PluginFile) => {
