@@ -1,53 +1,89 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, toRef, useId, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { errorLine } from '@/shared/lib/plugin-words'
 import { AppButton, IconSvg, SegmentedControl } from '@/shared/ui'
 import { CodeArea, TextField } from '@/shared/ui/fields'
 import { isPluginName, NAME_RULE, usePluginDraft } from '../../lib'
-import type { PluginFile, PluginSample } from '../../types'
+import type { PluginFile, PluginSample, PluginTryInput } from '../../types'
 import PluginOutcome from './plugin-outcome.vue'
+import WireInput from './wire-input.vue'
 
-// The text of a plugin, what it makes of caught requests while it is typed,
-// and the save.
+// The text of a plugin, what it makes of caught requests, or of bytes on its
+// port, while it is typed, and the save.
 type Props = {
   samples: PluginSample[]
   // The text of a saved plugin: its name stays.
   existing?: boolean
+  // It has a port of its own: it is tried on bytes too, `firstBytes` to begin with.
+  port?: boolean
+  firstBytes?: string
 }
 const props = defineProps<Props>()
 const name = defineModel<string>('name', { required: true })
 const source = defineModel<string>('source', { required: true })
 const emit = defineEmits<{ saved: [plugin: PluginFile] }>()
 
-const { outcomes, isTrying, verdict, tryAll, isSaving, saveError, isNameTaken, save } = usePluginDraft({
-  name,
-  source,
-  samples: toRef(props, 'samples')
-})
+const OWN = 'own-bytes'
+const own = ref<PluginTryInput>({ text: props.firstBytes ?? '' })
+const tried = computed<PluginSample[]>(() =>
+  props.port
+    ? [...props.samples, { id: OWN, label: 'Your own bytes', input: own.value }]
+    : props.samples
+)
+
+const { outcomes, isTrying, verdict, tryAll, isSaving, saveError, isNameTaken, save } =
+  usePluginDraft({
+    name,
+    source,
+    samples: tried
+  })
 onMounted(tryAll)
 
 const picked = ref('')
 watch(
-  () => props.samples,
+  tried,
   (samples) => {
     if (!samples.some((s) => s.id === picked.value)) picked.value = samples[0]?.id ?? ''
   },
   { immediate: true }
 )
-const options = computed(() => props.samples.map(({ id, label }) => ({ value: id, label })))
+const options = computed(() => tried.value.map(({ id, label }) => ({ value: id, label })))
 const outcome = computed(() => outcomes.value[picked.value])
 const badLine = computed(() => {
   const now = outcome.value
-  return now && 'result' in now ? errorLine(now.result.error) : null
+  if (!now || !('result' in now)) return null
+  const { error, messages = [] } = now.result
+  return errorLine(error || (messages.find((m) => m.error)?.error ?? ''))
 })
 
 const summary = computed(() => {
   const { total, cards } = verdict.value
   if (!total) return null
-  if (cards === total) {
-    return { tone: 'ok', icon: 'check', text: total === 1 ? 'Makes a card' : `Makes a card of all ${total} requests` } as const
+  if (props.port) {
+    if (cards === total)
+      return {
+        tone: 'ok',
+        icon: 'check',
+        text: total === 1 ? 'Reads it' : `Reads all ${total}`
+      } as const
+    return {
+      tone: 'warn',
+      icon: 'alert',
+      text: total === 1 ? 'Does not read it' : `Reads ${cards} of ${total}`
+    } as const
   }
-  return { tone: 'warn', icon: 'alert', text: total === 1 ? 'Makes no card' : `Makes a card of ${cards} of ${total} requests` } as const
+  if (cards === total) {
+    return {
+      tone: 'ok',
+      icon: 'check',
+      text: total === 1 ? 'Makes a card' : `Makes a card of all ${total} requests`
+    } as const
+  }
+  return {
+    tone: 'warn',
+    icon: 'alert',
+    text: total === 1 ? 'Makes no card' : `Makes a card of ${cards} of ${total} requests`
+  } as const
 })
 
 const nameError = computed(() => (isPluginName(name.value) ? '' : NAME_RULE))
@@ -89,20 +125,23 @@ const outcomeId = useId()
         :described-by="outcomeId"
         data-test="plugin-source"
       />
-      <div class="plugin-editor__right">
+      <div
+        class="plugin-editor__right"
+        :class="{ 'plugin-editor__right--port': port && picked === OWN }"
+      >
         <div
-          v-if="samples.length"
+          v-if="tried.length"
           class="plugin-editor__try"
         >
           <b>Try on</b>
           <SegmentedControl
-            v-if="samples.length > 1"
+            v-if="tried.length > 1"
             v-model="picked"
             :options="options"
             label="Try on"
             class="plugin-editor__samples"
           />
-          <span v-else>{{ samples[0].label }}</span>
+          <span v-else>{{ tried[0].label }}</span>
           <span
             class="plugin-editor__verdict"
             :class="summary && !isTrying && `plugin-editor__verdict--${summary.tone}`"
@@ -123,6 +162,13 @@ const outcomeId = useId()
           There is no caught request to try it on. The file is still checked when you save it.
         </p>
 
+        <WireInput
+          v-if="port"
+          v-show="picked === OWN"
+          v-model="own"
+          :first="firstBytes"
+        />
+
         <div
           :id="outcomeId"
           class="plugin-editor__outcome"
@@ -132,6 +178,8 @@ const outcomeId = useId()
             v-if="outcome"
             :outcome="outcome"
             :name="name"
+            :source="source"
+            :port="port"
           />
         </div>
       </div>
@@ -152,8 +200,8 @@ const outcomeId = useId()
         role="alert"
         data-test="plugin-name-taken"
       >
-        <span>There is a plugin «{{ name }}» already. Give another name, or replace it: its text stays among the
-          earlier versions.</span>
+        <span>There is a plugin «{{ name }}» already. Give another name, or replace it: its text stays
+          among the earlier versions.</span>
         <AppButton
           :busy="isSaving"
           @click="submit(true)"
@@ -162,7 +210,11 @@ const outcomeId = useId()
         </AppButton>
       </p>
       <p class="plugin-editor__hint">
-        It works from the next request, no restart.
+        {{
+          port
+            ? 'Its port opens at once, no restart. Open connections are closed.'
+            : 'It works from the next request, no restart.'
+        }}
       </p>
       <AppButton
         size="form"
@@ -230,6 +282,11 @@ const outcomeId = useId()
   .plugin-editor__right {
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 0;
+  }
+
+  // The bytes stand between the two.
+  .plugin-editor__right--port {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .plugin-editor__outcome {

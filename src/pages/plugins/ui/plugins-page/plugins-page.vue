@@ -5,16 +5,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
 import {
   caughtGroups,
+  isPortPlugin,
   PluginKeepNote,
+  PluginPortDialog,
   PluginRow,
   PluginSectionTabs,
   usePlugins,
+  type PluginFile,
   type PluginPayload
 } from '@/entities/plugin'
 import { useKindList } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
-import { PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { AppButton, PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import PluginDetail from '../plugin-detail/plugin-detail.vue'
 import PluginsStart from '../plugins-start/plugins-start.vue'
 
@@ -59,6 +62,20 @@ const open = (name: string) => {
   if (name !== asked.value) router.replace({ query: { ...route.query, plugin: name } })
 }
 
+// «Make it work» of a message sends here: its plugin opens in «Edit» on it, once.
+const tryOn = computed(() => (typeof route.query.try === 'string' ? route.query.try : ''))
+const dropTry = () => router.replace({ query: { ...route.query, try: undefined } })
+
+// ---- a new one with a port -------------------------------------------------
+// Servers before plugin ports do not say whether they run in a container.
+const hasPorts = computed(() => listing.value?.container !== undefined)
+const portDialog = ref<{ open: (event?: Event) => void } | null>(null)
+const isPortWanted = ref(false)
+const newPort = () => {
+  if (isPortWanted.value) portDialog.value?.open()
+  isPortWanted.value = true
+}
+
 // ---- actions ---------------------------------------------------------------
 const actionError = ref('')
 const act = async (what: () => Promise<unknown>) => {
@@ -70,8 +87,12 @@ const act = async (what: () => Promise<unknown>) => {
     refresh()
   }
 }
-const removeCurrent = (name: string) => {
-  if (!window.confirm(`Delete the plugin ${name}? Its requests are kept under HTTP again.`)) return
+const removeCurrent = (plugin: PluginFile) => {
+  const { name } = plugin
+  const after = isPortPlugin(plugin)
+    ? 'Its port is closed.'
+    : 'Its requests are kept under HTTP again.'
+  if (!window.confirm(`Delete the plugin ${name}? ${after}`)) return
   return act(async () => {
     await remove(name)
     pane.value = 'rules'
@@ -141,6 +162,8 @@ const removeCurrent = (name: string) => {
         <PluginsStart
           :listing="listing"
           :caught="caught"
+          :ports="hasPorts"
+          @port="newPort"
         />
       </div>
 
@@ -168,6 +191,16 @@ const removeCurrent = (name: string) => {
                   Plugins <span class="rules-page__count">{{ plugins.length }}</span>
                 </h2>
                 <span class="rules-page__muted">the first that takes a request makes the card</span>
+                <AppButton
+                  v-if="hasPorts"
+                  class="plugins-page__new"
+                  icon="plus"
+                  title="For a program that does not send HTTP"
+                  data-test="plugin-new-port"
+                  @click="newPort"
+                >
+                  New with a port
+                </AppButton>
               </div>
               <div class="rules-page__scroll">
                 <SkeletonLoader
@@ -203,8 +236,11 @@ const removeCurrent = (name: string) => {
                   :plugin="current"
                   :dir="listing.dir"
                   :cards="ownCards"
+                  :container="!!listing.container"
+                  :try-on="tryOn"
+                  @tried="dropTry"
                   @toggle="(isOn) => act(() => turn(current!.name, isOn))"
-                  @remove="removeCurrent(current.name)"
+                  @remove="removeCurrent(current)"
                   @changed="refresh"
                 />
                 <StatusPanel
@@ -219,6 +255,12 @@ const removeCurrent = (name: string) => {
           </section>
         </div>
       </template>
+
+      <PluginPortDialog
+        v-if="isPortWanted"
+        ref="portDialog"
+        :present="plugins"
+      />
     </div>
   </PageFrame>
 </template>
@@ -226,6 +268,10 @@ const removeCurrent = (name: string) => {
 <style lang="scss" scoped>
 @use 'src/shared/ui/rule-kit/rule-kit' as *;
 @use 'src/shared/ui/rule-kit/rule-page' as *;
+
+.plugins-page__new {
+  margin-left: auto;
+}
 
 .plugins-page__reason {
   @apply font-mono;

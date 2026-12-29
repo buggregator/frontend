@@ -38,7 +38,8 @@ const isMarkedDump = (headers: Record<string, string[] | string> = {}): boolean 
 /** A caught request a plugin could make a card of; null: it never could. */
 export const caughtRequest = (event: Pick<ServerEvent<unknown>, 'uuid' | 'payload' | 'timestamp'>): CaughtRequest | null => {
   const { request, proxy, mock } = (event.payload ?? {}) as Stored
-  if (!request || proxy || mock || request.body_truncated) return null
+  // TCP: a message on the port of a plugin.
+  if (!request || request.method === 'TCP' || proxy || mock || request.body_truncated) return null
   const body = parse(request.body)
   if (!body) return null
   // Servers before 2.24 stored the path without its leading «/».

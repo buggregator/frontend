@@ -1,6 +1,6 @@
 import { ApiError, useApiRequest } from '@/shared/lib/api-request'
 import { REST_API_URL } from '@/shared/lib/io'
-import type { PluginFile, PluginFileText, PluginListing, PluginTry } from '../types'
+import type { PluginFile, PluginFileText, PluginListing, PluginTry, PluginTryInput } from '../types'
 
 export { ApiError as PluginApiError }
 
@@ -23,8 +23,8 @@ export const usePluginsApi = () => {
       request<PluginFile>(BASE, 'POST', { name, source, overwrite }),
     turn: (name: string, isOn: boolean) => request<PluginFile>(`${one(name)}/${isOn ? 'on' : 'off'}`, 'POST'),
     remove: (name: string) => request<null>(one(name), 'DELETE'),
-    tryOut: (name: string, source: string, event: string) =>
-      request<PluginTry>(`${BASE}/try`, 'POST', { name, source, event }),
+    tryOut: (name: string, source: string, input: PluginTryInput) =>
+      request<PluginTry>(`${BASE}/try`, 'POST', { name, source, ...input }),
     // The saved file, as it is.
     trySaved: (name: string, event: string) => request<PluginTry>(`${BASE}/try`, 'POST', { name, event })
   }

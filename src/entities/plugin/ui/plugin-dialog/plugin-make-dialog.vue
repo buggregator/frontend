@@ -2,7 +2,13 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { askForCard, pluginLink } from '@/shared/lib/plugin-words'
 import { AppButton, AppDialog, EventNote, SegmentedControl, StatusPanel } from '@/shared/ui'
-import { starterPlugin, suggestName, usePlugins, usePluginsApi, type CaughtRequest } from '../../lib'
+import {
+  starterPlugin,
+  suggestName,
+  usePlugins,
+  usePluginsApi,
+  type CaughtRequest
+} from '../../lib'
 import type { PluginFile, PluginSample } from '../../types'
 import { PluginKeepNote } from '../plugin-keep-note'
 import PluginAgent from './plugin-agent.vue'
@@ -23,7 +29,10 @@ const how = ref<'agent' | 'hand'>('agent')
 const isOpen = ref(false)
 const saved = ref<PluginFile | null>(null)
 const api = usePluginsApi()
-const { listing, plugins, state, load } = usePlugins({ every: 2000, isActive: () => isOpen.value && !saved.value })
+const { listing, plugins, state, load } = usePlugins({
+  every: 2000,
+  isActive: () => isOpen.value && !saved.value
+})
 const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 
 const firstName = suggestName(props.request.path)
@@ -39,7 +48,9 @@ const findOurs = async () => {
   isJudging = true
   const mine = judged
   for (const plugin of plugins.value) {
-    if (plugin.state !== 'ok' || mine.get(plugin.name) === plugin.modified_at) continue
+    // One with a port reads no HTTP.
+    if (plugin.listen || plugin.state !== 'ok' || mine.get(plugin.name) === plugin.modified_at)
+      continue
     try {
       const { taken, error } = await api.trySaved(plugin.name, props.request.id)
       const isOurs = taken && !error
@@ -62,7 +73,11 @@ const findOurs = async () => {
 let isNamed = false
 watch([plugins, how], ([list]) => {
   if (state.value !== 'ready' || !isOpen.value) return
-  if (!isNamed && name.value === firstName) name.value = suggestName(props.request.path, list.map((p) => p.name))
+  if (!isNamed && name.value === firstName)
+    name.value = suggestName(
+      props.request.path,
+      list.map((p) => p.name)
+    )
   isNamed = true
   if (how.value === 'agent' && !saved.value) findOurs()
 })
@@ -88,10 +103,17 @@ onMounted(() => open())
 defineExpose({ open })
 
 const sentence = computed(() =>
-  askForCard({ eventId: props.request.id, method: props.request.method, path: props.request.path, name: name.value })
+  askForCard({
+    eventId: props.request.id,
+    method: props.request.method,
+    path: props.request.path,
+    name: name.value
+  })
 )
 const isOff = computed(() => state.value === 'unsupported' || listing.value?.enabled === false)
-const isEditorShown = computed(() => how.value === 'hand' && !saved.value && !isOff.value && state.value !== 'error')
+const isEditorShown = computed(
+  () => how.value === 'hand' && !saved.value && !isOff.value && state.value !== 'error'
+)
 </script>
 
 <template>
@@ -118,8 +140,8 @@ const isEditorShown = computed(() => how.value === 'hand' && !saved.value && !is
           v-if="request.isMarked"
           tone="warn"
         >
-          This request names its type itself (<code>http-dump</code>), and plugins are not asked about such
-          requests. Send it to Buggregator without that name.
+          This request names its type itself (<code>http-dump</code>), and plugins are not asked
+          about such requests. Send it to Buggregator without that name.
         </EventNote>
         <PluginKeepNote :listing="listing" />
       </div>
@@ -150,7 +172,9 @@ const isEditorShown = computed(() => how.value === 'hand' && !saved.value && !is
       <PluginAgent
         v-if="how === 'agent'"
         :sentence="sentence"
-      />
+      >
+        Your agent reads this request, writes the plugin, tries it and shows you the card.
+      </PluginAgent>
       <template v-else>
         <p class="plugin-make__lead">
           This is a small working plugin for your request. Change what you like: the card follows.
