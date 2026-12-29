@@ -133,6 +133,8 @@ describe('formConditions', () => {
   it('leaves out the last field of a cut body', () => {
     expect(pairs('a=1&b=lon', { body_truncated: true })).toEqual([['a', '1']])
     expect(pairs('a=lon', { body_truncated: true })).toEqual([])
+    // the proxy says it in the body itself
+    expect(pairs('a=1&city=Lo\n[truncated]')).toEqual([['a', '1']])
   })
 
   it.each([

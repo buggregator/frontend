@@ -383,11 +383,17 @@ const placeOf = (c: MockCondition) => CONDITION_PLACES.find((p) => p.value === c
 
 .mock-conditions__offer {
   @apply h-auto max-w-full min-w-0 py-1 font-mono;
+  // as tall as the other buttons, taller only for a second line
+  min-height: 28px;
+
+  @media (max-width: 639px) {
+    min-height: var(--f-h-phone);
+  }
 }
 
 .mock-conditions__offer-text {
   // the whole name of a nested field, and its value
-  @apply max-w-80 line-clamp-2 whitespace-normal break-all text-left;
+  @apply max-w-80 line-clamp-2 whitespace-normal break-all text-left leading-tight;
 }
 
 .mock-conditions__error {

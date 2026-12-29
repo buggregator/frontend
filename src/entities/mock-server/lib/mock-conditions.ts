@@ -69,12 +69,16 @@ const pairsServerReads = (body: string): string =>
     .filter((pair) => !pair.includes(';') && !/%(?![0-9a-f]{2})/i.test(pair))
     .join('&')}`
 
+// The proxy marks a body it cut in the text itself, not with `body_truncated`.
+const PROXY_CUT = '\n[truncated]'
+
 // Each field of a captured form as a condition a rule can take, only those the
 // server reads the same. A value too long to compare becomes «is present»; a
 // body cut on the way in loses its last field, which may be cut too.
 export const formConditions = (req: MockHttpDump['request']): MockCondition[] => {
   if (!req.body || !hasForm(req)) return []
-  const body = req.body_truncated ? req.body.slice(0, Math.max(0, req.body.lastIndexOf('&'))) : req.body
+  const isCut = req.body_truncated || req.body.endsWith(PROXY_CUT)
+  const body = isCut ? req.body.slice(0, Math.max(0, req.body.lastIndexOf('&'))) : req.body
   return Object.entries(formFields(pairsServerReads(body)))
     .flatMap(([name, value]) => [...new Set([value].flat())].map((v): MockCondition => ({ in: 'form', name, op: 'equals', value: v })))
     .map((c): MockCondition =>
