@@ -29,6 +29,18 @@ export type TSettings = {
   // Listen ports of the server's ingest points (http, smtp, monolog, var_dumper,
   // proxy, otlp_grpc, otlp_http, xdebug, mcp); only those that are on. Absent on older servers.
   ports?: Record<string, number>,
+  // How an AI agent connects to this server; absent before 2.24.0.
+  mcp?: TMcpSettings,
+}
+
+export type TMcpSettings = {
+  // `token_required`: sign-in is on and the server has no MCP_AUTH_TOKEN yet.
+  state: 'on' | 'off' | 'token_required',
+  // On the address of the page.
+  path: string,
+  // `token`: an agent must send one. The server never sends the token itself.
+  auth: 'none' | 'token',
+  read_only: boolean,
 }
 
 export type TUpdateCheck = {

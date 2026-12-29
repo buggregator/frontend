@@ -4,6 +4,7 @@ import { computed, nextTick, ref, useId } from 'vue'
 import { useEventsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { AppButton, CodeSnippet, IconSvg, tabIdOf, Tabs, TextField } from '@/shared/ui'
+import ConnectAgent from './connect-agent.vue'
 import { fillCode, fillSegments, fillText, usedPorts } from './fill'
 import content from './setup-help.json'
 import type { SetupContent } from './types'
@@ -374,6 +375,8 @@ const what = computed(() => {
       >
         (opens in a new tab)</span></a>
     </footer>
+
+    <ConnectAgent v-if="!section.off" />
   </div>
 </template>
 
