@@ -91,7 +91,8 @@ describe('ready plugins', () => {
 
   it.each([
     ['/webhooks/other', false],
-    ['/hooks/{name}', true]
+    ['/hooks/{name}', true],
+    ['/orders/{order-id}', true]
   ])('the address has the path the plugin takes: %s', async (path, isOpen) => {
     plugins = [{ ...pluginFileMock, name: 'mine', takes: { method: 'POST', path }, taken: 0 }]
     const { page } = await open()

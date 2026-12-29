@@ -61,7 +61,7 @@ export const notTakenWhy = (why: string): string => {
   if (part === 'format') return 'It is JSON or XML, and takes.format asks for the other one.'
   if (part === 'path') return 'The path in takes is another one.'
   if (part === 'headers') return `The header ${name} is not there, or has another value than takes asks for.`
-  if (part === 'body') return `The JSON does not have what takes asks for: ${name}.`
+  if (part === 'body') return `The body does not have what takes asks for: ${name}.`
   if (part === 'match') return 'Its match function said no.'
   return why
 }

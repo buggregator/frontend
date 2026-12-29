@@ -111,6 +111,14 @@ describe('a plugin with a port', () => {
     )
   })
 
+  it('takes requests too, its port is taken: the requests still come', async () => {
+    listing.plugins = [{ ...closedPortMock, takes: { method: 'POST' } }]
+    const { page } = await open()
+    expect(page.get('[data-test="plugin-trouble"]').text()).toContain(
+      'Port 5140 is not open, so no messages reach the plugin. Its requests still do.'
+    )
+  })
+
   it('takes requests too: both are shown, and a request it failed on opens under HTTP', async () => {
     const takes = { method: 'POST', path: '/reports/{name}', format: 'any' as const }
     listing.plugins = [

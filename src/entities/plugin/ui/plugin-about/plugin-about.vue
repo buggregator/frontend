@@ -17,7 +17,7 @@ const props = defineProps<Props>()
 const parts = computed(() => aboutParts(props.source))
 const isAddressMissing = computed(() => props.http && !parts.value.some(({ type }) => type === 'command'))
 const address = computed(() => serverOrigin() + (props.path ?? ''))
-const isPathOpen = computed(() => /\{\w+\}|\*/.test(props.path ?? ''))
+const isPathOpen = computed(() => /\{[^}]+\}|\*/.test(props.path ?? ''))
 </script>
 
 <template>
