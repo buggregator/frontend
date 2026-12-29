@@ -24,20 +24,28 @@ const hasPort = computed(() => isPortPlugin(props.plugin, props.source))
 const closed = computed(() => (props.plugin.listen?.reason ? props.plugin.listen : null))
 
 const failure = computed(() => props.plugin.last_error)
+// One with a port may take requests too: which of the two it failed on.
+const isMessage = computed(() => hasPort.value && failure.value?.via !== 'http')
 const message = computed(() => props.plugin.error || failure.value?.message || '')
 const line = computed(() => errorLine(message.value))
 const eventId = computed(() => (props.plugin.state === 'error' ? '' : (failure.value?.event ?? '')))
 
 const why = (on?: string) =>
-  hasPort.value
+  isMessage.value
     ? plainMessageError(message.value, props.source)
     : plainError(message.value, { source: props.source, on }) || asSentence(message.value)
 
 const failedOnSome = () => {
   const { taken, failed } = props.plugin
   if (!failed)
-    return { head: `The plugin failed on a ${hasPort.value ? 'message' : 'request'}.`, text: why() }
+    return { head: `The plugin failed on a ${isMessage.value ? 'message' : 'request'}.`, text: why() }
   const all = taken + failed
+  if (hasPort.value && props.plugin.takes) {
+    return {
+      head: `The plugin could not read ${failed} of ${all} messages and requests.`,
+      text: `The last one is kept under ${isMessage.value ? 'Cards' : 'HTTP'}. ${why()}`
+    }
+  }
   if (hasPort.value) {
     const head = taken
       ? `The plugin works, but it could not read ${failed} of ${all} messages.`
@@ -64,9 +72,12 @@ const failedOnSome = () => {
 }
 
 const says = computed(() => {
-  const kept = hasPort.value
-    ? 'what arrives is kept under Cards, not read'
-    : 'its requests are kept under HTTP'
+  const isBoth = hasPort.value && !!props.plugin.takes
+  const kept = isBoth
+    ? 'its messages are kept under Cards, not read, and its requests under HTTP'
+    : hasPort.value
+      ? 'what arrives is kept under Cards, not read'
+      : 'its requests are kept under HTTP'
   if (closed.value) {
     return {
       tone: 'err' as const,
@@ -107,6 +118,7 @@ const says = computed(() => {
 const sentence = computed(() => {
   const failed = { plugin: props.plugin.name, message: message.value, eventId: eventId.value }
   if (closed.value) return askForOtherPort(failed)
+  if (props.plugin.state !== 'error' && !isMessage.value) return askToFix(failed)
   if (!hasPort.value) return askToFix(failed)
   return props.plugin.state === 'error' ? askToRepair(failed) : askToFixMessage(failed)
 })
@@ -139,10 +151,10 @@ const sentence = computed(() => {
       <AppButton
         v-if="eventId"
         icon="arrow-right"
-        :to="`/${hasPort ? 'plugin' : 'http-dump'}/${eventId}`"
+        :to="`/${isMessage ? 'plugin' : 'http-dump'}/${eventId}`"
         data-test="plugin-open-request"
       >
-        Open the {{ hasPort ? 'message' : 'request' }}
+        Open the {{ isMessage ? 'message' : 'request' }}
       </AppButton>
     </div>
     <details class="plugin-trouble__more">

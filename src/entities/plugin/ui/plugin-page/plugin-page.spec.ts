@@ -32,6 +32,17 @@ describe('PluginPage', () => {
     expect(block(page(), 'Charge').text()).toContain('Customer')
   })
 
+  it('code of no language is words and wraps, code of a language scrolls', () => {
+    const w = page(pluginCardMock, {
+      blocks: [
+        { type: 'code', title: 'testTotal', code: 'Failed asserting that two arrays are identical.' },
+        { type: 'code', title: 'Query', code: 'select 1', language: 'sql' }
+      ]
+    })
+    expect(block(w, 'testTotal').get('pre').attributes('style')).toContain('pre-wrap')
+    expect(block(w, 'Query').get('pre').attributes('style')).not.toContain('pre-wrap')
+  })
+
   it('markup and addresses of a sender stay text', async () => {
     const w = page()
     // The highlighter loads after the first snippet.

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { computed } from 'vue'
 import { plainError } from '@/shared/lib/plugin-words'
 import { CodeSnippet, EventNote } from '@/shared/ui'
 import { notTakenWhy } from '../../lib'
@@ -7,14 +8,21 @@ import { PluginCard } from '../plugin-card'
 import PluginMessages from './plugin-messages.vue'
 
 // What a try-out gave: the card, or why there is none. `port`: the messages of
-// a plugin with a port of its own.
+// a plugin with a port of its own; it may take requests too.
 type Props = {
   outcome: { result: PluginTry } | { refused: string }
   name: string
   source: string
   port?: boolean
 }
-defineProps<Props>()
+const props = defineProps<Props>()
+
+// A request it took, or did not and says why, has no messages.
+const isOfPort = computed(() => {
+  if (!('result' in props.outcome)) return false
+  const { messages, card, why, taken, error } = props.outcome.result
+  return !!messages || (!!props.port && !card && !why && !(taken && error))
+})
 </script>
 
 <template>
@@ -26,7 +34,7 @@ defineProps<Props>()
     <b>Could not try it.</b> {{ outcome.refused }}
   </EventNote>
   <PluginMessages
-    v-else-if="port || outcome.result.messages"
+    v-else-if="isOfPort"
     :result="outcome.result"
     :name="name"
     :source="source"

@@ -103,6 +103,32 @@ describe('a plugin with a port', () => {
     expect(tried).toEqual([{ name: 'syslog', source: SOURCE, event: FAILED }])
   })
 
+  it.each(['paused', 'stopped'] as const)('takes requests too, %s: where both are kept', async (state) => {
+    listing.plugins = [{ ...failedPortMock, state, takes: { method: 'POST' } }]
+    const { page } = await open()
+    expect(page.get('[data-test="plugin-trouble"]').text()).toContain(
+      'its messages are kept under Cards, not read, and its requests under HTTP'
+    )
+  })
+
+  it('takes requests too: both are shown, and a request it failed on opens under HTTP', async () => {
+    const takes = { method: 'POST', path: '/reports/{name}', format: 'any' as const }
+    listing.plugins = [
+      { ...failedPortMock, takes, last_error: { ...failedPortMock.last_error!, via: 'http' as const } }
+    ]
+    const { page } = await open()
+    const text = page.get('.plugin-detail').text()
+    expect(text).toContain('5140, open')
+    expect(text).toContain('POST /reports/{name}')
+    expect(text).toContain('with JSON or XML')
+    expect(page.get('[data-test="plugin-trouble"]').text()).toContain(
+      'could not read 1 of 5 messages and requests. The last one is kept under HTTP.'
+    )
+    expect(page.get('[data-test="plugin-open-request"]').attributes('href')).toBe(
+      `/http-dump/${FAILED}`
+    )
+  })
+
   it('from the page of a message: «Edit» opens on it, once', async () => {
     const { page, router } = await open('?plugin=syslog&try=e9')
     expect(tried[0]).toMatchObject({ event: 'e9' })

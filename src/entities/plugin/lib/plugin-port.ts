@@ -4,8 +4,11 @@ import type { PluginFile, PluginListen } from '../types'
  * Whether a plugin has a port of its own. `listen` is not there when its file
  * does not load: then its text tells.
  */
-export const isPortPlugin = ({ listen, state }: Pick<PluginFile, 'listen' | 'state'>, source = ''): boolean =>
-  !!listen || (state === 'error' && /^(?:(?!--).)*\blisten\s*=/m.test(source))
+export const isPortPlugin = (
+  { listen, state, error }: Pick<PluginFile, 'listen' | 'state'> & { error?: string },
+  source = ''
+): boolean =>
+  !!listen || ((state === 'error' || (state === 'off' && !!error)) && /^(?:(?!--).)*\blisten\s*=/m.test(source))
 
 /** Why a port is not open, in plain words; empty when the server gives no reason. */
 export const whyPortClosed = ({ port, reason, by }: PluginListen): string => {
@@ -46,4 +49,13 @@ export const suggestPort = (plugins: Pick<PluginFile, 'listen'>[]): number => {
   let port = FIRST_PORT
   while (taken.includes(port)) port++
   return port
+}
+
+/** What becomes of its messages while a plugin is off or gone. */
+export const withoutPlugin = (
+  { listen, takes }: Pick<PluginFile, 'listen' | 'takes'>,
+  hasPort = !!listen
+): string => {
+  if (!hasPort) return 'Its requests are kept under HTTP.'
+  return takes ? 'Its port is closed, and its requests are kept under HTTP.' : 'Its port is closed.'
 }

@@ -58,11 +58,18 @@ export const usePlugins = ({ every = 5000, isActive = () => true }: { every?: nu
     asked++
     put(plugin)
   }
+  // One of the ready plugins of the server.
+  const addReady = async (name: string) => {
+    const plugin = await api.addExample(name)
+    asked++
+    put(plugin)
+    return plugin
+  }
   const remove = async (name: string) => {
     await api.remove(name)
     asked++
     if (listing.value) listing.value = { ...listing.value, plugins: plugins.value.filter((p) => p.name !== name) }
   }
 
-  return { listing, plugins, state, load, refresh, turn, remove }
+  return { listing, plugins, state, load, refresh, turn, addReady, remove }
 }

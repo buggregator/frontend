@@ -46,8 +46,9 @@ export const takesLines = ({ takes, has_match }: Pick<PluginFile, 'takes' | 'has
   const place = [takes?.method, takes?.path].filter(Boolean).join(' ')
   return [
     ...(place ? [place] : []),
+    ...(takes?.format === 'xml' ? ['with XML'] : takes?.format === 'any' ? ['with JSON or XML'] : []),
     ...conditions(takes?.headers, (what) => `with the header ${what}`),
-    ...conditions(takes?.body, (what) => `with ${what} in the JSON`, jsonPath),
+    ...conditions(takes?.body, (what) => `with ${what} in the ${{ json: 'JSON', xml: 'XML', any: 'body' }[takes?.format ?? 'json']}`, jsonPath),
     ...(has_match ? ['and only if its own check (match) says yes'] : [])
   ]
 }
@@ -57,6 +58,7 @@ export const notTakenWhy = (why: string): string => {
   const [part, ...rest] = why.split('.')
   const name = rest.join('.')
   if (part === 'method') return 'The method in takes is another one.'
+  if (part === 'format') return 'It is JSON or XML, and takes.format asks for the other one.'
   if (part === 'path') return 'The path in takes is another one.'
   if (part === 'headers') return `The header ${name} is not there, or has another value than takes asks for.`
   if (part === 'body') return `The JSON does not have what takes asks for: ${name}.`

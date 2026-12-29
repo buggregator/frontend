@@ -111,10 +111,12 @@ const isFlush = computed(
       </table>
     </div>
 
+    <!-- Of no language it is mostly words, the message of a failed test: read, not scrolled. -->
     <CodeSnippet
       v-else-if="known.type === 'code'"
       :code="known.code"
       :language="known.language || 'plaintext'"
+      :wrap="!known.language"
       max-height="60vh"
     />
 

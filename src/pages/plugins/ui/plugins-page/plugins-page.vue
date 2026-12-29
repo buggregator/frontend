@@ -1,16 +1,18 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
 import {
   caughtGroups,
-  isPortPlugin,
   PluginKeepNote,
   PluginPortDialog,
   PluginRow,
   PluginSectionTabs,
+  ReadyPlugins,
   usePlugins,
+  useReadyPlugins,
+  withoutPlugin,
   type PluginFile,
   type PluginPayload
 } from '@/entities/plugin'
@@ -28,8 +30,9 @@ useTitle('Plugins | Buggregator')
 const route = useRoute()
 const router = useRouter()
 
-const { listing, plugins, state, load, refresh, turn, remove } = usePlugins()
+const { listing, plugins, state, load, refresh, turn, addReady, remove } = usePlugins()
 onMounted(load)
+const { ready } = useReadyPlugins(plugins, () => state.value === 'ready' && !!listing.value?.enabled)
 
 const { items: cards } = useKindList(() => EventTypes.Plugin)
 const store = useEventsStore()
@@ -59,7 +62,7 @@ const PANES = computed(() => [
 ])
 const open = (name: string) => {
   pane.value = 'right'
-  if (name !== asked.value) router.replace({ query: { ...route.query, plugin: name } })
+  if (name !== asked.value) return router.replace({ query: { ...route.query, plugin: name } })
 }
 
 // «Make it work» of a message sends here: its plugin opens in «Edit» on it, once.
@@ -87,12 +90,25 @@ const act = async (what: () => Promise<unknown>) => {
     refresh()
   }
 }
+// Turned on, it opens on the right with what to do next; the focus goes there too.
+const detail = ref<{ focus: () => void } | null>(null)
+const adding = ref('')
+let isLeft = false
+onBeforeUnmount(() => (isLeft = true))
+const add = async (name: string) => {
+  adding.value = name
+  await act(async () => {
+    const added = await addReady(name)
+    if (isLeft) return
+    await open(added.name)
+    await nextTick()
+    detail.value?.focus()
+  })
+  adding.value = ''
+}
 const removeCurrent = (plugin: PluginFile) => {
   const { name } = plugin
-  const after = isPortPlugin(plugin)
-    ? 'Its port is closed.'
-    : 'Its requests are kept under HTTP again.'
-  if (!window.confirm(`Delete the plugin ${name}? ${after}`)) return
+  if (!window.confirm(`Delete the plugin ${name}? ${withoutPlugin(plugin)}`)) return
   return act(async () => {
     await remove(name)
     pane.value = 'rules'
@@ -162,7 +178,10 @@ const removeCurrent = (plugin: PluginFile) => {
         <PluginsStart
           :listing="listing"
           :caught="caught"
+          :ready="ready"
+          :adding="adding"
           :ports="hasPorts"
+          @add="add"
           @port="newPort"
         />
       </div>
@@ -218,6 +237,13 @@ const removeCurrent = (plugin: PluginFile) => {
                     @open="open(plugin.name)"
                     @toggle="act(() => turn(plugin.name, plugin.state === 'off'))"
                   />
+                  <ReadyPlugins
+                    v-if="ready.length"
+                    class="plugins-page__ready"
+                    :plugins="ready"
+                    :adding="adding"
+                    @add="add"
+                  />
                 </template>
               </div>
             </section>
@@ -233,6 +259,7 @@ const removeCurrent = (plugin: PluginFile) => {
                 <PluginDetail
                   v-if="current && listing"
                   :key="current.name"
+                  ref="detail"
                   :plugin="current"
                   :dir="listing.dir"
                   :cards="ownCards"
@@ -269,6 +296,10 @@ const removeCurrent = (plugin: PluginFile) => {
 <style lang="scss" scoped>
 @use 'src/shared/ui/rule-kit/rule-kit' as *;
 @use 'src/shared/ui/rule-kit/rule-page' as *;
+
+.plugins-page__ready {
+  margin: 14px 12px;
+}
 
 .plugins-page__new {
   margin-left: auto;

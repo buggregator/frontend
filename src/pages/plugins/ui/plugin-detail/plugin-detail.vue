@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { EventCardMapper } from '@/widgets/ui'
 import {
+  aboutParts,
+  PluginAbout,
   isPortPlugin,
   pluginUse,
   PluginEditDialog,
@@ -9,6 +11,7 @@ import {
   PluginPublishNote,
   portLine,
   takesLines,
+  withoutPlugin,
   usePluginsApi,
   type PluginFile,
   type PluginFileText,
@@ -17,7 +20,7 @@ import {
 } from '@/entities/plugin'
 import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
 import { previewText } from '@/shared/lib/formats/preview-text'
-import { askToChange, askToFixMessage, askToRepair } from '@/shared/lib/plugin-words'
+import { askToChange, askToFix, askToFixMessage, askToRepair } from '@/shared/lib/plugin-words'
 import type { ServerEvent } from '@/shared/types'
 import { AppButton, CodeSnippet, EventNote, KeyValues, SectionCard } from '@/shared/ui'
 import { SwitchField } from '@/shared/ui/fields'
@@ -61,15 +64,19 @@ const hasTrouble = computed(() => isOn.value && (!!props.plugin.error || !!props
 const hasPort = computed(() => isPortPlugin(props.plugin, file.value?.source))
 const takes = computed(() => {
   const { listen } = props.plugin
-  if (!hasPort.value)
-    return [{ label: 'Takes requests', value: takesLines(props.plugin).join('\n') || '—' }]
-  if (!listen) return []
+  // A plugin may have a port and take requests too.
+  const requests =
+    props.plugin.takes || !hasPort.value
+      ? [{ label: 'Takes requests', value: takesLines(props.plugin).join('\n') || '—' }]
+      : []
+  if (!listen) return requests
   return [
     { label: 'Listens on port', value: portLine(props.plugin) },
     { label: 'Connected now', value: listen.connections },
     ...(listen.refused
       ? [{ label: 'Turned away', value: `${listen.refused}, over 64 connections at once` }]
-      : [])
+      : []),
+    ...requests
   ]
 })
 const about = computed(() => [
@@ -86,6 +93,17 @@ const about = computed(() => [
     value: `${props.dir.replace(/[\\/]$/, '')}/${props.plugin.name}.lua${isOn.value ? '' : '.off'}`
   }
 ])
+
+// How to send, from the text of the file: before the first card it is the next
+// thing to do and stands above the facts, after it below the last card.
+const heading = ref<HTMLElement | null>(null)
+defineExpose({ focus: () => heading.value?.focus() })
+const isNew = computed(() => !props.plugin.taken && !props.cards.length)
+const howTo = computed(() => {
+  const source = file.value?.source ?? ''
+  const isSaid = aboutParts(source).some(({ type }) => type === 'command')
+  return isOn.value && (isSaid || (isNew.value && !!props.plugin.takes)) ? source : ''
+})
 
 // ---- edit -----------------------------------------------------------------
 // Taken when «Edit» opens: new messages must not change what a person tries on.
@@ -113,8 +131,10 @@ const samplesNow = (asked: string): PluginSample[] => {
 const sentence = computed(() => {
   if (!hasPort.value) return ''
   const { name, state, error, last_error: failed } = props.plugin
-  if (state !== 'error' && failed)
-    return askToFixMessage({ plugin: name, message: failed.message, eventId: failed.event })
+  if (state !== 'error' && failed) {
+    const ask = failed.via === 'http' ? askToFix : askToFixMessage
+    return ask({ plugin: name, message: failed.message, eventId: failed.event })
+  }
   return error && !props.plugin.listen
     ? askToRepair({ plugin: name, message: error })
     : askToChange(name, samples.value[0]?.id)
@@ -150,7 +170,12 @@ const changed = () => {
 <template>
   <article class="plugin-detail">
     <header class="plugin-detail__head">
-      <h2>{{ plugin.name }}</h2>
+      <h2
+        ref="heading"
+        tabindex="-1"
+      >
+        {{ plugin.name }}
+      </h2>
       <PluginMark :plugin="plugin" />
       <div class="plugin-detail__actions">
         <SwitchField
@@ -186,7 +211,7 @@ const changed = () => {
       @fix="edit(plugin.last_error?.event)"
     />
     <EventNote v-else-if="!isOn">
-      Turned off. {{ hasPort ? 'Its port is closed.' : 'Its requests are kept under HTTP.' }}
+      Turned off. {{ withoutPlugin(plugin, hasPort) }}
     </EventNote>
     <PluginPublishNote
       v-if="container && isOn && plugin.listen"
@@ -198,6 +223,18 @@ const changed = () => {
     >
       {{ plugin.warnings.join('. ') }}
     </EventNote>
+
+    <SectionCard
+      v-if="howTo && isNew"
+      title="What to do next"
+      data-test="plugin-next"
+    >
+      <PluginAbout
+        :source="howTo"
+        :http="!!plugin.takes"
+        :path="plugin.takes?.path"
+      />
+    </SectionCard>
 
     <SectionCard
       title="About"
@@ -225,6 +262,18 @@ const changed = () => {
     >
       {{ pluginUse(plugin) }}. None of them is stored any more.
     </p>
+
+    <SectionCard
+      v-if="howTo && !isNew"
+      title="How to send"
+      data-test="plugin-how-to"
+    >
+      <PluginAbout
+        :source="howTo"
+        :http="!!plugin.takes"
+        :path="plugin.takes?.path"
+      />
+    </SectionCard>
 
     <CodeSnippet
       v-if="file"

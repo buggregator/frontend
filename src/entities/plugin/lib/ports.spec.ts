@@ -63,6 +63,7 @@ describe('the port of a plugin in words', () => {
     expect(isPortPlugin({ state: 'error' }, 'return {\n  listen = { port = 1 },')).toBe(true)
     expect(isPortPlugin({ state: 'error' }, 'return {\n  -- listen = 1\n  takes = {},')).toBe(false)
     // One that loads and has no `listen` reads requests, whatever its text says.
+    expect(isPortPlugin({ state: 'off', error: 'syntax error' }, 'return {\n  listen = { port = 1 },')).toBe(true)
     expect(isPortPlugin({ state: 'ok' }, 'local listen = req.body.listen')).toBe(false)
   })
 

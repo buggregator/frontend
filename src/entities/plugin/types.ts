@@ -43,13 +43,21 @@ export type PluginPayload = {
 export type PluginCondition = string | number | boolean
 
 export type PluginTakes = {
+  // Of the body; left out: JSON.
+  format?: 'json' | 'xml' | 'any'
   method?: string
   path?: string
   headers?: Record<string, PluginCondition>
   body?: Record<string, PluginCondition>
 }
 
-export type PluginError = { message: string; at: string; event: string }
+export type PluginError = {
+  message: string
+  at: string
+  // An HTTP dump, or a message of the port: `via` tells which.
+  event: string
+  via?: 'http' | 'port'
+}
 
 // The TCP port of a plugin.
 export type PluginListen = {
@@ -84,6 +92,16 @@ export type PluginFile = {
   failed: number
   last_taken_at: string | null
   last_error: PluginError | null
+}
+
+// A plugin that comes with the server. Turned on, it is a file like any other.
+export type ReadyPlugin = {
+  name: string
+  // The first line of the comment at the top of `source`.
+  title: string
+  about: string
+  source: string
+  added: boolean
 }
 
 export type PluginFileText = PluginFile & { source: string; versions: PluginVersion[] }

@@ -8,5 +8,6 @@ export type {
   PluginListing,
   PluginPayload,
   PluginSample,
-  PluginVersion
+  PluginVersion,
+  ReadyPlugin
 } from './types'
