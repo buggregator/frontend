@@ -50,6 +50,21 @@ describe('settingsStore.fetchSettings', () => {
     expect(store.update).toBeNull()
   })
 
+  it('keeps how an agent connects; null from a server that does not say', async () => {
+    const mcp = { state: 'on', path: '/mcp', auth: 'none', read_only: false }
+    const answer = (body: object) =>
+      vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(body)))))
+    const store = useSettingsStore()
+
+    answer({ version: '2.24.0', mcp })
+    await store.fetchSettings()
+    expect(store.mcp).toEqual(mcp)
+
+    answer({ version: '2.23.1' })
+    await store.fetchSettings()
+    expect(store.mcp).toBeNull()
+  })
+
   it('keeps the newer release the server found', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({
       version: '2.7.0',
