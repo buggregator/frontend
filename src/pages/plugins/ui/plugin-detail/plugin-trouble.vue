@@ -14,20 +14,20 @@ const message = computed(() => props.plugin.error || failure.value?.message || '
 const line = computed(() => errorLine(message.value))
 const eventId = computed(() => (props.plugin.state === 'error' ? '' : failure.value?.event ?? ''))
 
-const why = (who?: string) =>
-  plainError(message.value, { source: props.source, who }) || asSentence(message.value)
+const why = (on?: string) =>
+  plainError(message.value, { source: props.source, on }) || asSentence(message.value)
 
 const failedOnSome = () => {
   const { taken, failed } = props.plugin
-  if (!failed) return { head: 'The plugin failed on a request.', text: why('The request') }
+  if (!failed) return { head: 'The plugin failed on a request.', text: why() }
   const all = taken + failed
   const kept = failed === 1 ? 'It is kept under HTTP.' : 'They are kept under HTTP.'
-  const text = `${kept} ${why(failed === 1 ? 'It' : 'The last one')}`
+  const text = `${kept} ${why(failed === 1 ? 'this request' : 'the last one')}`
   if (taken) return { head: `The plugin works, but ${failed} of ${all} requests did not become a card.`, text }
   return {
     head: all === 1
-      ? 'The only request of this plugin did not become a card.'
-      : `None of the ${all} requests of this plugin became a card.`,
+      ? 'The only request since Buggregator started did not become a card.'
+      : `None of the ${all} requests since Buggregator started became a card.`,
     text
   }
 }

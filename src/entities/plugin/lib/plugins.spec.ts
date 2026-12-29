@@ -37,6 +37,13 @@ describe('the state of a plugin in words', () => {
     expect(pluginMark({ ...pluginFileMock, ...over })).toMatchObject({ tone, text })
   })
 
+  it.each([
+    [{ jsonrpc: '2.0' }, 'with jsonrpc = 2.0 in the JSON'],
+    [{ 'alerts.0.version': '1.2.3' }, 'with alerts[0].version = 1.2.3 in the JSON']
+  ])('a value keeps its dots: %o', (body, line) => {
+    expect(takesLines({ has_match: false, takes: { body } })).toEqual([line])
+  })
+
   it('what it takes, how much it is used, why it took nothing', () => {
     expect(takesLines({ has_match: true, takes: { method: 'POST', path: '/a', headers: { 'x-sig': true }, body: { object: 'event', live: false, 'alerts.0.status': true } } }))
       .toEqual([

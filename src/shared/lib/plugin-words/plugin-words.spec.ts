@@ -5,9 +5,15 @@ const NIL = "grafana.lua:10: attempt to index a non-table object(nil) with key '
 
 describe('the words about plugins', () => {
   it.each([
-    [NIL, 'The plugin reads «summary» from a part that this request does not have.'],
-    [NIL.replace('nil', 'string'), 'The plugin reads «summary» from a part that is something else in this request.'],
-    ['stripe.lua:9: attempt to index a nil value', 'The plugin reads a part that this request does not have.'],
+    [NIL, 'On this request the plugin looked for «summary» in a part that is not there.'],
+    [NIL.replace('nil', 'string'), 'On this request the plugin looked for «summary» in a value that has no parts.'],
+    ['stripe.lua:9: attempt to index a nil value', 'On this request the plugin looked into a part that is not there.'],
+    ['p.lua:5: cannot perform concat operation between string and nil', 'On this request the plugin joined a text with a value that is not there.'],
+    ['p.lua:5: cannot perform div operation between nil and number', 'On this request the plugin counted with a value that is not there.'],
+    ['p.lua:5: attempt to compare number with nil', 'On this request the plugin compared with a value that is not there.'],
+    ['paused for 30s after a failure (1 in a row): used more than 64 MB of memory', 'The plugin took too much memory.'],
+    ['not run: 16 events already wait for the plugin', 'Too many requests were waiting for the plugin.'],
+    ['not run: the plugin was busy with other events for 2s', 'Too many requests were waiting for the plugin.'],
     ['ran longer than 500ms', 'The plugin took too long.'],
     ['invoices.lua:4:7: syntax error', 'There is a mistake in its text.'],
     ['boom', '']
@@ -15,20 +21,24 @@ describe('the words about plugins', () => {
     expect(plainError(message)).toBe(words)
   })
 
-  const on = (line: string) => plainError(NIL, { source: `${'\n'.repeat(9)}${line}`, who: 'The last one' })
+  const on = (line: string) => plainError(NIL, { source: `${'\n'.repeat(9)}${line}`, on: 'the last one' })
 
   it('names the missing part when the line leaves no doubt', () => {
     expect(on('rows[i] = { a.labels.zone, a.annotations.summary }')).toBe(
-      'The last one has no «annotations», and the plugin reads «annotations.summary».'
+      'On the last one the plugin looked for «annotations.summary» and found no «annotations».'
     )
   })
 
-  it.each(['local s = a.summary', 'x = a.first.summary .. a.second.summary', 'x = a.first.summary .. b.summary', 'x = list[1].summary', ''])(
+  it.each(['local s = a.summary', 'x = a.first.summary .. a.second.summary', 'x = a.first.summary .. b.summary', 'x = list[1].summary', 'x = a["summary"] .. "--" -- a.b.summary', 'x = a.first[k] or a.b.summary', 'a.b.summary = 1', ''])(
     'does not guess the part: %s',
     (line) => {
-      expect(on(line)).toBe('The plugin reads «summary» from a part that the last one does not have.')
+      expect(on(line)).toBe('On the last one the plugin looked for «summary» in a part that is not there.')
     }
   )
+
+  it.each(['queue-jobs', 'memory-alerts', 'timeouts'])('the name of the file is no reason: %s', (name) => {
+    expect(plainError(`${name}.lua:5: boom`)).toBe('')
+  })
 
   it('the line of the file, when the message names one', () => {
     expect(errorLine(NIL)).toBe(10)

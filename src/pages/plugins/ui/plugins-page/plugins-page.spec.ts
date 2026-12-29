@@ -63,7 +63,7 @@ describe('PluginsPage', () => {
     expect(page.get('[data-test="plugin-row-grafana"]').text()).toContain('Failed 3 times')
     const trouble = page.get('[data-test="plugin-trouble"]')
     expect(trouble.text()).toContain('The plugin works, but 3 of 44 requests did not become a card. They are kept under HTTP.')
-    expect(trouble.text()).toContain('The last one has no «annotations», and the plugin reads «annotations.summary».')
+    expect(trouble.text()).toContain('On the last one the plugin looked for «annotations.summary» and found no «annotations».')
     expect(trouble.findAll('.app-button').map((b) => b.text())).toEqual(['Copy for your AI agent', 'Open the request'])
     const details = trouble.get('details')
     expect(details.attributes('open')).toBeUndefined()
@@ -73,9 +73,9 @@ describe('PluginsPage', () => {
   })
 
   it.each([
-    [{ taken: 18, failed: 1 }, 'The plugin works, but 1 of 19 requests did not become a card. It is kept under HTTP. It has no'],
-    [{ taken: 0, failed: 1 }, 'The only request of this plugin did not become a card. It is kept under HTTP. It has no'],
-    [{ taken: 0, failed: 2 }, 'None of the 2 requests of this plugin became a card. They are kept under HTTP. The last one has no'],
+    [{ taken: 18, failed: 1 }, 'The plugin works, but 1 of 19 requests did not become a card. It is kept under HTTP. On this request the plugin looked for'],
+    [{ taken: 0, failed: 1 }, 'The only request since Buggregator started did not become a card. It is kept under HTTP. On this request'],
+    [{ taken: 0, failed: 2 }, 'None of the 2 requests since Buggregator started became a card. They are kept under HTTP. On the last one'],
     [{ taken: 5, failed: 0 }, 'The plugin failed on a request.'],
     [{ state: 'stopped', error: 'stopped after 5 failures in a row, the last: ran longer than 500ms' }, 'Stopped after five failures in a row. The plugin took too long.'],
     [{ last_error: { ...failedPluginMock.last_error, message: 'grafana.lua:3: boom' } }, 'grafana.lua:3: boom.']

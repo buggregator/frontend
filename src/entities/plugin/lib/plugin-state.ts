@@ -35,11 +35,11 @@ export const pluginUse = ({ taken, last_taken_at }: PluginFile): string => {
   return last_taken_at ? `${cards}, last ${fromNow(last_taken_at)}` : cards
 }
 
-const conditions = (fields: PluginTakes['headers'], say: (what: string) => string) =>
-  Object.entries(fields ?? {}).map(([name, value]) => say(value === true ? name : `${name} = ${value}`))
+const conditions = (fields: PluginTakes['headers'], say: (what: string) => string, called = (name: string) => name) =>
+  Object.entries(fields ?? {}).map(([name, value]) => say(value === true ? called(name) : `${called(name)} = ${value}`))
 
 // «alerts.0.status» of the file, as everybody writes it: «alerts[0].status».
-const inJson = (what: string) => `with ${what.replace(/\.(\d+)(?=[. ]|$)/g, '[$1]')} in the JSON`
+const jsonPath = (name: string) => name.replace(/\.(\d+)(?=\.|$)/g, '[$1]')
 
 /** What a plugin takes, a line for each condition. */
 export const takesLines = ({ takes, has_match }: Pick<PluginFile, 'takes' | 'has_match'>): string[] => {
@@ -47,7 +47,7 @@ export const takesLines = ({ takes, has_match }: Pick<PluginFile, 'takes' | 'has
   return [
     ...(place ? [place] : []),
     ...conditions(takes?.headers, (what) => `with the header ${what}`),
-    ...conditions(takes?.body, inJson),
+    ...conditions(takes?.body, (what) => `with ${what} in the JSON`, jsonPath),
     ...(has_match ? ['and only if its own check (match) says yes'] : [])
   ]
 }
