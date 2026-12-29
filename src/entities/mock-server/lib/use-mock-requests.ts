@@ -4,12 +4,14 @@ import { useEventsStore, useProfileStore } from '@/shared/stores'
 import type {
   MockHelpers,
   MockOpenAPIImport,
+  MockOpenAPIOperations,
   MockOpenAPIResult,
   MockPreviewRequest,
   MockPreviewResult,
   MockRequestEvent,
   MockRule,
-  MockRuleInput
+  MockRuleInput,
+  MockService
 } from '../types'
 
 const BASE = `${REST_API_URL}/api/mocks`
@@ -46,8 +48,8 @@ export const useMockRequests = () => {
     return body as T
   }
 
-  const send = <T>(method: string, url: string, payload?: unknown) =>
-    request<T>(url, { method, body: payload === undefined ? undefined : JSON.stringify(payload) })
+  const send = <T>(method: string, url: string, payload?: unknown, signal?: AbortSignal) =>
+    request<T>(url, { method, signal, body: payload === undefined ? undefined : JSON.stringify(payload) })
 
   const getRules = () => request<{ data: MockRule[] }>(BASE).then(({ data }) => data)
 
@@ -66,8 +68,11 @@ export const useMockRequests = () => {
   const preview = (rule: MockRuleInput, sample: MockPreviewRequest) =>
     send<MockPreviewResult>('POST', `${BASE}/preview`, { rule, request: sample })
 
-  const importOpenAPI = (input: MockOpenAPIImport) =>
-    send<MockOpenAPIResult>('POST', `${BASE}/import/openapi`, input)
+  const importOpenAPI = (input: MockOpenAPIImport, signal?: AbortSignal) =>
+    send<MockOpenAPIResult>('POST', `${BASE}/import/openapi`, input, signal)
+  const getServices = () => request<{ data: MockService[] }>(`${BASE}/services`).then(({ data }) => data)
+  const getOperations = (input: MockOpenAPIImport, signal?: AbortSignal) =>
+    send<MockOpenAPIOperations>('POST', `${BASE}/import/openapi/operations`, input, signal)
   // Deletes the stored rules of a group; yaml rules of it stay.
   const deleteGroup = (group: string) =>
     send<{ deleted: number }>('DELETE', `${BASE}/groups/${encodeURIComponent(group)}`)
@@ -82,6 +87,8 @@ export const useMockRequests = () => {
     getHelpers,
     preview,
     importOpenAPI,
+    getServices,
+    getOperations,
     deleteGroup
   }
 }

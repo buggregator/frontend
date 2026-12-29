@@ -828,6 +828,7 @@
       "docs": "https://docs.buggregator.dev/config/mock-server.html",
       "steps": [
         "Point your app's base URL at the address below. Every request shows up here.",
+        "Stripe, OpenAI, PayPal and other known services: press the name on the Mock server page, and its usual methods answer at once.",
         "Click a request and turn it into a rule, or create the rule yourself: method, path, status, body.",
         "Write rule paths without `/mock`."
       ],

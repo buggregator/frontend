@@ -30,7 +30,7 @@ describe('storedGroupSizes', () => {
 })
 
 describe('buildImport', () => {
-  const base = { source: 'paste' as const, spec: 'openapi: 3.0.0', url: 'https://x/spec.json', project: '', group: '', fromServers: true, basePath: '' }
+  const base = { source: 'text' as const, spec: 'openapi: 3.0.0', url: 'https://x/spec.json', project: '', group: '', fromServers: true, basePath: '' }
 
   it('sends the pasted spec only, without empty optional fields', () => {
     expect(buildImport(base)).toEqual({ spec: 'openapi: 3.0.0' })

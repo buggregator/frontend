@@ -158,17 +158,23 @@ export interface MockPreviewResult {
   error: string | null
 }
 
-// POST /api/mocks/import/openapi: exactly one of spec / url. base_path absent
-// = the path of the spec's servers[0].url; "" = no prefix.
+// POST /api/mocks/import/openapi: exactly one of spec / url / service. base_path
+// absent = the path of the spec's servers[0].url; "" = no prefix.
 export interface MockOpenAPIImport {
   spec?: string
   url?: string
+  service?: string
+  // "POST /v1/customers"; absent = the usual ones of a service, else all.
+  operations?: string[]
+  // Keeps the rules the group has, edited ones included; without it the import
+  // replaces the group.
+  add?: boolean
   project?: string
   group?: string
   base_path?: string
 }
 
-export type MockOpenAPIErrors = Partial<Record<'spec' | 'url' | 'project' | 'group' | 'base_path', string>>
+export type MockOpenAPIErrors = Partial<Record<'spec' | 'url' | 'service' | 'operations' | 'project' | 'group' | 'base_path', string>>
 
 export interface MockOpenAPISkip {
   method: string
@@ -181,4 +187,43 @@ export interface MockOpenAPIResult {
   title: string
   rules: MockRule[]
   skipped: MockOpenAPISkip[]
+}
+
+// GET /api/mocks/services: a service that publishes its own OpenAPI spec.
+export interface MockService {
+  id: string
+  name: string
+  description: string
+  // where the spec is
+  url: string
+  // what an import takes when it names none
+  operations: string[]
+}
+
+// POST /api/mocks/import/openapi/operations: what a spec offers; stores nothing.
+export interface MockOpenAPIOperation {
+  // "POST /chat/completions": what `operations` of an import takes
+  operation: string
+  method: string
+  // path of the rule, with the base path
+  path: string
+  name: string
+  summary: string
+  tags: string[]
+  deprecated: boolean
+  recommended: boolean
+}
+
+export interface MockOpenAPIOperations {
+  title: string
+  // the group an import with the same fields goes to
+  group: string
+  base_path: string
+  operations: MockOpenAPIOperation[]
+}
+
+// Where the methods come from: a known service, or a spec of one's own.
+export interface MockMethodSource {
+  input: MockOpenAPIImport
+  service?: MockService
 }

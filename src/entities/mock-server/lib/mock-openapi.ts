@@ -1,8 +1,8 @@
 import type { MockOpenAPIImport, MockRule } from '../types'
 
-// The import form as the person fills it.
+// The form of one's own spec as the person fills it.
 export interface MockImportDraft {
-  source: 'paste' | 'url'
+  source: 'url' | 'file' | 'text'
   spec: string
   url: string
   project: string
@@ -13,7 +13,7 @@ export interface MockImportDraft {
 }
 
 export const emptyImportDraft = (): MockImportDraft => ({
-  source: 'paste',
+  source: 'url',
   spec: '',
   url: '',
   project: '',

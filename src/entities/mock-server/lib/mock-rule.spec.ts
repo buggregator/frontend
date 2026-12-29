@@ -169,3 +169,20 @@ describe('matchPath', () => {
     expect(matchPath('/health', '/healthz')).toBe(false)
   })
 })
+
+describe('a parameter with text around it (Twilio)', () => {
+  const path = '/Accounts/{AccountSid}/Messages/{Sid}.json'
+
+  it('is a valid rule path, coloured and matched as on the server', () => {
+    expect(validateRule({ ...emptyDraft(), path }).path).toBeUndefined()
+    expect(validateRule({ ...emptyDraft(), path: '/a/{Sid.json' }).path).toContain('closing')
+    expect(pathParts('/m/{Sid}.json')).toEqual([
+      { text: '/m/', kind: 'text' },
+      { text: '{Sid}', kind: 'param' },
+      { text: '.json', kind: 'text' }
+    ])
+    expect(matchPath(path, '/Accounts/AC1/Messages/SM1.json')).toBe(true)
+    expect(matchPath(path, '/Accounts/AC1/Messages/SM1.xml')).toBe(false)
+    expect(matchPath(path, '/Accounts/AC1/Messages/.json')).toBe(false)
+  })
+})
