@@ -16,16 +16,18 @@ type Props = {
   // the stored rules of the group
   rules: MockRule[]
   service?: MockService
+  // what the import put in front of the paths of the spec
+  basePath?: string
   skipped?: MockOpenAPISkip[]
   // this server's address, without a slash at the end
   origin: string
   // the project on screen: a test request goes there
   project: string
 }
-const props = withDefaults(defineProps<Props>(), { service: undefined, skipped: () => [] })
+const props = withDefaults(defineProps<Props>(), { service: undefined, basePath: '', skipped: () => [] })
 const emit = defineEmits<{ methods: [event: Event]; close: []; 'create-rule': [rule: MockRuleInput] }>()
 
-const snippet = computed(() => serviceSnippet(props.origin, props.rules, props.service))
+const snippet = computed(() => serviceSnippet(props.origin, props.basePath, props.service))
 const sample = computed(() => sampleRule(props.rules, props.service))
 const tokenRule = computed(() => missingTokenRule(props.rules, props.service))
 const isRandom = computed(() => props.rules.some((r) => r.template))

@@ -17,13 +17,13 @@ describe('operationKey', () => {
 describe('serviceSnippet', () => {
   it('points the client at the mock with the base path the import used', () => {
     expect(basePathOf(openaiMock, [chat])).toBe('/v1')
-    expect(serviceSnippet('http://h:8000', [chat], openaiMock).code).toBe('OPENAI_BASE_URL=http://h:8000/mock/v1')
-    expect(serviceSnippet('http://h:8000', [], stripeMock).code).toContain("'api_base' => 'http://h:8000/mock'")
+    expect(serviceSnippet('http://h:8000', '/v1', openaiMock).code).toBe('OPENAI_BASE_URL=http://h:8000/mock/v1')
+    expect(serviceSnippet('http://h:8000', '', stripeMock).code).toContain("'api_base' => 'http://h:8000/mock'")
   })
 
   it('shows the plain address where no client was tried', () => {
-    expect(serviceSnippet('http://h:8000', [], paypal)).toMatchObject({ title: 'base URL', code: 'http://h:8000/mock' })
-    expect(serviceSnippet('http://h:8000', [chat]).code).toBe('http://h:8000/mock')
+    expect(serviceSnippet('http://h:8000', '', paypal)).toMatchObject({ title: 'base URL', code: 'http://h:8000/mock' })
+    expect(serviceSnippet('http://h:8000', '/api').code).toBe('http://h:8000/mock/api')
   })
 })
 

@@ -57,7 +57,8 @@ const HELP: Record<string, ServiceHelp> = {
 }
 
 // The base path the import put in front of the spec's paths (`/v1` of OpenAI):
-// what a rule has more than the operation it was made from.
+// what a rule has more than the operation it was made from. Only right after
+// one press, which takes the usual methods; the list of methods names it.
 export const basePathOf = (service: MockService, rules: MockRule[]): string => {
   for (const operation of service.operations) {
     const [method, path] = operation.split(' ')
@@ -74,8 +75,8 @@ export interface ServiceSnippet {
 }
 
 // How the app is pointed at the mock. `origin`: this server, without a slash.
-export const serviceSnippet = (origin: string, rules: MockRule[], service?: MockService): ServiceSnippet => {
-  const base = `${origin}/mock${service ? basePathOf(service, rules) : ''}`
+export const serviceSnippet = (origin: string, basePath: string, service?: MockService): ServiceSnippet => {
+  const base = `${origin}/mock${basePath}`
   const snippet = service && HELP[service.id]?.snippet
   return snippet
     ? { title: snippet.title, language: snippet.language, code: snippet.code(base) }

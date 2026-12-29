@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { MockAgentNote, MockServiceShelf, type MockService, type useMockServices } from '@/entities/mock-server'
+import { AppButton } from '@/shared/ui'
 
 // «Mock a service in one press»: the whole page of a newcomer, or the bar over
 // the requests.
@@ -20,7 +21,7 @@ const emit = defineEmits<{
 }>()
 
 // One object for the life of the page.
-const { services, sizes, step, reset } = props.mocks
+const { services, isUnlisted, sizes, step, reset, load } = props.mocks
 </script>
 
 <template>
@@ -47,6 +48,16 @@ const { services, sizes, step, reset } = props.mocks
       </button>
     </div>
 
+    <p
+      v-if="isUnlisted"
+      class="mock-start__unlisted"
+      role="alert"
+    >
+      Could not load the list of services.
+      <AppButton @click="load">
+        Try again
+      </AppButton>
+    </p>
     <MockServiceShelf
       :services="services"
       :sizes="sizes"
@@ -128,6 +139,13 @@ const { services, sizes, step, reset } = props.mocks
   align-items: center;
   justify-content: space-between;
   gap: 0 8px;
+}
+
+.mock-start__unlisted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .mock-start__link {

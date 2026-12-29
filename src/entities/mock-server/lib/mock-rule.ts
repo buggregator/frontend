@@ -12,6 +12,8 @@ export type PathPart = { text: string; kind: 'text' | 'param' | 'wildcard' }
 // A path segment with a parameter in it: `{id}`, or `{Sid}.json` as in Twilio's
 // API. null: a plain segment.
 export const paramSegment = (seg: string): { prefix: string; name: string; suffix: string } | null => {
+  // As the server: from brace to brace is one parameter, `{base}...{head}` too.
+  if (/^\{[^/]+\}$/.test(seg)) return { prefix: '', name: seg, suffix: '' }
   const m = /^([^{}]*)\{([^{}]+)\}([^{}]*)$/.exec(seg)
   return m && { prefix: m[1], name: `{${m[2]}}`, suffix: m[3] }
 }

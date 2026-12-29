@@ -20,7 +20,11 @@ export const useMockTry = () => {
   const error = ref('')
   const busy = ref(false)
 
+  // Only the newest request may write: another service may be shown by then.
+  let runs = 0
+
   const send = async (rule: MockRule, project: string) => {
+    const run = ++runs
     busy.value = true
     error.value = ''
     const started = performance.now()
@@ -36,6 +40,7 @@ export const useMockTry = () => {
         body: hasBody ? '{}' : undefined
       })
       const text = await res.text()
+      if (run !== runs) return
       const lines = (formatJson(text) ?? text).split('\n')
       answer.value = {
         status: res.status,
@@ -44,14 +49,17 @@ export const useMockTry = () => {
         more: Math.max(0, lines.length - SHOWN_LINES)
       }
     } catch {
+      if (run !== runs) return
       answer.value = null
       error.value = 'No answer from Buggregator. Is the server running?'
     } finally {
-      busy.value = false
+      if (run === runs) busy.value = false
     }
   }
 
   const reset = () => {
+    runs++
+    busy.value = false
     answer.value = null
     error.value = ''
   }

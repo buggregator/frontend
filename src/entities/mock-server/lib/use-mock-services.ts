@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref } from 'vue'
 import type { MockOpenAPIImport, MockOpenAPIResult, MockRule, MockService } from '../types'
 import { failureOf, serviceGroup, type MockFailure } from './mock-services'
-import { useMockRequests } from './use-mock-requests'
+import { MockApiError, useMockRequests } from './use-mock-requests'
 
 type Step =
   | { kind: 'idle' }
@@ -19,12 +19,20 @@ export const useMockServices = ({ rules, addToGroup }: Options) => {
   const { getServices } = useMockRequests()
 
   const services = ref<MockService[]>([])
+  // The list could not be read, though the server may have it.
+  const isUnlisted = ref(false)
   const step = ref<Step>({ kind: 'idle' })
   let request: AbortController | null = null
 
   // A server without the list: only a spec of one's own is offered.
   const load = async () => {
-    services.value = await getServices().catch(() => [])
+    isUnlisted.value = false
+    try {
+      services.value = await getServices()
+    } catch (e) {
+      services.value = []
+      isUnlisted.value = !(e instanceof MockApiError && [404, 405].includes(e.status))
+    }
   }
 
   const sizes = computed(() => {
@@ -60,5 +68,5 @@ export const useMockServices = ({ rules, addToGroup }: Options) => {
 
   onScopeDispose(() => request?.abort())
 
-  return { services, sizes, step, load, press, reset }
+  return { services, isUnlisted, sizes, step, load, press, reset }
 }

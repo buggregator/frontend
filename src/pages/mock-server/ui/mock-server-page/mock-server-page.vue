@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PageFrame, SetupHelpButton } from '@/widgets/ui'
 import {
+  basePathOf,
   emptyDraft,
   groupHeaderAt,
   MockAgentNote,
@@ -244,6 +245,8 @@ const countMethods = (group: string, total: number) => {
 
 const showMocked = (made: MockMethodsSaved) => {
   mocks.reset()
+  // A rule being typed stays: the list and the names show what was made.
+  if (view.value.kind === 'edit') return
   setRule(null)
   view.value = { kind: 'mocked', made }
   focusRight()
@@ -255,6 +258,7 @@ const pressService = async (service: MockService) => {
     source: { input: { service: service.id }, service },
     group: result.group,
     name: service.name,
+    basePath: basePathOf(service, rules.value),
     skipped: result.skipped
   })
 }
@@ -708,6 +712,7 @@ onBeforeUnmount(() => {
                 :group="view.made.group"
                 :rules="mockedRules"
                 :service="view.made.source.service"
+                :base-path="view.made.basePath"
                 :skipped="view.made.skipped"
                 :origin="REST_API_URL"
                 :project="activeProjectKey || ''"
@@ -848,6 +853,7 @@ onBeforeUnmount(() => {
       :remove-rules="rulesState.removeRules"
       @saved="showMocked"
       @counted="countMethods"
+      @failed="actionError = $event"
     />
   </PageFrame>
 </template>

@@ -33,10 +33,16 @@ export interface MockMethodsSaved {
   source: MockMethodSource
   group: string
   name: string
+  basePath: string
   skipped: MockOpenAPISkip[]
 }
 const props = defineProps<Props>()
-const emit = defineEmits<{ saved: [result: MockMethodsSaved]; counted: [group: string, total: number] }>()
+const emit = defineEmits<{
+  saved: [result: MockMethodsSaved]
+  counted: [group: string, total: number]
+  // a save that failed after the panel was closed
+  failed: [message: string]
+}>()
 
 type Step = 'form' | 'loading' | 'methods' | 'failed'
 const step = ref<Step>('form')
@@ -56,6 +62,11 @@ const dialog = ref<InstanceType<typeof AppDialog> | null>(null)
 let request: AbortController | null = null
 // Told once the dialog is closed: it gives the focus back to its opener first.
 let saved: MockMethodsSaved | null = null
+
+// A save belongs to the opening it was pressed in: the panel may be closed, or
+// show another service, when it ends.
+let opening = 0
+const basePath = ref('')
 
 const service = computed(() => source.value.service)
 const heading = computed(() => {
@@ -81,6 +92,7 @@ const list = async (): Promise<boolean> => {
   try {
     const found = await getOperations(source.value.input, mine.signal)
     if (request !== mine) return false
+    basePath.value = found.base_path
     title.value = service.value?.name ?? (found.title || 'Your API')
     picker.start({
       operations: found.operations,
@@ -156,6 +168,14 @@ const saveLabel = computed(() => {
 
 const save = async () => {
   if (!picker.canSave || busy.value) return
+  const mine = opening
+  const result: MockMethodsSaved = {
+    source: source.value,
+    group: picker.group,
+    name: title.value,
+    basePath: basePath.value,
+    skipped: []
+  }
   busy.value = true
   saveError.value = ''
   const added = [...picker.added]
@@ -163,19 +183,24 @@ const save = async () => {
   try {
     // Off first: at the limit the new ones fit only into the freed room.
     if (removed.length) await props.removeRules(removed)
-    const result = added.length
-      ? await props.addToGroup({ ...source.value.input, group: picker.group, operations: added })
-      : null
-    saved = { source: source.value, group: picker.group, name: title.value, skipped: result?.skipped ?? [] }
+    if (added.length) {
+      const made = await props.addToGroup({ ...result.source.input, group: result.group, operations: added })
+      result.skipped = made.skipped
+    }
+    if (mine !== opening) return
+    saved = result
     dialog.value?.close()
   } catch (e) {
-    saveError.value = failureOf(e).message
+    const { message } = failureOf(e)
+    if (mine === opening) saveError.value = message
+    else emit('failed', `Could not save the methods of ${result.name}: ${message}`)
   } finally {
-    busy.value = false
+    if (mine === opening) busy.value = false
   }
 }
 
 const onClosed = () => {
+  opening++
   request?.abort()
   request = null
   busy.value = false
