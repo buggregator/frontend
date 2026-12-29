@@ -29,11 +29,20 @@ const {
 const facts = computed(() =>
   [
     { name: 'host', value: isProxy.value ? '' : host.value || props.event.payload.host },
-    { name: 'body', value: bodySize.value && `${bodySize.value}${bodyCut.value ? ', cut' : ''}`, hint: bodyCut.value },
+    {
+      name: 'body',
+      value: bodySize.value && `${bodySize.value}${bodyCut.value ? ', cut' : ''}`,
+      hint: bodyCut.value
+    },
     { name: 'answer', value: responseBodySize.value },
     { name: 'params', value: queryCount.value },
     { name: 'headers', value: headerCount.value },
-    { name: 'rule', value: proxyRule.value && (RULE_ACTION_TEXT[proxyRule.value.action] ?? proxyRule.value.action), hint: proxyRule.value?.rule_name }
+    {
+      name: 'rule',
+      value:
+        proxyRule.value && (RULE_ACTION_TEXT[proxyRule.value.action] ?? proxyRule.value.action),
+      hint: proxyRule.value?.rule_name
+    }
   ].filter((fact) => fact.value)
 )
 </script>
@@ -60,6 +69,10 @@ const facts = computed(() =>
         :title="fact.hint || undefined"
       >{{ fact.name }} <b>{{ fact.value }}</b></span>
       <span v-if="replayedFrom">replay</span>
+      <span
+        v-if="event.payload.plugin_error"
+        :title="event.payload.plugin_error.message"
+      >plugin <b>{{ event.payload.plugin_error.plugin }} failed</b></span>
     </template>
   </PreviewCard>
 </template>

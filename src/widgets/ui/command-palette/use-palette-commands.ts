@@ -33,6 +33,7 @@ const PAGES: PageRow[] = [
   { id: 'ray', words: ['ray dump', 'debug', 'spatie'] },
   { id: 'var-dump', words: ['var dumps', 'symfony'] },
   { id: 'html' },
+  { id: 'plugin', words: ['lua'] },
   { id: 'monolog', words: ['logs', 'logging'] },
   { id: 'broadcast', words: ['pusher', 'reverb', 'websocket', 'echo', 'channels'] },
   { id: 'profiler', words: ['performance', 'xhprof', 'slow'] },

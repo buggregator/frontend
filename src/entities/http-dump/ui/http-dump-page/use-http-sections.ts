@@ -18,7 +18,7 @@ export const useHttpSections = (source: MaybeRefOrGetter<NormalizedEvent<HttpDum
     const props = { event: event.value }
     const place = 'main' as const
     return [
-      !!(payload.error || payload.proxy_rule || payload.mock) && { id: 'notes', label: 'Who answered', component: HttpNotes, props: { payload }, place: 'top' as const },
+      !!(payload.error || payload.proxy_rule || payload.mock || payload.plugin_error) && { id: 'notes', label: 'Who answered', component: HttpNotes, props: { payload }, place: 'top' as const },
       // An answered request opens on its answer.
       hasResponse.value && { id: 'response', label: 'Response', component: HttpResponsePanel, props, place },
       { id: 'request', label: 'Request', component: HttpRequestPanel, props, place },

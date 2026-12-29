@@ -4,6 +4,7 @@ import { normalizeHtmlEvent } from '@/entities/html'
 import { useHttpDump } from '@/entities/http-dump'
 import { useInspector } from '@/entities/inspector'
 import { useMonolog } from '@/entities/monolog'
+import { normalizePluginEvent } from '@/entities/plugin'
 import { useProfiler } from '@/entities/profiler'
 import { useRay } from '@/entities/ray'
 import { useSentry } from '@/entities/sentry'
@@ -34,7 +35,8 @@ const byType = () => {
     [EventTypes.Broadcast]: useBroadcast().normalizeBroadcastEvent,
     [EventTypes.XdebugTrace]: normalizeXdebugTraceEvent,
     [EventTypes.Csp]: normalizeCspEvent,
-    [EventTypes.Html]: normalizeHtmlEvent
+    [EventTypes.Html]: normalizeHtmlEvent,
+    [EventTypes.Plugin]: normalizePluginEvent
   } as Partial<Record<string, Normalize>>
 }
 

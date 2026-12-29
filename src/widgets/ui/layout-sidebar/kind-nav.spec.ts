@@ -23,7 +23,7 @@ const ids = (groups: ReturnType<typeof kindNav>) => groups.map((g) => [g.id, g.i
 describe('kindNav', () => {
   it('groups the data kinds, Sentry extras and tools', () => {
     expect(ids(kindNav(input()))).toEqual([
-      ['app', ['errors', 'traces', 'logs', 'profiles', 'dumps', 'http', 'function-traces', 'html', 'security', 'inspector']],
+      ['app', ['errors', 'traces', 'logs', 'profiles', 'dumps', 'http', 'function-traces', 'html', 'plugins', 'security', 'inspector']],
       ['messages', ['mail', 'sms', 'broadcast']],
       ['sentry-extras', ['sentry-extras']],
       ['tools', ['mock-server', 'xdebug']]

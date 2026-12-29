@@ -41,7 +41,11 @@ const delayOf = (ms?: number) =>
     >
       <b v-if="rule.action !== 'pass'">The real API was not asked.</b>
       The proxy rule
-      <RouterLink :to="{ path: PROXY_RULES_PATH, query: { rule: rule.rule_id } }">{{ rule.rule_name || 'without a name' }}</RouterLink>
+      <RouterLink :to="{ path: PROXY_RULES_PATH, query: { rule: rule.rule_id } }">
+        {{
+          rule.rule_name || 'without a name'
+        }}
+      </RouterLink>
       {{ did }}{{ delayOf(rule.delay_ms) }}.
       <p
         v-if="rule.template_error"
@@ -59,10 +63,14 @@ const delayOf = (ms?: number) =>
     >
       <template v-if="mock.forwarded?.error">
         <b>No answer from the API.</b>
-        The <RouterLink to="/mock-server">mock server</RouterLink> was to pass the request on{{ mock.forwarded.url ? ` to ${mock.forwarded.url}` : '' }}: {{ mock.forwarded.error }}
+        The <RouterLink to="/mock-server">mock server</RouterLink> was to pass the request on{{
+          mock.forwarded.url ? ` to ${mock.forwarded.url}` : ''
+        }}: {{ mock.forwarded.error }}
       </template>
       <template v-else-if="mock.forwarded">
-        The <RouterLink to="/mock-server">mock server</RouterLink> passed it on{{ mock.forwarded.url ? ` to ${mock.forwarded.url}` : '' }}.
+        The <RouterLink to="/mock-server">mock server</RouterLink> passed it on{{
+          mock.forwarded.url ? ` to ${mock.forwarded.url}` : ''
+        }}.
       </template>
       <template v-else-if="mock.matched === false">
         No rule of the <RouterLink to="/mock-server">mock server</RouterLink> fits this request.
@@ -75,6 +83,18 @@ const delayOf = (ms?: number) =>
         class="http-notes__failed"
       >
         The rule's template failed, so the app got a 500: {{ mock.template_error }}
+      </p>
+    </EventNote>
+
+    <EventNote
+      v-if="payload.plugin_error"
+      tone="warn"
+      data-test="http-plugin-error"
+    >
+      <b>The plugin «{{ payload.plugin_error.plugin }}» failed,</b> so the request is shown as it
+      came.
+      <p class="http-notes__failed">
+        {{ payload.plugin_error.message }}
       </p>
     </EventNote>
   </div>

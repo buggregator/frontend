@@ -1,0 +1,50 @@
+{
+  "uuid": "6f0d5a0e-51b6-4d0e-8c51-5b0c3f1f7a10",
+  "type": "plugin",
+  "project": "default",
+  "timestamp": 1798500000,
+  "payload": {
+    "plugin": "stripe",
+    "title": "charge.failed",
+    "labels": [
+      { "text": "failed", "color": "red" },
+      { "text": "stripe", "color": "gray" }
+    ],
+    "blocks": [
+      {
+        "type": "text",
+        "title": "Message",
+        "text": "Your card was declined.\nTry another <b>card</b>."
+      },
+      { "type": "labels", "title": "Tags", "labels": [{ "text": "eu", "color": "blue" }] },
+      {
+        "type": "keyvalue",
+        "title": "Charge",
+        "items": [
+          { "key": "Amount", "value": "2000" },
+          { "key": "Customer", "value": "" },
+          { "key": "Receipt", "value": "javascript:alert(1)" }
+        ]
+      },
+      {
+        "type": "table",
+        "title": "Lines",
+        "columns": ["Item", "Qty"],
+        "rows": [["T-shirt <img src=x onerror=alert(1)>", "2"]]
+      },
+      {
+        "type": "code",
+        "title": "Metadata",
+        "language": "json",
+        "code": "{\n  \"html\": \"<script>alert(1)</script>\"\n}"
+      }
+    ],
+    "request": {
+      "method": "POST",
+      "uri": "/hooks/stripe",
+      "host": "localhost:8000",
+      "headers": { "Content-Type": ["application/json"] },
+      "body": "{\"type\":\"charge.failed\"}"
+    }
+  }
+}

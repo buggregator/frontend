@@ -5,6 +5,7 @@ import { HtmlPage } from '@/entities/html'
 import { HttpDumpPage } from '@/entities/http-dump'
 import { InspectorPage } from '@/entities/inspector'
 import { MonologPage } from '@/entities/monolog'
+import { PluginPage } from '@/entities/plugin'
 import { ProfilerPage } from '@/entities/profiler'
 import { RayPage } from '@/entities/ray'
 import { SentryPage } from '@/entities/sentry'
@@ -39,7 +40,8 @@ const PAGES: Partial<Record<string, Component>> = {
   [EventTypes.Sms]: SmsPage,
   [EventTypes.XdebugTrace]: XdebugTracePage,
   [EventTypes.Csp]: CspPage,
-  [EventTypes.Html]: HtmlPage
+  [EventTypes.Html]: HtmlPage,
+  [EventTypes.Plugin]: PluginPage
 }
 
 const normalize = useNormalizedEvent()

@@ -49,7 +49,7 @@ describe('the menu reaches every page', () => {
     setActivePinia(createPinia())
     useSettingsStore().availableEvents = [
       'sentry', 'ray', 'var-dump', 'inspector', 'monolog', 'smtp', 'sms', 'csp',
-      'html', 'broadcast', 'http-dump', 'profiler', 'xdebug-trace', 'genai'
+      'html', 'broadcast', 'http-dump', 'profiler', 'xdebug-trace', 'genai', 'plugin'
     ]
   })
   afterEach(() => vi.unstubAllGlobals())
