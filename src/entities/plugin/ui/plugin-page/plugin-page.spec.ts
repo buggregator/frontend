@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { normalizePluginEvent } from '../../lib'
-import { pluginCardMock, pluginEdgeMock } from '../../mocks'
+import { failedMessageMock, pluginCardMock, pluginEdgeMock } from '../../mocks'
 import type { PluginPayload } from '../../types'
 import PluginPage from './plugin-page.vue'
 
@@ -56,5 +56,22 @@ describe('PluginPage', () => {
   it('a card without blocks says so', () => {
     expect(page(pluginCardMock, { blocks: [] }).get('[data-test="plugin-empty"]').text()).toContain('stripe')
     expect(page().find('[data-test="plugin-empty"]').exists()).toBe(false)
+  })
+
+  it('a failed message: plain words, what to do, its bytes as text or hex; Lua under closed details', async () => {
+    const w = mount(PluginPage, {
+      props: { event: normalizePluginEvent(failedMessageMock) },
+      global: { stubs: { RouterLink: { props: ['to'], template: '<a :data-to="JSON.stringify(to)"><slot /></a>' } } }
+    })
+    const note = w.get('[data-test="plugin-failed"]')
+    expect(note.text()).toContain('could not read this message. The plugin says: not an RFC 5424 message.')
+    expect(note.get('details').attributes('open')).toBeUndefined()
+    expect(w.findAll('h3').map((h) => h.text())).toEqual(['Message as sent'])
+    const message = w.get('[data-test="plugin-message"]')
+    expect(message.text()).toContain('172.17.0.1:53122')
+    expect(message.text()).toContain('<b>old</b>')
+    expect(message.find('b').exists()).toBe(false)
+    await message.get('[data-test="wire-hex"]').trigger('click')
+    expect(message.text()).toContain('3c 62 3e')
   })
 })

@@ -7,9 +7,10 @@ defineProps<{ sentence: string }>()
 
 <template>
   <p class="plugin-agent__lead">
-    Your agent reads this request, writes the plugin, tries it and shows you the card.
+    <slot />
   </p>
   <CodeSnippet
+    class="plugin-agent__sentence"
     title="Say this to your AI agent"
     :code="sentence"
     wrap
@@ -23,7 +24,8 @@ defineProps<{ sentence: string }>()
     >How to connect <IconSvg
       name="external"
       size="xs"
-    /><span class="sr-only"> (opens in a new tab)</span></a>
+    /><span class="sr-only">
+      (opens in a new tab)</span></a>
   </p>
   <p
     class="plugin-agent__wait"
@@ -41,6 +43,11 @@ defineProps<{ sentence: string }>()
 </template>
 
 <style lang="scss" scoped>
+// The window scrolls, the sentence is not squeezed.
+.plugin-agent__sentence {
+  flex: none;
+}
+
 .plugin-agent__lead {
   font-size: 13px;
 }

@@ -1,12 +1,20 @@
 <script lang="ts" setup>
 import { plainError } from '@/shared/lib/plugin-words'
-import { EventNote } from '@/shared/ui'
+import { CodeSnippet, EventNote } from '@/shared/ui'
 import { notTakenWhy } from '../../lib'
 import type { PluginTry } from '../../types'
 import { PluginCard } from '../plugin-card'
+import PluginMessages from './plugin-messages.vue'
 
-// What a try-out on one request gave: the card, or why there is none.
-defineProps<{ outcome: { result: PluginTry } | { refused: string }; name: string }>()
+// What a try-out gave: the card, or why there is none. `port`: the messages of
+// a plugin with a port of its own.
+type Props = {
+  outcome: { result: PluginTry } | { refused: string }
+  name: string
+  source: string
+  port?: boolean
+}
+defineProps<Props>()
 </script>
 
 <template>
@@ -17,6 +25,12 @@ defineProps<{ outcome: { result: PluginTry } | { refused: string }; name: string
   >
     <b>Could not try it.</b> {{ outcome.refused }}
   </EventNote>
+  <PluginMessages
+    v-else-if="port || outcome.result.messages"
+    :result="outcome.result"
+    :name="name"
+    :source="source"
+  />
   <EventNote
     v-else-if="outcome.result.error"
     tone="err"
@@ -52,6 +66,13 @@ defineProps<{ outcome: { result: PluginTry } | { refused: string }; name: string
     <EventNote v-else>
       The plugin looked at this request and made no card.
     </EventNote>
+    <CodeSnippet
+      v-if="outcome.result.reply"
+      :title="`Reply to the sender: ${outcome.result.reply.status}`"
+      :code="outcome.result.reply.body"
+      wrap
+      data-test="plugin-http-reply"
+    />
   </div>
 </template>
 

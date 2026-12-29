@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
-import type { PluginFile, PluginSample, PluginTry } from '../types'
+import type { PluginFile, PluginSample, PluginTry, PluginTryInput } from '../types'
 import { PluginApiError, usePluginsApi } from './use-plugins-api'
 
 type Options = {
@@ -10,10 +10,17 @@ type Options = {
   wait?: number
 }
 
+const inputOf = ({ id, input }: PluginSample): PluginTryInput => input ?? { event: id }
+const isEmpty = (sample: PluginSample) => !Object.values(inputOf(sample)).join('').trim()
+
+// A card of the request; of a port, every message of the bytes was read.
+const isGood = ({ card, error, messages }: PluginTry) =>
+  messages ? !error && messages.every((m) => !m.error) : !!card
+
 type Outcome = { result: PluginTry } | { refused: string }
 
 /**
- * A text of a plugin before it is saved: it runs on every sample request while
+ * A text of a plugin before it is saved: it runs on every sample while
  * it is typed, nothing is stored. Owns the outcomes and the save.
  */
 export const usePluginDraft = ({ name, source, samples, wait = 400 }: Options) => {
@@ -27,7 +34,8 @@ export const usePluginDraft = ({ name, source, samples, wait = 400 }: Options) =
   const tryAll = async () => {
     const mine = ++run
     clearTimeout(timer)
-    if (!source.value.trim() || !samples.value.length) {
+    const tried = samples.value.filter((sample) => !isEmpty(sample))
+    if (!source.value.trim() || !tried.length) {
       outcomes.value = {}
       isTrying.value = false
       return
@@ -36,9 +44,10 @@ export const usePluginDraft = ({ name, source, samples, wait = 400 }: Options) =
     // One under a wrong name still runs: the name matters only for the save.
     const as = /^[a-z\d][a-z\d_-]{0,63}$/.test(name.value) ? name.value : 'plugin'
     const next = await Promise.all(
-      samples.value.map(async ({ id }): Promise<[string, Outcome]> => {
+      tried.map(async (sample): Promise<[string, Outcome]> => {
+        const { id } = sample
         try {
-          return [id, { result: await api.tryOut(as, source.value, id) }]
+          return [id, { result: await api.tryOut(as, source.value, inputOf(sample)) }]
         } catch (e) {
           return [id, { refused: e instanceof Error ? e.message : 'The try-out did not work' }]
         }
@@ -49,7 +58,7 @@ export const usePluginDraft = ({ name, source, samples, wait = 400 }: Options) =
     isTrying.value = false
   }
 
-  watch([source, () => samples.value.map((s) => s.id).join()], () => {
+  watch([source, () => JSON.stringify(samples.value.map((s) => [s.id, s.input]))], () => {
     run++
     isTrying.value = true
     clearTimeout(timer)
@@ -62,7 +71,7 @@ export const usePluginDraft = ({ name, source, samples, wait = 400 }: Options) =
 
   const verdict = computed(() => {
     const all = Object.values(outcomes.value)
-    const cards = all.filter((o) => 'result' in o && o.result.card).length
+    const cards = all.filter((o) => 'result' in o && isGood(o.result)).length
     return { total: all.length, cards }
   })
 

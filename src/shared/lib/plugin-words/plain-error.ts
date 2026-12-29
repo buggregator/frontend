@@ -53,6 +53,16 @@ export const plainError = (message: string, { source = '', on = 'this request' }
   return REASONS.find(([pattern]) => pattern.test(said))?.[1](on) ?? ''
 }
 
+/** The same for a message on a port; there are always words. */
+export const plainMessageError = (message: string, source = ''): string => {
+  const known = plainError(message, { source, on: 'this message' })
+  if (known) return known.replace('Too many requests', 'Too many messages')
+  // error("…") of the plugin itself: its own words, without the place in the file.
+  const own = message.match(/\.lua:\d+(?::\d+)?: ([^]+)$/)?.[1]
+  if (own) return `The plugin says: ${asSentence(own)}`
+  return asSentence(message.charAt(0).toUpperCase() + message.slice(1))
+}
+
 /** The line of the file a message names: «grafana.lua:10: …». */
 export const errorLine = (message: string): number | null => {
   const line = Number(message.match(/\.lua:(\d+)/)?.[1])

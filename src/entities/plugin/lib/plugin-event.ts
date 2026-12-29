@@ -16,7 +16,8 @@ const firstOf = <T extends PluginBlock['type']>({ blocks }: PluginPayload, type:
   blocks?.find((block): block is BlockOf<T> => block.type === type)
 
 /** What the card says first: the text the plugin put on it, in one line. */
-export const leadText = (payload: PluginPayload): string => previewText(firstOf(payload, 'text')?.text, 200)
+export const leadText = (payload: PluginPayload): string =>
+  payload.error ? 'The plugin could not read it. Its bytes are kept.' : previewText(firstOf(payload, 'text')?.text, 200)
 
 const FACTS = 4
 
