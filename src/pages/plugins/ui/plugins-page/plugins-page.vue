@@ -260,6 +260,7 @@ const removeCurrent = (plugin: PluginFile) => {
         v-if="isPortWanted"
         ref="portDialog"
         :present="plugins"
+        @saved="refresh"
       />
     </div>
   </PageFrame>

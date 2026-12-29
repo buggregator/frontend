@@ -11,6 +11,7 @@ type Props = {
   name: string
   source: string
   samples: PluginSample[]
+  start?: { id: string } | null
   port?: boolean
   sentence?: string
 }
@@ -84,6 +85,7 @@ defineExpose({ open })
       v-model:name="name"
       v-model:source="text"
       :samples="samples"
+      :start="start"
       :port="port"
       existing
       @saved="onSaved"

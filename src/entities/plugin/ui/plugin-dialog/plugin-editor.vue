@@ -12,6 +12,8 @@ import WireInput from './wire-input.vue'
 // port, while it is typed, and the save.
 type Props = {
   samples: PluginSample[]
+  // The sample to show; a new object picks it again.
+  start?: { id: string } | null
   // The text of a saved plugin: its name stays.
   existing?: boolean
   // It has a port of its own: it is tried on bytes too, `firstBytes` to begin with.
@@ -45,6 +47,11 @@ watch(
   (samples) => {
     if (!samples.some((s) => s.id === picked.value)) picked.value = samples[0]?.id ?? ''
   },
+  { immediate: true }
+)
+watch(
+  () => props.start,
+  (start) => start && (picked.value = start.id),
   { immediate: true }
 )
 const options = computed(() => tried.value.map(({ id, label }) => ({ value: id, label })))

@@ -4,8 +4,8 @@ import type { PluginFile, PluginListen } from '../types'
  * Whether a plugin has a port of its own. `listen` is not there when its file
  * does not load: then its text tells.
  */
-export const isPortPlugin = ({ listen }: Pick<PluginFile, 'listen'>, source = ''): boolean =>
-  !!listen || /^(?:(?!--).)*\blisten\s*=/m.test(source)
+export const isPortPlugin = ({ listen, state }: Pick<PluginFile, 'listen' | 'state'>, source = ''): boolean =>
+  !!listen || (state === 'error' && /^(?:(?!--).)*\blisten\s*=/m.test(source))
 
 /** Why a port is not open, in plain words; empty when the server gives no reason. */
 export const whyPortClosed = ({ port, reason, by }: PluginListen): string => {

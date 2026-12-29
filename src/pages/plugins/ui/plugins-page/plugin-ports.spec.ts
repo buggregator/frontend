@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { closedPortMock, failedPortMock, pluginFileMock, portPluginMock } from '@/entities/plugin/mocks'
+import { useEventsStore } from '@/shared/stores'
 import PluginsPage from './plugins-page.vue'
 
 const SOURCE = 'return {\n  listen = { port = 5140, message = "line" },\n}\n'
@@ -206,5 +207,72 @@ describe('a new plugin with a port', () => {
     await settle()
     expect(page.get('[data-test="plugin-saved"]').text()).toContain('«my-port» is saved')
     expect(page.get('[data-test="plugin-saved"]').text()).toContain("printf 'hello\\n' | nc ")
+  })
+})
+
+const ev = (id: string, title: string, n: number) => ({ uuid: id, type: 'plugin', project: 'default', timestamp: 1798500000 + n, payload: { plugin: 'syslog', title, labels: [], blocks: [] } }) as never
+const push = (...e: never[]) => useEventsStore().addList(e)
+const pressed = (page: Page) => page.findAll('.plugin-editor__samples [aria-pressed="true"]').map((b) => b.text())
+const edit = async (page: Page) => { await page.get('[data-test="plugin-edit"]').trigger('click'); await settle() }
+const newPort = async (page: Page) => { await page.get('[data-test="plugin-new-port"]').trigger('click'); await settle() }
+const closeWindow = (page: Page, test: string) => page.get(`[data-test="${test}"]`).element.dispatchEvent(new Event('close'))
+
+describe('while cards keep coming, and after a save', () => {
+  it('a message every 300 ms while a person edits: the typed text is tried', async () => {
+    push(ev('a', 'one', 1))
+    const { page } = await open()
+    await edit(page)
+    await page.get('.plugin-editor textarea').setValue('-- typed')
+    for (let i = 0; i < 20; i++) { push(ev(`m${i}`, `line ${i}`, 10 + i)); await wait(300) }
+    expect(tried.some((t) => t.source === '-- typed')).toBe(true)
+  })
+  it('the picked sample stays when its title comes again', async () => {
+    listing.plugins = [failedPortMock]
+    push(ev('p1', 'PING', 1), ev('s1', 'SET a', 2))
+    const { page } = await open()
+    await edit(page)
+    await page.findAll('.plugin-editor__samples button').find((b) => b.text() === 'PING')!.trigger('click')
+    push(ev('p2', 'PING', 3))
+    await wait(1000)
+    expect(pressed(page)).toEqual(['PING'])
+  })
+  it('«Open the plugin» right after the save', async () => {
+    const { page } = await open()
+    await newPort(page)
+    await page.get('[data-test="plugin-how-hand"]').trigger('click'); await settle()
+    await page.get('[data-test="plugin-save"]').trigger('click'); await settle()
+    await page.get('[data-test="plugin-open-saved"]').trigger('click'); await settle()
+    expect(page.find('[data-test="plugin-gone"]').exists()).toBe(false)
+  })
+  it('«Make it work» opens on the failed message, also when Edit was open before', async () => {
+    push(ev('a', 'one', 1))
+    const { page } = await open()
+    await edit(page)
+    closeWindow(page, 'plugin-edit-dialog')
+    listing.plugins = [failedPortMock]
+    await wait(5000)
+    await page.get('[data-test="plugin-make-it-work"]').trigger('click'); await settle()
+    expect(pressed(page)).toEqual(['The one it failed on'])
+  })
+  it('a plugin of requests with «listen =» in its text', async () => {
+    listing.plugins = [pluginFileMock]
+    const old = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (u, i) => String(u).endsWith('/stripe') ? json({ ...pluginFileMock, source: 'return { takes = {}, parse = function(r)\n local listen = r.body.listen\n end }', versions: [] }) : old(u, i))
+    const { page } = await open()
+    expect(page.get('.plugin-detail').text()).toContain('Takes requests')
+  })
+  it('the agent saved while the window was closed', async () => {
+    const { page } = await open()
+    await newPort(page)
+    closeWindow(page, 'plugin-port-dialog')
+    listing = { ...listing, plugins: [portPluginMock, { ...portPluginMock, name: 'gps', listen: { ...portPluginMock.listen!, port: 4010 } }] }
+    await wait(6000)
+    await newPort(page)
+    expect(page.get('[data-test="plugin-saved"]').text()).toContain('«gps» is saved')
+  })
+  it('opened from a message: the focus goes back to «Edit»', async () => {
+    const { page } = await open('?plugin=syslog&try=e9')
+    closeWindow(page, 'plugin-edit-dialog')
+    expect(document.activeElement).toBe(page.get('[data-test="plugin-edit"]').element)
   })
 })

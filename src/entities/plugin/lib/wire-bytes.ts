@@ -20,10 +20,11 @@ const toBytes = (base64: string): Uint8Array => {
   }
 }
 
-// Whether the cut goes through a character does not matter: `stream` waits for its end.
-const readText = (bytes: Uint8Array): string | null => {
+// Our cut may go through a character: `stream` leaves it out. Bytes that end
+// inside one by themselves are no text.
+const readText = (bytes: Uint8Array, isCut: boolean): string | null => {
   try {
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes, { stream: true })
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes, { stream: isCut })
     // eslint-disable-next-line no-control-regex -- a control character says that this is no text
     return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text) ? null : text
   } catch {
@@ -45,5 +46,6 @@ const hexDump = (bytes: Uint8Array): string => {
 export const wireBytes = (base64 = ''): WireBytes => {
   const all = toBytes(base64)
   const shown = all.subarray(0, MAX_SHOWN)
-  return { size: all.length, isCut: all.length > shown.length, text: readText(shown), hex: hexDump(shown) }
+  const isCut = all.length > shown.length
+  return { size: all.length, isCut, text: readText(shown, isCut), hex: hexDump(shown) }
 }
