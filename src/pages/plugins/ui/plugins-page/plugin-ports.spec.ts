@@ -103,6 +103,14 @@ describe('a plugin with a port', () => {
     expect(tried).toEqual([{ name: 'syslog', source: SOURCE, event: FAILED }])
   })
 
+  it.each(['paused', 'stopped'] as const)('takes requests too, %s: where both are kept', async (state) => {
+    listing.plugins = [{ ...failedPortMock, state, takes: { method: 'POST' } }]
+    const { page } = await open()
+    expect(page.get('[data-test="plugin-trouble"]').text()).toContain(
+      'its messages are kept under Cards, not read, and its requests under HTTP'
+    )
+  })
+
   it('takes requests too: both are shown, and a request it failed on opens under HTTP', async () => {
     const takes = { method: 'POST', path: '/reports/{name}', format: 'any' as const }
     listing.plugins = [

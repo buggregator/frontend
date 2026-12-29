@@ -14,19 +14,20 @@ const here = (command: string) =>
 
 /**
  * The comment at the top of a plugin's file: what it is and how to send to it.
- * A line set in by two spaces or more is a command, as in the ready plugins.
+ * A line set in by two spaces or more is a command, as in the ready plugins;
+ * «name: words» is not.
  */
 export const aboutParts = (source: string): AboutPart[] => {
   const parts: AboutPart[] = []
   let isGoingOn = false
   for (const line of source.split(/\r?\n/)) {
-    if (!line.startsWith('--')) break
+    if (!/^--(?!\[=*\[)/.test(line)) break
     const said = line.slice(2)
     const text = said.trim()
     const last = parts.at(-1)
     if (isGoingOn && last) {
       last.text += `\n${here(said.trimEnd())}`
-    } else if (/^\s{2,}\S/.test(said)) {
+    } else if (/^\s{2,}\S/.test(said) && !/^[\w.-]+:\s/.test(text)) {
       parts.push({ type: 'command', text: here(text) })
     } else if (last?.type === 'text') {
       last.text += `\n${text}`

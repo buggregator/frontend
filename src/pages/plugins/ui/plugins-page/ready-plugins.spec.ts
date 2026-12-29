@@ -89,6 +89,26 @@ describe('ready plugins', () => {
     expect(page.get('[data-test="plugin-next"] [data-test="plugin-address"] code').text()).toBe(window.location.origin)
   })
 
+  it.each([
+    ['/webhooks/other', false],
+    ['/hooks/{name}', true]
+  ])('the address has the path the plugin takes: %s', async (path, isOpen) => {
+    plugins = [{ ...pluginFileMock, name: 'mine', takes: { method: 'POST', path }, taken: 0 }]
+    const { page } = await open()
+    const next = page.get('[data-test="plugin-next"]')
+    expect(next.get('[data-test="plugin-address"] code').text()).toBe(window.location.origin + path)
+    expect(next.text().includes('yours to choose')).toBe(isOpen)
+  })
+
+  it('left while it is being turned on: the next page keeps its address', async () => {
+    const { page, router } = await open()
+    page.get('[data-test="ready-add-reports"]').trigger('click')
+    page.unmount()
+    await router.push('/sentry')
+    await settle()
+    expect(router.currentRoute.value.fullPath).toBe('/sentry')
+  })
+
   it('after the first card the commands stay, below', async () => {
     plugins = [{ ...pluginFileMock, name: 'reports', taken: 2 }]
     const { page } = await open()

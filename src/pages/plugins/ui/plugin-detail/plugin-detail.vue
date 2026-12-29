@@ -232,6 +232,7 @@ const changed = () => {
       <PluginAbout
         :source="howTo"
         :http="!!plugin.takes"
+        :path="plugin.takes?.path"
       />
     </SectionCard>
 
@@ -270,6 +271,7 @@ const changed = () => {
       <PluginAbout
         :source="howTo"
         :http="!!plugin.takes"
+        :path="plugin.takes?.path"
       />
     </SectionCard>
 

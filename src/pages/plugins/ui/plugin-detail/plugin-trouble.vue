@@ -72,9 +72,12 @@ const failedOnSome = () => {
 }
 
 const says = computed(() => {
-  const kept = hasPort.value
-    ? 'what arrives is kept under Cards, not read'
-    : 'its requests are kept under HTTP'
+  const isBoth = hasPort.value && !!props.plugin.takes
+  const kept = isBoth
+    ? 'its messages are kept under Cards, not read, and its requests under HTTP'
+    : hasPort.value
+      ? 'what arrives is kept under Cards, not read'
+      : 'its requests are kept under HTTP'
   if (closed.value) {
     return {
       tone: 'err' as const,

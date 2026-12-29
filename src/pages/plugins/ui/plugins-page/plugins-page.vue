@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useTitle } from '@vueuse/core'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
 import {
@@ -93,10 +93,14 @@ const act = async (what: () => Promise<unknown>) => {
 // Turned on, it opens on the right with what to do next; the focus goes there too.
 const detail = ref<{ focus: () => void } | null>(null)
 const adding = ref('')
+let isLeft = false
+onBeforeUnmount(() => (isLeft = true))
 const add = async (name: string) => {
   adding.value = name
   await act(async () => {
-    await open((await addReady(name)).name)
+    const added = await addReady(name)
+    if (isLeft) return
+    await open(added.name)
     await nextTick()
     detail.value?.focus()
   })

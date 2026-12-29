@@ -27,6 +27,13 @@ describe('aboutParts', () => {
     ])
   })
 
+  it('a list of words is no command, a block comment is not read', () => {
+    expect(aboutParts('-- Takes:\n--   order.created: a card')).toEqual([
+      { type: 'text', text: 'Takes:\norder.created: a card' }
+    ])
+    expect(aboutParts('--[[\n  words\n]]')).toEqual([])
+  })
+
   it('no comment, nothing to say', () => {
     expect(aboutParts('return {}')).toEqual([])
   })
