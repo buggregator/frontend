@@ -58,19 +58,37 @@ describe('PluginsPage', () => {
     document.body.innerHTML = ''
   })
 
-  it('a failed plugin: the reason in plain words, the line, the request, a sentence for an agent', async () => {
+  it('a failed plugin: how many requests, why in the words of the data, what to do; Lua is under closed details', async () => {
     const { page } = await open('?plugin=grafana')
     expect(page.get('[data-test="plugin-row-grafana"]').text()).toContain('Failed 3 times')
-    const trouble = page.get('[data-test="plugin-trouble"]').text()
-    expect(trouble).toContain('It looked for «summary»')
-    expect(trouble).toContain('grafana.lua:3:')
-    expect(page.get('.plugin-excerpt').text()).toContain('annotations.summary')
+    const trouble = page.get('[data-test="plugin-trouble"]')
+    expect(trouble.text()).toContain('The plugin works, but 3 of 44 requests did not become a card. They are kept under HTTP.')
+    expect(trouble.text()).toContain('The last one has no «annotations», and the plugin reads «annotations.summary».')
+    expect(trouble.findAll('.app-button').map((b) => b.text())).toEqual(['Copy for your AI agent', 'Open the request'])
+    const details = trouble.get('details')
+    expect(details.attributes('open')).toBeUndefined()
+    expect(details.text()).toContain('grafana.lua:3:')
+    expect(details.get('.plugin-excerpt').text()).toContain('annotations.summary')
     expect(page.get('[data-test="plugin-open-request"]').attributes('href')).toContain(failedPluginMock.last_error!.event)
+  })
+
+  it.each([
+    [{ taken: 18, failed: 1 }, 'The plugin works, but 1 of 19 requests did not become a card. It is kept under HTTP. It has no'],
+    [{ taken: 0, failed: 1 }, 'The only request of this plugin did not become a card. It is kept under HTTP. It has no'],
+    [{ taken: 0, failed: 2 }, 'None of the 2 requests of this plugin became a card. They are kept under HTTP. The last one has no'],
+    [{ taken: 5, failed: 0 }, 'The plugin failed on a request.'],
+    [{ state: 'stopped', error: 'stopped after 5 failures in a row, the last: ran longer than 500ms' }, 'Stopped after five failures in a row. The plugin took too long.'],
+    [{ last_error: { ...failedPluginMock.last_error, message: 'grafana.lua:3: boom' } }, 'grafana.lua:3: boom.']
+  ])('the box says it for %o', async (over, words) => {
+    listing.plugins = [{ ...failedPluginMock, ...over }]
+    const { page } = await open('?plugin=grafana')
+    const box = page.get('[data-test="plugin-trouble"]').text().replace(/\s+/g, ' ')
+    expect(box.slice(0, box.indexOf('Details'))).toContain(words)
   })
 
   it('a file that does not load names its line and has no request to open', async () => {
     const { page } = await open('?plugin=invoices')
-    expect(page.get('[data-test="plugin-trouble"]').text()).toContain('a mistake at line 4')
+    expect(page.get('[data-test="plugin-trouble"]').text()).toContain('a mistake in its text at line 4')
     expect(page.find('[data-test="plugin-open-request"]').exists()).toBe(false)
   })
 

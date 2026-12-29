@@ -17,6 +17,7 @@ const CARD = { taken: true, why: '', card: { title: 'paid', labels: [], blocks: 
 let plugins: (typeof pluginFileMock)[]
 let takers: string[]
 let lists: number
+let holdTry: Promise<void> | null
 let saves: { overwrite: boolean; name: string }[]
 
 const render = async (of = event(), query = '') => {
@@ -40,11 +41,13 @@ describe('MakeCard', () => {
     saves = []
     takers = ['orders']
     lists = 0
+    holdTry = null
     // happy-dom and jsdom have no modal dialogs.
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       const body = init?.body ? JSON.parse(String(init.body)) : null
       if (url.endsWith('/try')) {
+        if (!('source' in body)) await holdTry
         // A saved file is tried by its name alone.
         const isTaken = 'source' in body || takers.includes(body.name)
         return new Response(JSON.stringify(isTaken ? CARD : { ...CARD, taken: false, why: 'path', card: null }))
@@ -114,6 +117,20 @@ describe('MakeCard', () => {
     await settle()
     expect(lists).toBe(asked)
     await wrapper.get('[data-test="http-make-card"]').trigger('click')
+    await settle()
+    expect(wrapper.get('[data-test="plugin-saved"]').text()).toContain('«orders»')
+  })
+
+  it('«By hand» pressed while the agent’s file is tried: the file is found back on the agent’s tab', async () => {
+    let answer = () => {}
+    holdTry = new Promise((resolve) => { answer = resolve })
+    plugins = [{ ...pluginFileMock, name: 'orders' }]
+    const { wrapper } = await render(event(), '?make=card')
+    await wrapper.get('[data-test="plugin-how-hand"]').trigger('click')
+    answer()
+    await settle()
+    expect(wrapper.find('[data-test="plugin-saved"]').exists()).toBe(false)
+    await wrapper.get('[data-test="plugin-how-agent"]').trigger('click')
     await settle()
     expect(wrapper.get('[data-test="plugin-saved"]').text()).toContain('«orders»')
   })

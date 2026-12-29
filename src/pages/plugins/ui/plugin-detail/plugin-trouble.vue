@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { PluginExcerpt, type PluginFile } from '@/entities/plugin'
-import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
-import { askToFix, errorLine, plainError } from '@/shared/lib/plugin-words'
+import { formatDate } from '@/shared/lib/formats/date-time'
+import { asSentence, askToFix, errorLine, plainError } from '@/shared/lib/plugin-words'
 import { AppButton, CopyButton, EventNote } from '@/shared/ui'
 
-// Why a plugin does not work, or failed on a request: plain words, the message,
-// the line of the file, and the ways out.
+// Why a plugin does not work, or failed on a request, for a person who does not
+// know Lua: what happened to the requests, why, what to do. Lua is in «Details».
 const props = defineProps<{ plugin: PluginFile; source: string }>()
 
 const failure = computed(() => props.plugin.last_error)
@@ -14,17 +14,34 @@ const message = computed(() => props.plugin.error || failure.value?.message || '
 const line = computed(() => errorLine(message.value))
 const eventId = computed(() => (props.plugin.state === 'error' ? '' : failure.value?.event ?? ''))
 
+const why = (who?: string) =>
+  plainError(message.value, { source: props.source, who }) || asSentence(message.value)
+
+const failedOnSome = () => {
+  const { taken, failed } = props.plugin
+  if (!failed) return { head: 'The plugin failed on a request.', text: why('The request') }
+  const all = taken + failed
+  const kept = failed === 1 ? 'It is kept under HTTP.' : 'They are kept under HTTP.'
+  const text = `${kept} ${why(failed === 1 ? 'It' : 'The last one')}`
+  if (taken) return { head: `The plugin works, but ${failed} of ${all} requests did not become a card.`, text }
+  return {
+    head: all === 1
+      ? 'The only request of this plugin did not become a card.'
+      : `None of the ${all} requests of this plugin became a card.`,
+    text
+  }
+}
+
 const says = computed(() => {
-  const why = plainError(message.value)
-  const kept = 'Its requests are kept as HTTP dumps.'
+  const kept = 'its requests are kept under HTTP'
   switch (props.plugin.state) {
     case 'error':
       return {
         tone: 'err' as const,
-        head: 'The file cannot be used.',
+        head: 'The plugin does not work: Buggregator cannot read its file.',
         text: line.value
-          ? `There is a mistake at line ${line.value} or just before it. Save the file again, and Buggregator reads it at once.`
-          : `${why} Save the file again, and Buggregator reads it at once.`.trim()
+          ? `There is a mistake in its text at line ${line.value} or just before it. Until it is fixed, ${kept}.`
+          : `${why()} Until it is fixed, ${kept}.`
       }
     case 'paused':
       return {
@@ -32,42 +49,35 @@ const says = computed(() => {
         head: props.plugin.paused_until
           ? `Paused until ${formatDate(props.plugin.paused_until, 'HH:mm:ss')}.`
           : 'Paused.',
-        text: `${why} It rests for a while and does not hold up the others. ${kept} A changed file starts it at once.`.trim()
+        text: `${why()} It rests, so that the other plugins do not wait for it. Until then ${kept}.`
       }
     case 'stopped':
       return {
         tone: 'err' as const,
         head: 'Stopped after five failures in a row.',
-        text: `${why} ${kept} A changed file starts it again.`.trim()
+        text: `${why()} Until its file is changed, ${kept}.`
       }
     default:
-      return {
-        tone: 'warn' as const,
-        head: `Failed ${fromNow(failure.value?.at)}.`,
-        text: `${why} The request is kept as an HTTP dump.`.trim()
-      }
+      return { tone: 'warn' as const, ...failedOnSome() }
   }
 })
 </script>
 
 <template>
-  <div class="plugin-trouble">
-    <EventNote
-      :tone="says.tone"
-      :icon="plugin.state === 'paused' ? 'pause' : undefined"
-      data-test="plugin-trouble"
-    >
-      <b>{{ says.head }}</b> {{ says.text }}
-      <p class="plugin-trouble__message">
-        {{ message }}
-      </p>
-    </EventNote>
-    <PluginExcerpt
-      v-if="line && source"
-      :source="source"
-      :line="line"
-    />
+  <EventNote
+    :tone="says.tone"
+    :icon="plugin.state === 'paused' ? 'pause' : undefined"
+    data-test="plugin-trouble"
+  >
+    <b>{{ says.head }}</b> {{ says.text }}
     <div class="plugin-trouble__actions">
+      <CopyButton
+        primary
+        icon="agent"
+        label="Copy for your AI agent"
+        hint="A sentence that asks your agent to fix the plugin"
+        :text="askToFix({ plugin: plugin.name, message, eventId })"
+      />
       <AppButton
         v-if="eventId"
         icon="arrow-right"
@@ -76,20 +86,46 @@ const says = computed(() => {
       >
         Open the request
       </AppButton>
-      <CopyButton
-        icon="agent"
-        label="Copy for your AI agent"
-        :text="askToFix({ plugin: plugin.name, message, eventId })"
-      />
     </div>
-  </div>
+    <details class="plugin-trouble__more">
+      <summary>Details</summary>
+      <p class="plugin-trouble__message">
+        {{ message }}
+      </p>
+      <p v-if="failure">
+        The last failure: {{ formatDate(failure.at) }}
+      </p>
+      <PluginExcerpt
+        v-if="line && source"
+        :source="source"
+        :line="line"
+      />
+    </details>
+  </EventNote>
 </template>
 
 <style lang="scss" scoped>
-.plugin-trouble {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+.plugin-trouble__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.plugin-trouble__more {
+  margin-top: 8px;
+
+  summary {
+    width: fit-content;
+    color: var(--text-2);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .plugin-excerpt {
+    margin-top: 6px;
+    background: var(--card);
+  }
 }
 
 .plugin-trouble__message {
@@ -97,11 +133,5 @@ const says = computed(() => {
 
   color: var(--err);
   font-size: 12px;
-}
-
-.plugin-trouble__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 </style>

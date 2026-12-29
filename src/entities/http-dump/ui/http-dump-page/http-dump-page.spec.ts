@@ -44,8 +44,10 @@ describe('HttpDumpPage: a plugin that failed', () => {
   it('says which one and why, as text', () => {
     const w = open(httpDumpMock, { plugin_error: { plugin: 'stripe', message: 'stripe.lua:9: <b>nil</b>' } })
     const note = w.get('[data-test="http-plugin-error"]')
-    expect(note.text()).toContain('The plugin «stripe» failed')
-    expect(note.text()).toContain('stripe.lua:9: <b>nil</b>')
+    expect(note.text()).toContain('This request did not become a card.')
+    expect(note.text()).toContain('«stripe»')
+    expect(note.get('details').attributes('open')).toBeUndefined()
+    expect(note.get('details').text()).toContain('stripe.lua:9: <b>nil</b>')
     expect(open().find('[data-test="http-plugin-error"]').exists()).toBe(false)
   })
 })

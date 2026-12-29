@@ -71,7 +71,7 @@ const act = async (what: () => Promise<unknown>) => {
   }
 }
 const removeCurrent = (name: string) => {
-  if (!window.confirm(`Delete the plugin ${name}? Its requests come as HTTP dumps again.`)) return
+  if (!window.confirm(`Delete the plugin ${name}? Its requests are kept under HTTP again.`)) return
   return act(async () => {
     await remove(name)
     pane.value = 'rules'

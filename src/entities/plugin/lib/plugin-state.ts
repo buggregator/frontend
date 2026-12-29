@@ -10,7 +10,7 @@ const times = (n: number) => (n === 1 ? 'once' : `${n} times`)
 export const pluginMark = (plugin: PluginFile): Mark => {
   switch (plugin.state) {
     case 'error':
-      return { tone: 'err', icon: 'error', text: 'File does not load' }
+      return { tone: 'err', icon: 'error', text: 'Does not work' }
     case 'paused':
       return {
         tone: 'warn',
@@ -35,19 +35,20 @@ export const pluginUse = ({ taken, last_taken_at }: PluginFile): string => {
   return last_taken_at ? `${cards}, last ${fromNow(last_taken_at)}` : cards
 }
 
-const conditions = (what: string, fields: PluginTakes['headers']) =>
-  Object.entries(fields ?? {}).map(([name, value]) =>
-    value === true ? `${what} ${name}` : `${what} ${name} = ${value}`
-  )
+const conditions = (fields: PluginTakes['headers'], say: (what: string) => string) =>
+  Object.entries(fields ?? {}).map(([name, value]) => say(value === true ? name : `${name} = ${value}`))
+
+// «alerts.0.status» of the file, as everybody writes it: «alerts[0].status».
+const inJson = (what: string) => `with ${what.replace(/\.(\d+)(?=[. ]|$)/g, '[$1]')} in the JSON`
 
 /** What a plugin takes, a line for each condition. */
 export const takesLines = ({ takes, has_match }: Pick<PluginFile, 'takes' | 'has_match'>): string[] => {
   const place = [takes?.method, takes?.path].filter(Boolean).join(' ')
   return [
     ...(place ? [place] : []),
-    ...conditions('header', takes?.headers),
-    ...conditions('JSON', takes?.body),
-    ...(has_match ? ['and what its match function says'] : [])
+    ...conditions(takes?.headers, (what) => `with the header ${what}`),
+    ...conditions(takes?.body, inJson),
+    ...(has_match ? ['and only if its own check (match) says yes'] : [])
   ]
 }
 

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
-import { askToFix, plainError, pluginLink } from '@/shared/lib/plugin-words'
+import { asSentence, askToFix, plainError, pluginLink } from '@/shared/lib/plugin-words'
 import { AppButton, CopyButton, EventNote } from '@/shared/ui'
 import { PROXY_RULES_PATH } from '../../lib'
 import type { HttpDump, HttpDumpProxyRule } from '../../types'
@@ -20,6 +20,10 @@ const DID: Record<HttpDumpProxyRule['action'], string> = {
 const rule = computed(() => props.payload.proxy_rule)
 const mock = computed(() => props.payload.mock)
 const did = computed(() => rule.value && (DID[rule.value.action] ?? rule.value.action))
+const pluginWhy = computed(() => {
+  const message = props.payload.plugin_error?.message ?? ''
+  return plainError(message) || asSentence(message)
+})
 const delayOf = (ms?: number) =>
   ms ? `, after a delay of ${formatDuration(ms, { unit: 'ms', style: 'compact' })}` : ''
 </script>
@@ -92,12 +96,15 @@ const delayOf = (ms?: number) =>
       tone="warn"
       data-test="http-plugin-error"
     >
-      <b>The plugin «{{ payload.plugin_error.plugin }}» failed,</b> so the request is shown as it
-      came. {{ plainError(payload.plugin_error.message) }}
-      <p class="http-notes__failed">
-        {{ payload.plugin_error.message }}
-      </p>
+      <b>This request did not become a card.</b> The plugin «{{ payload.plugin_error.plugin }}»
+      failed on it, so you see it as it came. {{ pluginWhy }}
       <div class="http-notes__actions">
+        <CopyButton
+          primary
+          icon="agent"
+          label="Copy for your AI agent"
+          :text="askToFix({ ...payload.plugin_error, eventId })"
+        />
         <AppButton
           icon="plug"
           :to="pluginLink(payload.plugin_error.plugin)"
@@ -105,12 +112,13 @@ const delayOf = (ms?: number) =>
         >
           Open the plugin
         </AppButton>
-        <CopyButton
-          icon="agent"
-          label="Copy for your AI agent"
-          :text="askToFix({ ...payload.plugin_error, eventId })"
-        />
       </div>
+      <details class="http-notes__more">
+        <summary>Details</summary>
+        <p class="http-notes__failed">
+          {{ payload.plugin_error.message }}
+        </p>
+      </details>
     </EventNote>
   </div>
 </template>
@@ -121,6 +129,17 @@ const delayOf = (ms?: number) =>
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
+}
+
+.http-notes__more {
+  margin-top: 8px;
+
+  summary {
+    width: fit-content;
+    color: var(--text-2);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
 }
 
 .http-notes__failed {

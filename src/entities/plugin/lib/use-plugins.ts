@@ -29,7 +29,7 @@ export const usePlugins = ({ every = 5000, isActive = () => true }: { every?: nu
       if (mine !== asked) return
       if (e instanceof PluginApiError && e.unsupported) state.value = 'unsupported'
       // A list on screen stays through one lost answer.
-      else if (!listing.value) state.value = 'error'
+      else state.value = listing.value ? 'ready' : 'error'
     }
   }
   const load = () => {

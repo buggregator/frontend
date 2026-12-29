@@ -29,7 +29,7 @@ describe('the state of a plugin in words', () => {
     [{}, 'ok', 'Works'],
     [{ failed: 3, last_error: { message: 'x', at: '', event: '' } }, 'warn', 'Failed 3 times'],
     [{ failed: 1, last_error: { message: 'x', at: '', event: '' } }, 'warn', 'Failed once'],
-    [{ state: 'error' as const }, 'err', 'File does not load'],
+    [{ state: 'error' as const }, 'err', 'Does not work'],
     [{ state: 'paused' as const, paused_until: '2026-12-29T19:06:00' }, 'warn', 'Paused until 19:06:00'],
     [{ state: 'stopped' as const }, 'err', 'Stopped'],
     [{ state: 'off' as const, last_error: { message: 'x', at: '', event: '' } }, 'off', 'Off']
@@ -38,8 +38,11 @@ describe('the state of a plugin in words', () => {
   })
 
   it('what it takes, how much it is used, why it took nothing', () => {
-    expect(takesLines({ has_match: true, takes: { method: 'POST', path: '/a', headers: { 'x-sig': true }, body: { object: 'event', live: false } } }))
-      .toEqual(['POST /a', 'header x-sig', 'JSON object = event', 'JSON live = false', 'and what its match function says'])
+    expect(takesLines({ has_match: true, takes: { method: 'POST', path: '/a', headers: { 'x-sig': true }, body: { object: 'event', live: false, 'alerts.0.status': true } } }))
+      .toEqual([
+        'POST /a', 'with the header x-sig', 'with object = event in the JSON', 'with live = false in the JSON',
+        'with alerts[0].status in the JSON', 'and only if its own check (match) says yes'
+      ])
     expect(takesLines({ has_match: false, takes: null })).toEqual([])
     expect(pluginUse({ ...pluginFileMock, taken: 0 })).toBe('no cards yet')
     expect(pluginUse({ ...pluginFileMock, taken: 1, last_taken_at: null })).toBe('1 card')
@@ -88,6 +91,16 @@ describe('usePlugins', () => {
     vi.stubGlobal('fetch', vi.fn(() => json({ error: 'x' }, 500)))
     await load()
     expect(state.value).toBe('error')
+  })
+
+  it('a list on screen stays ready when the next load is lost', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => json(listing())))
+    const { plugins, state, load } = inScope(() => usePlugins())
+    await load()
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('lost'))))
+    await load()
+    expect(state.value).toBe('ready')
+    expect(plugins.value).toHaveLength(1)
   })
 
   it('an answer asked before a switch does not turn it back', async () => {

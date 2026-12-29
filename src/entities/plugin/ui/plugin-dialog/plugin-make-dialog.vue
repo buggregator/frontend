@@ -42,10 +42,13 @@ const findOurs = async () => {
     if (plugin.state !== 'ok' || mine.get(plugin.name) === plugin.modified_at) continue
     try {
       const { taken, error } = await api.trySaved(plugin.name, props.request.id)
-      mine.set(plugin.name, plugin.modified_at)
-      // Somebody typing here is not thrown out, nor is a window opened again.
-      if (mine !== judged || !isOpen.value || saved.value || how.value !== 'agent') break
-      if (taken && !error) {
+      const isOurs = taken && !error
+      // Somebody typing here is not thrown out, nor is a window opened again:
+      // the file is found when the person is back on the agent's tab.
+      const isWaiting = mine === judged && isOpen.value && !saved.value && how.value === 'agent'
+      if (!isOurs || isWaiting) mine.set(plugin.name, plugin.modified_at)
+      if (!isWaiting) break
+      if (isOurs) {
         done(plugin)
         break
       }

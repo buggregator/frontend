@@ -51,7 +51,7 @@ const hasTrouble = computed(
   () => isOn.value && (!!props.plugin.error || !!props.plugin.last_error)
 )
 const about = computed(() => [
-  { label: 'Takes', value: takesLines(props.plugin).join('\n') || '—' },
+  { label: 'Takes requests', value: takesLines(props.plugin).join('\n') || '—' },
   { label: 'Cards made', value: props.plugin.taken },
   { label: 'Failed', value: props.plugin.failed },
   { label: 'Last card', value: props.plugin.last_taken_at ? fromNow(props.plugin.last_taken_at) : 'none yet' },
@@ -117,10 +117,10 @@ const changed = () => {
     <PluginTrouble
       v-if="hasTrouble"
       :plugin="plugin"
-      :source="file?.source ?? ''"
+      :source="file?.modified_at === plugin.modified_at ? file.source : ''"
     />
     <EventNote v-else-if="!isOn">
-      Turned off. Its requests come as HTTP dumps.
+      Turned off. Its requests are kept under HTTP.
     </EventNote>
     <EventNote
       v-if="plugin.warnings?.length"
