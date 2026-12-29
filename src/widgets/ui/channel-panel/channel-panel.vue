@@ -11,7 +11,7 @@ import { useEventsStore, useSettingsStore } from '@/shared/stores'
 import { useConnectionStore } from '@/shared/stores/connections'
 import { EventTypes, RouteName } from '@/shared/types'
 import { AppButton, BugPattern } from '@/shared/ui'
-import { useSetupValues } from '../setup-guide'
+import { ConnectAgent, useSetupValues } from '../setup-guide'
 import ChannelCard from './channel-card.vue'
 import { buildChannelGroups, type Channel } from './channels'
 import FirstAddress from './first-address.vue'
@@ -294,6 +294,12 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
       </div>
     </div>
 
+    <!-- After the app's own first step and the list its button opens. -->
+    <ConnectAgent
+      title-tag="h2"
+      class="channel-panel__agent"
+    />
+
     <nav
       class="channel-panel__foot"
       aria-label="Links"
@@ -427,6 +433,11 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 
 .channel-panel__grid {
   @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3;
+}
+
+// As wide as the first step above it.
+.channel-panel__agent.channel-panel__agent {
+  max-width: 620px;
 }
 
 .channel-panel__foot {

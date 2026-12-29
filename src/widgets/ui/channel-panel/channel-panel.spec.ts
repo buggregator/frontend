@@ -230,4 +230,17 @@ describe('ChannelPanel', () => {
     vi.unstubAllGlobals()
     wrapper.unmount()
   })
+  it('offers to connect an agent after the first step of the app', async () => {
+    useSettingsStore().mcp = { state: 'on', path: '/mcp', auth: 'none', read_only: false }
+    const wrapper = await render()
+    await vi.dynamicImportSettled()
+    await flushPromises()
+
+    const agent = wrapper.get('[data-test="connect-agent"]').element
+    const first = wrapper.get('[data-test="channel-panel-test-event"]').element
+    expect(first.compareDocumentPosition(agent)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // Straight under the page's h1: no heading level is skipped.
+    expect(agent.querySelector('h2')?.textContent?.trim()).toBe('Connect an agent')
+    wrapper.unmount()
+  })
 })

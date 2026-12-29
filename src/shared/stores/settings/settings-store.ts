@@ -2,7 +2,7 @@ import {defineStore} from "pinia";
 import {IDE_KEY_DEFAULT, IDE_KEYS} from "../../constants";
 import {REST_API_URL} from "../../lib/io/constants";
 import {describeLoadError} from "../../lib/io/request-result";
-import {EventTypes, type FilePathMapping, type TSettings} from "../../types";
+import {EventTypes, type FilePathMapping, type TMcpSettings, type TSettings} from "../../types";
 import {THEME_MODES, type NavVariant} from "./constants";
 import {
   getStoredEventsCountVisibility,
@@ -65,6 +65,8 @@ export const useSettingsStore = defineStore("settingsStore", {
     availableEvents: [] as string[],
     // From /api/settings `ports`; null on older servers (setup help uses defaults).
     ports: null as Record<string, number> | null,
+    // How an AI agent connects (MCP); null on servers before 2.24.0.
+    mcp: null as TMcpSettings | null,
     isActiveFilePathMapping: getStoredIsActiveCustomFilePathMapping() || false,
     customFilePathMapping: getStoredCustomFilePathMapping() || [],
     // Left-menu entries turned off in Settings › Menu; their events are still stored.
@@ -109,6 +111,7 @@ export const useSettingsStore = defineStore("settingsStore", {
       this.update = toUpdateInfo(settings?.update)
 
       this.ports = settings?.ports ?? null
+      this.mcp = settings?.mcp ?? null
 
       // TODO: meed to move to the events store
       // The server's enabled modules: top-level `events`; `client.events` on
