@@ -126,3 +126,42 @@ it('the list of services fails: says so and loads it again', async () => {
   await btn(w, 'Try again').trigger('click'); await flushPromises()
   expect(w.find('[data-test="mock-service-stripe"]').exists()).toBe(true)
 })
+
+it('E: one press: the address is of the service pressed, not of another rule with the same ending', async () => {
+  const stub = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (url, init) => {
+    if (String(url).endsWith('/import/openapi')) {
+      const added = openaiMock.operations.map((op) => ruleMock(op.replace(' ', ' /v1'), { group: 'openapi:OpenAI' }))
+      rules = [...rules, ...added]
+      return json({ group: 'openapi:OpenAI', title: 'x', rules: added, skipped: [] })
+    }
+    return stub(url, init)
+  })
+  rules = [ruleMock('POST /openrouter/api/v1/chat/completions', { group: '' })]
+  const w = await open()
+  await w.get('[data-test="mock-service-openai"]').trigger('click'); await flushPromises(); await flushPromises()
+  expect(w.get('.mock-service-result').text()).toContain('/mock/v1')
+  expect(w.get('.mock-service-result').text()).not.toContain('/mock/openrouter')
+})
+
+it('F: a save that fails after the panel was closed is told on the page and leaves the next panel alone', async () => {
+  rules = [ruleMock('POST /v1/customers'), ruleMock('POST /v1/payment_intents')]
+  const w = await open()
+  await w.get('[data-test="mock-service-stripe"]').trigger('click'); await flushPromises()
+  const box = w.findAll<HTMLInputElement>('.mock-method-list__row input').find((i) => i.element.closest('label')!.textContent!.includes('List all customers'))!
+  await box.setValue(true)
+  const stub = vi.mocked(fetch).getMockImplementation()!
+  let go = () => {}
+  const late = new Promise<void>((r) => (go = r))
+  vi.mocked(fetch).mockImplementation(async (url, init) => {
+    if (String(url).endsWith('/import/openapi')) { await late; return json({ message: 'boom' }, 500) }
+    return stub(url, init)
+  })
+  await w.get('[data-test="mock-methods-save"]').trigger('click')
+  ;(w.get('.app-dialog').element as HTMLDialogElement).close(); await flushPromises()
+  await w.get('[data-test="mock-service-own"]').trigger('click'); await flushPromises()
+  go(); await flushPromises(); await flushPromises()
+  expect(w.get('.mock-page__callout').text()).toContain('Could not save the methods of Stripe')
+  expect((w.get('.app-dialog').element as HTMLDialogElement).open).toBe(true)
+  expect(w.get('.app-dialog').text()).not.toContain('boom')
+})

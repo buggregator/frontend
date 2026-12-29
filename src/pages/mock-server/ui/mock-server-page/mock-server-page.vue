@@ -258,7 +258,7 @@ const pressService = async (service: MockService) => {
     source: { input: { service: service.id }, service },
     group: result.group,
     name: service.name,
-    basePath: basePathOf(service, rules.value),
+    basePath: basePathOf(service, ownRules.value.filter((r) => r.group === result.group)),
     skipped: result.skipped
   })
 }
