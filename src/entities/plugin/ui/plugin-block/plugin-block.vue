@@ -175,11 +175,13 @@ const isFlush = computed(
   td {
     @apply font-mono;
 
+    // `break-word`, not `anywhere`: a long value takes its width before it breaks.
     min-width: 6rem;
+    max-width: 28rem;
     padding: 5px 14px;
     color: var(--text-2);
     vertical-align: top;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   tbody tr {
