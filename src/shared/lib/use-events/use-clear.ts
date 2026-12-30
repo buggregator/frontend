@@ -1,7 +1,8 @@
 import { useEventsStore } from '../../stores'
 import type { PendingClear } from '../../stores/events'
 import type { EventId, EventType } from '../../types'
-import { isRequestOk } from '../io/request-result'
+import { isRequestOk, isStillRunning } from '../io/request-result'
+import { showToast, showWhile } from '../toast'
 import { offerUndo } from '../undo'
 import { useApiTransport } from '../use-api-transport'
 import { waitingClears } from '../waiting-clears'
@@ -21,6 +22,8 @@ const watchPage = (reload: () => void) => {
 const deletedText = (n: number) => (n === 1 ? 'Event deleted' : `${n} events deleted`)
 
 const NOT_DELETED = 'Could not delete the events'
+
+const LATER = 'The server is still at it: the events go when it is done'
 
 type RemoveOptions = {
   message?: string
@@ -67,12 +70,20 @@ export const useClear = () => {
     // Read again in `send`; here only so that it is never «unhandled».
     timeOfClick.catch(() => {})
 
+    const running = clear.isByIds ? 'Deleting on the server…' : 'Clearing the events on the server…'
+
     offerUndo({
       ...texts,
       isByIds: clear.isByIds,
       send: async () => {
         await timeOfClick
-        return isRequestOk(await request({ until: clear.until ?? undefined, leaving: false }))
+        const result = await showWhile(running, request({ until: clear.until ?? undefined, leaving: false }))
+        // The end comes as `events.cleared`, and the list is read again then.
+        if (isStillRunning(result)) {
+          showToast(LATER, 6000)
+          return true
+        }
+        return isRequestOk(result)
       },
       // Without any bound a clear is not sent: it would take what came after
       // the click.

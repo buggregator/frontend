@@ -6,7 +6,8 @@ import {
   releaseToast,
   runOffer,
   toastMessage,
-  toastOffers
+  toastOffers,
+  waitLines
 } from '@/shared/lib/toast'
 import { useGlobalShortcuts } from '@/shared/lib/use-global-shortcuts'
 
@@ -59,6 +60,9 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
         >
           {{ offer.label }}
         </button>
+      </div>
+      <div v-for="line in waitLines" :key="line" class="action-toast" data-test="toast-wait">
+        {{ line }}
       </div>
       <div v-if="toastMessage" class="action-toast">{{ toastMessage }}</div>
     </div>

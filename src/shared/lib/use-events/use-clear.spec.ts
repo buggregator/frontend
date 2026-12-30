@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEventsStore, useProfileStore, useSettingsStore } from '../../stores'
 import { EventTypes, type ServerEvent } from '../../types'
-import { lastOffer, runOffer, showToast, toastMessage, toastOffers } from '../toast'
+import { lastOffer, runOffer, showToast, toastMessage, toastOffers, waitLines } from '../toast'
 import { UNDO_MS } from '../undo'
 import { useClear } from './use-clear'
 
@@ -88,6 +88,42 @@ describe('useClear', () => {
 
     expect(toastMessage.value).toBe('Could not clear the events')
     expect(ids()).toEqual(['d', 'c', 'b', 'a'])
+  })
+
+  describe('a clear that takes a minute (#14413)', () => {
+    const clearsIn = (ms: number, result: unknown) =>
+      transport.deleteEventsAll.mockImplementationOnce(() => new Promise((resolve) => setTimeout(resolve, ms, result)))
+
+    it('says so until the end, and no failure', async () => {
+      clearsIn(60_000, answer(200))
+      useClear().clear()
+      await vi.advanceTimersByTimeAsync(UNDO_MS + 59_000)
+      expect(waitLines.value).toEqual(['Clearing the events on the server…'])
+      expect(toastMessage.value).toBe('')
+      expect(ids()).toEqual(['a'])
+
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(waitLines.value).toEqual([])
+      expect(toastMessage.value).toBe('')
+      expect(ids()).toEqual(['a'])
+    })
+
+    it('a refusal at the end is still told', async () => {
+      clearsIn(20_000, answer(500))
+      useClear().clear()
+      await vi.advanceTimersByTimeAsync(UNDO_MS + 20_000)
+      expect(waitLines.value).toEqual([])
+      expect(toastMessage.value).toBe('Could not clear the events')
+      expect(ids()).toEqual(['d', 'c', 'b', 'a'])
+    })
+
+    it('a proxy that stopped waiting is no refusal', async () => {
+      clearsIn(60_000, new Response('', { status: 504 }))
+      useClear().clear()
+      await vi.advanceTimersByTimeAsync(UNDO_MS + 60_000)
+      expect(toastMessage.value).toBe('The server is still at it: the events go when it is done')
+      expect(ids()).toEqual(['a'])
+    })
   })
 
   // Without the bound a clear would take what came meanwhile.

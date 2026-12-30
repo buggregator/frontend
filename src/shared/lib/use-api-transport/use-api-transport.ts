@@ -3,7 +3,8 @@ import {useEventsStore, useConnectionStore, useProfileStore, useSettingsStore} f
 import type { ServerEvent } from '../../types';
 import type { EventId, EventType } from '../../types';
 import { useDesktopNotify } from "../desktop-notify";
-import { type DeleteOptions, type RpcReply, REST_API_URL, clearPayload, describeLoadError, useCentrifuge, useEventsRequests } from "../io";
+import { type DeleteOptions, type RpcReply, REST_API_URL, describeLoadError, useCentrifuge, useEventsRequests } from "../io";
+import { isRequestOk, isStillRunning } from "../io/request-result";
 import { useAppBadge } from "../use-app-badge";
 import { useSettings } from "../use-settings";
 import { startEventsStream } from "./events-stream";
@@ -109,8 +110,8 @@ export const useApiTransport = () => {
 
   // Traces, logs and metrics of the current project; pinned errors stay.
   // Without `project` the server wipes every project's Sentry tables.
-  // Resolves true when the server cleared them.
-  const clearSentryTables = ({ project: key, until, leaving }: DeleteOptions): Promise<boolean> => {
+  // undefined: the server did not clear them.
+  const clearSentryTables = ({ project: key, until, leaving }: DeleteOptions): Promise<Response | undefined> => {
     const headers = { 'X-Auth-Token': token.value }
     const params = new URLSearchParams({
       ...(key ? { project: key } : {}),
@@ -119,57 +120,47 @@ export const useApiTransport = () => {
     })
     return fetch(`${REST_API_URL}/api/sentry/all?${params}`, { method: 'DELETE', headers, ...(leaving ? { keepalive: true } : null) })
       .then((response) => {
-        if (!response.ok) {
-          console.error('Sentry clear failed', response.status)
+        if (response.ok || isStillRunning(response)) {
+          return response
         }
-        return response.ok
+        console.error('Sentry clear failed', response.status)
+        return undefined
       })
       .catch((e) => {
         console.error('Sentry clear failed', e)
-        return false
+        return undefined
       })
   }
 
   // A clear counts only when both parts did: the events and, for Sentry, its
-  // own tables. Both run together; a failed part makes the answer undefined.
+  // own tables. Both run together; a failed part makes the answer undefined, one
+  // that still runs is the answer when the other is done.
   const withSentryClear = async (clearSentry: boolean, options: DeleteOptions, request: () => Promise<unknown>) => {
-    const [sentryOk, result] = await Promise.all([
-      clearSentry ? clearSentryTables(options) : Promise.resolve(true),
-      request(),
-    ])
+    if (!clearSentry) return request()
 
-    return sentryOk ? result : undefined
+    const [sentry, result] = await Promise.all([clearSentryTables(options), request()])
+
+    if (!sentry) return undefined
+    return isStillRunning(sentry) && isRequestOk(result) ? sentry : result
   }
 
   // `project` may be named: a clear that waited for «Undo» is for the project
-  // it was asked in. A page that is left has only fetch to finish a request.
+  // it was asked in.
+  // By fetch, never by the socket: a big database takes a minute. The socket's
+  // client waits 5 s for an answer, and the server answers a socket's requests
+  // one by one: a favorite or a Ray «Continue» would wait behind the clear.
   const clearEvents = (type: EventType | undefined, given: DeleteOptions = {}) => {
     const options = { project: project.value, ...given }
 
     // Errors go with their events. The tables hold the traces, logs, metrics and
     // feedback too: only a clear of everything takes those.
-    return withSentryClear(!type, options, () => {
-      if (getWSConnection() && !options.leaving) {
-        return centrifuge.rpc(`delete:api/events`, {
-          token: token.value,
-          ...(type ? { type } : null),
-          ...clearPayload(options),
-        })
-      }
-      return type ? deleteByType(type, options) : deleteAll(options)
-    })
+    return withSentryClear(!type, options, () => (type ? deleteByType(type, options) : deleteAll(options)))
   }
 
   const deleteEventsAll = (options?: DeleteOptions) => clearEvents(undefined, options)
 
-  const deleteEventsList = (uuids: EventId[], given: DeleteOptions = {}) => {
-    const options = { project: project.value, ...given }
-    if (getWSConnection() && !options.leaving) {
-      return centrifuge.rpc(`delete:api/events`, { token: token.value, uuids, ...clearPayload(options) })
-    }
-
-    return deleteList(uuids, options);
-  }
+  const deleteEventsList = (uuids: EventId[], given: DeleteOptions = {}) =>
+    deleteList(uuids, { project: project.value, ...given })
 
   const deleteEventsByType = (type: EventType, options?: DeleteOptions) => clearEvents(type, options)
 
