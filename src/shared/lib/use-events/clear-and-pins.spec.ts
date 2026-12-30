@@ -3,7 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useEventsStore, useSettingsStore } from '../../stores'
 import { EventTypes, type ServerEvent } from '../../types'
-import { toastOffers } from '../toast'
+import { toastOffers, waitLines } from '../toast'
+import { sendWaitingClears } from '../waiting-clears'
 import { useClear } from './use-clear'
 import { useEvents } from './use-events'
 
@@ -57,4 +58,28 @@ it('5: a page that comes back does not offer «Undo» for what was sent', async 
   window.dispatchEvent(new Event('pagehide'))
   expect(toastOffers.value).toEqual([])
   expect(useEventsStore().clears).toEqual([])
+})
+it('6: a favorite pressed while the server clears for long says why it waits', async () => {
+  t.deleteEventsAll.mockImplementationOnce(() => new Promise((resolve) => setTimeout(resolve, 30_000, { data: { code: 200 } })))
+  useClear().clear()
+  await flushPromises()
+  const removed = useEvents().lockedIds.remove('a')
+  await vi.advanceTimersByTimeAsync(29_000)
+  expect(waitLines.value).toContain('The event leaves favorites after the clear')
+  expect(calls).toEqual([])
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(await removed).toBe(true)
+  expect(calls).toEqual(['unpin'])
+  expect(waitLines.value).toEqual([])
+})
+it('7: a sign-out waits until a clear is sent, not until a long one is over', async () => {
+  t.deleteEventsAll.mockImplementationOnce(() => new Promise((resolve) => setTimeout(resolve, 60_000, { data: { code: 200 } })))
+  useClear().clear()
+  const signedOut = vi.fn()
+  sendWaitingClears().then(signedOut)
+  await vi.advanceTimersByTimeAsync(4999)
+  expect(t.deleteEventsAll).toHaveBeenCalledOnce()
+  expect(signedOut).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(signedOut).toHaveBeenCalledOnce()
 })

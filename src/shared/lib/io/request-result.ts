@@ -18,6 +18,11 @@ export const isRequestOk = (result: unknown): boolean => {
   return typeof code === 'number' && code >= 200 && code < 300
 }
 
+// A proxy before the server stopped waiting for its answer (504; Cloudflare says
+// 524). The server goes on with what it was asked.
+export const isStillRunning = (result: unknown): boolean =>
+  typeof Response !== 'undefined' && result instanceof Response && [504, 524].includes(result.status)
+
 // What to tell the person when a load failed: plain words, no stack.
 export const describeLoadError = (error: unknown): string => {
   const status = (error as { status?: unknown })?.status

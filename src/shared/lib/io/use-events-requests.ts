@@ -25,7 +25,7 @@ export type DeleteOptions = {
 }
 
 // The options as the server reads them, over REST and the WebSocket.
-export const clearPayload = ({ keepPinned, project, until }: DeleteOptions) => ({
+const clearPayload = ({ keepPinned, project, until }: DeleteOptions) => ({
   ...(project ? { project } : null),
   ...(keepPinned ? { keep_pinned: true } : null),
   ...(until ? { until } : null),

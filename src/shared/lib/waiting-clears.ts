@@ -16,8 +16,16 @@ const sendThose = async (clears: WaitingClear[]): Promise<void> => {
   await Promise.all(clears.map((clear) => clear.send()))
 }
 
-// Before a sign-out: it changes who asks.
-export const sendWaitingClears = () => sendThose([...waitingClears])
+// A request is with the server long before this, its answer may take a minute.
+const SENT_MS = 5000
+
+// Before a sign-out: it changes who asks. Not until a long clear is over.
+export const sendWaitingClears = async (): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const sent = new Promise<void>((resolve) => { timer = setTimeout(resolve, SENT_MS) })
+  await Promise.race([sendThose([...waitingClears]), sent])
+  clearTimeout(timer)
+}
 
 // Before an event is taken out of favorites: a clear would take it too.
 export const sendClearsOfFavorites = () => sendThose([...waitingClears].filter((c) => !c.isByIds))

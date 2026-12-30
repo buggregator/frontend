@@ -49,6 +49,24 @@ export function showToast(message: string, duration = 2000) {
   })
 }
 
+// What the server still does, a line for each thing: it stays until the end,
+// whatever that is, and is not shown for what is over in a moment.
+const waits = shallowRef<{ message: string }[]>([])
+export const waitLines = computed(() => [...new Set(waits.value.map(({ message }) => message))])
+
+export const WAIT_SHOWN_AFTER_MS = 1000
+
+export const showWhile = async <T>(message: string, work: Promise<T>): Promise<T> => {
+  const wait = { message }
+  const timer = setTimeout(() => { waits.value = [...waits.value, wait] }, WAIT_SHOWN_AFTER_MS)
+  try {
+    return await work
+  } finally {
+    clearTimeout(timer)
+    waits.value = waits.value.filter((w) => w !== wait)
+  }
+}
+
 // The line goes, nobody is told. False: it was gone already.
 export const dropOffer = (offer: ToastOffer) => {
   if (!toastOffers.value.includes(offer)) return false

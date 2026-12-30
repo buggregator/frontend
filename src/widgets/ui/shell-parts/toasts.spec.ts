@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { showOffer, showToast } from '@/shared/lib/toast'
+import { showOffer, showToast, showWhile } from '@/shared/lib/toast'
 import ShellOverlays from './shell-overlays.vue'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -37,5 +37,16 @@ it('a plain notice stands under the «Undo» line, whose button and Ctrl+Z work'
   await nextTick()
   expect(second.run).toHaveBeenCalledOnce()
   expect(lines()).toEqual(['Copied'])
+  wrapper.unmount()
+})
+
+it('what the server still does stands until it is done', async () => {
+  const wrapper = mount(ShellOverlays, { attachTo: document.body })
+  showWhile('Clearing the events on the server…', new Promise((resolve) => setTimeout(resolve, 20_000)))
+  const line = () => document.querySelector('[role="status"] [data-test="toast-wait"]')?.textContent?.trim()
+  await vi.advanceTimersByTimeAsync(19_000)
+  expect(line()).toBe('Clearing the events on the server…')
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(line()).toBeUndefined()
   wrapper.unmount()
 })
