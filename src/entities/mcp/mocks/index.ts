@@ -47,7 +47,7 @@ export const mcpRun = (over: Partial<McpRun> = {}): McpRun => {
     started_at: calls.at(-1)?.started_at ?? `${DAY}18:23:55.767Z`,
     duration_ms: 36042,
     calls_total: calls.length,
-    failed: calls.filter(({ state }) => state.endsWith('_error')).length,
+    failed: calls.filter(({ state }) => state.endsWith('_error') || state === 'lost').length,
     servers: [...new Set(calls.map(({ server }) => server.name))],
     trace_id: null,
     chat_id: null,
@@ -238,6 +238,7 @@ export const mcpDetailMock = (id: string): McpCallDetail | null => {
   if (call === runningCall) {
     return {
       ...base,
+      log: [{ at_ms: 12, level: 'info', logger: 'reports', text: 'Reading orders of 2026-03' }],
       progress: [1, 2, 3].map((done) => ({ at_ms: done * 1501, done, total: 6, message: `week ${done}` }))
     }
   }

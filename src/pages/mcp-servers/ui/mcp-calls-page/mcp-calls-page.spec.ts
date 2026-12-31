@@ -121,6 +121,7 @@ describe('McpCallsPage', () => {
     const { page } = await open()
     expect(page.get('[data-call="call-running"]').text()).toContain('Running, 3 of 6')
     expect(page.get('.call-steps').text()).toContain('3 of 6, week 3')
+    expect(page.get('[data-test="mcp-log"]').text()).toContain('Reading orders of 2026-03')
     const done: McpCall = { ...runningCall, state: 'ok', duration_ms: 9007, bytes_out: 40, progress: null, answer_start: '{"orders":75}' }
     detailOf = () => mcpDetail(done)
     publish('mcp.call', { call: done, run: { ...mcpRunsMock[0], duration_ms: 9007 } })
@@ -185,7 +186,7 @@ describe('McpCallsPage', () => {
   })
 
   it('switched off and an older server: each says what to do', async () => {
-    status = { ...mcpStatusMock, enabled: false }
+    status = { enabled: false } as McpStatus
     const off = await open()
     expect(off.page.text()).toContain('The MCP debugger is switched off')
     off.page.unmount()

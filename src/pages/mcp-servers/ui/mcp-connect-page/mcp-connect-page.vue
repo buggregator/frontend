@@ -127,7 +127,7 @@ const keepsNames = computed(() => status.value?.content === 'names')
               {{ row.tag }}
             </McpTag>
           </li>
-          <li v-if="status">
+          <li v-if="status?.enabled">
             <div>
               <b>Contents of the calls</b>
               <p class="mcp-connect__dim">
@@ -160,7 +160,10 @@ Mcp-Name: find_orders"
         class="mcp-connect__wait"
         role="status"
       >
-        <template v-if="status.last_call_at">
+        <template v-if="!status.enabled">
+          The MCP debugger is switched off on this server: the module mcp-debug.
+        </template>
+        <template v-else-if="status.last_call_at">
           Calls have come. <RouterLink :to="{ name: RouteName.McpCalls }">
             Open them
           </RouterLink>

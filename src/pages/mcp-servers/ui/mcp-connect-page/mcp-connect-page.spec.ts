@@ -40,3 +40,10 @@ it('says when contents are not kept', async () => {
   const page = await open({ ...mcpStatusMock, content: 'names' })
   expect(page.get('[data-test="mcp-content"]').text()).toBe('not kept')
 })
+
+it('switched off: says so, and nothing about contents or a first call', async () => {
+  const page = await open({ enabled: false })
+  expect(page.text()).toContain('The MCP debugger is switched off')
+  expect(page.find('[data-test="mcp-content"]').exists()).toBe(false)
+  expect(page.text()).not.toContain('Waiting for the first call.')
+})

@@ -29,6 +29,7 @@ export type McpCall = {
   error: { code: number | null; text: string | null } | null
   http_status: number | null
   started_at: string
+  // Without the time a person was asked.
   duration_ms: number | null
   bytes_in: number
   bytes_out: number | null
@@ -93,13 +94,15 @@ export type McpAnswer = {
   twice: boolean
 }
 
+export type McpLogLine = { at_ms: number; level: string; logger: string | null; text: string }
+
 export type McpCallDetail = {
   call: McpCall
   request: { arguments: unknown; size: number; truncated: boolean; hidden: string[] }
   answer: McpAnswer | null
   questions: McpQuestion[]
   progress: ({ at_ms: number } & McpProgress)[]
-  log: unknown[]
+  log: McpLogLine[]
   headers: Record<string, string> | null
   client: McpClient | null
   protocol: string | null

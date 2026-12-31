@@ -23,6 +23,7 @@ describe('foldCalls', () => {
   it('a failed call and one still at work are never hidden in a fold', () => {
     expect(foldCalls(same(5, { state: 'tool_error' }))).toHaveLength(5)
     expect(foldCalls(same(5, { state: 'running' }))).toHaveLength(5)
+    expect(foldCalls(same(5, { state: 'lost' }))).toHaveLength(5)
     const calls = [...same(4), failedCall, ...same(4).map((c) => ({ ...c, id: `b${c.id}` }))]
     expect(foldCalls(calls).map(({ fold }) => fold?.calls.length ?? 0)).toEqual([4, 0, 4])
   })

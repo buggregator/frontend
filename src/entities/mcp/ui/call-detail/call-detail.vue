@@ -39,6 +39,8 @@ const sizes = computed(() =>
     .filter(Boolean)
     .join(', ') + '.'
 )
+const took = (ms: number | null) =>
+  durationText(ms) + (ms !== null && props.detail.questions.length ? ', without the wait for the person' : '')
 const rows = computed(() => {
   const { client, protocol, trace, tool_use_id: toolUseId, request } = props.detail
   const { server, started_at: at, duration_ms: ms, http_status: http, rounds, method } = call.value
@@ -47,7 +49,7 @@ const rows = computed(() => {
     { label: 'Server', value: server.name },
     { label: 'Method', value: method },
     { label: 'Started', value: formatDate(at, 'DD.MM.YYYY HH:mm:ss') },
-    { label: 'Took', value: isOpen(call.value) ? 'still running' : durationText(ms) },
+    { label: 'Took', value: isOpen(call.value) ? 'still running' : took(ms) },
     { label: 'Sent', value: formatFileSize(call.value.bytes_in) },
     { label: 'Received', value: received.value },
     { label: 'Requests', value: rounds > 1 ? rounds : null },
@@ -169,19 +171,6 @@ const headers = computed(() =>
     </div>
 
     <CallSteps :detail="detail" />
-    <SectionCard
-      v-if="detail.log.length"
-      title="Log of the server"
-      :count="detail.log.length"
-      flush
-    >
-      <div class="call-detail__scroll">
-        <JsonTreeView
-          :value="detail.log"
-          :open-depth="0"
-        />
-      </div>
-    </SectionCard>
     <SectionCard
       title="Details"
       flush

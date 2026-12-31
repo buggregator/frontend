@@ -5,7 +5,7 @@ import { countOf, durationText, progressText } from '../../lib/call-words'
 import type { McpCallDetail } from '../../types'
 
 // What happened between the request and the answer: the rounds with a person,
-// and the progress the server told.
+// the progress the server told, and its log.
 const props = defineProps<{ detail: McpCallDetail }>()
 
 const ACTIONS: Record<string, string> = { accept: 'Accepted', decline: 'Declined', cancel: 'Closed without an answer' }
@@ -84,6 +84,31 @@ const progress = computed(() =>
       </li>
     </ol>
   </SectionCard>
+
+  <SectionCard
+    v-if="detail.log.length"
+    title="Log of the server"
+    :count="detail.log.length"
+    flush
+  >
+    <ol
+      class="call-steps call-steps--scroll"
+      data-test="mcp-log"
+    >
+      <li
+        v-for="(line, i) in detail.log"
+        :key="i"
+      >
+        <span class="call-steps__at">+{{ durationText(line.at_ms) }}</span>
+        <div>
+          <p class="call-steps__from">
+            {{ [line.level, line.logger].filter(Boolean).join(', ') }}
+          </p>
+          <p>{{ line.text }}</p>
+        </div>
+      </li>
+    </ol>
+  </SectionCard>
 </template>
 
 <style lang="scss" scoped>
@@ -121,6 +146,11 @@ const progress = computed(() =>
   color: var(--text-3);
   font-size: 12px;
   line-height: 20px;
+}
+
+.call-steps__from {
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 
 .call-steps__wait {
