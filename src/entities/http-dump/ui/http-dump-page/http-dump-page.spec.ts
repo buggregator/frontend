@@ -112,6 +112,15 @@ describe('HttpDumpPage: an answer that broke off', () => {
     expect(text).not.toContain('came without a body')
   })
 
+  it('of a file: does not promise a part the page does not show', () => {
+    const w = open(httpDumpProxyCutMock, {
+      response: { status_code: 200, headers: { 'Content-Type': ['application/pdf'] }, body: '%PDF-1.7', cut: { by: 'server', error: 'unexpected EOF' } }
+    })
+    expect(w.get('[data-section="response"]').text()).toContain('not text, so it is not shown')
+    expect(w.get(NOTE).text()).toContain('The API broke off')
+    expect(w.get(NOTE).text()).not.toContain('Below is the part that had arrived')
+  })
+
   it('a whole answer, or an old dump: no note', () => {
     const w = open(httpDumpProxyJsonMock)
     expect(w.find('[data-test="http-cut-answer"]').exists()).toBe(false)

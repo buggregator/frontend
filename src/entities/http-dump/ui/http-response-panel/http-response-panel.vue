@@ -39,7 +39,7 @@ const noBody = computed(() =>
       data-test="http-cut-answer"
     >
       <b>The answer is not whole.</b> {{ cutReason(cut) }}
-      <template v-if="response?.body">
+      <template v-if="response?.body && !isBinaryResponse">
         Below is the part that had arrived.
       </template>
       <code
