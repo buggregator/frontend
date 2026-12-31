@@ -183,7 +183,7 @@ export const useApiTransport = () => {
   const releaseRayLock = async (hash: string, stopExecution: boolean): Promise<RpcReply> => {
     if (getWSConnection()) {
       const res = await centrifuge.rpc(
-        `post:api/ray/locks/${hash}`,
+        `post:api/ray/locks/${encodeURIComponent(hash)}`,
         createPayload(stopExecution ? { stop_execution: true } : undefined),
       )
       return res.data as RpcReply
