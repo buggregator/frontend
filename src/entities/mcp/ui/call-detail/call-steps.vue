@@ -21,7 +21,7 @@ const questions = computed(() =>
 const progress = computed(() =>
   props.detail.progress.map((p) => ({
     ...p,
-    text: progressText(p),
+    text: [progressText(p), p.message].filter(Boolean).join(', '),
     share: p.total ? Math.min(100, (p.done / p.total) * 100) : null
   }))
 )
@@ -74,11 +74,7 @@ const progress = computed(() =>
       >
         <span class="call-steps__at">+{{ durationText(p.at_ms) }}</span>
         <div>
-          <p>
-            {{ p.text }}<template v-if="p.message">
-              , {{ p.message }}
-            </template>
-          </p>
+          <p>{{ p.text }}</p>
           <span
             v-if="p.share !== null"
             class="call-steps__track"

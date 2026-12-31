@@ -120,6 +120,7 @@ describe('McpCallsPage', () => {
   it('a running call ends on screen, in the list and beside it', async () => {
     const { page } = await open()
     expect(page.get('[data-call="call-running"]').text()).toContain('Running, 3 of 6')
+    expect(page.get('.call-steps').text()).toContain('3 of 6, week 3')
     const done: McpCall = { ...runningCall, state: 'ok', duration_ms: 9007, bytes_out: 40, progress: null, answer_start: '{"orders":75}' }
     detailOf = () => mcpDetail(done)
     publish('mcp.call', { call: done, run: { ...mcpRunsMock[0], duration_ms: 9007 } })

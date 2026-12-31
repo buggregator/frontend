@@ -194,6 +194,12 @@ Mcp-Name: find_orders"
   a {
     color: var(--link);
 
+    @media (max-width: 767px) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+    }
+
     &:hover {
       text-decoration: underline;
     }

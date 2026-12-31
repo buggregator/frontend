@@ -64,6 +64,11 @@ const servers = computed(() => props.servers.map((value) => ({ value })))
   flex-direction: column;
   gap: 8px;
   padding: 10px 14px;
+
+  // In a column its height is its own, not a share of the room.
+  > .search-field {
+    flex: none;
+  }
 }
 
 .mcp-filters__line {

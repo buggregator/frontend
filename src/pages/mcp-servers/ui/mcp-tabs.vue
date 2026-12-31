@@ -14,9 +14,17 @@ const TABS = [
 <template>
   <Tabs
     as="link"
+    class="mcp-tabs"
     :tabs="TABS"
     :current="current"
     label="MCP"
     test-prefix="mcp-tab-"
   />
 </template>
+
+<style lang="scss" scoped>
+// On a phone too they stand in the row of the header, which is no higher.
+.mcp-tabs {
+  --tabs-h-phone: 28px;
+}
+</style>

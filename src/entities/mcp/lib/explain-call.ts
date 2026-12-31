@@ -15,7 +15,7 @@ const PROTOCOL: Record<McpExplainKey, string> = {
 }
 const THINGS: Record<string, string> = { 'resources/read': 'resource', 'prompts/get': 'prompt' }
 
-const said = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' ')
+const said = (...parts: (string | number | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
 
 /** What a call that did not simply end well means; nothing for a good one. */
 export const explainCall = ({ call, explain }: McpCallDetail): CallNote | null => {

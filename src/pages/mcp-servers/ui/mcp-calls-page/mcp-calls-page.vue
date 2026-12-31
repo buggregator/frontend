@@ -38,17 +38,19 @@ const open = useMcpCall(shownId)
 const left = ref<HTMLElement | null>(null)
 const right = ref<HTMLElement | null>(null)
 useRowKeys(left, '[data-call]')
+const rowOf = (id: string) =>
+  Array.from(left.value?.querySelectorAll<HTMLElement>('[data-call]') ?? []).find((row) => row.dataset.call === id)
+// A link to a call further down: its row is in sight too.
+watch(state, () => {
+  if (state.value === 'ready' && callId.value) rowOf(callId.value)?.scrollIntoView?.({ block: 'nearest' })
+}, { flush: 'post' })
 
 // One pane at a time: the focus goes along, there and back.
 watch(callId, async (id, before) => {
   if (isWide.value) return
   await nextTick()
   if (id) right.value?.focus({ preventScroll: true })
-  else {
-    Array.from(left.value?.querySelectorAll<HTMLElement>('[data-call]') ?? [])
-      .find((row) => row.dataset.call === before)
-      ?.focus()
-  }
+  else rowOf(before)?.focus()
 })
 watch(shownId, () => right.value?.scrollTo?.({ top: 0 }))
 

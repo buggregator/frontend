@@ -34,6 +34,11 @@ const hasArgs = computed(
 const nextArgs = computed(() => changedArgs(args.value, props.detail.next_ok?.arguments))
 
 const received = computed(() => (call.value.bytes_out === null ? '' : formatFileSize(call.value.bytes_out)))
+const sizes = computed(() =>
+  [`${formatFileSize(call.value.bytes_in)} went out`, received.value && `${received.value} came back`]
+    .filter(Boolean)
+    .join(', ') + '.'
+)
 const rows = computed(() => {
   const { client, protocol, trace, tool_use_id: toolUseId, request } = props.detail
   const { server, started_at: at, duration_ms: ms, http_status: http, rounds, method } = call.value
@@ -113,9 +118,7 @@ const headers = computed(() =>
     >
       <b>Contents are not kept.</b>
       <p>
-        {{ formatFileSize(call.bytes_in) }} went out<template v-if="received">
-          , {{ received }} came back
-        </template>.
+        {{ sizes }}
         Only names, times and sizes are written down.
       </p>
     </EventNote>
@@ -235,6 +238,12 @@ const headers = computed(() =>
 
 .call-detail__link {
   color: var(--link);
+
+  @media (max-width: 767px) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
 
   &:hover {
     text-decoration: underline;
