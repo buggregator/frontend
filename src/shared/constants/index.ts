@@ -1,4 +1,6 @@
 export * from './pages'
 export * from './settings'
-export * from './settings-catalog'
+// Not here: settings-catalog.ts, the texts of the settings page. From this index
+// they would be in the first load.
+export * from './setting-ids'
 export * from './menu-items'

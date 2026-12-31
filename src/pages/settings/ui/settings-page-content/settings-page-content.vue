@@ -5,12 +5,8 @@ import { computed, onMounted, provide, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { UpdatePanel, useServerUpdateStore } from '@/entities/server-update'
 import { SmtpRelayStatus } from '@/entities/smtp'
-import {
-  IDE_KEYS,
-  IDE_TITLES_TO_KEYS_MAP,
-  SETTINGS_ITEMS,
-  SETTINGS_SECTIONS
-} from '@/shared/constants'
+import { IDE_KEYS, IDE_TITLES_TO_KEYS_MAP } from '@/shared/constants'
+import { SETTINGS_ITEMS, SETTINGS_SECTIONS } from '@/shared/constants/settings-catalog'
 import { pathToIDEFilePath } from '@/shared/lib/helpers/pathToIDEFilePath'
 import { usePageSide, useShell } from '@/shared/lib/shell'
 import { STICKY_LIMIT_MAX } from '@/shared/lib/sticky-events'

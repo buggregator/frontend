@@ -1,5 +1,5 @@
 import { watch } from 'vue'
-import { SETTINGS_ITEMS } from '@/shared/constants'
+import { SETTING_IDS } from '@/shared/constants'
 import { logger } from '@/shared/lib/logger'
 import { setShell, type Shell } from '@/shared/lib/shell'
 import { useLookStore } from '@/shared/stores'
@@ -17,7 +17,7 @@ const calm = (): Promise<Shell> =>
     component: m.ShellCalm,
     feed: m.LayoutPreviewEvents,
     navVariant: 'a',
-    hiddenSettings: [SETTINGS_ITEMS.navVariant.id, SETTINGS_ITEMS.pinHeader.id],
+    hiddenSettings: [SETTING_IDS.navVariant, SETTING_IDS.pinHeader],
     pageName: (id) => m.calmName(id as Parameters<typeof m.calmName>[0]).name
   }))
 
@@ -33,9 +33,9 @@ const desk = (): Promise<Shell> =>
     navVariant: 'a',
     // Its menu shows only what is new.
     hiddenSettings: [
-      SETTINGS_ITEMS.navVariant.id,
-      SETTINGS_ITEMS.pinHeader.id,
-      SETTINGS_ITEMS.eventCounts.id
+      SETTING_IDS.navVariant,
+      SETTING_IDS.pinHeader,
+      SETTING_IDS.eventCounts
     ],
     pageName: (id) => m.deskName(id as Parameters<typeof m.deskName>[0])
   }))

@@ -82,12 +82,6 @@ export default defineConfig({
           if (id.includes('node_modules/vue/') || id.includes('node_modules/@vue/')) {
             return '@vue';
           }
-
-          // Both are on the feed: a page that needs one of them alone would
-          // split the first load into one more file.
-          if (/\/shared\/ui\/event-(tag|tile)\/.*\.(vue|ts)$/.test(id)) {
-            return 'event-tag';
-          }
         },
       },
     },
