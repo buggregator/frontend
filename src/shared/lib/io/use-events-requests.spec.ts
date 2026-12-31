@@ -123,6 +123,17 @@ describe('useEventsRequests: getSingle', () => {
 
     await expect(useEventsRequests().getSingle('a')).rejects.toMatchObject({ status: 500 })
   })
+
+  // A raw `&` cuts the name short, a raw `%` makes the query unreadable.
+  it.each(['a&b', '100%', 'a b#c+d'])('sends the project %j whole', async (project) => {
+    const fetchMock = vi.fn((_url: string) => Promise.resolve(new Response('{}')))
+    vi.stubGlobal('fetch', fetchMock)
+    useEventsStore().setActiveProjectKey(project)
+
+    await useEventsRequests().getSingle('a')
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`${REST_API_URL}/api/event/a?project=${encodeURIComponent(project)}`)
+  })
 })
 
 // The events of one request (#6715): previews filtered by the trace facet.

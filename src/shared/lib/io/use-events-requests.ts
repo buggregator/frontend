@@ -68,7 +68,7 @@ export const useEventsRequests: TUseEventsRequests = () => {
   // Read at request time: the token is loaded (or changed by a login) after
   // this composable was created.
   const headers = () => ({ "X-Auth-Token": token.value })
-  const getEventRestUrl = (param: string): string => `${REST_API_URL}/api/event/${param}${project.value ? `?project=${project.value}` : ''}`
+  const getEventRestUrl = (param: string): string => `${REST_API_URL}/api/event/${param}${project.value ? `?project=${encodeURIComponent(project.value)}` : ''}`
   // The period goes to the server as ?window=. Without it the backend returns
   // the whole project, which is tens of megabytes of JSON per project click.
   // The feed filters (frontend#225) go along: the server returns only what
