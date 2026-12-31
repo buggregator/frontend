@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ConnectAgent, useSetupValues } from '@/widgets/ui'
 import { PluginKeepNote, PluginPublishNote, pluginMark, type PluginListing } from '@/entities/plugin'
@@ -49,6 +49,16 @@ const options = computed(() => ways.value.map(({ id, label }) => ({ value: id, l
 // ESLint has a plugin of its own.
 const other = computed(() => (way.value.plugin === REPORTS ? null : { name: way.value.plugin, step: stepOf(way.value.plugin) }))
 const isWaiting = computed(() => reports.value === 'on' || other.value?.step === 'on')
+
+// The button that was pressed is gone: the focus goes on to the next step.
+const waysBox = useTemplateRef('waysBox')
+watch(
+  [reports, () => other.value?.step],
+  () => {
+    if (document.activeElement === document.body) waysBox.value?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-checked="true"]')?.focus()
+  },
+  { flush: 'post' }
+)
 </script>
 
 <template>
@@ -139,7 +149,10 @@ const isWaiting = computed(() => reports.value === 'on' || other.value?.step ===
 
     <SectionCard title="2. Send the first run">
       <div class="checks-start__step">
-        <div class="checks-start__ways">
+        <div
+          ref="waysBox"
+          class="checks-start__ways"
+        >
           <SegmentedControl
             v-model="how"
             :options="options"

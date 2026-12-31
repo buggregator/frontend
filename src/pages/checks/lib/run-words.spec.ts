@@ -45,6 +45,7 @@ describe('against the runs before', () => {
   it('as many failed, but the rest is not the same', () => {
     expect(changeLine([lintRun(0, 0, 50), lintRun(1, 0, 3)])).toBe('47 more warnings than the run before.')
     expect(changeLine([testRun(0, { tests: 119 }), testRun(1, { tests: 120 })])).toBe('1 fewer test than the run before.')
+    expect(changeLine([testRun(0, { tests: 120, skipped: 50 }), testRun(1, { tests: 120 })])).toBe('50 more skipped tests than the run before.')
   })
 
   it('a run without tests is no green one', () => {

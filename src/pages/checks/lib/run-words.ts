@@ -64,8 +64,9 @@ export const changeLine = (runs: Run[], i = 0): string => {
   const than = (by: number) => `${count(Math.abs(by))} ${by > 0 ? 'more' : 'fewer'}`
   if (now !== was) return `${than(now - was)} than the run before.`
   // As many failed: then what else is not the same.
-  for (const word of ['warning', 'problem', 'test']) {
-    const by = (numberOf(runs[i], `${word}s`) ?? 0) - (numberOf(before, `${word}s`) ?? 0)
+  const rest = [['warnings', 'warning'], ['problems', 'problem'], ['skipped', 'skipped test'], ['tests', 'test']]
+  for (const [name, word] of rest) {
+    const by = (numberOf(runs[i], name) ?? 0) - (numberOf(before, name) ?? 0)
     if (by) return `${than(by)} ${word}${Math.abs(by) === 1 ? '' : 's'} than the run before.`
   }
   return 'Same as the run before.'

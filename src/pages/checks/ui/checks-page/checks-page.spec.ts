@@ -256,6 +256,7 @@ describe('no runs yet', () => {
     expect(asked('POST', '/api/plugins')[0].body).toEqual({ example: 'reports' })
     expect(t('reports-on').text()).toContain('port 4010 is open')
     expect(t('reports-turn-on').exists()).toBe(false)
+    expect(document.activeElement).toBe(t('way-agent').element)
     await t('way-phpunit').trigger('click')
     expect(page.text()).toContain('vendor/bin/phpunit --log-junit socket://')
     checks = [redCheck]
