@@ -86,6 +86,23 @@ it('what the charts draw', () => {
   expect(chartTitle('errors', lintRun(0))).toBe('Errors')
 })
 
+// As the ready plugins of the server name their numbers: none has failed or errors.
+describe('checks that are red by their label', () => {
+  const red = (text: string) => [{ text, color: 'red' as const }]
+  const k6 = bare({ labels: red('failed'), numbers: [n('p95', 412.5), n('failed_requests', 3), n('requests', 900), n('limits_crossed', 1)] })
+  const trivy = bare({ labels: red('2 critical'), numbers: [n('problems', 5), n('critical', 2), n('high', 3), n('medium', 0), n('low', 0)] })
+  const job = bare({ labels: [{ text: 'ok', color: 'green' }], numbers: [n('seconds', 12)] })
+
+  it.each([
+    [k6, 'bad', 'failed', ['p95', 'failed_requests']],
+    [trivy, 'bad', '2 critical', ['problems', 'critical']],
+    [job, 'ok', 'ok', ['seconds']]
+  ])('%#', (run, tone, short, charts) => {
+    expect([runTone(run), shortResult(run), chartNames(run)]).toEqual([tone, short, charts])
+    expect(changeLine([run, run])).toBe('')
+  })
+})
+
 it('numbers and times in words', () => {
   expect([numberText('percent', 71.4), numberText('tests', 12000), numberText('p95', 12.345), numberText('x', undefined)])
     .toEqual(['71.4 %', '12,000', '12.3 ms', '—'])
