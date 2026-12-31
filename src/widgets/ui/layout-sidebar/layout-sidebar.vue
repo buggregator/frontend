@@ -191,6 +191,9 @@ const isLogsShown = computed(
 const isLlmShown = computed(
   () => availableEvents.value.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)
 )
+const isChecksShown = computed(
+  () => availableEvents.value.includes(EventTypes.Plugin) && isShown(MENU_TOOL_IDS.checks)
+)
 // Menu variant A (#9245): «Observe» — Errors, Traces, Logs — above the SDK
 // groups; Logs leaves Tools.
 const { navVariant } = storeToRefs(useSettingsStore())
@@ -226,7 +229,8 @@ const observe = computed(() =>
     ? observeItems(kindCounts.value, {
         sentry: availableEvents.value.includes(EventTypes.Sentry),
         monolog: availableEvents.value.includes(EventTypes.Monolog),
-        genai: isLlmShown.value
+        genai: isLlmShown.value,
+        checks: isChecksShown.value
       }).filter((item) => item.id !== 'logs' || isShown(MENU_TOOL_IDS.logs))
     : []
 )
@@ -241,6 +245,7 @@ const tools = computed(() =>
   [
     isToolsLogsShown.value && MENU_ENTRIES.logs,
     isToolsLlmShown.value && MENU_ENTRIES['llm-calls'],
+    isChecksShown.value && !isObserveShown.value && MENU_ENTRIES.checks,
     isMockServerShown.value && MENU_ENTRIES['mock-server'],
     isXdebugShown.value && MENU_ENTRIES.xdebug
   ].filter((entry) => !!entry)

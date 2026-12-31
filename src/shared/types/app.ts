@@ -11,6 +11,7 @@ export enum RouteName {
   SmtpRules = 'smtp-rules',
   ProxyRules = 'proxy-rules',
   Plugins = 'plugins',
+  Checks = 'checks',
   Xdebug = 'xdebug',
   Broadcast = 'broadcast',
   Logs = 'logs',

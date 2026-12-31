@@ -17,6 +17,8 @@ const SmtpRulesPage = () => import('@/pages/smtp-rules').then((m) => m.SmtpRules
 const ProxyRulesPage = () => import('@/pages/proxy-rules').then((m) => m.ProxyRulesPage)
 // The files behind the cards of plugins: its own chunk.
 const PluginsPage = () => import('@/pages/plugins').then((m) => m.PluginsPage)
+// The history of tests and linters: its own chunk.
+const ChecksPage = () => import('@/pages/checks').then((m) => m.ChecksPage)
 const NotFoundPage = () => import('@/pages/not-found').then((m) => m.NotFoundPage)
 const ProfilerComparePage = () =>
   import('@/pages/profiler-compare').then((m) => m.ProfilerComparePage)
@@ -121,6 +123,14 @@ export const routes = [
     path: '/plugins',
     name: RouteName.Plugins,
     component: PluginsPage,
+    meta: {
+      middleware: [auth]
+    }
+  },
+  {
+    path: '/checks',
+    name: RouteName.Checks,
+    component: ChecksPage,
     meta: {
       middleware: [auth]
     }

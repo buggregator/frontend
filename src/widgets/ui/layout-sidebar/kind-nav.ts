@@ -69,6 +69,7 @@ const MESSAGE_KINDS: FeedKind[] = [
 
 // No number: the server counts calls by period only.
 const LLM_CALLS: KindNavItem = { ...fromMenu('llm-calls'), count: null, empty: false }
+const CHECKS: KindNavItem = { ...fromMenu('checks'), count: null, empty: false }
 
 export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   const { available, isShown, counts, feedCount } = input
@@ -106,6 +107,9 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   }
   if (available.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)) {
     app.push(LLM_CALLS)
+  }
+  if (has(EventTypes.Plugin) && isShown(MENU_TOOL_IDS.checks)) {
+    app.push(CHECKS)
   }
   app.push(...feedItems(APP_FEED_KINDS))
 

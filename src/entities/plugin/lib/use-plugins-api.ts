@@ -27,6 +27,8 @@ export const usePluginsApi = () => {
       return body?.examples ?? []
     },
     addExample: (example: string) => request<PluginFile>(BASE, 'POST', { example }),
+    // Its old text stays among its versions.
+    renewExample: (example: string) => request<PluginFile>(BASE, 'POST', { example, overwrite: true }),
     turn: (name: string, isOn: boolean) => request<PluginFile>(`${one(name)}/${isOn ? 'on' : 'off'}`, 'POST'),
     remove: (name: string) => request<null>(one(name), 'DELETE'),
     tryOut: (name: string, source: string, input: PluginTryInput) =>

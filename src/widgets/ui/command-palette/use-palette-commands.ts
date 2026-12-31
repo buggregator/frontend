@@ -27,6 +27,7 @@ const PAGES: PageRow[] = [
     id: 'llm-calls',
     words: ['ai', 'genai', 'openai', 'anthropic', 'claude', 'gemini', 'ollama', 'prompts', 'tokens', 'cost']
   },
+  { id: 'checks', words: ['tests', 'linters', 'runs', 'phpunit', 'phpstan', 'eslint', 'junit', 'history'] },
   { id: 'smtp', words: ['smtp', 'email'] },
   { id: 'sms', words: ['text message', 'phone'] },
   { id: 'http-dump', words: ['request', 'webhook', 'http dumps'] },

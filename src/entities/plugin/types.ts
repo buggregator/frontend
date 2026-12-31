@@ -92,6 +92,9 @@ export type PluginFile = {
   failed: number
   last_taken_at: string | null
   last_error: PluginError | null
+  // The text of a ready plugin as an earlier server had it, not changed by
+  // anybody: this server has a newer one.
+  newer?: boolean
 }
 
 // A plugin that comes with the server. Turned on, it is a file like any other.

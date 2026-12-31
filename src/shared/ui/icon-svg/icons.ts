@@ -140,6 +140,8 @@ export const ICONS = {
     'M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4',
     'M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4'
   ],
+  // Checks: a sheet with a tick (Tabler `checkup-list`)
+  checks: ['M9.615 20h-2.615a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8', 'M14 19l2 2l4 -4', 'M9 8h4', 'M9 12h2'],
   // Traces: the way of a request through services (Tabler `route`)
   trace: [
     'M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0',
