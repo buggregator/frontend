@@ -23,7 +23,7 @@ const ids = (groups: ReturnType<typeof kindNav>) => groups.map((g) => [g.id, g.i
 describe('kindNav', () => {
   it('groups the data kinds, Sentry extras and tools', () => {
     expect(ids(kindNav(input()))).toEqual([
-      ['app', ['errors', 'traces', 'logs', 'profiles', 'dumps', 'http', 'function-traces', 'html', 'plugins', 'security', 'inspector']],
+      ['app', ['errors', 'traces', 'logs', 'checks', 'profiles', 'dumps', 'http', 'function-traces', 'html', 'plugins', 'security', 'inspector']],
       ['messages', ['mail', 'sms', 'broadcast']],
       ['sentry-extras', ['sentry-extras']],
       ['tools', ['mock-server', 'xdebug']]
@@ -36,6 +36,12 @@ describe('kindNav', () => {
       expect(mount(IconSvg, { props: { name } }).find('svg').exists(), name).toBe(true)
     })
     expect(new Set(icons).size).toBe(icons.length)
+  })
+
+  it('Checks with the plugins of the server, unless the menu hides them', () => {
+    const app = (over: Partial<KindNavInput>) => kindNav(input(over))[0].items.map((i) => i.id)
+    expect(app({ available: ALL.filter((id) => id !== 'plugin') })).not.toContain('checks')
+    expect(app({ isShown: (id) => id !== 'checks' })).not.toContain('checks')
   })
 
   it('LLM calls after Logs, only while the server collects them and the menu shows them', () => {
