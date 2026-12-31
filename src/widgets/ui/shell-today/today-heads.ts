@@ -44,6 +44,8 @@ const HEADS: Partial<Record<RouteName, TodayHead>> = {
   [RouteName.Traces]: { keep: true, tone: 'bold', group: 'Observe' },
   [RouteName.LlmCalls]: { keep: true, tone: 'bold', brightSeparator: true },
   [RouteName.LlmChat]: { keep: true, long: true },
+  [RouteName.McpCalls]: { keep: true },
+  [RouteName.McpConnect]: { keep: true },
   [RouteName.SmtpRules]: { title: 'Mail', to: '/smtp' },
   [RouteName.ProxyRules]: { title: 'HTTP', to: '/http-dump' },
   [RouteName.SentryExceptions]: SENTRY,

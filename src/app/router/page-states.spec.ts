@@ -25,6 +25,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.Logs]: { path: '/logs', empty: GUIDE },
   [RouteName.Traces]: { path: '/traces', empty: GUIDE },
   [RouteName.LlmCalls]: { path: '/llm-calls', empty: GUIDE },
+  [RouteName.McpCalls]: { path: '/mcp-servers', empty: PANEL },
   [RouteName.Metrics]: { path: '/metrics', empty: GUIDE },
   [RouteName.MockServer]: { path: '/mock-server', empty: '.mock-start--page' },
   [RouteName.Xdebug]: { path: '/xdebug', empty: GUIDE },
@@ -46,7 +47,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
 const NOT_LISTS = [
   RouteName.Login, RouteName.Settings, RouteName.Home, RouteName.EventPage, RouteName.ProfilerCompare,
   RouteName.NotFound, RouteName.SentryExceptionDetail, RouteName.SentryTraceDetail,
-  RouteName.SentryCronJob, RouteName.SentryQueueJob, RouteName.LlmChat
+  RouteName.SentryCronJob, RouteName.SentryQueueJob, RouteName.LlmChat, RouteName.McpConnect
 ]
 
 type Answer = 'none' | 'error' | 'empty'

@@ -18,6 +18,8 @@ export enum RouteName {
   Traces = 'traces',
   LlmCalls = 'llm-calls',
   LlmChat = 'llm-chat',
+  McpCalls = 'mcp-calls',
+  McpConnect = 'mcp-connect',
   Audit = 'audit',
   NotFound = 'not-found',
   SentryExceptions = 'sentry-exceptions',

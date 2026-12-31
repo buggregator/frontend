@@ -29,6 +29,9 @@ const TracesPage = () => import('@/pages/traces').then((m) => m.TracesPage)
 // Calls to language models (server module genai): its own chunk.
 const LlmCallsPage = () => import('@/pages/llm-calls').then((m) => m.LlmCallsPage)
 const LlmChatPage = () => import('@/pages/llm-calls').then((m) => m.LlmChatPage)
+// Calls of agents to MCP servers (server module mcp-debug): its own chunk.
+const McpCallsPage = () => import('@/pages/mcp-servers').then((m) => m.McpCallsPage)
+const McpConnectPage = () => import('@/pages/mcp-servers').then((m) => m.McpConnectPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
 const sentryPages = () => import('@/pages/sentry')
@@ -152,6 +155,23 @@ export const routes = [
     name: RouteName.LlmChat,
     component: LlmChatPage,
     meta: forUsers
+  },
+  // Not /mcp: that address and all below it belong to the server.
+  {
+    path: '/mcp-servers',
+    name: RouteName.McpCalls,
+    component: McpCallsPage,
+    meta: {
+      middleware: [auth]
+    }
+  },
+  {
+    path: '/mcp-servers/connect',
+    name: RouteName.McpConnect,
+    component: McpConnectPage,
+    meta: {
+      middleware: [auth]
+    }
   },
   {
     path: '/logs',

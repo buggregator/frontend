@@ -56,6 +56,7 @@ const SECTIONS: { place: 'title' | 'line'; tabs: CalmTab[] }[] = [
     place: 'title',
     tabs: [tab(RouteName.SentryExceptions, 'Errors'), tab(RouteName.SentryFeedback, 'From users')]
   },
+  { place: 'title', tabs: [tab(RouteName.McpCalls, 'Calls'), tab(RouteName.McpConnect, 'Connect')] },
   { place: 'line', tabs: [tab(RouteName.SentryCrons, 'Crons'), tab(RouteName.SentryQueues, 'Queues')] }
 ]
 export const calmSection = (name: unknown) =>

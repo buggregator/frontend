@@ -6,7 +6,7 @@ import {
   type GenAITurn,
   type GenAITurnMessages
 } from '@/entities/genai'
-import { oneAtATime } from './one-at-a-time'
+import { oneAtATime } from '@/shared/lib/one-at-a-time'
 
 // The calls whose messages come in one answer.
 export const TEXT_PAGE = 50

@@ -136,6 +136,7 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
   { label: 'Plugins', tabs: [type('plugin', 'Cards'), page(RouteName.Plugins, 'Plugins')] },
   { label: 'Dumps', tabs: [type('ray', 'Ray'), type('var-dump', 'Dump'), type('html', 'HTML')] },
   { label: 'Profiles', tabs: [type('profiler', 'Profiles'), type('xdebug-trace', 'Functions')] },
+  { label: 'MCP', tabs: [page(RouteName.McpCalls, 'Calls'), page(RouteName.McpConnect, 'Connect')] },
   { label: 'Jobs', tabs: [page(RouteName.SentryCrons, 'Crons'), page(RouteName.SentryQueues, 'Queues')] }
 ]
 

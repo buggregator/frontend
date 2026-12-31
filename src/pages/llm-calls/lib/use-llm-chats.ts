@@ -1,8 +1,8 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { useGenAIApi, type GenAIChat, type GenAIPage, type GenAIStats } from '@/entities/genai'
+import { oneAtATime } from '@/shared/lib/one-at-a-time'
 import { marksOf, overlaps, withNewest } from './chat-rows'
 import { isNarrowed, toApiQuery, type LlmFilters } from './llm-filters'
-import { oneAtATime } from './one-at-a-time'
 
 export const PAGE_SIZE = 50
 
