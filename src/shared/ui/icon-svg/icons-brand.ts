@@ -176,6 +176,7 @@ export const BRAND_ACCENTS: ReadonlySet<string> = new Set<keyof typeof BRAND_ICO
   'cron',
   'queue',
   'llm',
+  'checks',
   'profiler',
   'inspector',
   'shield',
