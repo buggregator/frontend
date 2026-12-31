@@ -15,7 +15,8 @@ export type Way = {
 
 type Place = {
   host: string
-  httpPort: string
+  // Of the page itself: «https://bug.example.com», «http://127.0.0.1:8000».
+  origin: string
   // Of the plugin `reports`.
   reportsPort: number
   // The port of a plugin is not open outside a container by itself.
@@ -25,8 +26,14 @@ type Place = {
 // The example name in the address of a report.
 const NAME = 'my-app'
 
-export const waysToSend = ({ host, httpPort, reportsPort, isContainer }: Place): Way[] => {
-  const reports = `http://${host}:${httpPort}/reports`
+const USUAL_PORTS: Record<string, string> = { http: '80', https: '443' }
+export const originOf = (host: string, port: string, isHttps: boolean) => {
+  const scheme = isHttps ? 'https' : 'http'
+  return `${scheme}://${host}${port === USUAL_PORTS[scheme] ? '' : `:${port}`}`
+}
+
+export const waysToSend = ({ host, origin, reportsPort, isContainer }: Place): Way[] => {
+  const reports = `${origin}/reports`
   const send = (file: string) => `curl --data-binary @${file} ${reports}/${NAME}`
   const named = `${NAME} is the name this check gets here: write that of your project.`
   const overPort = `--log-junit socket://${host}:${reportsPort}`

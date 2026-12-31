@@ -45,37 +45,32 @@ const SentryCronJobPage = () => sentryPages().then((m) => m.SentryCronJobPage)
 const SentryQueuesPage = () => sentryPages().then((m) => m.SentryQueuesPage)
 const SentryQueueJobPage = () => sentryPages().then((m) => m.SentryQueueJobPage)
 
+// One object for all: the routes are in the first load of every look.
+const forUsers = { middleware: [auth] }
+
 export const routes = [
   {
     path: '/',
     name: RouteName.Home,
     component: EventsListPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/metrics',
     name: RouteName.Metrics,
     component: MetricsPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/sentry/event/:id',
     name: RouteName.SentryExceptionDetail,
     component: EventPage,
-    meta: {
-      middleware: [auth]
-    },
+    meta: forUsers,
   },
   {
     path: '/sentry',
     component: SentryLayoutPage,
-    meta: {
-      middleware: [auth]
-    },
+    meta: forUsers,
     children: [
       { path: '', redirect: '/sentry/exceptions' },
       { path: 'exceptions', name: RouteName.SentryExceptions, component: SentryExceptionsPage },
@@ -96,9 +91,7 @@ export const routes = [
     path: '/mock-server',
     name: RouteName.MockServer,
     component: MockServerPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   // SMTP mock rules (#531, design A). `type` stays a param so the menu marks
   // SMTP active; the static «rules» ranks it above /:type/:id.
@@ -106,34 +99,26 @@ export const routes = [
     path: '/:type(smtp)/rules',
     name: RouteName.SmtpRules,
     component: SmtpRulesPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   // HTTP proxy rules, placed as the SMTP rules above.
   {
     path: '/:type(http-dump)/rules',
     name: RouteName.ProxyRules,
     component: ProxyRulesPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/plugins',
     name: RouteName.Plugins,
     component: PluginsPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/checks',
     name: RouteName.Checks,
     component: ChecksPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   // Monolog records as one stream with search, filters and a chart (#6701).
   {
@@ -149,9 +134,7 @@ export const routes = [
     path: '/traces',
     name: RouteName.Traces,
     component: TracesPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/llm-calls',
@@ -162,33 +145,25 @@ export const routes = [
       typeof to.query.call === 'string' && to.query.call
         ? { name: RouteName.LlmChat, params: { chatId: to.query.call }, query: to.query }
         : true,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/llm-calls/chat/:chatId',
     name: RouteName.LlmChat,
     component: LlmChatPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/logs',
     name: RouteName.Logs,
     component: LogsPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/xdebug',
     name: RouteName.Xdebug,
     component: XdebugPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   // The channel console (#6614). `type` stays a param so the menu marks it
   // active; the regex ranks it above /:type.
@@ -196,9 +171,7 @@ export const routes = [
     path: '/:type(broadcast)',
     name: RouteName.Broadcast,
     component: BroadcastPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   // No page per broadcast: a feed card or a link opens the console on it.
   {
@@ -217,9 +190,7 @@ export const routes = [
     path: '/profiler/compare',
     name: RouteName.ProfilerCompare,
     component: ProfilerComparePage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/:type/:id',
@@ -233,41 +204,31 @@ export const routes = [
     path: '/favorites',
     name: RouteName.Favorites,
     component: EventsListPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/404',
     name: RouteName.NotFound,
     component: NotFoundPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/settings',
     name: RouteName.Settings,
     component: SettingsPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   {
     path: '/login',
     name: RouteName.Login,
     component: LoginPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
   // Any other address (three parts and more): the page itself, the address
   // stays in the bar. Shorter unknown ones go to /404 by `checkType`.
   {
     path: '/:rest(.*)*',
     component: NotFoundPage,
-    meta: {
-      middleware: [auth]
-    }
+    meta: forUsers
   },
 ]

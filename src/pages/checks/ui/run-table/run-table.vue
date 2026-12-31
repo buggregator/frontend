@@ -18,7 +18,6 @@ type Props = {
   now: Date
 }
 const props = defineProps<Props>()
-const emit = defineEmits<{ all: [] }>()
 
 const SHORT = 10
 const MOST_COLUMNS = 3
@@ -38,10 +37,6 @@ const columns = computed(() => {
   const others = names.filter((name) => name !== 'seconds').slice(0, hasTime ? MOST_COLUMNS - 1 : MOST_COLUMNS)
   return hasTime ? [...others, 'seconds'] : others
 })
-const showAll = () => {
-  isAll.value = true
-  emit('all')
-}
 </script>
 
 <template>
@@ -117,7 +112,7 @@ const showAll = () => {
         type="button"
         class="run-table__link"
         data-test="runs-all"
-        @click="showAll"
+        @click="isAll = true"
       >
         Show all {{ total }} runs
       </button>

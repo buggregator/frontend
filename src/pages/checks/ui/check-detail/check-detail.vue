@@ -6,7 +6,7 @@ import { fromNow } from '@/shared/lib/formats/date-time'
 import { EventTypes } from '@/shared/types'
 import { AppButton, AppDialog, CopyButton, EventTag, IconSvg, SectionCard, SegmentedControl, StatusPanel, type IconName } from '@/shared/ui'
 import {
-  askToMakeGreen, capital, changeLine, chartNames, chartTitle, checkName, failuresOf, greenLine, longResult, MOST_RUNS,
+  askToMakeGreen, capital, changeLine, chartNames, chartTitle, checkName, failuresCount, failuresOf, greenLine, longResult, MOST_RUNS,
   numberOf, plural, runFacts, runTone, useCheckRuns, useRunCard, whenText
 } from '../../lib'
 import type { Check, RunTone } from '../../types'
@@ -46,12 +46,14 @@ const SHOWN = 10
 const isWrong = computed(() => tone.value === 'bad' || tone.value === 'warn')
 const { card } = useRunCard(computed(() => (isWrong.value ? last.value : undefined)))
 const failures = computed(() => (card.value ? failuresOf(card.value) : []))
+const failuresTotal = computed(() => failuresCount(last.value, failures.value))
 const failuresTitle = computed(() => (numberOf(last.value, 'failed') === undefined ? 'What it found' : 'What failed'))
 const prompt = computed(() =>
   askToMakeGreen({
     name: fullName.value,
     result: longResult(last.value),
     failures: failures.value,
+    total: failuresTotal.value,
     event: last.value.stored ? last.value.event : undefined
   })
 )
@@ -168,7 +170,7 @@ const removeNow = async () => {
     <SectionCard
       v-if="failures.length"
       :title="failuresTitle"
-      :count="failures.length"
+      :count="failuresTotal"
       flush
       data-test="check-failures"
     >
@@ -185,14 +187,14 @@ const removeNow = async () => {
         </li>
       </ul>
       <p
-        v-if="failures.length > SHOWN"
+        v-if="failuresTotal > SHOWN"
         class="check-detail__failure"
       >
         <RouterLink
           class="check-detail__link"
           :to="cardOf(last.event)"
         >
-          {{ failures.length - SHOWN }} more on the card
+          {{ failuresTotal > failures.length ? `The card has ${failures.length} of them` : `${failures.length - SHOWN} more on the card` }}
         </RouterLink>
       </p>
     </SectionCard>

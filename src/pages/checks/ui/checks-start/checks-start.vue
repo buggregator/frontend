@@ -5,7 +5,7 @@ import { ConnectAgent, useSetupValues } from '@/widgets/ui'
 import { PluginKeepNote, PluginPublishNote, pluginMark, type PluginListing } from '@/entities/plugin'
 import { pluginLink } from '@/shared/lib/plugin-words'
 import { AppButton, CodeSnippet, IconSvg, SectionCard, SegmentedControl } from '@/shared/ui'
-import { waysToSend } from '../../lib'
+import { originOf, waysToSend } from '../../lib'
 
 // No runs yet: turn on the plugin that reads reports, then one command.
 type Props = {
@@ -34,11 +34,11 @@ const stepOf = (name: string): Step => {
 const reports = computed(() => stepOf(REPORTS))
 const listen = computed(() => pluginOf(REPORTS)?.listen)
 
-const { host, values } = useSetupValues()
+const { host, pageHttp, values } = useSetupValues()
 const ways = computed(() =>
   waysToSend({
     host: host.value,
-    httpPort: String(values.value.http_port),
+    origin: originOf(host.value, String(values.value.http_port), !!pageHttp.value?.https),
     reportsPort: listen.value?.port ?? DEFAULT_PORT,
     isContainer: !!props.listing.container
   })
@@ -75,17 +75,7 @@ const isWaiting = computed(() => reports.value === 'on' || other.value?.step ===
           />
           {{ listen?.open ? `On, port ${listen.port} is open` : 'On' }}
         </p>
-        <p
-          v-if="reports === 'on' && pluginOf(REPORTS)?.taken"
-          class="checks-start__hint"
-          data-test="reports-no-series"
-        >
-          Cards come from it, and this page stays empty? Then its text was changed here and names no
-          series. <RouterLink :to="pluginLink(REPORTS)">
-            Look at the plugin
-          </RouterLink>
-        </p>
-        <template v-if="reports === 'broken'">
+        <template v-else-if="reports === 'broken'">
           <p>The plugin reports is on, but: {{ pluginMark(pluginOf(REPORTS)!).text }}.</p>
           <div>
             <AppButton
@@ -127,6 +117,16 @@ const isWaiting = computed(() => reports.value === 'on' || other.value?.step ===
             </AppButton>
           </div>
         </template>
+        <p
+          v-if="reports === 'on' && pluginOf(REPORTS)?.taken"
+          class="checks-start__hint"
+          data-test="reports-no-series"
+        >
+          Cards come from it, and this page stays empty? Then its text was changed here and names no
+          series. <RouterLink :to="pluginLink(REPORTS)">
+            Look at the plugin
+          </RouterLink>
+        </p>
         <p
           v-if="error"
           class="checks-start__error"

@@ -42,6 +42,15 @@ describe('against the runs before', () => {
     expect(changeLine(runs, 3)).toBe('The first run.')
   })
 
+  it('as many failed, but the rest is not the same', () => {
+    expect(changeLine([lintRun(0, 0, 50), lintRun(1, 0, 3)])).toBe('47 more warnings than the run before.')
+    expect(changeLine([testRun(0, { tests: 119 }), testRun(1, { tests: 120 })])).toBe('1 fewer test than the run before.')
+  })
+
+  it('a run without tests is no green one', () => {
+    expect(greenLine([testRun(0, { failed: 2 }), testRun(1, { tests: 0 })], true, NOW)).toBe('No green run yet.')
+  })
+
   it('the last green run, or that there is none among those that are here', () => {
     expect(greenLine(runs, true, NOW)).toBe('Last green run: today 10:13, 2 runs ago.')
     expect(greenLine(runs.slice(1), true, NOW)).toBe('Last green run: today 10:13, the run before.')

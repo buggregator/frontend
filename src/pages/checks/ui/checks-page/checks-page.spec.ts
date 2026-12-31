@@ -32,6 +32,7 @@ let checks: Check[]
 let plugins: PluginFile[]
 let isEnabled: boolean
 let failing: string[]
+let stored: string
 let calls: { method: string; url: URL; body: unknown }[]
 
 const json = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status })
@@ -50,6 +51,7 @@ const answer = ({ method, url, body }: (typeof calls)[number]) => {
     return json(plugin)
   }
   if (pathname === '/api/plugins') return json({ enabled: isEnabled, dir: '/plugins', container: false, plugins })
+  if (pathname.startsWith('/api/plugins/') && method === 'GET') return json({ ...plugins.find((p) => pathname.endsWith(p.name)), source: stored })
   if (pathname.startsWith('/api/event/')) return json({ uuid: 'run-0', type: 'plugin', payload: redCard })
   return json({})
 }
@@ -83,6 +85,7 @@ beforeEach(() => {
   plugins = [reports]
   isEnabled = true
   failing = []
+  stored = 'return {}'
   calls = []
   live.handlers = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -142,6 +145,17 @@ describe('the history', () => {
     expect(page.findAll('[data-test="run-row"]')).toHaveLength(100)
   })
 
+  it('earlier runs that did not load are no trouble for the last 30', async () => {
+    failing = ['GET /api/plugin-series/runs']
+    await open()
+    await t('span-100').trigger('click')
+    await flushPromises()
+    expect(page.text()).toContain('Could not load the earlier runs')
+    await t('span-30').trigger('click')
+    await flushPromises()
+    expect(page.text()).not.toContain('Could not load')
+  })
+
   it('one run with 400 failures is cut and says its number', async () => {
     checks = [farCheck]
     await open()
@@ -183,6 +197,7 @@ describe('the history', () => {
     await t('check-delete-yes').trigger('click')
     await flushPromises()
     expect(page.findAll('[data-test="check-row"]')).toHaveLength(3)
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('true')
   })
 })
 
@@ -221,6 +236,13 @@ describe('it follows the server', () => {
   })
 })
 
+it('an older text that keeps a history is left alone', async () => {
+  plugins = [{ ...reports, newer: true }]
+  stored = 'return { parse = function() return { series = "shop" } end }'
+  await open()
+  expect(t('checks-old-plugin').exists()).toBe(false)
+})
+
 describe('no runs yet', () => {
   beforeEach(() => {
     checks = []
@@ -233,6 +255,7 @@ describe('no runs yet', () => {
     await flushPromises()
     expect(asked('POST', '/api/plugins')[0].body).toEqual({ example: 'reports' })
     expect(t('reports-on').text()).toContain('port 4010 is open')
+    expect(t('reports-turn-on').exists()).toBe(false)
     await t('way-phpunit').trigger('click')
     expect(page.text()).toContain('vendor/bin/phpunit --log-junit socket://')
     checks = [redCheck]

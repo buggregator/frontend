@@ -1,4 +1,6 @@
 import { isKnownBlock, type PluginPayload } from '@/entities/plugin'
+import type { Run } from '../types'
+import { numberOf } from './run-words'
 
 // What failed, read from the blocks of the card: it goes away with the card.
 export type Failure = { name: string; text: string }
@@ -28,17 +30,23 @@ export const failuresOf = ({ blocks }: Pick<PluginPayload, 'blocks'>): Failure[]
     })
   })
 
+/** How many there are: a card holds only the first few hundred. */
+export const failuresCount = (run: Run, failures: Failure[]): number => {
+  const [problems, errors, warnings] = ['problems', 'errors', 'warnings'].map((name) => numberOf(run, name) ?? 0)
+  return Math.max(failures.length, numberOf(run, 'failed') ?? Math.max(problems, errors + warnings))
+}
+
 const TOLD = 10
 
-type Red = { name: string; result: string; failures: Failure[]; event?: string }
+type Red = { name: string; result: string; failures: Failure[]; total: number; event?: string }
 
 /** For an AI agent connected over MCP: what is red, in words, and what to do about it. */
-export const askToMakeGreen = ({ name, result, failures, event }: Red): string => {
+export const askToMakeGreen = ({ name, result, failures, total, event }: Red): string => {
   const list = failures.slice(0, TOLD).map((f) => `- ${f.name}${f.text ? `: ${f.text}` : ''}`)
-  const rest = failures.length - TOLD
+  const rest = total - TOLD
   return [
     `The last run of "${name}" is red: ${result}.`,
-    ...(list.length ? ['', 'What failed:', ...list, ...(rest > 0 ? [`- and ${rest} more`] : []), ''] : []),
+    ...(list.length ? ['', 'What failed:', ...list, ...(rest > 0 ? [`- and ${rest.toLocaleString('en-US')} more`] : []), ''] : []),
     `${event ? `The whole report is the event ${event} in Buggregator, read it over MCP. ` : ''}Fix the code, not the check. Then run it again the same way and look in Buggregator whether it is green.`
   ].join('\n')
 }

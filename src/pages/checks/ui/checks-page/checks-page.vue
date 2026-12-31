@@ -59,6 +59,7 @@ const PANES = computed(() => [
   { value: 'rules' as const, label: 'All checks', count: checks.value.length },
   { value: 'right' as const, label: current.value ? checkName(current.value).name : 'Check' }
 ])
+const left = ref<HTMLElement | null>(null)
 const right = ref<HTMLElement | null>(null)
 const open = async (id: string) => {
   const isHidden = right.value?.offsetParent === null
@@ -73,13 +74,18 @@ const removeCurrent = async () => {
   await remove(current.value)
   pane.value = 'rules'
   await router.replace({ query: { ...route.query, check: undefined } })
+  await nextTick()
+  // The button that was pressed is gone with its check.
+  left.value?.querySelector<HTMLElement>('[aria-current]')?.focus()
 }
 
 // ---- a report that could not be read is no run -------------------------------
 const unread = computed(() => {
   const plugin = plugins.value.find((p) => p.name === current.value?.plugin)
   const error = plugin?.last_error
-  if (!error || Date.parse(error.at) < (current.value?.last[0].at ?? 0)) return null
+  // The error is of the plugin, no check is named: any newer run of it will do.
+  const newest = Math.max(...checks.value.filter((c) => c.plugin === plugin?.name).map((c) => c.last[0].at))
+  if (!error || Date.parse(error.at) < newest) return null
   return {
     when: whenText(Date.parse(error.at), now.value),
     to: error.event ? eventLink({ type: error.via === 'port' ? EventTypes.Plugin : EventTypes.HttpDump, uuid: error.event }) : null
@@ -160,6 +166,7 @@ const renewOne = (name: string) => act(name, () => renew(name))
         >
           <PageSide>
             <section
+              ref="left"
               class="rules-page__left"
               aria-labelledby="checks-title"
               :aria-busy="view === 'loading'"

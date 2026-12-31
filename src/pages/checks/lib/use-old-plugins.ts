@@ -5,23 +5,29 @@ const NAMES_SERIES = /\bseries\s*=/
 
 /**
  * Plugins turned on from an older server: their text names no series, so their
- * cards make no history. The server marks them (`newer`); the text it has now
- * tells whether the newer one keeps a history.
+ * cards make no history. The server marks any older text (`newer`), also one
+ * that keeps a history: both texts tell.
  */
 export const useOldPlugins = (plugins: Ref<PluginFile[]>) => {
   const api = usePluginsApi()
-  const keeping = ref<string[]>([])
+  const old = ref<string[]>([])
   const marked = computed(() => plugins.value.filter((p) => p.newer).map((p) => p.name))
 
   watch(
     () => marked.value.join(),
     async (names) => {
+      old.value = []
       if (!names) return
-      const examples = await api.examples().catch(() => [])
-      keeping.value = examples.filter((e) => NAMES_SERIES.test(e.source)).map((e) => e.name)
+      const [examples, stored] = await Promise.all([
+        api.examples().catch(() => []),
+        Promise.all(marked.value.map((name) => api.get(name).catch(() => null)))
+      ])
+      if (names !== marked.value.join()) return
+      const keepsNow = (name: string) => examples.some((e) => e.name === name && NAMES_SERIES.test(e.source))
+      old.value = stored.filter((p) => !!p && !NAMES_SERIES.test(p.source) && keepsNow(p.name)).map((p) => p!.name)
     },
     { immediate: true }
   )
 
-  return { old: computed(() => marked.value.filter((name) => keeping.value.includes(name))) }
+  return { old }
 }

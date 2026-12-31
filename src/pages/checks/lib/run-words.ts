@@ -1,6 +1,6 @@
 import { labelTone } from '@/entities/plugin'
 import { daysBetween, formatDate } from '@/shared/lib/formats/date-time'
-import { formatNumber, formatValue } from '@/shared/ui/time-chart'
+import { formatNumber, formatValue } from '@/shared/ui/time-chart/format-value'
 import type { Run, RunTone } from '../types'
 
 // What a run says in words. The server gives numbers with names; a few names
@@ -61,9 +61,18 @@ export const changeLine = (runs: Run[], i = 0): string => {
   if (!before) return 'The first run.'
   const was = badOf(before)
   if (now === undefined || was === undefined) return ''
-  if (now === was) return 'Same as the run before.'
-  return `${count(Math.abs(now - was))} ${now > was ? 'more' : 'fewer'} than the run before.`
+  const than = (by: number) => `${count(Math.abs(by))} ${by > 0 ? 'more' : 'fewer'}`
+  if (now !== was) return `${than(now - was)} than the run before.`
+  // As many failed: then what else is not the same.
+  for (const word of ['warning', 'problem', 'test']) {
+    const by = (numberOf(runs[i], `${word}s`) ?? 0) - (numberOf(before, `${word}s`) ?? 0)
+    if (by) return `${than(by)} ${word}${Math.abs(by) === 1 ? '' : 's'} than the run before.`
+  }
+  return 'Same as the run before.'
 }
+
+// A run without tests says nothing of them, nor does a card without a result.
+const isGreen = (run: Run) => ['ok', 'warn'].includes(runTone(run)) && numberOf(run, 'tests') !== 0
 
 /** How long it is green, or when it was last. `isAll`: `runs` is every run there is. */
 export const greenLine = (runs: Run[], isAll: boolean, now = new Date()): string => {
@@ -73,7 +82,7 @@ export const greenLine = (runs: Run[], isAll: boolean, now = new Date()): string
     const streak = red < 0 ? runs.length : red
     return streak < 2 ? '' : `Not red for ${red < 0 && !isAll ? 'at least ' : ''}${streak} runs.`
   }
-  const green = runs.findIndex((run) => !isRed(run))
+  const green = runs.findIndex(isGreen)
   if (green < 0) return isAll ? 'No green run yet.' : `No green run among the last ${runs.length}.`
   return `Last green run: ${whenText(runs[green].at, now)}, ${green === 1 ? 'the run before' : `${green} runs ago`}.`
 }
@@ -88,7 +97,7 @@ export const whenText = (at: number, now = new Date()): string => {
 }
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-const UNITS: Record<string, string> = { seconds: 's', percent: '%' }
+const UNITS: Record<string, string> = { seconds: 's', percent: '%', p95: 'ms' }
 const NAMES: Record<string, string> = { seconds: 'Time' }
 
 export const numberName = (name: string) => NAMES[name] ?? capital(name.replace(/_/g, ' '))

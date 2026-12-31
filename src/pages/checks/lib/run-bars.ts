@@ -1,4 +1,4 @@
-import { valueTicks } from '@/shared/ui/time-chart'
+import { valueTicks } from '@/shared/ui/time-chart/scale'
 
 // Bars by the order of the runs, not by time: people run tests in bursts.
 

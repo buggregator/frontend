@@ -19,12 +19,12 @@ export const useCheckRuns = (check: Ref<Check>, wanted: Ref<number>, version: Re
   let asked = 0
   const ask = async () => {
     const mine = ++asked
+    error.value = ''
     if (isEnough.value) return
     try {
       const next = await api.runs(check.value, wanted.value)
       if (mine !== asked) return
       more.value = next
-      error.value = ''
     } catch (e) {
       if (mine === asked) error.value = e instanceof Error ? e.message : 'Request failed'
     }
