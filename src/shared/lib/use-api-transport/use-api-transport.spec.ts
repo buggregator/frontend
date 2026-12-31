@@ -137,3 +137,18 @@ describe('useApiTransport: clears and deletes, the socket up', () => {
     expect(await useApiTransport().deleteEventsAll()).toBe(refused)
   })
 })
+
+describe('useApiTransport: a Ray lock, the socket up', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    useConnectionStore().addWSConnection()
+    rpc.mockClear()
+  })
+
+  // The name comes from the client's `create_lock`: any string.
+  it.each(['a/b', 'a?b', '100%'])('names the lock %j whole', async (name) => {
+    await useApiTransport().rayContinueExecution(name)
+
+    expect(rpc).toHaveBeenCalledWith(`post:api/ray/locks/${encodeURIComponent(name)}`, expect.anything())
+  })
+})
