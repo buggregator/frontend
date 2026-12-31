@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { computed, onMounted, shallowRef } from 'vue'
 import { PageFrame, useSetupValues } from '@/widgets/ui'
-import { useMcpApi, useMcpLive, type McpStatus } from '@/entities/mcp'
+import { McpTag, useMcpApi, useMcpLive, type McpStatus } from '@/entities/mcp'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { RouteName } from '@/shared/types'
-import { CodeSnippet, CopyButton, EventTag, SectionCard } from '@/shared/ui'
+import { CodeSnippet, CopyButton, SectionCard } from '@/shared/ui'
 import McpTabs from '../mcp-tabs.vue'
 import SettingsDiff, { type DiffLine } from './settings-diff.vue'
 
@@ -123,9 +123,9 @@ const keepsNames = computed(() => status.value?.content === 'names')
                 {{ row.text }}
               </p>
             </div>
-            <EventTag :tone="row.tone">
+            <McpTag :tone="row.tone">
               {{ row.tag }}
-            </EventTag>
+            </McpTag>
           </li>
           <li v-if="status">
             <div>
@@ -140,9 +140,9 @@ const keepsNames = computed(() => status.value?.content === 'names')
                 </template>
               </p>
             </div>
-            <EventTag data-test="mcp-content">
+            <McpTag data-test="mcp-content">
               {{ keepsNames ? 'not kept' : 'kept' }}
-            </EventTag>
+            </McpTag>
           </li>
         </ul>
         <CodeSnippet
@@ -257,10 +257,6 @@ Mcp-Name: find_orders"
 
   b {
     font-weight: 600;
-  }
-
-  .event-tag {
-    flex: none;
   }
 }
 </style>

@@ -2,10 +2,11 @@
 import { computed, ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatDate, daysBetween } from '@/shared/lib/formats'
-import { EventTag, IconSvg } from '@/shared/ui'
+import { IconSvg } from '@/shared/ui'
 import { foldCalls, type CallLine as Row } from '../../lib/call-folds'
 import { clientName, countOf, durationText, isGroupedByTime } from '../../lib/call-words'
 import type { McpRun } from '../../types'
+import { McpTag } from '../mcp-tag'
 import CallRow from './call-row.vue'
 
 // One run of the agent: its head and its calls, equal ones folded.
@@ -50,12 +51,12 @@ const toggle = (row: Row) => (chosen.value = { ...chosen.value, [row.key]: !isUn
         v-if="run.failed"
         class="run-calls__failed"
       >{{ run.failed }} failed</span>
-      <EventTag
+      <McpTag
         v-if="isGroupedByTime(run)"
         title="Nothing in these calls says that they belong together: they came one soon after another. Two agents working at once may be mixed here."
       >
         grouped by time
-      </EventTag>
+      </McpTag>
     </header>
     <ul>
       <template
