@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useEventListener } from '@vueuse/core'
-import { SETTINGS_ITEMS } from '@/shared/constants'
+import { SETTINGS_ITEMS } from '@/shared/constants/settings-catalog'
 import { useDesktopNotify } from '@/shared/lib/desktop-notify'
 import { AppButton, SwitchField } from '@/shared/ui'
 import { useDesktopNotificationsSetting } from '../../lib/use-desktop-notifications-setting'

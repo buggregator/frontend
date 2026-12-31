@@ -2,6 +2,7 @@
 // the section list, the search and the row text (#5874).
 
 import { MENU_ITEMS } from './menu-items'
+import { SETTING_IDS } from './setting-ids'
 
 export type SettingItem = {
   id: string
@@ -36,13 +37,13 @@ export const SETTINGS_ITEMS = {
     keywords: ['design', 'skin', 'style', 'appearance', 'layout', 'classic', 'calm', 'desk', 'new', 'old', 'preview', 'brand', 'color']
   },
   pinHeader: {
-    id: 'pin-header',
+    id: SETTING_IDS.pinHeader,
     label: 'Pin header',
     hint: 'Keep the header bar visible while scrolling',
     keywords: ['fixed', 'sticky', 'top']
   },
   eventCounts: {
-    id: 'event-counts',
+    id: SETTING_IDS.eventCounts,
     label: 'Event counts',
     hint: 'Show counts next to event types in the menu',
     keywords: ['badge', 'sidebar', 'menu', 'number']
@@ -89,7 +90,7 @@ export const SETTINGS_ITEMS = {
     keywords: ['notification', 'alert', 'popup', 'desktop', 'browser', 'error', 'exception', 'push']
   },
   navVariant: {
-    id: 'nav-variant',
+    id: SETTING_IDS.navVariant,
     label: 'Navigation',
     hint: 'How the left menu is laid out.',
     more:

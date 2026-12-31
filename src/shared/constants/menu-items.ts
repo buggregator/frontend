@@ -32,6 +32,7 @@ export const GENAI_MODULE = 'genai'
 export const MENU_TOOL_IDS = {
   logs: 'logs',
   llmCalls: 'llm-calls',
+  checks: 'checks',
   mockServer: 'mock-server',
   xdebug: 'xdebug'
 } as const
@@ -53,6 +54,7 @@ export const MENU_ITEMS: MenuItem[] = [
   ),
   { id: MENU_TOOL_IDS.logs, label: 'Logs', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.llmCalls, label: 'LLM calls', groupTitle: 'Tools' },
+  { id: MENU_TOOL_IDS.checks, label: 'Checks', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.mockServer, label: 'Mock server', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.xdebug, label: 'Xdebug', groupTitle: 'Tools' }
 ]

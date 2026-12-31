@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, useId } from 'vue'
-import type { SettingItem } from '@/shared/constants'
+import type { SettingItem } from '@/shared/constants/settings-catalog'
 import { HighlightText } from '@/shared/ui'
 import { matchesQuery, useSettingMatch } from '../../lib/settings-search'
 

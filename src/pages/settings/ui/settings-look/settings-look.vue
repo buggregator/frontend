@@ -7,7 +7,7 @@ let hadFocus = false
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { SETTINGS_ITEMS } from '@/shared/constants'
+import { SETTINGS_ITEMS } from '@/shared/constants/settings-catalog'
 import { LOOK_PREVIEWS, useLookStore } from '@/shared/stores'
 import { IconSvg } from '@/shared/ui'
 import { LOOK_OPTIONS } from '../../lib/look-options'

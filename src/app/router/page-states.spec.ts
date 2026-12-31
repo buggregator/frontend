@@ -31,6 +31,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.ProxyRules]: { path: '/http-dump/rules', empty: GUIDE },
   [RouteName.SmtpRules]: { path: '/smtp/rules', empty: PANEL },
   [RouteName.Plugins]: { path: '/plugins', empty: PANEL },
+  [RouteName.Checks]: { path: '/checks', empty: '.checks-start' },
   [RouteName.Audit]: { path: '/audit', empty: PANEL },
   [RouteName.SentryExceptions]: { path: '/sentry/exceptions', empty: PANEL },
   [RouteName.SentryTraces]: { path: '/sentry/traces', empty: GUIDE },
@@ -55,6 +56,7 @@ const json = (body: unknown, status = 200) =>
 // Features that are off answer in their own shape; the rest is an empty list.
 const emptyBody = (path: string) => {
   if (path === '/api/plugins') return { enabled: true, dir: '/plugins', api: 1, plugins: [] }
+  if (path === '/api/plugin-series') return { series: [] }
   if (path === '/api/xdebug') return { enabled: false, sessions: [] }
   return { data: [], meta: { total: 0 }, total: 0, facets: {}, rules: [], items: [], buckets: [] }
 }

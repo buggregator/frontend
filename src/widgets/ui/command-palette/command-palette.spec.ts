@@ -254,7 +254,7 @@ describe('CommandPalette', () => {
     const { wrapper, options } = await setup()
 
     const labels = options().map((o) => o.querySelector('.palette__item-label')?.textContent?.trim())
-    expect(labels.slice(0, 7)).toEqual(['All events', 'Errors', 'Traces', 'Logs', 'Metrics', 'Crons, queues', 'Mail'])
+    expect(labels.slice(0, 8)).toEqual(['All events', 'Errors', 'Traces', 'Logs', 'Metrics', 'Crons, queues', 'Checks', 'Mail'])
     setShell(null)
     wrapper.unmount()
   })

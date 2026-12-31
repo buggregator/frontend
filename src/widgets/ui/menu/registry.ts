@@ -71,6 +71,12 @@ export const MENU_ENTRIES = {
     types: [], routes: [RouteName.LlmCalls, RouteName.LlmChat],
     settingId: MENU_TOOL_IDS.llmCalls, modules: [GENAI_MODULE]
   },
+  // The runs of tests and linters, kept from the cards of plugins (#14338).
+  checks: {
+    id: 'checks', label: 'Checks', icon: 'checks', to: { name: RouteName.Checks },
+    types: [], routes: [RouteName.Checks],
+    settingId: MENU_TOOL_IDS.checks, modules: [EventTypes.Plugin]
+  },
   smtp: typeEntry(EventTypes.Smtp, [RouteName.SmtpRules]),
   sms: typeEntry(EventTypes.Sms),
   'http-dump': typeEntry(EventTypes.HttpDump, [RouteName.ProxyRules]),

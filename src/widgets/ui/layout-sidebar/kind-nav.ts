@@ -68,7 +68,7 @@ const MESSAGE_KINDS: FeedKind[] = [
 ]
 
 // No number: the server counts calls by period only.
-const LLM_CALLS: KindNavItem = { ...fromMenu('llm-calls'), count: null, empty: false }
+const uncounted = (id: MenuEntryId): KindNavItem => ({ ...fromMenu(id), count: null, empty: false })
 
 export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   const { available, isShown, counts, feedCount } = input
@@ -105,7 +105,10 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
     app.push({ ...fromMenu('logs'), ...serverKind(counts?.logs) })
   }
   if (available.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)) {
-    app.push(LLM_CALLS)
+    app.push(uncounted('llm-calls'))
+  }
+  if (has(EventTypes.Plugin) && isShown(MENU_TOOL_IDS.checks)) {
+    app.push(uncounted('checks'))
   }
   app.push(...feedItems(APP_FEED_KINDS))
 
@@ -132,7 +135,7 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
     : []
 
   const tools: KindNavItem[] = []
-  const tool = (id: 'mock-server' | 'xdebug') => tools.push({ ...fromMenu(id), count: null, empty: false })
+  const tool = (id: 'mock-server' | 'xdebug') => tools.push(uncounted(id))
   if (input.mockServer && isShown(MENU_TOOL_IDS.mockServer)) {
     tool('mock-server')
   }

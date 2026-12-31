@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useId } from 'vue'
-import { SETTINGS_ITEMS } from '@/shared/constants'
+import { SETTINGS_ITEMS } from '@/shared/constants/settings-catalog'
 import { AppButton, CheckField } from '@/shared/ui'
 import { useMenuItems } from '../../lib/use-menu-items'
 import { SettingsRow } from '../settings-row'

@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useServerUpdateStore } from '@/entities/server-update'
 import { useXdebugEnabled } from '@/entities/xdebug'
-import { PAGES_SETTINGS, SETTINGS_SECTIONS } from '@/shared/constants'
+import { PAGES_SETTINGS } from '@/shared/constants'
+import { SETTINGS_SECTIONS } from '@/shared/constants/settings-catalog'
 import type { Command } from '@/shared/lib/command-palette'
 import { useShell } from '@/shared/lib/shell'
 import { useEvents } from '@/shared/lib/use-events'
@@ -27,6 +28,7 @@ const PAGES: PageRow[] = [
     id: 'llm-calls',
     words: ['ai', 'genai', 'openai', 'anthropic', 'claude', 'gemini', 'ollama', 'prompts', 'tokens', 'cost']
   },
+  { id: 'checks', words: ['tests', 'linters', 'runs', 'phpunit', 'phpstan', 'eslint', 'junit', 'history'] },
   { id: 'smtp', words: ['smtp', 'email'] },
   { id: 'sms', words: ['text message', 'phone'] },
   { id: 'http-dump', words: ['request', 'webhook', 'http dumps'] },

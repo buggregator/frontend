@@ -87,6 +87,7 @@ export const DESK_WORDS: DeskWord[] = [
   { id: 'dumps', label: 'Dumps', entries: ['ray', 'var-dump', 'html'], group: 2 },
   { id: 'plugins', label: 'Plugins', entries: ['plugin'], group: 2 },
   { id: 'llm', label: 'LLM', entries: ['llm-calls'], group: 2 },
+  { id: 'checks', label: 'Checks', entries: ['checks'], group: 2 },
   { id: 'profiles', label: 'Profiles', entries: ['profiler', 'xdebug-trace'], group: 3 },
   { id: 'jobs', label: 'Jobs', entries: ['crons'], group: 3 },
   { id: 'broadcast', label: 'Broadcast', entries: ['broadcast'], group: 3 },
@@ -96,9 +97,9 @@ export const DESK_WORDS: DeskWord[] = [
   { id: 'xdebug', label: 'Xdebug', entries: ['xdebug'], group: 4 }
 ]
 
-// Their word does not wait for data: tools store nothing, and a plugin has to
-// be made before there is a card of it.
-const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin']
+// Their word does not wait for data: tools store nothing, a plugin has to be
+// made before there is a card of it, and checks are turned on on their page.
+const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin', 'checks']
 
 const KINDS: Partial<Record<MenuEntryId, string[]>> = {
   errors: ['sentry', 'feedback'],

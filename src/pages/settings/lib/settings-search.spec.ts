@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SETTINGS_SECTIONS } from '@/shared/constants'
+import { SETTINGS_SECTIONS } from '@/shared/constants/settings-catalog'
 import { matchesQuery, matchingSettingIds } from './settings-search'
 
 describe('matchingSettingIds', () => {

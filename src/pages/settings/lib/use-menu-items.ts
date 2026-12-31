@@ -19,6 +19,7 @@ export const useMenuItems = () => {
       // The Logs page reads Monolog records: there while the server takes them.
       if (item.id === MENU_TOOL_IDS.logs) return availableEvents.value.includes(EventTypes.Monolog)
       if (item.id === MENU_TOOL_IDS.llmCalls) return availableEvents.value.includes(GENAI_MODULE)
+      if (item.id === MENU_TOOL_IDS.checks) return availableEvents.value.includes(EventTypes.Plugin)
       if (item.id === MENU_TOOL_IDS.mockServer) return isMockServerAvailable.value
       if (item.id === MENU_TOOL_IDS.xdebug) return xdebugEnabled.value
       return availableEvents.value.includes(item.id)

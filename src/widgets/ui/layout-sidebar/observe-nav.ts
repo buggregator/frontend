@@ -5,7 +5,7 @@ import { MENU_ENTRIES } from '../menu'
 // The «Observe» menu group (#9245, design #9236 A): the data kinds, whatever
 // sent them. Variant B has its own model by data kind (kind-nav.ts).
 export type ObserveItem = {
-  id: 'errors' | 'traces' | 'logs' | 'llm-calls'
+  id: 'errors' | 'traces' | 'logs' | 'llm-calls' | 'checks'
   label: string
   icon: string
   to: RouteLocationRaw
@@ -24,7 +24,7 @@ const item = (id: ObserveItem['id'], count: string | null): ObserveItem => {
 
 export const observeItems = (
   counts: Counts | null,
-  enabled: { sentry: boolean; monolog: boolean; genai?: boolean }
+  enabled: { sentry: boolean; monolog: boolean; genai?: boolean; checks?: boolean }
 ): ObserveItem[] => {
   const items: ObserveItem[] = []
   if (enabled.sentry) {
@@ -38,6 +38,9 @@ export const observeItems = (
   if (enabled.genai) {
     items.push(item('llm-calls', null))
   }
+  if (enabled.checks) {
+    items.push(item('checks', null))
+  }
   return items
 }
 
@@ -46,5 +49,6 @@ export const OBSERVE_ROUTES: Record<ObserveItem['id'], RouteName[]> = {
   errors: [RouteName.SentryExceptions, RouteName.SentryExceptionDetail],
   traces: [RouteName.Traces, RouteName.SentryTraceDetail],
   logs: [RouteName.Logs],
-  'llm-calls': [RouteName.LlmCalls, RouteName.LlmChat]
+  'llm-calls': [RouteName.LlmCalls, RouteName.LlmChat],
+  checks: [RouteName.Checks]
 }
