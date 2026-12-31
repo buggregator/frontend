@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
-import { putCall, useMcpApi, type McpCall, type McpRun, type McpRunInfo, type McpStatus } from '@/entities/mcp'
+import { putCall, useMcpApi, type McpCall, type McpPage, type McpRun, type McpRunInfo, type McpStatus } from '@/entities/mcp'
 import { ApiError } from '@/shared/lib/api-request'
 import { oneAtATime } from '@/shared/lib/one-at-a-time'
 import type { McpFilters } from './use-mcp-query'
@@ -26,11 +26,44 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
   // The run whose other calls are on their way.
   const loadingRun = ref('')
   let seq = 0
-  // Came live while the list was being read: the answer may be older.
-  let arrived: [McpCall, McpRunInfo][] | null = null
+  // «Read again» came while the first answer was on its way.
+  let isStale = false
+  // The person asked for older runs, or for all calls of one: an answer on its
+  // way does not know of it.
+  let grown = 0
+  const unfolded = new Set<string>()
+
+  // What came live during a reading, for its answer may be older.
+  type Notice = [McpCall, McpRunInfo]
+  const listening = new Set<Notice[]>()
+  const withLate = async <T>(reading: (late: Notice[]) => Promise<T>) => {
+    const late: Notice[] = []
+    listening.add(late)
+    try {
+      return await reading(late)
+    } finally {
+      listening.delete(late)
+    }
+  }
+  const putAll = (list: McpRun[], late: Notice[]) =>
+    // Of a filtered list only the server knows what fits.
+    isNarrowed() ? list : late.reduce((all, [call, run]) => putCall(all, call, run), list)
 
   const query = () => ({ ...filters.value, project: project.value })
   const isNarrowed = () => Object.values(filters.value).some(Boolean)
+
+  const readCalls = async (runId: string, id: number) => {
+    let calls: McpCall[] = []
+    let before = ''
+    do {
+      const page = await api.calls({ ...query(), run: runId, limit: MAX_PAGE, before })
+      calls = [...calls, ...page.data]
+      before = page.next
+    } while (before && id === seq)
+    return calls
+  }
+  const withAllCalls = async (run: McpRun, id: number): Promise<McpRun> =>
+    unfolded.has(run.id) && run.calls_more ? { ...run, calls: await readCalls(run.id, id), calls_more: 0 } : run
 
   // As many as are on screen, and what the server says about itself.
   const read = async (count: number) => {
@@ -51,22 +84,22 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
     return runs.value.length || isNarrowed() || now.last_call_at ? 'ready' : 'empty'
   }
 
-  const update = async (count: number, id: number) => {
-    arrived = []
-    try {
-      const answer = await read(count)
+  const update = (count: () => number, id: number) =>
+    withLate(async (late) => {
+      let before: number
+      let answer: Awaited<ReturnType<typeof read>>
+      do {
+        before = grown
+        answer = await read(count())
+        answer.runs = await Promise.all(answer.runs.map((run) => withAllCalls(run, id)))
+      } while (id === seq && before !== grown)
       if (id !== seq) return
-      // Of a filtered list only the server knows what fits.
-      const late = isNarrowed() ? [] : (arrived ?? [])
-      runs.value = late.reduce((list, [call, run]) => putCall(list, call, run), answer.runs)
+      runs.value = putAll(answer.runs, late)
       next.value = answer.next
       status.value = answer.status
       state.value = stateOf(answer.status)
       error.value = ''
-    } finally {
-      if (id === seq) arrived = null
-    }
-  }
+    })
 
   const load = async () => {
     const id = ++seq
@@ -74,19 +107,25 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
     error.value = ''
     isLoadingMore.value = false
     loadingRun.value = ''
+    isStale = false
+    unfolded.clear()
     try {
-      await update(PAGE_SIZE, id)
+      await update(() => PAGE_SIZE, id)
     } catch (e) {
       if (id !== seq) return
       error.value = messageOf(e)
       state.value = e instanceof ApiError && e.unsupported ? 'unsupported' : 'error'
     }
+    if (id === seq && isStale) refresh()
   }
 
   const refresh = oneAtATime(async () => {
-    if (state.value === 'loading') return
+    if (state.value === 'loading') {
+      isStale = true
+      return
+    }
     try {
-      await update(runs.value.length, seq)
+      await update(() => runs.value.length, seq)
     } catch {
       // The next notice tries again; what is on screen stays.
     }
@@ -94,7 +133,7 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
 
   const put = (call: McpCall, run: McpRunInfo) => {
     if (isNarrowed() || state.value === 'empty') return void refresh()
-    arrived?.push([call, run])
+    listening.forEach((late) => late.push([call, run]))
     if (state.value === 'ready') runs.value = putCall(runs.value, call, run)
   }
 
@@ -104,11 +143,18 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
     isLoadingMore.value = true
     error.value = ''
     try {
-      const page = await api.runs({ ...query(), limit: PAGE_SIZE, before: next.value })
+      let from: string
+      let page: McpPage<McpRun>
+      do {
+        from = next.value
+        page = await api.runs({ ...query(), limit: PAGE_SIZE, before: from })
+        // A refresh moved the end of the list meanwhile: from there again.
+      } while (id === seq && next.value && next.value !== from)
       if (id !== seq) return
       const known = new Set(runs.value.map((r) => r.id))
       runs.value = [...runs.value, ...page.data.filter((r) => !known.has(r.id))]
       next.value = page.next
+      grown += 1
     } catch (e) {
       if (id === seq) error.value = messageOf(e)
     } finally {
@@ -123,15 +169,14 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
     loadingRun.value = runId
     error.value = ''
     try {
-      let calls: McpCall[] = []
-      let before = ''
-      do {
-        const page = await api.calls({ ...query(), run: runId, limit: MAX_PAGE, before })
-        calls = [...calls, ...page.data]
-        before = page.next
-      } while (before && id === seq)
-      if (id !== seq) return
-      runs.value = runs.value.map((r) => (r.id === runId ? { ...r, calls, calls_more: 0 } : r))
+      await withLate(async (late) => {
+        const calls = await readCalls(runId, id)
+        if (id !== seq) return
+        unfolded.add(runId)
+        grown += 1
+        const list = runs.value.map((r) => (r.id === runId ? { ...r, calls, calls_more: 0 } : r))
+        runs.value = putAll(list, late.filter(([, run]) => run.id === runId))
+      })
     } catch (e) {
       if (id === seq) error.value = messageOf(e)
     } finally {

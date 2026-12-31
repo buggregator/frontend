@@ -50,7 +50,8 @@ watch(callId, async (id, before) => {
   if (isWide.value) return
   await nextTick()
   if (id) right.value?.focus({ preventScroll: true })
-  else rowOf(before)?.focus()
+  // The row is gone, or was never in the list: the list.
+  else (rowOf(before) ?? left.value)?.focus()
 })
 watch(shownId, () => right.value?.scrollTo?.({ top: 0 }))
 
@@ -169,6 +170,7 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
             ref="left"
             class="rules-page__left mcp-calls__left"
             aria-label="MCP calls"
+            tabindex="-1"
             :aria-busy="state === 'loading'"
           >
             <McpCallsFilters
@@ -302,6 +304,10 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
 @use 'src/shared/ui/rule-kit/rule-page' as *;
 
 .mcp-calls__left {
+  &:focus {
+    outline: none;
+  }
+
   // The list ends with a line, and nothing more.
   .rules-page__scroll {
     border-bottom: 1px solid var(--edge);

@@ -117,6 +117,15 @@ describe('McpCallsPage', () => {
     page.unmount()
   })
 
+  it('a phone: back from a call inside a fold, the focus is on its row', async () => {
+    isWide = false
+    const { page } = await open('/mcp-servers?call=call-report-11')
+    await page.get('[data-test="mcp-back"]').trigger('click')
+    await flushPromises()
+    expect((document.activeElement as HTMLElement).dataset.call).toBe('call-report-11')
+    page.unmount()
+  })
+
   it('a running call ends on screen, in the list and beside it', async () => {
     const { page } = await open()
     expect(page.get('[data-call="call-running"]').text()).toContain('Running, 3 of 6')

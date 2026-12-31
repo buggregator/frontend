@@ -12,6 +12,8 @@ export const useMcpCall = (id: Ref<string>) => {
   // Gone from the server: nothing to try again.
   const isDeleted = ref(false)
   const detail = shallowRef<McpCallDetail | null>(null)
+  // Told while the call was loading: the answer may be older.
+  let isStale = false
 
   // An answer for a call that is no longer open is dropped.
   const read = async (wanted: string, isQuiet: boolean) => {
@@ -36,14 +38,18 @@ export const useMcpCall = (id: Ref<string>) => {
     isDeleted.value = false
     error.value = ''
     state.value = id.value ? 'loading' : 'none'
-    if (id.value) await read(id.value, false)
+    isStale = false
+    if (!id.value) return
+    await read(id.value, false)
+    if (isStale) refresh()
   }
   const refresh = oneAtATime(async () => {
-    if (id.value && state.value !== 'loading') await read(id.value, true)
+    if (state.value === 'loading') isStale = true
+    else if (id.value) await read(id.value, true)
   })
   const put = (call: McpCall) => {
-    if (call.id !== id.value || !detail.value) return
-    detail.value = { ...detail.value, call }
+    if (call.id !== id.value) return
+    if (detail.value) detail.value = { ...detail.value, call }
     refresh()
   }
 

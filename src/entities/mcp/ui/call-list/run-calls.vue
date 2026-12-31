@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatDate, daysBetween } from '@/shared/lib/formats'
 import { IconSvg } from '@/shared/ui'
@@ -25,10 +25,13 @@ const started = computed(() => {
   return formatDate(at, daysBetween(at, new Date()) === 0 ? 'HH:mm:ss' : 'D MMM HH:mm:ss')
 })
 
-// What the person did with a fold; else it is open while the open call is in it.
+// A fold opens for the call that is open in it, and stays: the way back leads to its row.
 const chosen = ref<Record<string, boolean>>({})
-const isUnfolded = ({ key, fold }: Row) =>
-  chosen.value[key] ?? !!fold?.calls.some(({ id }) => id === props.openId)
+const isUnfolded = ({ key }: Row) => !!chosen.value[key]
+const foldOfOpen = computed(() => rows.value.find(({ fold }) => fold?.calls.some(({ id }) => id === props.openId))?.key)
+watch([() => props.openId, foldOfOpen], ([, key]) => {
+  if (key) chosen.value = { ...chosen.value, [key]: true }
+}, { immediate: true })
 const toggle = (row: Row) => (chosen.value = { ...chosen.value, [row.key]: !isUnfolded(row) })
 </script>
 

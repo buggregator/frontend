@@ -13,9 +13,13 @@ const PROTOCOL: Record<McpExplainKey, string> = {
   method_not_found: 'The server does not know this method.',
   other: ''
 }
+// Errors the server finds before it does any work.
+const NOT_REACHED: McpExplainKey[] = [
+  'unknown_tool', 'method_not_found', 'header_mismatch', 'unsupported_version', 'invalid_params'
+]
 const THINGS: Record<string, string> = { 'resources/read': 'resource', 'prompts/get': 'prompt' }
 
-const said = (...parts: (string | number | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
+const said = (...parts: (string | number | boolean | null | undefined)[]) => parts.filter(Boolean).join(' ')
 
 /** What a call that did not simply end well means; nothing for a good one. */
 export const explainCall = ({ call, explain }: McpCallDetail): CallNote | null => {
@@ -23,12 +27,14 @@ export const explainCall = ({ call, explain }: McpCallDetail): CallNote | null =
   const thing = THINGS[call.method] ?? 'tool'
   if (state === 'protocol_error') {
     const code = call.error?.code ?? explain?.code
-    const reach = call.service ? '' : `It did not get to the ${thing}.`
+    // Of the others a tool that broke may be the cause.
+    const isBefore = !!explain && NOT_REACHED.includes(explain.key)
+    const reach = isBefore && !call.service && `It did not get to the ${thing}.`
     return {
       tone: 'err',
       icon: 'blocked',
       title: said(`Error of the protocol${code ? `, ${code}` : ''}.`, reach),
-      text: said(explain && PROTOCOL[explain.key], 'Usually the code is to blame, not the model.')
+      text: said(explain && PROTOCOL[explain.key], isBefore && 'Usually the code is to blame, not the model.')
     }
   }
   if (state === 'tool_error') {

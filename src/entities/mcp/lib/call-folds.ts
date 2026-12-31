@@ -1,5 +1,4 @@
 import type { McpCall } from '../types'
-import { isFailed, isOpen } from './call-words'
 
 export type CallLine =
   | { key: string; call: McpCall; fold?: undefined }
@@ -7,10 +6,10 @@ export type CallLine =
 
 const FOLD_FROM = 4
 
-const isQuiet = (call: McpCall) => !isFailed(call) && !isOpen(call)
+const isQuiet = (call: McpCall) => call.state === 'ok'
 const isSame = (a: McpCall, b: McpCall) => a.name === b.name && a.method === b.method && a.server.id === b.server.id
 
-/** Equal calls one after another are one row; a failed one always stands alone. */
+/** Equal calls one after another are one row; one that did not end well, or not yet, stands alone. */
 export const foldCalls = (calls: McpCall[]): CallLine[] => {
   const groups: McpCall[][] = []
   for (const call of calls) {

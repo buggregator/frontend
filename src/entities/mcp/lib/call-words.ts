@@ -31,9 +31,6 @@ export const callState = ({ state, error, progress }: Stateful): StateWord => {
 export const progressText = ({ done, total }: { done: number; total: number | null }) =>
   total ? `${done} of ${total}` : String(done)
 
-// As the server counts them in `failed`.
-export const isFailed = ({ state }: Pick<McpCall, 'state'>) =>
-  state === 'tool_error' || state === 'protocol_error' || state === 'lost'
 export const isOpen = ({ state }: Pick<McpCall, 'state'>) =>
   state === 'running' || state === 'waiting' || state === 'listening'
 

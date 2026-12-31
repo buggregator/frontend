@@ -24,6 +24,7 @@ describe('foldCalls', () => {
     expect(foldCalls(same(5, { state: 'tool_error' }))).toHaveLength(5)
     expect(foldCalls(same(5, { state: 'running' }))).toHaveLength(5)
     expect(foldCalls(same(5, { state: 'lost' }))).toHaveLength(5)
+    expect(foldCalls(same(5, { state: 'cancelled' }))).toHaveLength(5)
     const calls = [...same(4), failedCall, ...same(4).map((c) => ({ ...c, id: `b${c.id}` }))]
     expect(foldCalls(calls).map(({ fold }) => fold?.calls.length ?? 0)).toEqual([4, 0, 4])
   })
@@ -99,10 +100,15 @@ describe('the words of a call', () => {
       title: 'Error of the protocol, -32602. It did not get to the tool.',
       text: 'There is no tool with this name. Usually the code is to blame, not the model.'
     })
-    const read = mcpDetail({ ...unknownToolCall, method: 'resources/read' })
+    const read = mcpDetail({ ...unknownToolCall, method: 'resources/read' }, { explain: detail.explain })
     expect(explainCall(read)?.title).toContain('the resource')
     const list = mcpDetail({ ...unknownToolCall, method: 'tools/list', service: true })
     expect(explainCall(list)?.title).toBe('Error of the protocol, -32602.')
+  })
+
+  it.each(['other', 'missing_capability'] as const)('%s: the tool may have been at work, so nothing is said of it', (key) => {
+    const note = explainCall(mcpDetail(unknownToolCall, { explain: { code: -32603, key } }))
+    expect(`${note?.title} ${note?.text}`).not.toMatch(/did not get to|to blame/)
   })
 
   it('a good call and one at work need no note', () => {
