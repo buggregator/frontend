@@ -88,7 +88,7 @@ it('what the charts draw', () => {
 
 it('numbers and times in words', () => {
   expect([numberText('percent', 71.4), numberText('tests', 12000), numberText('p95', 12.345), numberText('x', undefined)])
-    .toEqual(['71.4 %', '12,000', '12.3', '—'])
+    .toEqual(['71.4 %', '12,000', '12.3 ms', '—'])
   expect(whenText(Date.parse('2026-12-30T20:13:00'), NOW)).toBe('yesterday 20:13')
   expect(whenText(Date.parse('2026-12-22T18:21:00'), NOW)).toBe('22 Dec 18:21')
   expect(whenText(Date.parse('2025-12-22T18:21:00'), NOW)).toBe('22 Dec 2025 18:21')
