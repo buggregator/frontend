@@ -1,5 +1,12 @@
 import type {Attachment, Uuid} from "@/shared/types";
 
+// The answer broke off on its way through the proxy (server #11973).
+export interface HttpDumpAnswerCut {
+  // The real API broke off, or the app left.
+  by: 'server' | 'client',
+  error: string,
+}
+
 export interface HttpDumpResponse {
   status_code: number,
   headers: Record<string, string[] | string>,
@@ -7,6 +14,8 @@ export interface HttpDumpResponse {
   // Only from the mock server: it keeps the first 64 KB of what it sent.
   body_truncated?: boolean,
   body_size?: number,
+  // The body is the part that had arrived. Absent: the answer is whole.
+  cut?: HttpDumpAnswerCut,
 }
 
 // What a proxy rule did to the request (server #11558).

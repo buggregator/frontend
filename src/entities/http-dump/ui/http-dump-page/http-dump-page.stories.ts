@@ -9,6 +9,7 @@ import {
   httpDumpProxyXmlMock,
   httpDumpProxyBinaryMock,
   httpDumpProxy4xxMock,
+  httpDumpProxyCutMock,
 } from '../../mocks';
 import HttpDumpPage from "./http-dump-page.vue";
 
@@ -71,4 +72,10 @@ export const ProxyConnectionError: StoryObj<typeof HttpDumpPage> = {
   args: {
     event: normalizeHttpDumpEvent(httpDumpProxyErrorMock),
   }
+}
+
+export const AnswerCutOff: StoryObj<typeof HttpDumpPage> = {
+  args: {
+    event: normalizeHttpDumpEvent(httpDumpProxyCutMock),
+  },
 }

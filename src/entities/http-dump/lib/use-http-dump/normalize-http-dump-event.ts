@@ -1,6 +1,10 @@
 import { normalizeEvent } from "@/shared/lib/normalize-event";
 import {type ServerEvent, type NormalizedEvent, type Attachment, EventTypes} from "@/shared/types";
 import type {HttpDump, HttpDumpServer} from "../../types";
+import { answerStatus } from "./answer-status";
+import { answerOf } from "./use-http-dump-event";
+
+const COLORS = { err: 'red', warn: 'orange', info: 'blue', ok: 'green' } as const;
 
 export const normalizeHttpDumpEvent = (event: ServerEvent<HttpDumpServer>): NormalizedEvent<HttpDump> => {
   const isProxy = !!event.payload.proxy;
@@ -32,10 +36,10 @@ export const normalizeHttpDumpEvent = (event: ServerEvent<HttpDumpServer>): Norm
     normalizedEvent.labels.push('mock');
   }
 
-  const code = event.payload.response?.status_code ?? mock?.status;
-  if (code) {
-    const color = code >= 500 ? 'red' : code >= 400 ? 'orange' : code >= 300 ? 'blue' : 'green';
-    normalizedEvent.labels.push({text: String(code), color});
+  const answer = answerOf(event.payload);
+  if (answer?.status_code) {
+    const { text, tone } = answerStatus(answer);
+    normalizedEvent.labels.push({text, color: COLORS[tone]});
   }
 
   if (event.payload.duration_ms != null) {

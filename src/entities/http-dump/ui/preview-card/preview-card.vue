@@ -2,7 +2,7 @@
 import { computed, toRef } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import { HighlightText, PreviewCard } from '@/shared/ui'
-import { RULE_ACTION_TEXT, statusTone, useHttpDumpEvent } from '../../lib'
+import { RULE_ACTION_TEXT, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
 
 type Props = {
@@ -16,7 +16,7 @@ const {
   method,
   uri,
   host,
-  statusCode,
+  status,
   queryCount,
   headerCount,
   bodySize,
@@ -59,10 +59,10 @@ const facts = computed(() =>
     <template #facts>
       <!-- A narrow card hides the labels at its top. -->
       <b
-        v-if="statusCode"
+        v-if="status"
         class="http-card__status"
-        :class="`http-card__status--${statusTone(statusCode)}`"
-      >{{ statusCode }}</b>
+        :class="`http-card__status--${status.tone}`"
+      >{{ status.text }}</b>
       <span
         v-for="fact in facts"
         :key="fact.name"

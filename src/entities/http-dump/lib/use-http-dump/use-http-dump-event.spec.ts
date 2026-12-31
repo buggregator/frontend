@@ -2,16 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import type { HttpDump } from '../../types'
-import { statusTone, useHttpDumpEvent } from './use-http-dump-event'
+import { useHttpDumpEvent } from './use-http-dump-event'
 
 const read = (payload: object) => useHttpDumpEvent(ref({ payload } as unknown as NormalizedEvent<HttpDump>))
 const request = { method: 'POST', uri: 'mock/payments', headers: {} }
 
 describe('what the app got', () => {
-  it('the tone of a status', () => {
-    expect([200, 302, 404, 503].map(statusTone)).toEqual(['ok', 'info', 'warn', 'err'])
-  })
-
   it('the answer of the mock server is a response', () => {
     const mock = { status: 402, headers: { 'Content-Type': 'application/json' }, body: '{"error":"x"}' }
     const own = read({ request, mock })

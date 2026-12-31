@@ -1,19 +1,13 @@
 import { computed, type Ref } from 'vue'
 import { languageOfType } from '@/shared/lib/highlight'
 import type { NormalizedEvent } from '@/shared/types'
-import type { TagTone } from '@/shared/ui/event-tag'
 import type { HttpDump, HttpDumpResponse } from '../../types'
+import { answerStatus } from './answer-status'
 import { buildCurlCommand, sentUrl } from './build-curl-command'
 import { buildRawHttp } from './build-raw-http'
 import { bodyBytes, bodyCutNote, cutNotes, formatBytes } from './cut-request'
 import { headerOf, sameFields } from './fields'
 import { withSlash } from './with-slash'
-
-export const statusTone = (code: number): TagTone => {
-  if (code >= 500) return 'err'
-  if (code >= 400) return 'warn'
-  return code >= 300 ? 'info' : 'ok'
-}
 
 const BINARY = /^(image|audio|video)\/|octet-stream|zip|\btar\b|x-tar|pdf/
 
@@ -33,7 +27,7 @@ export const requestTarget = (payload: HttpDump): string => {
 
 // What the app got: the real API's answer, or what the mock server sent
 // (also when it passed the request on and got no answer: a 502 of its own).
-export const answerOf = ({ response, mock }: HttpDump): HttpDumpResponse | undefined => {
+export const answerOf = ({ response, mock }: Pick<HttpDump, 'response' | 'mock'>): HttpDumpResponse | undefined => {
   if (response) return response
   if (mock?.status === undefined) return undefined
   return {
@@ -65,7 +59,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
   const mock = computed(() => event.value.payload.mock)
   const response = computed(() => answerOf(event.value.payload))
 
-  const statusCode = computed(() => response.value?.status_code)
+  const status = computed(() => response.value?.status_code ? answerStatus(response.value) : null)
   const durationMs = computed(() => event.value.payload.duration_ms)
   const proxyRule = computed(() => event.value.payload.proxy_rule)
   const replayedFrom = computed(() => event.value.payload.replayed_from)
@@ -134,7 +128,7 @@ export const useHttpDumpEvent = (event: Ref<NormalizedEvent<HttpDump>>) => {
     replayedFrom,
     host,
     contentType,
-    statusCode,
+    status,
     durationMs,
     proxyError,
     queryCount,

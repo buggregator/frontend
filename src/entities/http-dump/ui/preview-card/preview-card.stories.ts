@@ -6,6 +6,7 @@ import {
   httpDumpProxyHtmlMock,
   httpDumpProxyErrorMock,
   httpDumpProxy4xxMock,
+  httpDumpProxyCutMock,
 } from '../../mocks';
 import PreviewCard from './preview-card.vue';
 
@@ -44,4 +45,10 @@ export const Proxy4xx: StoryObj<typeof PreviewCard> = {
   args: {
     event: normalizeHttpDumpEvent(httpDumpProxy4xxMock),
   }
+}
+
+export const AnswerCutOff: StoryObj<typeof PreviewCard> = {
+  args: {
+    event: normalizeHttpDumpEvent(httpDumpProxyCutMock),
+  },
 }

@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { proxyRulesOn, useHttpDump } from '../../lib'
-import { httpDumpMock, httpDumpProxyErrorMock, httpDumpProxyJsonMock } from '../../mocks'
+import { httpDumpMock, httpDumpProxyCutMock, httpDumpProxyErrorMock, httpDumpProxyJsonMock } from '../../mocks'
 import type { HttpDump } from '../../types'
 import HttpDumpPage from './http-dump-page.vue'
 
@@ -89,6 +89,42 @@ describe('HttpDumpPage: what the server can', () => {
   it('no rule for a request that did not go through the proxy', async () => {
     proxyRulesOn.value = 0
     expect(open().find('[data-test="http-make-rule"]').exists()).toBe(false)
+  })
+})
+
+describe('HttpDumpPage: an answer that broke off', () => {
+  const cut = (by: 'server' | 'client', body = 'par') =>
+    open(httpDumpProxyCutMock, { response: { status_code: 200, headers: {}, body, cut: { by, error: 'unexpected EOF' } } })
+  const NOTE = '[data-section="response"] [data-test="http-cut-answer"]'
+
+  it.each([['server', 'The API broke off'], ['client', 'The app left']] as const)('by the %s: who, the error and the part that came', (by, who) => {
+    const w = cut(by)
+    expect(w.get(NOTE).text()).toContain(who)
+    expect(w.get(NOTE).text()).toContain('unexpected EOF')
+    expect(w.get('[data-section="response"]').text()).toContain('par')
+    expect(w.get('[data-test="http-status"]').text()).toBe('200, cut off')
+    expect(w.text()).not.toContain('No answer from the API')
+  })
+
+  it('before any body: does not say the answer had none', () => {
+    const text = cut('server', '').get('[data-section="response"]').text()
+    expect(text).toContain('Nothing of the body had arrived.')
+    expect(text).not.toContain('came without a body')
+  })
+
+  it('of a file: does not promise a part the page does not show', () => {
+    const w = open(httpDumpProxyCutMock, {
+      response: { status_code: 200, headers: { 'Content-Type': ['application/pdf'] }, body: '%PDF-1.7', cut: { by: 'server', error: 'unexpected EOF' } }
+    })
+    expect(w.get('[data-section="response"]').text()).toContain('not text, so it is not shown')
+    expect(w.get(NOTE).text()).toContain('The API broke off')
+    expect(w.get(NOTE).text()).not.toContain('Below is the part that had arrived')
+  })
+
+  it('a whole answer, or an old dump: no note', () => {
+    const w = open(httpDumpProxyJsonMock)
+    expect(w.find('[data-test="http-cut-answer"]').exists()).toBe(false)
+    expect(w.get('[data-test="http-status"]').text()).toBe('201')
   })
 })
 

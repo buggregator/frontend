@@ -27,6 +27,12 @@ describe('HTTP dump card', () => {
     expect(status.classes()).toContain('http-card__status--warn')
   })
 
+  it('an answer that broke off does not look like a plain 200', () => {
+    const status = card({ response: { status_code: 200, headers: {}, body: 'par', cut: { by: 'server', error: 'unexpected EOF' } } }).get('.http-card__status')
+    expect(status.text()).toBe('200, cut off')
+    expect(status.classes()).toContain('http-card__status--err')
+  })
+
   it('names what a rule did', () => {
     const w = card({ proxy_rule: { rule_id: 'a', rule_name: 'Slow', action: 'timeout', delay_ms: 1 } })
     expect(w.get('[title="Slow"]').text()).toBe('rule no answer')
