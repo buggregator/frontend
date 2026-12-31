@@ -6,6 +6,7 @@ import {
   httpDumpProxyXmlMock,
   httpDumpProxyBinaryMock,
   httpDumpProxy4xxMock,
+  httpDumpProxyCutMock,
 } from '../../mocks'
 import HttpResponsePanel from './http-response-panel.vue'
 
@@ -43,5 +44,11 @@ export const BinaryResponse: StoryObj<typeof HttpResponsePanel> = {
 export const ErrorResponse: StoryObj<typeof HttpResponsePanel> = {
   args: {
     event: normalizeHttpDumpEvent(httpDumpProxy4xxMock),
+  },
+}
+
+export const AnswerCutOff: StoryObj<typeof HttpResponsePanel> = {
+  args: {
+    event: normalizeHttpDumpEvent(httpDumpProxyCutMock),
   },
 }

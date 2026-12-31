@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, onMounted, toRef } from 'vue'
 import type { NormalizedEvent } from '@/shared/types'
 import { AppButton, CopyButton, EventTag, EventView } from '@/shared/ui'
-import { loadProxyRulesOn, proxyRulesOn, ruleFromDump, statusTone, useHttpDumpEvent } from '../../lib'
+import { loadProxyRulesOn, proxyRulesOn, ruleFromDump, useHttpDumpEvent } from '../../lib'
 import type { HttpDump } from '../../types'
 import { useHttpSections } from './use-http-sections'
 
@@ -27,7 +27,7 @@ const {
   fullUrl,
   mock,
   replayedFrom,
-  statusCode,
+  status,
   hasResponse,
   durationMs,
   contentType,
@@ -69,11 +69,11 @@ const facts = computed(() =>
 
     <template #facts>
       <EventTag
-        v-if="statusCode"
-        :tone="statusTone(statusCode)"
+        v-if="status"
+        :tone="status.tone"
         data-test="http-status"
       >
-        {{ statusCode }}
+        {{ status.text }}
       </EventTag>
       <EventTag
         v-if="isProxy || mock"

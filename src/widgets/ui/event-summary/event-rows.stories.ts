@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { broadcastInvalidJsonMock, broadcastMultiChannelMock } from '@/entities/broadcast/mocks'
 import { htmlReportMock } from '@/entities/html/mocks'
-import { httpDumpMock, httpDumpProxy4xxMock } from '@/entities/http-dump/mocks'
+import { httpDumpMock, httpDumpProxy4xxMock, httpDumpProxyCutMock } from '@/entities/http-dump/mocks'
 import { inspectorMock } from '@/entities/inspector/mocks'
 import { monologErrorMock, monologInfoMock } from '@/entities/monolog/mocks'
 import { profilerMock } from '@/entities/profiler/mocks'
@@ -19,7 +19,7 @@ export default { title: 'Shared/EventRow', component: EventRow } as Meta<typeof 
 
 const EVENTS = [
   sentryLaravelMock, sentryGoMessageMock, monologInfoMock, monologErrorMock, smtpInviteMock, smtpRejectedDataMock,
-  smsTwilioMock, smsTwilioWarningsMock, httpDumpMock, httpDumpProxy4xxMock, varDumpObjectMock, rayDumpMock,
+  smsTwilioMock, smsTwilioWarningsMock, httpDumpMock, httpDumpProxy4xxMock, httpDumpProxyCutMock, varDumpObjectMock, rayDumpMock,
   rayLabelMock, rayTableMock, rayExceptionMock, profilerMock, inspectorMock, xdebugTraceMock,
   broadcastMultiChannelMock, broadcastInvalidJsonMock, htmlReportMock
 ] as unknown as ServerEvent<unknown>[]
