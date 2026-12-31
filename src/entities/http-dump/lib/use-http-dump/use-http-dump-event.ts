@@ -27,7 +27,7 @@ export const requestTarget = (payload: HttpDump): string => {
 
 // What the app got: the real API's answer, or what the mock server sent
 // (also when it passed the request on and got no answer: a 502 of its own).
-export const answerOf = ({ response, mock }: HttpDump): HttpDumpResponse | undefined => {
+export const answerOf = ({ response, mock }: Pick<HttpDump, 'response' | 'mock'>): HttpDumpResponse | undefined => {
   if (response) return response
   if (mock?.status === undefined) return undefined
   return {
