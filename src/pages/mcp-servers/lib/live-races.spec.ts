@@ -6,6 +6,7 @@ import { mcpCall, mcpDetail, mcpRun, mcpStatusMock } from '@/entities/mcp/mocks'
 import { useMcpCall } from './use-mcp-call'
 import { NO_FILTERS, type McpFilters } from './use-mcp-query'
 import { useMcpRuns } from './use-mcp-runs'
+import { useServiceCalls } from './use-service-calls'
 
 const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json' } })
 let answer: (path: string, url: URL) => unknown
@@ -88,4 +89,43 @@ it('F: a filtered list: a call that came during the load is not forgotten', asyn
   await flushPromises(); rows = [mcpRun({ id: 'after' })]
   l.put(done, mcpRun({ id: 'after' })); open(); await flushPromises()
   expect(l.runs.value.map((r) => r.id)).toEqual(['after'])
+})
+const FAILED: McpFilters = { ...NO_FILTERS, state: 'failed' }
+const bad = (id: string, s: number) => mcpCall({ id, state: 'tool_error', started_at: at(s) })
+it.each([['filtered', FAILED], ['all', NO_FILTERS]] as const)('G/H %s: a refresh lands while the other calls of a run are read', async (_name, filters) => {
+  const old = mcpRun({ id: 'r', calls: [bad('c1', 1)], calls_total: 2, calls_more: 1 })
+  const fresh = mcpRun({ id: 'r', calls: [bad('c2', 2)], calls_total: 3, calls_more: 2 })
+  let isNew = false
+  answer = (p) => p === 'status' ? mcpStatusMock : p === 'runs' ? page([isNew ? fresh : old])
+    : page([...(isNew ? [bad('c2', 2)] : []), bad('c1', 1), bad('c0', 0)])
+  const l = run(() => useMcpRuns(ref<McpFilters>(filters), ref(undefined)))
+  const ids = () => l.runs.value[0].calls.map((c) => c.id)
+  await flushPromises()
+  const open = hold('calls'); const p = l.loadCalls('r'); await flushPromises()
+  isNew = true
+  if (filters === FAILED) l.put(bad('c2', 2), fresh); else l.refresh()
+  await flushPromises(); expect(ids()).toContain('c2')
+  open(); await p; await flushPromises()
+  expect(ids()).toEqual(['c2', 'c1', 'c0'])
+})
+const greet = (id: string, s: number) => mcpCall({ id, service: true, state: 'ok', started_at: at(s) })
+it('O: service calls: Show more during a refresh keeps both answers', async () => {
+  let top = [greet('s1', 1)]
+  answer = (_p, u) => u.searchParams.get('before') ? page([greet('s0', 0)]) : page(top, 'cur')
+  const s = run(() => useServiceCalls(ref(''), ref(undefined)))
+  s.isOpen.value = true; await flushPromises()
+  top = [greet('s2', 2), greet('s1', 1)]
+  const open = hold('calls'); const p = s.refresh(); await flushPromises()
+  const more = s.loadMore(); open(); await p; await more
+  expect(s.calls.value.map((c) => c.id)).toEqual(['s2', 's1', 's0'])
+})
+it('P: service calls: another server during Show more: the old cursor is not asked for', async () => {
+  answer = (_p, u) => page([greet(u.searchParams.get('server') || 'any', 1)], 'cur')
+  const server = ref('')
+  const s = run(() => useServiceCalls(server, ref(undefined)))
+  s.isOpen.value = true; await flushPromises()
+  const open = hold('calls'); const p = s.refresh(); await flushPromises()
+  const more = s.loadMore(); server.value = 'files'; await flushPromises()
+  open(); await p; await more; await flushPromises()
+  expect(s.calls.value.map((c) => c.id)).toEqual(['files'])
 })

@@ -32,6 +32,8 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
   // way does not know of it.
   let grown = 0
   const unfolded = new Set<string>()
+  // Answers put on screen: one that asked before the last of them is older.
+  let landed = 0
 
   // What came live during a reading, for its answer may be older.
   type Notice = [McpCall, McpRunInfo]
@@ -95,6 +97,7 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
       } while (id === seq && before !== grown)
       if (id !== seq) return
       runs.value = putAll(answer.runs, late)
+      landed += 1
       next.value = answer.next
       status.value = answer.status
       state.value = stateOf(answer.status)
@@ -166,6 +169,7 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
   const loadCalls = async (runId: string) => {
     if (loadingRun.value) return
     const id = seq
+    const landedBefore = landed
     loadingRun.value = runId
     error.value = ''
     try {
@@ -177,6 +181,8 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
         const list = runs.value.map((r) => (r.id === runId ? { ...r, calls, calls_more: 0 } : r))
         runs.value = putAll(list, late.filter(([, run]) => run.id === runId))
       })
+      // A refresh came in between, its newer calls are gone now: read them again.
+      if (id === seq && landed !== landedBefore) refresh()
     } catch (e) {
       if (id === seq) error.value = messageOf(e)
     } finally {

@@ -16,6 +16,9 @@ export const useServiceCalls = (server: Ref<string>, project: Ref<string | undef
   let seq = 0
   // Came live during a reading, for its answer may be older.
   let late: McpCall[] = []
+  let newest: Promise<void> | undefined
+  // Another list: what was asked of the one before is dropped.
+  let list = 0
 
   const read = async (before = '') => {
     const id = ++seq
@@ -33,13 +36,24 @@ export const useServiceCalls = (server: Ref<string>, project: Ref<string | undef
     }
   }
   const load = () => {
+    list += 1
     if (!isOpen.value) return
     calls.value = []
     state.value = 'loading'
-    return read()
+    return (newest = read())
   }
   // The newest again; older ones that were loaded come back by «Show more».
-  const refresh = () => (isOpen.value ? read() : undefined)
+  const refresh = () => (isOpen.value ? (newest = read()) : undefined)
+  // After the newest are there: they move the end of the list.
+  const loadMore = async () => {
+    const asked = list
+    let waited: typeof newest
+    do {
+      waited = newest
+      await waited
+    } while (waited !== newest)
+    if (asked === list && next.value) await read(next.value)
+  }
   const put = (call: McpCall) => {
     if (!isOpen.value || !call.service || (server.value && call.server.name !== server.value)) return
     late = [call, ...late.filter(({ id }) => id !== call.id)]
@@ -48,5 +62,5 @@ export const useServiceCalls = (server: Ref<string>, project: Ref<string | undef
 
   watch([isOpen, server, project], load)
 
-  return { isOpen, state, calls, next, load, refresh, put, loadMore: () => read(next.value) }
+  return { isOpen, state, calls, next, load, refresh, put, loadMore }
 }
