@@ -2,7 +2,9 @@ import { storeToRefs } from 'pinia'
 import { ApiError, useApiRequest } from '@/shared/lib/api-request'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useProfileStore } from '@/shared/stores'
-import type { McpCall, McpCallDetail, McpRun, McpStatus } from '../types'
+import type {
+  McpCall, McpCallDetail, McpInside, McpRun, McpServer, McpServerDetail, McpStatus, McpTimeline
+} from '../types'
 
 export type McpQuery = {
   project?: string
@@ -12,6 +14,8 @@ export type McpQuery = {
   limit?: number
   // The cursor of the page before.
   before?: string
+  // Runs without their calls.
+  calls?: '0'
 }
 export type McpCallsQuery = McpQuery & { run?: string; service?: 1 }
 export type McpPage<T> = { data: T[]; next: string }
@@ -41,12 +45,23 @@ export const useMcpApi = () => {
     return { data: data ?? [], next: (meta?.has_more && meta.next) || '' }
   }
   const callPath = (id: string) => `calls/${encodeURIComponent(id)}`
+  const serverPath = (idOrName: string) => `servers/${encodeURIComponent(idOrName)}`
 
   return {
     status: () => get<McpStatus>('status'),
     runs: (query: McpQuery) => page<McpRun>('runs', query),
     calls: (query: McpCallsQuery) => page<McpCall>('calls', query),
     call: (id: string) => get<McpCallDetail>(callPath(id)),
+    inside: (id: string) => get<McpInside>(`${callPath(id)}/inside`),
+    timeline: (runId: string) => get<McpTimeline>(`runs/${encodeURIComponent(runId)}/timeline`),
+    servers: async (project?: string) =>
+      (await get<{ data: McpServer[] | null }>(`servers${search({ project })}`)).data ?? [],
+    server: (id: string) => get<McpServerDetail>(serverPath(id)),
+    // By its name. No project: as it is, the default one for a new server.
+    saveServer: (name: string, server: { url: string; project?: string }) =>
+      request<McpServerDetail>(urlOf(serverPath(name)), 'PUT', server),
+    // With its calls.
+    deleteServer: (id: string) => request<unknown>(urlOf(serverPath(id)), 'DELETE'),
     // All of the answer that is stored, as text.
     answer: async (id: string) => {
       const res = await fetch(urlOf(`${callPath(id)}/answer`), { headers: { 'X-Auth-Token': token.value } })

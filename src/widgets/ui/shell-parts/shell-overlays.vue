@@ -31,7 +31,10 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
     @close="isShortcutsOverlayOpen = false"
   />
 
-  <CommandPalette v-if="isCommandPaletteOpen" @close="isCommandPaletteOpen = false" />
+  <CommandPalette
+    v-if="isCommandPaletteOpen"
+    @close="isCommandPaletteOpen = false"
+  />
 
   <!-- The live region stays in the DOM, so a screen reader hears each new
        message («Event deleted»). -->
@@ -61,10 +64,20 @@ const KeyboardShortcutsOverlay = lazyWindow(() =>
           {{ offer.label }}
         </button>
       </div>
-      <div v-for="line in waitLines" :key="line" class="action-toast" data-test="toast-wait">
+      <div
+        v-for="line in waitLines"
+        :key="line"
+        class="action-toast"
+        data-test="toast-wait"
+      >
         {{ line }}
       </div>
-      <div v-if="toastMessage" class="action-toast">{{ toastMessage }}</div>
+      <div
+        v-if="toastMessage"
+        class="action-toast"
+      >
+        {{ toastMessage }}
+      </div>
     </div>
   </Teleport>
 </template>

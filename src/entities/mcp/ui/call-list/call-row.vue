@@ -49,24 +49,11 @@ const args = computed(() => argsLine(props.call.args_start))
 
 .call-row {
   @include row;
+  @include row-chosen('call-row');
 }
 
 .call-row--nested {
   padding-left: 30px;
-}
-
-.call-row--on,
-.call-row--on:hover {
-  background: var(--chosen);
-
-  .call-row__name {
-    color: var(--on-chosen);
-  }
-
-  .call-row__time,
-  .call-row__sub {
-    color: var(--text);
-  }
 }
 
 .call-row__top {

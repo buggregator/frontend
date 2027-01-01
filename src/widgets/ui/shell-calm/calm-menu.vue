@@ -101,7 +101,12 @@ const paletteKey = paletteKeyCaption()
 </script>
 
 <template>
-  <div v-if="isDrawer" class="calm-menu__backdrop" data-test="calm-backdrop" @click="close()" />
+  <div
+    v-if="isDrawer"
+    class="calm-menu__backdrop"
+    data-test="calm-backdrop"
+    @click="close()"
+  />
   <div
     ref="root"
     class="calm-menu"
@@ -114,11 +119,24 @@ const paletteKey = paletteKeyCaption()
     @pointerenter="onPointer(true, $event)"
     @pointerleave="onPointer(false)"
   >
-    <nav class="calm-menu__box" aria-label="Main">
+    <nav
+      class="calm-menu__box"
+      aria-label="Main"
+    >
       <div class="calm-menu__logo">
-        <RouterLink :to="{ name: RouteName.Home }" title="All events" aria-label="Buggregator, all events">
-          <IconSvg class="calm-menu__logo-full" name="logo" />
-          <IconSvg class="calm-menu__logo-mark" name="logo-short" />
+        <RouterLink
+          :to="{ name: RouteName.Home }"
+          title="All events"
+          aria-label="Buggregator, all events"
+        >
+          <IconSvg
+            class="calm-menu__logo-full"
+            name="logo"
+          />
+          <IconSvg
+            class="calm-menu__logo-mark"
+            name="logo-short"
+          />
         </RouterLink>
       </div>
 
@@ -135,10 +153,20 @@ const paletteKey = paletteKeyCaption()
           data-test="project-switcher"
           @click="isProjects = !isProjects"
         >
-          <ProjectAvatar :project-key="activeProject.key" :size="22" />
-          <span v-if="hasNewElsewhere" class="calm-menu__project-dot" aria-hidden="true" />
+          <ProjectAvatar
+            :project-key="activeProject.key"
+            :size="22"
+          />
+          <span
+            v-if="hasNewElsewhere"
+            class="calm-menu__project-dot"
+            aria-hidden="true"
+          />
           <span class="calm-item__word calm-menu__project-name">{{ activeProject.name }}</span>
-          <IconSvg class="calm-menu__chevron" name="chevron-down" />
+          <IconSvg
+            class="calm-menu__chevron"
+            name="chevron-down"
+          />
         </button>
         <button
           type="button"
@@ -154,12 +182,25 @@ const paletteKey = paletteKeyCaption()
           <span class="calm-item__word">Go to…</span>
           <kbd class="calm-menu__key">{{ paletteKey }}</kbd>
         </button>
-        <CalmMenuLink id="home" :menu="menu" :counted="isVisibleEventCounts" />
+        <CalmMenuLink
+          id="home"
+          :menu="menu"
+          :counted="isVisibleEventCounts"
+        />
       </div>
 
       <div class="calm-menu__scroll">
-        <div v-if="observe.length" role="group" aria-labelledby="calm-observe">
-          <p id="calm-observe" class="calm-menu__heading">Observe</p>
+        <div
+          v-if="observe.length"
+          role="group"
+          aria-labelledby="calm-observe"
+        >
+          <p
+            id="calm-observe"
+            class="calm-menu__heading"
+          >
+            Observe
+          </p>
           <CalmMenuLink
             v-for="id in observe"
             :id="id"
@@ -168,8 +209,18 @@ const paletteKey = paletteKeyCaption()
             :counted="isVisibleEventCounts"
           />
         </div>
-        <div v-if="types.length" class="calm-menu__types" role="group" aria-labelledby="calm-types">
-          <p id="calm-types" class="calm-menu__heading">Events by type</p>
+        <div
+          v-if="types.length"
+          class="calm-menu__types"
+          role="group"
+          aria-labelledby="calm-types"
+        >
+          <p
+            id="calm-types"
+            class="calm-menu__heading"
+          >
+            Events by type
+          </p>
           <div class="calm-menu__two">
             <CalmMenuLink
               v-for="id in types"
@@ -185,8 +236,16 @@ const paletteKey = paletteKeyCaption()
 
       <div class="calm-menu__foot">
         <div class="calm-menu__two">
-          <CalmMenuLink id="favorites" :menu="menu" :counted="isVisibleEventCounts" />
-          <CalmMenuLink id="settings" :menu="menu" :dot="hasAttention ? attentionText : undefined" />
+          <CalmMenuLink
+            id="favorites"
+            :menu="menu"
+            :counted="isVisibleEventCounts"
+          />
+          <CalmMenuLink
+            id="settings"
+            :menu="menu"
+            :dot="hasAttention ? attentionText : undefined"
+          />
         </div>
         <button
           v-if="isAuthEnabled && profile"
@@ -201,7 +260,10 @@ const paletteKey = paletteKeyCaption()
         >
           <span class="calm-item__icon"><IconSvg name="user" /></span>
           <span class="calm-item__word">{{ profile.username || profile.email }}</span>
-          <IconSvg class="calm-menu__chevron" name="chevron-down" />
+          <IconSvg
+            class="calm-menu__chevron"
+            name="chevron-down"
+          />
         </button>
         <div class="calm-menu__live">
           <span
@@ -209,8 +271,14 @@ const paletteKey = paletteKeyCaption()
             :class="`calm-menu__dot--${live.state}`"
             :title="live.text"
           />
-          <span class="calm-item__word calm-menu__live-word" role="status">
-            {{ liveLabel }} <span v-if="live.isLive" class="calm-menu__version">{{ apiVersion }}</span>
+          <span
+            class="calm-item__word calm-menu__live-word"
+            role="status"
+          >
+            {{ liveLabel }} <span
+              v-if="live.isLive"
+              class="calm-menu__version"
+            >{{ apiVersion }}</span>
           </span>
           <button
             type="button"
@@ -244,7 +312,12 @@ const paletteKey = paletteKeyCaption()
       placement="bottom-start"
       @close="isProjects = false"
     />
-    <UserMenu v-if="isUser" :anchor="userButton" placement="top-start" @close="isUser = false" />
+    <UserMenu
+      v-if="isUser"
+      :anchor="userButton"
+      placement="top-start"
+      @close="isUser = false"
+    />
   </div>
 </template>
 

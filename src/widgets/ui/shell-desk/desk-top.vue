@@ -72,7 +72,12 @@ const paletteKey = paletteKeyCaption()
 
 <template>
   <header class="desk-top">
-    <RouterLink :to="{ name: RouteName.Home }" class="desk-top__logo" title="Stream" aria-label="Buggregator, to the stream">
+    <RouterLink
+      :to="{ name: RouteName.Home }"
+      class="desk-top__logo"
+      title="Stream"
+      aria-label="Buggregator, to the stream"
+    >
       <IconSvg name="logo-short" />
     </RouterLink>
     <button
@@ -87,10 +92,20 @@ const paletteKey = paletteKeyCaption()
       data-test="project-switcher"
       @click="toggle('project')"
     >
-      <ProjectAvatar :project-key="activeProject.key" :size="18" />
+      <ProjectAvatar
+        :project-key="activeProject.key"
+        :size="18"
+      />
       <span class="desk-top__project-name">{{ activeProject.name }}</span>
-      <span v-if="hasNewElsewhere" class="desk-top__dot" aria-hidden="true" />
-      <IconSvg class="desk-top__chevron" name="chevron-down" />
+      <span
+        v-if="hasNewElsewhere"
+        class="desk-top__dot"
+        aria-hidden="true"
+      />
+      <IconSvg
+        class="desk-top__chevron"
+        name="chevron-down"
+      />
     </button>
 
     <button
@@ -102,11 +117,21 @@ const paletteKey = paletteKeyCaption()
       data-test="desk-words"
       @click="toggle('words')"
     >
-      {{ pageName }}<IconSvg class="desk-top__chevron" name="chevron-down" />
+      {{ pageName }}<IconSvg
+        class="desk-top__chevron"
+        name="chevron-down"
+      />
     </button>
 
-    <nav ref="line" class="desk-top__words" aria-label="Main">
-      <template v-for="(word, i) in words" :key="word.id">
+    <nav
+      ref="line"
+      class="desk-top__words"
+      aria-label="Main"
+    >
+      <template
+        v-for="(word, i) in words"
+        :key="word.id"
+      >
         <RouterLink
           v-if="!hidden.includes(word.id)"
           :to="word.to"
@@ -117,7 +142,10 @@ const paletteKey = paletteKeyCaption()
           :data-word="word.id"
           :data-test="`desk-${word.id}`"
         >
-          {{ word.label }}<span v-if="word.fresh" class="desk-word__new">{{ cap(word.fresh) }}</span>
+          {{ word.label }}<span
+            v-if="word.fresh"
+            class="desk-word__new"
+          >{{ cap(word.fresh) }}</span>
         </RouterLink>
       </template>
       <button
@@ -130,8 +158,14 @@ const paletteKey = paletteKeyCaption()
         data-test="desk-more"
         @click="toggle('more')"
       >
-        More<span v-if="moreFresh" class="desk-word__new">{{ cap(moreFresh) }}</span>
-        <IconSvg class="desk-top__chevron" name="chevron-down" />
+        More<span
+          v-if="moreFresh"
+          class="desk-word__new"
+        >{{ cap(moreFresh) }}</span>
+        <IconSvg
+          class="desk-top__chevron"
+          name="chevron-down"
+        />
       </button>
       <button
         v-if="waiting.length"
@@ -181,7 +215,11 @@ const paletteKey = paletteKeyCaption()
       :aria-current="menu.isActive('settings') ? 'page' : undefined"
     >
       <IconSvg name="settings" />
-      <span v-if="hasAttention" class="desk-top__dot" aria-hidden="true" />
+      <span
+        v-if="hasAttention"
+        class="desk-top__dot"
+        aria-hidden="true"
+      />
     </RouterLink>
     <button
       v-if="isAuthEnabled && profile"
@@ -197,9 +235,25 @@ const paletteKey = paletteKeyCaption()
       {{ initials }}
     </button>
 
-    <ProjectMenu v-if="open === 'project'" :anchor="anchors.project" placement="bottom-start" @close="open = ''" />
-    <UserMenu v-if="open === 'user'" :anchor="anchors.user" placement="bottom-end" @close="open = ''" />
-    <DeskWordList v-if="open === 'more'" :words="more" label="More pages" :anchor="anchors.more" @close="open = ''" />
+    <ProjectMenu
+      v-if="open === 'project'"
+      :anchor="anchors.project"
+      placement="bottom-start"
+      @close="open = ''"
+    />
+    <UserMenu
+      v-if="open === 'user'"
+      :anchor="anchors.user"
+      placement="bottom-end"
+      @close="open = ''"
+    />
+    <DeskWordList
+      v-if="open === 'more'"
+      :words="more"
+      label="More pages"
+      :anchor="anchors.more"
+      @close="open = ''"
+    />
     <DeskWordList
       v-if="open === 'waiting'"
       :words="waiting"

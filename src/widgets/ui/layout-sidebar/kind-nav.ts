@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
-import { GENAI_MODULE, MENU_TOOL_IDS, typePageLink } from '@/shared/constants'
+import { GENAI_MODULE, MCP_MODULE, MENU_TOOL_IDS, typePageLink } from '@/shared/constants'
 import { EventTypes, RouteName, type EventType } from '@/shared/types'
 import { menuEntry, type MenuEntryId } from '../menu'
 
@@ -106,6 +106,9 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   }
   if (available.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)) {
     app.push(uncounted('llm-calls'))
+  }
+  if (available.includes(MCP_MODULE) && isShown(MENU_TOOL_IDS.mcp)) {
+    app.push(uncounted('mcp'))
   }
   if (has(EventTypes.Plugin) && isShown(MENU_TOOL_IDS.checks)) {
     app.push(uncounted('checks'))

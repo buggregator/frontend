@@ -33,6 +33,8 @@ const LlmChatPage = () => llmPages().then((m) => m.LlmChatPage)
 // Calls of agents to MCP servers (server module mcp-debug): its own chunk.
 const mcpPages = () => import('@/pages/mcp-servers')
 const McpCallsPage = () => mcpPages().then((m) => m.McpCallsPage)
+const McpTimelinePage = () => mcpPages().then((m) => m.McpTimelinePage)
+const McpServersPage = () => mcpPages().then((m) => m.McpServersPage)
 const McpConnectPage = () => mcpPages().then((m) => m.McpConnectPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
@@ -163,6 +165,18 @@ export const routes = [
     path: '/mcp-servers',
     name: RouteName.McpCalls,
     component: McpCallsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/timeline',
+    name: RouteName.McpTimeline,
+    component: McpTimelinePage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/servers',
+    name: RouteName.McpServers,
+    component: McpServersPage,
     meta: forUsers
   },
   {

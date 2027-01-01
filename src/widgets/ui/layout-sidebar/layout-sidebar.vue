@@ -6,7 +6,7 @@ import { useRoute } from 'vue-router'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
-import { GENAI_MODULE, MENU_EVENT_GROUPS, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
+import { GENAI_MODULE, MCP_MODULE, MENU_EVENT_GROUPS, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { isCommandPaletteOpen, paletteKeyCaption } from '@/shared/lib/command-palette'
 import { useSeenEvents } from '@/shared/lib/use-seen-events'
 import { useSettingsStore, useProfileStore, useEventsStore, useKindTotals } from '@/shared/stores'
@@ -191,6 +191,7 @@ const isLogsShown = computed(
 const isLlmShown = computed(
   () => availableEvents.value.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)
 )
+const isMcpShown = computed(() => availableEvents.value.includes(MCP_MODULE) && isShown(MENU_TOOL_IDS.mcp))
 const isChecksShown = computed(
   () => availableEvents.value.includes(EventTypes.Plugin) && isShown(MENU_TOOL_IDS.checks)
 )
@@ -230,6 +231,7 @@ const observe = computed(() =>
         sentry: availableEvents.value.includes(EventTypes.Sentry),
         monolog: availableEvents.value.includes(EventTypes.Monolog),
         genai: isLlmShown.value,
+        mcp: isMcpShown.value,
         checks: isChecksShown.value
       }).filter((item) => item.id !== 'logs' || isShown(MENU_TOOL_IDS.logs))
     : []
@@ -245,6 +247,7 @@ const tools = computed(() =>
   [
     isToolsLogsShown.value && MENU_ENTRIES.logs,
     isToolsLlmShown.value && MENU_ENTRIES['llm-calls'],
+    isMcpShown.value && !isObserveShown.value && MENU_ENTRIES.mcp,
     isChecksShown.value && !isObserveShown.value && MENU_ENTRIES.checks,
     isMockServerShown.value && MENU_ENTRIES['mock-server'],
     isXdebugShown.value && MENU_ENTRIES.xdebug

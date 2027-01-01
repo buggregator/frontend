@@ -7,17 +7,20 @@ import type { McpCall, McpRunInfo } from '../types'
 const DELAY_MS = 1000
 
 type Handlers = {
-  call: (call: McpCall, run: McpRunInfo) => void
+  // Without it a call is one more reason to read all again.
+  call?: (call: McpCall, run: McpRunInfo) => void
   // Read all again: calls were moved or cleared, too many came at once, the
   // connection was down, or the app was paused.
   changed: () => void
   // The project on screen; undefined: all of them.
   project: () => string | undefined
+  // Other notices after which all is read again.
+  also?: string[]
 }
 
 // The live notices of MCP calls; `changed` at most once a second. While the
 // app is paused nothing is told. Stops with the component.
-export const useMcpLive = ({ call, changed, project }: Handlers) => {
+export const useMcpLive = ({ call, changed, project, also = [] }: Handlers) => {
   const { centrifuge } = useCentrifuge()
   const store = useEventsStore()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -41,11 +44,11 @@ export const useMcpLive = ({ call, changed, project }: Handlers) => {
 
   const onPublication = guardHandler('publication', (ctx: PublicationContext) => {
     const { event, data } = ctx.data ?? {}
-    if (event !== 'mcp.call' && event !== 'mcp.changed') return
+    if (event !== 'mcp.call' && event !== 'mcp.changed' && !also.includes(event)) return
     const only = project()
     const from = event === 'mcp.call' ? data?.call?.project : data?.project
     if (only && from && from !== only) return
-    if (event === 'mcp.changed') schedule()
+    if (event !== 'mcp.call' || !call) schedule()
     else if (store.isPaused) missed = true
     else call(data.call, data.run)
   })

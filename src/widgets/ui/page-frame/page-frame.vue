@@ -20,8 +20,15 @@ provideHeaderToolbar(() => props.toolbar)
 </script>
 
 <template>
-  <component :is="shell?.component ?? PlainFrame" v-bind="props">
-    <template v-for="(_, name) in $slots" :key="name" #[name]>
+  <component
+    :is="shell?.component ?? PlainFrame"
+    v-bind="props"
+  >
+    <template
+      v-for="(_, name) in $slots"
+      :key="name"
+      #[name]
+    >
       <slot :name="name" />
     </template>
   </component>

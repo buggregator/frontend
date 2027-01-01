@@ -51,3 +51,21 @@
   color: var(--text-2);
   font-size: 12.5px;
 }
+
+// The open one: `.#{$name}--on` beside the parts of the row `$name`.
+@mixin row-chosen($name) {
+  &--on,
+  &--on:hover {
+    background: var(--chosen);
+
+    .#{$name}__name {
+      color: var(--on-chosen);
+    }
+
+    .#{$name}__how,
+    .#{$name}__time,
+    .#{$name}__sub {
+      color: var(--text);
+    }
+  }
+}

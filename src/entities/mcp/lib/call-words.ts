@@ -1,4 +1,4 @@
-import { useFormats } from '@/shared/lib/formats'
+import { daysBetween, formatDate, useFormats } from '@/shared/lib/formats'
 import type { IconName } from '@/shared/ui'
 import type { McpCall, McpClient, McpRunInfo } from '../types'
 
@@ -36,6 +36,12 @@ export const isOpen = ({ state }: Pick<McpCall, 'state'>) =>
 
 export const durationText = (ms: number | null) =>
   ms === null ? '' : formatDuration(ms, { unit: 'ms', style: 'compact' })
+
+/** The time of today, else with the day. */
+export const startedText = (time: string) => {
+  const at = new Date(time)
+  return formatDate(at, daysBetween(at, new Date()) === 0 ? 'HH:mm:ss' : 'D MMM HH:mm:ss')
+}
 
 export const countOf = (n: number, one: string) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`
 

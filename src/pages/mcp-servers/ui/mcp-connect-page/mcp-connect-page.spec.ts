@@ -11,7 +11,7 @@ const open = async (status: object) => {
   ))
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['mcp-calls', 'mcp-connect'].map((name) => ({ path: `/${name}`, name, component: { template: '<i/>' } }))
+    routes: ['mcp-calls', 'mcp-timeline', 'mcp-server-list', 'mcp-connect'].map((name) => ({ path: `/${name}`, name, component: { template: '<i/>' } }))
   })
   const page = mount(McpConnectPage, { global: { plugins: [router] } })
   await vi.dynamicImportSettled()
@@ -26,13 +26,14 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('the new address is the one this server names', async () => {
   const page = await open({ ...mcpStatusMock, base_url: 'https://bugs.example.com/mcp/' })
-  expect(page.get('.settings-diff__line--now').text()).toContain('"url": "https://bugs.example.com/mcp/shop"')
+  expect(page.findAll('.settings-diff__line--now')[0].text()).toContain('"url": "https://bugs.example.com/mcp/shop"')
   expect(page.text()).toContain('Calls have come.')
 })
 
-it('promises nothing that is not built: no command, no other way', async () => {
+it('a program goes through mcp-tap; promises nothing that is not built', async () => {
   const page = await open({ ...mcpStatusMock, last_call_at: null })
-  expect(page.text()).not.toMatch(/stdio|mcp-tap|attach|soon/i)
+  expect(page.text()).toContain('mcp-tap')
+  expect(page.text()).not.toMatch(/attach|soon/i)
   expect(page.text()).toContain('Waiting for the first call.')
 })
 

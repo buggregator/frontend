@@ -87,6 +87,7 @@ export const DESK_WORDS: DeskWord[] = [
   { id: 'dumps', label: 'Dumps', entries: ['ray', 'var-dump', 'html'], group: 2 },
   { id: 'plugins', label: 'Plugins', entries: ['plugin'], group: 2 },
   { id: 'llm', label: 'LLM', entries: ['llm-calls'], group: 2 },
+  { id: 'mcp', label: 'MCP', entries: ['mcp'], group: 2 },
   { id: 'checks', label: 'Checks', entries: ['checks'], group: 2 },
   { id: 'profiles', label: 'Profiles', entries: ['profiler', 'xdebug-trace'], group: 3 },
   { id: 'jobs', label: 'Jobs', entries: ['crons'], group: 3 },
@@ -136,7 +137,13 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
   { label: 'Plugins', tabs: [type('plugin', 'Cards'), page(RouteName.Plugins, 'Plugins')] },
   { label: 'Dumps', tabs: [type('ray', 'Ray'), type('var-dump', 'Dump'), type('html', 'HTML')] },
   { label: 'Profiles', tabs: [type('profiler', 'Profiles'), type('xdebug-trace', 'Functions')] },
-  { label: 'MCP', tabs: [page(RouteName.McpCalls, 'Calls'), page(RouteName.McpConnect, 'Connect')] },
+  {
+    label: 'MCP',
+    tabs: [
+      page(RouteName.McpTimeline, 'Timeline'), page(RouteName.McpCalls, 'Calls'),
+      page(RouteName.McpServers, 'Servers'), page(RouteName.McpConnect, 'Connect')
+    ]
+  },
   { label: 'Jobs', tabs: [page(RouteName.SentryCrons, 'Crons'), page(RouteName.SentryQueues, 'Queues')] }
 ]
 

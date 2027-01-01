@@ -14,7 +14,12 @@ export type McpRunsState = 'loading' | 'ready' | 'empty' | 'off' | 'unsupported'
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** The runs with their calls, kept up to date by `put` and `refresh`. */
-export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undefined>) => {
+export const useMcpRuns = (
+  filters: Ref<McpFilters>,
+  project: Ref<string | undefined>,
+  // calls: '0' for the runs alone.
+  extra: { calls?: '0' } = {}
+) => {
   const api = useMcpApi()
 
   const state = ref<McpRunsState>('loading')
@@ -75,7 +80,7 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
     let before = ''
     do {
       const limit = Math.min(MAX_PAGE, Math.max(PAGE_SIZE, count - rows.length))
-      const page = await api.runs({ ...query(), limit, before })
+      const page = await api.runs({ ...query(), ...extra, limit, before })
       rows = [...rows, ...page.data]
       before = page.next
     } while (before && rows.length < count)
@@ -150,7 +155,7 @@ export const useMcpRuns = (filters: Ref<McpFilters>, project: Ref<string | undef
       let page: McpPage<McpRun>
       do {
         from = next.value
-        page = await api.runs({ ...query(), limit: PAGE_SIZE, before: from })
+        page = await api.runs({ ...query(), ...extra, limit: PAGE_SIZE, before: from })
         // A refresh moved the end of the list meanwhile: from there again.
       } while (id === seq && next.value && next.value !== from)
       if (id !== seq) return

@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
-import { GENAI_MODULE, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
+import { GENAI_MODULE, MCP_MODULE, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { EventTypes, RouteName, type EventType } from '@/shared/types'
 
 // The one list of what a menu can open (#12476), for the shells of all looks.
@@ -71,6 +71,12 @@ export const MENU_ENTRIES = {
     types: [], routes: [RouteName.LlmCalls, RouteName.LlmChat],
     settingId: MENU_TOOL_IDS.llmCalls, modules: [GENAI_MODULE]
   },
+  mcp: {
+    id: 'mcp', label: 'MCP', icon: 'mcp', to: { name: RouteName.McpCalls },
+    types: [EventTypes.Mcp],
+    routes: [RouteName.McpCalls, RouteName.McpTimeline, RouteName.McpServers, RouteName.McpConnect],
+    settingId: MENU_TOOL_IDS.mcp, modules: [MCP_MODULE]
+  },
   // The runs of tests and linters, kept from the cards of plugins (#14338).
   checks: {
     id: 'checks', label: 'Checks', icon: 'checks', to: { name: RouteName.Checks },
@@ -115,11 +121,8 @@ export const MENU_ENTRIES = {
 export type MenuEntryId = keyof typeof MENU_ENTRIES
 export const menuEntry = (id: MenuEntryId): MenuEntry => MENU_ENTRIES[id]
 
-// Pages no menu opens: the way in, an address that is wrong, and the MCP pages
-// until the server's module is released with its entry.
-export const PAGES_WITHOUT_ENTRY: RouteName[] = [
-  RouteName.Login, RouteName.NotFound, RouteName.McpCalls, RouteName.McpConnect
-]
+// Pages no menu opens: the way in, and an address that is wrong.
+export const PAGES_WITHOUT_ENTRY: RouteName[] = [RouteName.Login, RouteName.NotFound]
 
 type RouteLike = { name?: unknown; params: Record<string, unknown> }
 

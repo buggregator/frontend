@@ -3,10 +3,12 @@ import { RouteName } from '@/shared/types'
 import { Tabs } from '@/shared/ui'
 
 // The pages of the MCP section, for a look that draws the tabs a page gives.
-defineProps<{ current: RouteName.McpCalls | RouteName.McpConnect }>()
+defineProps<{ current: RouteName.McpTimeline | RouteName.McpCalls | RouteName.McpServers | RouteName.McpConnect }>()
 
 const TABS = [
+  { id: RouteName.McpTimeline, label: 'Timeline', to: { name: RouteName.McpTimeline } },
   { id: RouteName.McpCalls, label: 'Calls', to: { name: RouteName.McpCalls } },
+  { id: RouteName.McpServers, label: 'Servers', to: { name: RouteName.McpServers } },
   { id: RouteName.McpConnect, label: 'Connect', to: { name: RouteName.McpConnect } }
 ]
 </script>

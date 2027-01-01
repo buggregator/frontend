@@ -17,6 +17,7 @@ type Props = {
   detail: McpCallDetail
   linkTo: (id: string) => RouteLocationRaw
   isSaving?: boolean
+  serverTo?: RouteLocationRaw
 }
 const props = defineProps<Props>()
 const emit = defineEmits<{ download: [] }>()
@@ -171,11 +172,25 @@ const headers = computed(() =>
     </div>
 
     <CallSteps :detail="detail" />
+    <slot name="inside" />
     <SectionCard
       title="Details"
       flush
     >
-      <KeyValues :rows="rows" />
+      <KeyValues :rows="rows">
+        <template #value="{ row }">
+          <RouterLink
+            v-if="row.label === 'Server' && serverTo"
+            class="call-detail__link"
+            :to="serverTo"
+          >
+            {{ row.value }}
+          </RouterLink>
+          <template v-else>
+            {{ row.value }}
+          </template>
+        </template>
+      </KeyValues>
     </SectionCard>
     <SectionCard
       v-if="headers.length"

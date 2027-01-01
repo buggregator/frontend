@@ -19,6 +19,8 @@ export enum RouteName {
   LlmCalls = 'llm-calls',
   LlmChat = 'llm-chat',
   McpCalls = 'mcp-calls',
+  McpTimeline = 'mcp-timeline',
+  McpServers = 'mcp-server-list',
   McpConnect = 'mcp-connect',
   Audit = 'audit',
   NotFound = 'not-found',

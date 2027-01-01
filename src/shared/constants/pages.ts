@@ -84,6 +84,12 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     iconName: 'plug',
     eventType: EventTypes.Plugin,
   },
+  [PAGE_TYPES.Mcp]: {
+    title: 'MCP',
+    sidebarTitle: 'MCP',
+    iconName: 'mcp',
+    eventType: EventTypes.Mcp,
+  },
   [PAGE_TYPES.Sms]: {
     title: 'SMS',
     sidebarTitle: 'SMS',

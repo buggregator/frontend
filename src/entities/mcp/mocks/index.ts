@@ -1,4 +1,7 @@
-import type { McpCall, McpCallDetail, McpClient, McpRun, McpStatus } from '../types'
+import type {
+  McpCall, McpCallDetail, McpClient, McpInside, McpInsideItem, McpRun, McpServer, McpServerDetail, McpStart, McpStatus, McpTimeline,
+  McpTimelineRow
+} from '../types'
 
 // Answers of the contract (design #14759), filled with the talk recorded in the
 // trial of 30 December 2026: Claude Code and a small shop.
@@ -256,4 +259,110 @@ export const mcpDetailMock = (id: string): McpCallDetail | null => {
     return { ...base, answer: { ...textAnswer('{"month":"2026-03","orders":75,"total":19470}')!, twice: true } }
   }
   return base
+}
+
+export const mcpServer = (over: Partial<McpServer> = {}): McpServer => ({
+  id: 'srv-shop', name: 'shop', project: 'default', transport: 'http', source: 'api', target: 'http://127.0.0.1:18700/mcp',
+  state: 'answers', last_seen: '2026-12-30T18:30:02.000Z', info: { title: 'shop', version: '0.3.0' }, protocol: '2026-07-28',
+  tools: 4, calls: 27, clients: ['claude-code'], address: 'http://127.0.0.1:8000/mcp/shop', read_only: false, ...over
+})
+export const mcpStart = (over: Partial<McpStart> = {}): McpStart => ({
+  id: 'start-2', state: 'did_not_start', client: 'claude-code', command: 'node broken.mjs', content: true,
+  started_at: '2026-12-30T18:21:11.009Z', ended_at: '2026-12-30T18:21:11.334Z', lived_ms: 325, first_answer_ms: null,
+  last_method: 'initialize', exit_code: 1, signal: null, error: null, dropped: 0,
+  stderr: 'Error: connect ECONNREFUSED 127.0.0.1:5432\n    at TCPConnectWrap.afterConnect\n\nNode.js v22.11.0\n', stderr_size: 97,
+  stray: ['Connecting to database…'], stray_count: 1, ...over
+})
+const stock = mcpServer({
+  id: 'srv-stock', name: 'stock', transport: 'stdio', source: 'tap', target: 'node broken.mjs', state: 'did_not_start',
+  info: { title: null, version: null }, protocol: null, tools: null, calls: 0, address: null
+})
+const files = mcpServer({
+  id: 'srv-files', name: 'files', transport: 'stdio', source: 'tap', target: 'npx -y @modelcontextprotocol/server-filesystem /home/dev/shop/files',
+  state: 'ended', info: { title: 'secure-filesystem-server', version: '2.6.0' }, tools: 18, calls: 9, address: null
+})
+const payServer = mcpServer({
+  id: 'srv-pay', name: 'pay', source: 'config', target: 'http://127.0.0.1:18701/mcp?key=***', info: { title: 'pay', version: '1.0.0' },
+  tools: 1, calls: 1, address: 'http://127.0.0.1:8000/mcp/pay', read_only: true
+})
+const fresh = mcpServer({
+  id: 'srv-crm', name: 'crm', target: 'http://127.0.0.1:18702/mcp', state: 'never_called', last_seen: null,
+  info: { title: null, version: null }, protocol: null, tools: null, calls: 0, clients: [], address: 'http://127.0.0.1:8000/mcp/crm'
+})
+export const mcpServersMock: McpServer[] = [fresh, files, payServer, mcpServer(), stock]
+
+/** GET /api/mcp/servers/{id} for every server of the list. */
+export const mcpServerMock = (id: string): McpServerDetail | null => {
+  const server = mcpServersMock.find((s) => s.id === id)
+  if (!server) return null
+  const base: McpServerDetail = { ...server, instructions: null, capabilities: null, counts: { resources: null, prompts: null }, starts: [] }
+  if (server === stock) {
+    return {
+      ...base,
+      starts: [
+        mcpStart(),
+        mcpStart({ id: 'start-1', started_at: '2026-12-30T18:21:10.300Z', lived_ms: 330, last_method: 'server/discover', stray: [], stray_count: 0 })
+      ]
+    }
+  }
+  if (server === files) {
+    return {
+      ...base,
+      starts: [mcpStart({
+        id: 'start-files', state: 'ended', command: server.target, lived_ms: 126_000, first_answer_ms: 410, last_method: 'tools/call',
+        exit_code: 0, stderr: 'Secure MCP Filesystem Server running on stdio\n', stderr_size: 46, stray: [], stray_count: 0
+      })]
+    }
+  }
+  return server.name === 'shop'
+    ? { ...base, instructions: 'Orders of a small shop. Dates and money are in EUR and UTC.', counts: { resources: 1, prompts: 1 } }
+    : base
+}
+
+const bank: McpInsideItem = {
+  kind: 'http', type: 'http-dump', id: 'ev-bank', title: 'POST /mock/bank/charge', is_error: true, word: '404',
+  offset_ms: 6, duration_ms: 2, depth: 1, tie: 'trace'
+}
+const thrown: McpInsideItem = {
+  kind: 'exception', type: 'sentry', id: 'ev-error', title: 'Error: Bank answered 404 for order 77', is_error: true, word: null,
+  offset_ms: 8, duration_ms: null, depth: 2, tie: 'trace'
+}
+export const mcpInsideMock: McpInside = {
+  tie: 'trace', trace_id: 'bde0f722508cb15a5e919a9f1c1bbdca', items: [bank, thrown], other_calls_at_once: 0, truncated: false
+}
+export const mcpGuessMock: McpInside = {
+  ...mcpInsideMock, tie: 'time', other_calls_at_once: 1,
+  items: mcpInsideMock.items.map((item) => ({ ...item, tie: 'time', depth: 1 }))
+}
+export const mcpNothingInside: McpInside = { tie: null, trace_id: null, items: [], other_calls_at_once: 0, truncated: false }
+
+const timelineRow = (over: Partial<McpTimelineRow>): McpTimelineRow => ({
+  id: '', parent: null, kind: 'call', title: '', sub: null, start_ms: 0, duration_ms: 5, is_error: false, word: null, tie: null,
+  call_id: null, event: null, ...over
+})
+const payRows = (tie: 'trace' | 'time'): McpTimelineRow[] => [
+  timelineRow({ id: 'call:call-PAID', title: 'find_orders', sub: 'shop', start_ms: 0, duration_ms: 5, call_id: 'call-PAID' }),
+  timelineRow({ id: 'call:call-pay', title: 'pay_order', sub: 'pay', start_ms: 2950, duration_ms: 16, is_error: true, word: 'failed', call_id: 'call-pay' }),
+  timelineRow({
+    id: 'in:ev-bank', parent: 'call:call-pay', kind: 'inside', title: bank.title, start_ms: 2956, duration_ms: 2, is_error: true,
+    word: '404', tie, event: { type: 'http-dump', id: 'ev-bank' }
+  }),
+  timelineRow({
+    id: 'in:ev-error', parent: tie === 'trace' ? 'in:ev-bank' : 'call:call-pay', kind: 'error', title: thrown.title, start_ms: 2958,
+    duration_ms: 0, is_error: true, tie, event: { type: 'sentry', id: 'ev-error' }
+  })
+]
+/** GET /api/mcp/runs/{id}/timeline: the run of the payment with what was inside, the others with their calls alone. */
+export const mcpTimelineMock = (id: string, tie: 'trace' | 'time' = 'trace'): McpTimeline | null => {
+  const run = mcpRunsMock.find((r) => r.id === id)
+  if (!run) return null
+  const start = Date.parse(run.started_at)
+  const rows = id === 'run-pay'
+    ? payRows(tie)
+    : [...run.calls].reverse().map((call) => timelineRow({
+        id: `call:${call.id}`, title: call.name, sub: call.server.name, start_ms: Date.parse(call.started_at) - start, duration_ms: call.duration_ms,
+        is_error: /error|lost/.test(call.state), word: /error|lost/.test(call.state) ? 'failed' : call.state === 'ok' ? null : call.state, call_id: call.id
+      }))
+  const total = Math.max(run.duration_ms, ...rows.map((row) => row.start_ms + (row.duration_ms ?? 0)))
+  return { run, total_ms: id === 'run-pay' ? 5100 : total, model: 'none', rows, truncated: false }
 }

@@ -287,10 +287,23 @@ const skip = () => (document.getElementById('main-content') ?? listEl.value)?.fo
 
 <template>
   <div class="desk">
-    <a href="#main-content" class="desk__skip" @click.prevent="skip">Skip to content</a>
-    <DeskTop v-show="!isBehind" :words="words" :waiting="waiting" :menu="menu" />
+    <a
+      href="#main-content"
+      class="desk__skip"
+      @click.prevent="skip"
+    >Skip to content</a>
+    <DeskTop
+      v-show="!isBehind"
+      :words="words"
+      :waiting="waiting"
+      :menu="menu"
+    />
     <UpdateRestartStrip v-if="update.phase === 'restarting'" />
-    <p v-else-if="isLostWS" class="desk__lost" role="alert">
+    <p
+      v-else-if="isLostWS"
+      class="desk__lost"
+      role="alert"
+    >
       No connection to the server. New events will show when it is back; it is tried again by itself.
     </p>
 
@@ -307,14 +320,35 @@ const skip = () => (document.getElementById('main-content') ?? listEl.value)?.fo
           :inert="isBehind"
           tabindex="-1"
         >
-          <DeskPane :route="list" :pane="listPane" :on-own-move="onListMove" />
+          <DeskPane
+            :route="list"
+            :pane="listPane"
+            :on-own-move="onListMove"
+          />
         </section>
         <template v-if="!isAlone">
-          <DeskSplit v-if="!isPhone" v-model="listWidth" :min="min" :max="max" :first="first" />
-          <div v-if="detail" ref="detailEl" class="desk__detail" @click.capture="touchedId = openId">
-            <DeskPane :route="detail" :pane="detailPane" />
+          <DeskSplit
+            v-if="!isPhone"
+            v-model="listWidth"
+            :min="min"
+            :max="max"
+            :first="first"
+          />
+          <div
+            v-if="detail"
+            ref="detailEl"
+            class="desk__detail"
+            @click.capture="touchedId = openId"
+          >
+            <DeskPane
+              :route="detail"
+              :pane="detailPane"
+            />
           </div>
-          <DeskEmpty v-else-if="!isPhone" :is-loading="isOpening || !!paneList?.isLoading" />
+          <DeskEmpty
+            v-else-if="!isPhone"
+            :is-loading="isOpening || !!paneList?.isLoading"
+          />
         </template>
       </template>
       <RouterView v-else-if="place === 'full'" />

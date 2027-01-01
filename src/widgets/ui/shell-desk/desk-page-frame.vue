@@ -69,7 +69,12 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
         :style="{ width: `${desk?.edge.width.value}px` }"
         :aria-label="`${title}: list`"
       >
-        <div v-if="hasList" class="desk-list__tabs desk-side__tabs"><DeskTabs :key="String(route.name)" /></div>
+        <div
+          v-if="hasList"
+          class="desk-list__tabs desk-side__tabs"
+        >
+          <DeskTabs :key="String(route.name)" />
+        </div>
       </aside>
       <DeskSplit
         v-if="hasList && desk"
@@ -79,8 +84,16 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
         :first="desk.edge.first.value"
       />
     </template>
-    <div class="desk-sheet" :class="{ 'desk-sheet--full': !isDetail && !(hasRoom && hasList) }">
-      <header v-if="!headless" ref="headEl" class="desk-sheet__head app-header" :class="{ 'desk-sheet__head--narrow': isNarrow, 'desk-sheet__head--tight': isTight }">
+    <div
+      class="desk-sheet"
+      :class="{ 'desk-sheet--full': !isDetail && !(hasRoom && hasList) }"
+    >
+      <header
+        v-if="!headless"
+        ref="headEl"
+        class="desk-sheet__head app-header"
+        :class="{ 'desk-sheet__head--narrow': isNarrow, 'desk-sheet__head--tight': isTight }"
+      >
         <button
           v-if="isDetail && desk?.isPhone.value"
           type="button"
@@ -93,26 +106,66 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
           <IconSvg name="arrow-left" />
         </button>
         <!-- At the left, where a list has them: from one to the other the hand stays. -->
-        <DeskTabs v-if="!isDetail && !(hasRoom && hasList)" :key="String(route.name)" />
-        <component :is="tag" class="desk-sheet__title" :class="{ 'sr-only': isNamedAbove }" :title="titleHint">{{ title }}</component>
-        <HeaderCount v-if="count" :shown="count.shown" :total="count.total" />
+        <DeskTabs
+          v-if="!isDetail && !(hasRoom && hasList)"
+          :key="String(route.name)"
+        />
+        <component
+          :is="tag"
+          class="desk-sheet__title"
+          :class="{ 'sr-only': isNamedAbove }"
+          :title="titleHint"
+        >
+          {{ title }}
+        </component>
+        <HeaderCount
+          v-if="count"
+          :shown="count.shown"
+          :total="count.total"
+        />
         <slot name="title" />
         <div class="desk-sheet__actions">
           <PauseButton v-if="!isDetail" />
           <slot name="controls" />
           <template v-if="isDetail">
-            <button type="button" class="desk-icon" title="Previous (K)" aria-label="Previous in the list" @click="desk?.step(-1)">
-              <IconSvg class="desk-sheet__up" name="chevron-down" />
+            <button
+              type="button"
+              class="desk-icon"
+              title="Previous (K)"
+              aria-label="Previous in the list"
+              @click="desk?.step(-1)"
+            >
+              <IconSvg
+                class="desk-sheet__up"
+                name="chevron-down"
+              />
             </button>
-            <button type="button" class="desk-icon" title="Next (J)" aria-label="Next in the list" @click="desk?.step(1)">
+            <button
+              type="button"
+              class="desk-icon"
+              title="Next (J)"
+              aria-label="Next in the list"
+              @click="desk?.step(1)"
+            >
               <IconSvg name="chevron-down" />
             </button>
           </template>
         </div>
       </header>
       <!-- Filled by the page's parts (HeaderToolbarPortal). -->
-      <div v-if="toolbar" :id="APP_HEADER_TOOLBAR_ID" class="desk-sheet__line" data-test="app-header-toolbar" />
-      <main id="main-content" class="desk-sheet__main" tabindex="-1"><slot /></main>
+      <div
+        v-if="toolbar"
+        :id="APP_HEADER_TOOLBAR_ID"
+        class="desk-sheet__line"
+        data-test="app-header-toolbar"
+      />
+      <main
+        id="main-content"
+        class="desk-sheet__main"
+        tabindex="-1"
+      >
+        <slot />
+      </main>
     </div>
     <aside
       v-if="!isDetail && hasRoom"

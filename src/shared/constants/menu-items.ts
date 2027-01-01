@@ -29,9 +29,13 @@ export const MENU_EVENT_GROUPS: { id: string; title: string; types: EventTypes[]
 // No event type: it only says that the LLM calls page has something to show.
 export const GENAI_MODULE = 'genai'
 
+// The server's module of calls to MCP servers, beside its event type `mcp`.
+export const MCP_MODULE = 'mcp-debug'
+
 export const MENU_TOOL_IDS = {
   logs: 'logs',
   llmCalls: 'llm-calls',
+  mcp: 'mcp',
   checks: 'checks',
   mockServer: 'mock-server',
   xdebug: 'xdebug'
@@ -54,6 +58,7 @@ export const MENU_ITEMS: MenuItem[] = [
   ),
   { id: MENU_TOOL_IDS.logs, label: 'Logs', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.llmCalls, label: 'LLM calls', groupTitle: 'Tools' },
+  { id: MENU_TOOL_IDS.mcp, label: 'MCP', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.checks, label: 'Checks', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.mockServer, label: 'Mock server', groupTitle: 'Tools' },
   { id: MENU_TOOL_IDS.xdebug, label: 'Xdebug', groupTitle: 'Tools' }

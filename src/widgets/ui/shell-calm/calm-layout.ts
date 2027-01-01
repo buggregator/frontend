@@ -3,7 +3,7 @@ import { RouteName } from '@/shared/types'
 import { entryOfRoute, menuEntry, type MenuEntryId } from '../menu'
 
 // Where the registry's entries stand in the menu of «Calm» (design #12459).
-export const CALM_OBSERVE: MenuEntryId[] = ['errors', 'traces', 'logs', 'metrics', 'crons', 'llm-calls', 'checks']
+export const CALM_OBSERVE: MenuEntryId[] = ['errors', 'traces', 'logs', 'metrics', 'crons', 'llm-calls', 'mcp', 'checks']
 export const CALM_TYPES: MenuEntryId[] = [
   'smtp', 'sms', 'http-dump', 'ray', 'var-dump', 'html', 'plugin', 'monolog',
   'broadcast', 'profiler', 'inspector', 'csp', 'xdebug-trace', 'mock-server', 'xdebug'
@@ -56,7 +56,13 @@ const SECTIONS: { place: 'title' | 'line'; tabs: CalmTab[] }[] = [
     place: 'title',
     tabs: [tab(RouteName.SentryExceptions, 'Errors'), tab(RouteName.SentryFeedback, 'From users')]
   },
-  { place: 'title', tabs: [tab(RouteName.McpCalls, 'Calls'), tab(RouteName.McpConnect, 'Connect')] },
+  {
+    place: 'title',
+    tabs: [
+      tab(RouteName.McpTimeline, 'Timeline'), tab(RouteName.McpCalls, 'Calls'),
+      tab(RouteName.McpServers, 'Servers'), tab(RouteName.McpConnect, 'Connect')
+    ]
+  },
   { place: 'line', tabs: [tab(RouteName.SentryCrons, 'Crons'), tab(RouteName.SentryQueues, 'Queues')] }
 ]
 export const calmSection = (name: unknown) =>

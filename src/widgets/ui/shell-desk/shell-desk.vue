@@ -13,9 +13,22 @@ const pane = usePane()
 
 <template>
   <div class="desk-page">
-    <component :is="pane?.name === 'list' ? DeskListFrame : DeskPageFrame" v-bind="props">
-      <template v-if="$slots.title && !headless" #title><slot name="title" /></template>
-      <template v-if="$slots.controls && !headless" #controls><slot name="controls" /></template>
+    <component
+      :is="pane?.name === 'list' ? DeskListFrame : DeskPageFrame"
+      v-bind="props"
+    >
+      <template
+        v-if="$slots.title && !headless"
+        #title
+      >
+        <slot name="title" />
+      </template>
+      <template
+        v-if="$slots.controls && !headless"
+        #controls
+      >
+        <slot name="controls" />
+      </template>
       <slot />
     </component>
   </div>

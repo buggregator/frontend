@@ -3,6 +3,7 @@ import { normalizeCspEvent } from '@/entities/csp'
 import { normalizeHtmlEvent } from '@/entities/html'
 import { useHttpDump } from '@/entities/http-dump'
 import { useInspector } from '@/entities/inspector'
+import { normalizeMcpEvent } from '@/entities/mcp-event'
 import { useMonolog } from '@/entities/monolog'
 import { normalizePluginEvent } from '@/entities/plugin'
 import { useProfiler } from '@/entities/profiler'
@@ -36,7 +37,8 @@ const byType = () => {
     [EventTypes.XdebugTrace]: normalizeXdebugTraceEvent,
     [EventTypes.Csp]: normalizeCspEvent,
     [EventTypes.Html]: normalizeHtmlEvent,
-    [EventTypes.Plugin]: normalizePluginEvent
+    [EventTypes.Plugin]: normalizePluginEvent,
+    [EventTypes.Mcp]: normalizeMcpEvent
   } as Partial<Record<string, Normalize>>
 }
 

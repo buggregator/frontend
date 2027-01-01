@@ -40,6 +40,17 @@ const agentLines = computed<DiffLine[]>(() => [
   { text: '}' }
 ])
 
+// Where the binary sends what it saw: its default is this machine.
+const origin = computed(() => base.value.replace(/\/mcp\/$/, ''))
+const programLines = computed<DiffLine[]>(() => [
+  { text: '"files": {' },
+  { text: '  "command": "node",', is: 'was' },
+  { text: '  "args": ["files.mjs"]', is: 'was' },
+  { text: '  "command": "buggregator",', is: 'now' },
+  { text: `  "args": ["mcp-tap", "-name", "files", "-to", "${origin.value}", "--", "node", "files.mjs"]`, is: 'now' },
+  { text: '}' }
+])
+
 const SECRETS = [
   {
     what: 'Hidden before saving',
@@ -73,19 +84,24 @@ const keepsNames = computed(() => status.value?.content === 'names')
           Connect your agent
         </h2>
         <p class="mcp-connect__lead">
-          For MCP servers with an address (HTTP). The code of the server does not change.
+          An MCP server has an address (HTTP), or is a program your agent starts (stdio). The code of the server does not change.
         </p>
       </header>
 
       <SectionCard title="1. Tell Buggregator where the server lives">
         <div class="mcp-connect__stack">
+          <p>
+            <RouterLink :to="{ name: RouteName.McpServers }">
+              Add it on the page «Servers»
+            </RouterLink>, or write it into the settings of Buggregator:
+          </p>
           <CodeSnippet
             :code="CONFIG"
             title="buggregator.yaml"
             language="yaml"
           />
           <p class="mcp-connect__dim">
-            Then restart Buggregator. If it runs in Docker and the MCP server on your machine, write
+            After a change of the file restart Buggregator. If it runs in Docker and the MCP server on your machine, write
             <code>host.docker.internal</code> in place of <code>127.0.0.1</code>.
           </p>
         </div>
@@ -106,6 +122,22 @@ const keepsNames = computed(() => status.value?.content === 'names')
           />
           <span class="mcp-connect__dim">Then start the agent again. The keys stay where they are.</span>
         </div>
+      </SectionCard>
+
+      <SectionCard
+        title="A server that is a program"
+        flush
+      >
+        <SettingsDiff
+          :lines="programLines"
+          label="Settings of the agent for a program, for example .mcp.json"
+        />
+        <p class="mcp-connect__dim mcp-connect__foot">
+          <span>
+            Put <code>buggregator mcp-tap</code> before its command, on the machine of the agent.
+            The talk goes on as it is, also with Buggregator off. If the program does not start, the page «Servers» says why.
+          </span>
+        </p>
       </SectionCard>
 
       <SectionCard

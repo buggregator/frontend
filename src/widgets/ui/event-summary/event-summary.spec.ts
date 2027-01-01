@@ -4,6 +4,7 @@ import { broadcastInvalidJsonMock, broadcastMultiChannelMock } from '@/entities/
 import { htmlReportMock } from '@/entities/html/mocks'
 import { httpDumpMock, httpDumpProxy4xxMock, httpDumpProxyErrorMock } from '@/entities/http-dump/mocks'
 import { inspectorMock } from '@/entities/inspector/mocks'
+import { mcpRunEventMock, mcpStartEventMock } from '@/entities/mcp-event/mocks'
 import { monologErrorMock, monologInfoMock } from '@/entities/monolog/mocks'
 import { pluginCardMock } from '@/entities/plugin/mocks'
 import { profilerMock } from '@/entities/profiler/mocks'
@@ -31,6 +32,7 @@ describe('eventSummary', () => {
     ['http', httpDumpMock], ['inspector', inspectorMock], ['profiler', profilerMock], ['sms', smsTwilioMock],
     ['smtp', smtpWelcomeMock], ['invite', smtpInviteMock], ['var-dump', varDumpObjectMock], ['broadcast', broadcastMultiChannelMock],
     ['html', htmlReportMock], ['plugin', pluginCardMock], ['xdebug', xdebugTraceMock],
+    ['mcp call', mcpRunEventMock], ['mcp start', mcpStartEventMock],
     ...Object.entries(rayMocks).filter(([, m]) => (m as { type?: string })?.type === 'ray')
   ])('%s: a kind, a title and a line, without markup', (_, mock) => {
     const { kind, title, line, code = '' } = of(mock)

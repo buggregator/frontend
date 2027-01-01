@@ -46,12 +46,18 @@ onBeforeUnmount(() => clearTimeout(timer))
     data-test="feed-older"
   >
     <p role="status">
-      <template v-if="isLoading">Loading older events</template>
-      <template v-else-if="error">Could not load older events. {{ error }}</template>
+      <template v-if="isLoading">
+        Loading older events
+      </template>
+      <template v-else-if="error">
+        Could not load older events. {{ error }}
+      </template>
       <template v-else-if="isFull">
         The newest {{ number(count) }} are here. Filter the list to reach older ones.
       </template>
-      <template v-else-if="isNarrowed">Looked through the newest {{ number(count) }}.</template>
+      <template v-else-if="isNarrowed">
+        Looked through the newest {{ number(count) }}.
+      </template>
     </p>
     <button
       v-if="!isLoading && !isFull"

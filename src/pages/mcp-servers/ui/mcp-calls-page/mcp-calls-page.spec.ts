@@ -3,9 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
-  failedCall, goodCall, longCall, mcpCall, mcpDetail, mcpDetailMock, mcpRun, mcpRunsMock, mcpServiceMock, mcpStatusMock, runningCall
+  failedCall, goodCall, longCall, mcpCall, mcpDetail, mcpDetailMock, mcpGuessMock, mcpInsideMock, mcpNothingInside, mcpRun, mcpRunsMock, mcpServiceMock, mcpStatusMock, runningCall
 } from '@/entities/mcp/mocks'
-import type { McpCall, McpCallDetail, McpRun, McpStatus } from '@/entities/mcp/types'
+import type { McpCall, McpCallDetail, McpInside, McpRun, McpStatus } from '@/entities/mcp/types'
 import McpCallsPage from './mcp-calls-page.vue'
 
 type Handler = (ctx: unknown) => void
@@ -27,6 +27,7 @@ const json = (body: unknown, status = 200) =>
 let status: McpStatus
 let runs: McpRun[]
 let detailOf: (id: string) => McpCallDetail | null
+let inside: McpInside
 let isWide = true
 const asked: string[] = []
 // Answers of the runs that wait for the test.
@@ -43,6 +44,7 @@ const serve = async (input: string, init?: RequestInit) => {
     return json({ data: now, meta: { next: null, has_more: false } })
   }
   if (path === 'calls') return json({ data: url.searchParams.get('service') ? mcpServiceMock : [], meta: {} })
+  if (path.endsWith('/inside')) return json(inside)
   const found = detailOf(decodeURIComponent(path.split('/')[1]))
   return found ? json(found) : json({ error: 'not found' }, 404)
 }
@@ -52,7 +54,11 @@ const open = async (path = '/mcp-servers') => {
     history: createMemoryHistory(),
     routes: [
       { path: '/mcp-servers', name: 'mcp-calls', component: McpCallsPage },
-      { path: '/mcp-servers/connect', name: 'mcp-connect', component: { template: '<i/>' } }
+      { path: '/mcp-servers/connect', name: 'mcp-connect', component: { template: '<i/>' } },
+      { path: '/mcp-servers/timeline', name: 'mcp-timeline', component: { template: '<i/>' } },
+      { path: '/mcp-servers/servers', name: 'mcp-server-list', component: { template: '<i/>' } },
+      { path: '/sentry/exceptions/:id', name: 'sentry-exception-detail', component: { template: '<i/>' } },
+      { path: '/:type/:id', name: 'event-page', component: { template: '<i/>' } }
     ]
   })
   await router.push(path)
@@ -68,6 +74,7 @@ describe('McpCallsPage', () => {
     status = mcpStatusMock
     runs = mcpRunsMock
     detailOf = mcpDetailMock
+    inside = mcpNothingInside
     isWide = true
     gate = null
     asked.length = 0
@@ -110,7 +117,7 @@ describe('McpCallsPage', () => {
     await router.push('/mcp-servers?call=call-pay')
     await flushPromises()
     expect(page.get('.rules-page__panes').attributes('data-show')).toBe('right')
-    expect(document.activeElement).toBe(page.get('.mcp-calls__right').element)
+    expect(document.activeElement).toBe(page.get('.mcp-panes__right').element)
     await page.get('[data-test="mcp-back"]').trigger('click')
     await flushPromises()
     expect((document.activeElement as HTMLElement).dataset.call).toBe('call-pay')
@@ -216,8 +223,8 @@ describe('McpCallsPage', () => {
 
   it('a deleted call has no «Try again»', async () => {
     const { page } = await open('/mcp-servers?call=gone')
-    expect(page.get('.mcp-calls__right').text()).toContain('No such call')
-    expect(page.get('.mcp-calls__right').text()).not.toContain('Try again')
+    expect(page.get('.mcp-panes__right').text()).toContain('No such call')
+    expect(page.get('.mcp-panes__right').text()).not.toContain('Try again')
     page.unmount()
   })
 
@@ -241,6 +248,36 @@ describe('McpCallsPage', () => {
     const { page } = await open(`/mcp-servers?call=${call.id}`)
     expect(page.get('[data-test="mcp-no-content"]').text()).toContain('564 B went out, 781 B came back.')
     expect(page.get('.call-detail').text()).not.toContain('Arguments')
+    page.unmount()
+  })
+
+  it('inside the server: exact and guessed are told apart in words', async () => {
+    inside = mcpInsideMock
+    const exact = await open('/mcp-servers?call=call-pay')
+    const card = () => exact.page.get('[data-test="mcp-inside"]')
+    expect(card().text()).toContain('Bank answered 404 for order 77')
+    expect(card().get('.mcp-tag').text()).toBe('exact')
+    expect(card().find('[data-test="mcp-guess"]').exists()).toBe(false)
+    expect(card().get('[data-test="mcp-to-timeline"]').attributes('href')).toBe('/mcp-servers/timeline?run=run-pay&call=call-pay')
+    exact.page.unmount()
+
+    inside = mcpGuessMock
+    const { page } = await open('/mcp-servers?call=call-pay')
+    expect(page.get('[data-test="mcp-inside"] .mcp-tag').text()).toBe('looks related')
+    expect(page.get('[data-test="mcp-guess"]').text()).toContain('1 other call')
+    page.unmount()
+  })
+
+  it('inside the server: what comes after the call shows up by itself', async () => {
+    const { page } = await open('/mcp-servers?call=call-pay')
+    expect(page.get('[data-test="mcp-inside"]').text()).toContain('Nothing came from this server')
+    inside = mcpInsideMock
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    publish('event.received', { type: 'sentry', project: 'default' })
+    vi.advanceTimersByTime(1000)
+    vi.useRealTimers()
+    await flushPromises()
+    expect(page.get('[data-test="mcp-inside"]').text()).toContain('Bank answered 404')
     page.unmount()
   })
 })

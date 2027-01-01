@@ -1,10 +1,9 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { formatDate, daysBetween } from '@/shared/lib/formats'
 import { IconSvg } from '@/shared/ui'
 import { foldCalls, type CallLine as Row } from '../../lib/call-folds'
-import { clientName, countOf, durationText, isGroupedByTime } from '../../lib/call-words'
+import { clientName, countOf, durationText, isGroupedByTime, startedText } from '../../lib/call-words'
 import type { McpRun } from '../../types'
 import { McpTag } from '../mcp-tag'
 import CallRow from './call-row.vue'
@@ -20,10 +19,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ more: [] }>()
 
 const rows = computed(() => foldCalls(props.run.calls))
-const started = computed(() => {
-  const at = new Date(props.run.started_at)
-  return formatDate(at, daysBetween(at, new Date()) === 0 ? 'HH:mm:ss' : 'D MMM HH:mm:ss')
-})
+const started = computed(() => startedText(props.run.started_at))
 
 // A fold opens for the call that is open in it, and stays: the way back leads to its row.
 const chosen = ref<Record<string, boolean>>({})

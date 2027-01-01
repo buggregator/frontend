@@ -1,1 +1,1 @@
-export { McpCallsPage, McpConnectPage } from './ui'
+export { McpCallsPage, McpConnectPage, McpServersPage, McpTimelinePage } from './ui'

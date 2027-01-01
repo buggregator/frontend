@@ -25,7 +25,10 @@ const hint = computed(() =>
     data-test="live-control"
     @click="live.isUp && events.togglePause()"
   >
-    <span class="desk-live__dot" :class="`desk-live__dot--${live.state}`" />
+    <span
+      class="desk-live__dot"
+      :class="`desk-live__dot--${live.state}`"
+    />
     <span role="status">{{ label }}</span>
   </button>
 </template>
