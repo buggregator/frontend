@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { SkeletonLoader } from '../skeleton-loader'
+import { StatusPanel } from '../status-panel'
 
 // The right side while there is nothing of the picked thing to show.
 type Props = {

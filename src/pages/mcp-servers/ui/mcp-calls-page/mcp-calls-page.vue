@@ -3,16 +3,15 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { PageFrame } from '@/widgets/ui'
 import { CallDetail, CallInside, isOpen, RunCalls, useMcpApi, useMcpLive } from '@/entities/mcp'
+import { useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { AppButton, EventNote, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { NO_FILTERS, useCallInside, useMcpCall, useMcpQuery, useMcpRuns, useServiceCalls, useShown } from '../../lib'
-import McpPanes from '../mcp-panes.vue'
+import { AppButton, EventNote, ListPanes, OpenedState, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { NO_FILTERS, useCallInside, useMcpCall, useMcpQuery, useMcpRuns, useServiceCalls } from '../../lib'
 import McpState from '../mcp-state.vue'
 import McpTabs from '../mcp-tabs.vue'
-import OpenedState from '../opened-state.vue'
 import McpCallsFilters from './mcp-calls-filters.vue'
 import ServiceCalls from './service-calls.vue'
 
@@ -126,7 +125,7 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
         @retry="list.load"
       />
 
-      <McpPanes
+      <ListPanes
         v-if="hasPage"
         row="data-call"
         :picked-id="callId"
@@ -244,7 +243,7 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
             @retry="open.load"
           />
         </template>
-      </McpPanes>
+      </ListPanes>
     </div>
   </PageFrame>
 </template>

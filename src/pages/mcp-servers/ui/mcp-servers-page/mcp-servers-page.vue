@@ -3,16 +3,15 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { PageFrame } from '@/widgets/ui'
 import { ServerDetail, ServerRow, countOf, useMcpApi, useMcpLive, type McpServerDetail } from '@/entities/mcp'
+import { useOpened, usePicked, useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
-import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { useMcpServers, useOpened, usePicked, useShown } from '../../lib'
-import McpPanes from '../mcp-panes.vue'
+import { AppButton, ListPanes, OpenedState, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import { useMcpServers } from '../../lib'
 import McpState from '../mcp-state.vue'
 import McpTabs from '../mcp-tabs.vue'
-import OpenedState from '../opened-state.vue'
 import ServerForm from './server-form.vue'
 
 // The MCP servers of the project: how each one is, why a program did not
@@ -108,7 +107,7 @@ const isEmpty = computed(() => state.value === 'ready' && !servers.value.length)
         </RouterLink>
       </StatusPanel>
 
-      <McpPanes
+      <ListPanes
         v-else-if="state === 'ready' || state === 'loading'"
         row="data-server"
         :picked-id="pickedId"
@@ -165,7 +164,7 @@ const isEmpty = computed(() => state.value === 'ready' && !servers.value.length)
             @retry="open.load"
           />
         </template>
-      </McpPanes>
+      </ListPanes>
       <ServerForm
         ref="form"
         @saved="onSaved"

@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 import { nextTick, useTemplateRef, watch } from 'vue'
-import { useRowKeys } from '@/shared/lib/use-row-keys'
-import { AppButton, PageSide } from '@/shared/ui'
+import { useRowKeys } from '../../lib/use-row-keys'
+import { AppButton } from '../app-button'
+import { PageSide } from '../page-side'
 
 // A list and what is open from it: side by side, or one at a time. A row of the
 // list carries its id in the attribute `row`.
 type Props = {
-  row: 'data-call' | 'data-run' | 'data-server'
+  row: `data-${string}`
   // What the address says is open.
   pickedId: string
   // What stands on the right: also the one nobody picked.
@@ -50,7 +51,7 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
     <PageSide>
       <section
         ref="left"
-        class="rules-page__left mcp-panes__left"
+        class="rules-page__left list-panes__left"
         :aria-label="listLabel"
         tabindex="-1"
         :aria-busy="isLoading"
@@ -61,7 +62,7 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
 
     <section
       ref="right"
-      class="rules-page__right mcp-panes__right"
+      class="rules-page__right list-panes__right"
       :aria-label="openLabel"
       tabindex="-1"
     >
@@ -69,8 +70,8 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
         v-if="!isWide"
         variant="quiet"
         icon="arrow-left"
-        class="mcp-panes__back"
-        data-test="mcp-back"
+        class="list-panes__back"
+        data-test="list-back"
         @click="emit('close')"
       >
         {{ backLabel }}
@@ -83,7 +84,7 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
 <style lang="scss" scoped>
 @use 'src/shared/ui/rule-kit/rule-page' as *;
 
-.mcp-panes__left {
+.list-panes__left {
   &:focus {
     outline: none;
   }
@@ -94,7 +95,7 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
   }
 }
 
-.mcp-panes__right {
+.list-panes__right {
   gap: 12px;
   padding: 14px 16px 24px;
   overflow: auto;
@@ -112,7 +113,7 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
   }
 }
 
-.mcp-panes__back {
+.list-panes__back {
   align-self: flex-start;
 }
 </style>

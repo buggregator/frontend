@@ -6,13 +6,13 @@ defineProps<{ tone?: 'ok' | 'warn' | 'err' }>()
 
 <template>
   <span
-    class="mcp-tag"
-    :class="tone && `mcp-tag--${tone}`"
+    class="plain-tag"
+    :class="tone && `plain-tag--${tone}`"
   ><slot /></span>
 </template>
 
 <style lang="scss" scoped>
-.mcp-tag {
+.plain-tag {
   @apply font-mono;
 
   flex: none;
@@ -27,7 +27,7 @@ defineProps<{ tone?: 'ok' | 'warn' | 'err' }>()
 }
 
 @each $tone in err, warn, ok {
-  .mcp-tag--#{$tone} {
+  .plain-tag--#{$tone} {
     background: var(--#{$tone}-bg);
     color: var(--#{$tone});
   }

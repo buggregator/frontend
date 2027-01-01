@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IconSvg, type IconName } from '@/shared/ui'
+import { IconSvg, type IconName } from '../icon-svg'
 
 // A state in a word with its icon: never a colour alone.
 defineProps<{ word: { tone: 'ok' | 'err' | 'warn' | 'info'; icon: IconName; text: string } }>()

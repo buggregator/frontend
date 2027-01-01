@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { useMcpApi, useMcpLive } from '@/entities/mcp'
-import { useOpened } from './use-opened'
+import { useOpened } from '@/shared/lib/opened'
 
 // What the server sends may come later than the call itself.
 export const ARRIVALS = ['event.received', 'sentry.stored']

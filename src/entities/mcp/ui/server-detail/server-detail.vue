@@ -2,11 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatDate } from '@/shared/lib/formats'
-import { AppButton, CodeSnippet, EventNote, KeyValues, SectionCard } from '@/shared/ui'
+import { AppButton, CodeSnippet, EventNote, KeyValues, SectionCard, StateWord } from '@/shared/ui'
 import { countOf } from '../../lib/call-words'
 import { serverState, startFailure, transportText } from '../../lib/server-words'
 import type { McpServerDetail } from '../../types'
-import { StateWord } from '../call-state'
 import ProgramOutput from './program-output.vue'
 import StartList from './start-list.vue'
 

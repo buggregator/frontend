@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { RouteLocationRaw } from 'vue-router'
+import { StateWord } from '@/shared/ui'
 import { countOf } from '../../lib/call-words'
 import { serverState } from '../../lib/server-words'
 import type { McpServer } from '../../types'
-import { StateWord } from '../call-state'
 
 // One server in the list: a link that opens it beside the list.
 defineProps<{ server: McpServer; to: RouteLocationRaw; selected?: boolean }>()
@@ -30,7 +30,7 @@ defineProps<{ server: McpServer; to: RouteLocationRaw; selected?: boolean }>()
 </template>
 
 <style lang="scss" scoped>
-@use '../mcp-row' as *;
+@use 'src/shared/ui/rule-kit/list-row' as *;
 
 .server-row {
   @include row;

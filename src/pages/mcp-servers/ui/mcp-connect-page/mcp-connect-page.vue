@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { computed, onMounted, shallowRef } from 'vue'
 import { PageFrame, useSetupValues } from '@/widgets/ui'
-import { McpTag, useMcpApi, useMcpLive, type McpStatus } from '@/entities/mcp'
+import { useMcpApi, useMcpLive, type McpStatus } from '@/entities/mcp'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { RouteName } from '@/shared/types'
-import { CodeSnippet, CopyButton, SectionCard } from '@/shared/ui'
+import { CodeSnippet, CopyButton, PlainTag, SectionCard } from '@/shared/ui'
 import McpTabs from '../mcp-tabs.vue'
 import SettingsDiff, { type DiffLine } from './settings-diff.vue'
 
@@ -156,9 +156,9 @@ const keepsNames = computed(() => status.value?.content === 'names')
                 {{ row.text }}
               </p>
             </div>
-            <McpTag :tone="row.tone">
+            <PlainTag :tone="row.tone">
               {{ row.tag }}
-            </McpTag>
+            </PlainTag>
           </li>
           <li v-if="status?.enabled">
             <div>
@@ -173,9 +173,9 @@ const keepsNames = computed(() => status.value?.content === 'names')
                 </template>
               </p>
             </div>
-            <McpTag data-test="mcp-content">
+            <PlainTag data-test="mcp-content">
               {{ keepsNames ? 'not kept' : 'kept' }}
-            </McpTag>
+            </PlainTag>
           </li>
         </ul>
         <CodeSnippet
