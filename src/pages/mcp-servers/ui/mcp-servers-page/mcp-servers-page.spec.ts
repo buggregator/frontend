@@ -198,4 +198,48 @@ describe('McpServersPage', () => {
     expect(page.find('[data-server="srv-new"]').exists()).toBe(true)
     page.unmount()
   })
+
+  describe('while it is asked whether the name is taken', () => {
+    const submitHeld = async (name: string) => {
+      const held: Promise<void>[] = []
+      let release = () => {}
+      serve(async (path) => {
+        if (path === 'status') return mcpStatusMock
+        if (path !== 'servers') return mcpServerMock('srv-shop')
+        await held[0]
+        return { data: mcpServersMock }
+      })
+      const { page } = await open('/mcp-servers/servers?server=srv-shop')
+      held.push(new Promise<void>((r) => (release = r)))
+      await page.get('[data-test="mcp-server-add"]').trigger('click')
+      await page.get('[data-field="name"]').setValue(name)
+      await page.get('[data-field="url"]').setValue('http://127.0.0.1:9/other')
+      await page.get('[data-test="mcp-server-form"] form').trigger('submit')
+      return { page, release }
+    }
+    const puts = () => asked.filter((a) => a.startsWith('PUT'))
+
+    it('another name typed does not let the taken one through', async () => {
+      const { page, release } = await submitHeld('shop')
+      await page.get('[data-field="name"]').setValue('shop-2')
+      release()
+      await flushPromises()
+      expect(puts()).toEqual([])
+      page.unmount()
+    })
+
+    it.each(['shop', 'free'])('the form closed and opened to change a server: nothing is sent (%s)', async (name) => {
+      const { page, release } = await submitHeld(name)
+      await page.get('dialog').trigger('close')
+      await page.get('[data-test="mcp-server-change"]').trigger('click')
+      release()
+      await flushPromises()
+      expect(puts()).toEqual([])
+      // The new form is not held up by the old one.
+      await page.get('[data-test="mcp-server-form"] form').trigger('submit')
+      await flushPromises()
+      expect(puts()).toEqual(['PUT servers/shop'])
+      page.unmount()
+    })
+  })
 })

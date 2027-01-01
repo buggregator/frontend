@@ -20,6 +20,8 @@ const project = ref('')
 const isTried = ref(false)
 const isSaving = ref(false)
 const refusal = ref('')
+// Each opening of the form: what was sent from an earlier one no longer touches it.
+let opening = 0
 // The server that has the name already: saving would change it.
 const taken = ref<McpServer>()
 
@@ -33,7 +35,12 @@ const shownErrors = computed(() => (isTried.value ? errors.value : { name: '', u
 const projectOptions = computed(() => projects.value.available.map((p) => ({ value: p.key, label: p.name })))
 const asksProject = computed(() => !changed.value && projectOptions.value.length > 1)
 
+const leave = () => {
+  opening += 1
+  isSaving.value = false
+}
 const open = (event?: Event, server: McpServer | null = null) => {
+  leave()
   changed.value = server
   const ofNew = activeProjectKey.value ?? projects.value.available.find((p) => p.is_default)?.key ?? ''
   name.value = server?.name ?? ''
@@ -64,17 +71,27 @@ const save = async () => {
   refusal.value = ''
   if (await focusWrong()) return
   isSaving.value = true
+  // As it was sent: the fields may change while the server answers.
+  const mine = opening
+  const isNew = !changed.value
+  const wanted = name.value.trim()
+  const server = { url: url.value.trim(), project: isNew ? project.value || undefined : undefined }
   try {
-    const wanted = name.value.trim()
-    if (!changed.value) taken.value = await findTaken(wanted)
-    if (await focusWrong()) return
-    const to = changed.value ? undefined : project.value || undefined
-    emit('saved', await api.saveServer(wanted, { url: url.value.trim(), project: to }))
-    dialog.value?.close()
+    if (isNew) {
+      const other = await findTaken(wanted)
+      if (mine !== opening) return
+      taken.value = other
+      if (other) {
+        await focusWrong()
+        return
+      }
+    }
+    emit('saved', await api.saveServer(wanted, server))
+    if (mine === opening) dialog.value?.close()
   } catch (e) {
-    refusal.value = e instanceof Error ? e.message : String(e)
+    if (mine === opening) refusal.value = e instanceof Error ? e.message : String(e)
   } finally {
-    isSaving.value = false
+    if (mine === opening) isSaving.value = false
   }
 }
 </script>
@@ -87,6 +104,7 @@ const save = async () => {
     form
     data-test="mcp-server-form"
     @submit="save"
+    @closed="leave"
   >
     <TextField
       v-if="!changed"

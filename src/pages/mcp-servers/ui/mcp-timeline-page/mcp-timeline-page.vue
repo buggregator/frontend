@@ -31,7 +31,7 @@ const { pickedId, linkTo, close } = usePicked('run')
 const firstId = ref('')
 // The newest at the time the list came; those that come later do not take its place.
 watch([state, runs], () => {
-  firstId.value = state.value === 'ready' ? firstId.value || (runs.value[0]?.id ?? '') : ''
+  firstId.value = state.value === 'ready' && runs.value.length ? firstId.value || runs.value[0].id : ''
 })
 const { isWide, shownId } = useShown(pickedId, () => firstId.value)
 const open = useOpened(shownId, api.timeline)

@@ -122,6 +122,10 @@ describe('McpTimelinePage', () => {
     expect(openRun()).toBe('run-pay')
     await comes([mcpRunsMock[0], mcpRunsMock[1]])
     expect(openRun()).toBe('run-pay')
+    // Cleared, while another project still has calls: the next one opens again.
+    await comes([])
+    await comes([mcpRunsMock[0]])
+    expect(openRun()).toBe('run-now')
     page.unmount()
   })
 
