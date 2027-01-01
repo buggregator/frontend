@@ -100,6 +100,31 @@ describe('McpTimelinePage', () => {
     page.unmount()
   })
 
+  it('the first run that comes into an empty list opens by itself, a newer one does not take its place', async () => {
+    let runs: typeof mcpRunsMock = []
+    serve((path) => {
+      if (path === 'status') return mcpStatusMock
+      if (path === 'runs') return { data: runs, meta: {} }
+      const id = path.split('/')[1]
+      return path.startsWith('runs/') ? mcpTimelineMock(id) : mcpDetailMock(id)
+    })
+    const { page } = await openPage(McpTimelinePage, '/mcp-servers/timeline')
+    const comes = async (list: typeof mcpRunsMock) => {
+      runs = list
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      publish('mcp.changed', { project: 'default' })
+      vi.advanceTimersByTime(1000)
+      vi.useRealTimers()
+      await flushPromises()
+    }
+    const openRun = () => page.get('[aria-current="true"]').attributes('data-run')
+    await comes([mcpRunsMock[1]])
+    expect(openRun()).toBe('run-pay')
+    await comes([mcpRunsMock[0], mcpRunsMock[1]])
+    expect(openRun()).toBe('run-pay')
+    page.unmount()
+  })
+
   it('a row whose call cannot be read says so, and is read again', async () => {
     let isBroken = true
     serve((path) => {

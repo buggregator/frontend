@@ -20,11 +20,11 @@ const project = ref('')
 const isTried = ref(false)
 const isSaving = ref(false)
 const refusal = ref('')
-// The name that turned out to be taken: the server would change the one that has it.
-const takenName = ref('')
+// The server that has the name already: saving would change it.
+const taken = ref<McpServer>()
 
 const takenError = (wanted: string) =>
-  wanted && wanted === takenName.value ? `«${wanted}» is taken by another server. Change that one, or take another name.` : ''
+  wanted === taken.value?.name ? `«${wanted}» is taken by a server of the project ${taken.value.project}. Change that one, or take another name.` : ''
 const errors = computed(() => ({
   name: changed.value ? '' : nameError(name.value.trim()) || takenError(name.value.trim()),
   url: urlError(url.value.trim(), changed.value?.target)
@@ -40,15 +40,15 @@ const open = (event?: Event, server: McpServer | null = null) => {
   url.value = server?.target ?? ''
   project.value = ofNew
   isTried.value = false
-  takenName.value = ''
+  taken.value = undefined
   refusal.value = ''
   dialog.value?.open(event, server ? '[data-field="url"]' : '[data-field="name"]')
 }
 defineExpose({ open })
 
 // Of every project: the address /mcp/<name> is one for all. A program is told by the server.
-const isTaken = async (wanted: string) =>
-  (await api.servers()).some((s) => s.name === wanted && s.transport === 'http')
+const findTaken = async (wanted: string) =>
+  (await api.servers()).find((s) => s.name === wanted && s.transport === 'http')
 
 const focusWrong = async () => {
   const wrong = errors.value.name ? 'name' : errors.value.url ? 'url' : ''
@@ -66,11 +66,8 @@ const save = async () => {
   isSaving.value = true
   try {
     const wanted = name.value.trim()
-    if (!changed.value && (await isTaken(wanted))) {
-      takenName.value = wanted
-      await focusWrong()
-      return
-    }
+    if (!changed.value) taken.value = await findTaken(wanted)
+    if (await focusWrong()) return
     const to = changed.value ? undefined : project.value || undefined
     emit('saved', await api.saveServer(wanted, { url: url.value.trim(), project: to }))
     dialog.value?.close()

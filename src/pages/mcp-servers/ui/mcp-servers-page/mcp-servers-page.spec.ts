@@ -170,7 +170,7 @@ describe('McpServersPage', () => {
       await page.get('[data-test="mcp-server-form"] form').trigger('submit')
       await flushPromises()
       expect(asked.filter((a) => a.startsWith('PUT'))).toEqual([])
-      expect(page.get('[data-test="mcp-server-form"]').text()).toContain(`«${name}» is taken`)
+      expect(page.get('[data-test="mcp-server-form"]').text()).toContain(`«${name}» is taken by a server of the project ${name === 'far' ? 'other' : 'default'}`)
     }
     page.unmount()
   })

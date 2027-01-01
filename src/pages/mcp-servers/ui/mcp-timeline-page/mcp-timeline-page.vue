@@ -29,8 +29,9 @@ const list = useMcpRuns(ref(NO_FILTERS), activeProjectKey, { calls: '0' })
 const { state, runs } = list
 const { pickedId, linkTo, close } = usePicked('run')
 const firstId = ref('')
-watch(state, () => {
-  firstId.value = state.value === 'ready' ? (runs.value[0]?.id ?? '') : ''
+// The newest at the time the list came; those that come later do not take its place.
+watch([state, runs], () => {
+  firstId.value = state.value === 'ready' ? firstId.value || (runs.value[0]?.id ?? '') : ''
 })
 const { isWide, shownId } = useShown(pickedId, () => firstId.value)
 const open = useOpened(shownId, api.timeline)
