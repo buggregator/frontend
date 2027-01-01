@@ -5,7 +5,8 @@ import {
 import {
   mcpDetailMock, mcpInsideMock, mcpNothingInside, mcpRunsMock, mcpServerMock, mcpServersMock, mcpServiceMock, mcpStatusMock, mcpTimelineMock
 } from '@/entities/mcp/mocks'
-import type { McpInside, McpRun, McpServer, McpStatus } from '@/entities/mcp/types'
+import { mcpListsMock } from '@/entities/mcp/mocks/lists'
+import type { McpCallDetail, McpInside, McpListKind, McpLists, McpRun, McpServer, McpStatus } from '@/entities/mcp/types'
 import { RouteName } from '@/shared/types'
 
 const json = (body: unknown, status = 200) =>
@@ -17,6 +18,9 @@ type Answers = {
   status?: McpStatus
   // What was inside a failed call, and how the timeline is tied.
   inside?: McpInside
+  // What a server offers, and the call made from the page.
+  lists?: McpLists
+  sent?: McpCallDetail
   // What is open: as in the address.
   query?: LocationQueryRaw
   // The server fails.
@@ -42,7 +46,7 @@ const provideAddress = (query: LocationQueryRaw) => {
 /** For the stories of the MCP pages: the answers of /api/mcp. */
 export const withMcpServer = (answers: Answers = {}) => () => ({
   setup() {
-    const { runs = mcpRunsMock, servers = mcpServersMock, status = mcpStatusMock, inside = mcpInsideMock } = answers
+    const { runs = mcpRunsMock, servers = mcpServersMock, status = mcpStatusMock, inside = mcpInsideMock, lists = mcpListsMock, sent } = answers
     const isReady = ref(false)
     provideAddress(answers.query ?? {}).then(() => (isReady.value = true))
     const originalFetch = window.fetch
@@ -52,6 +56,9 @@ export const withMcpServer = (answers: Answers = {}) => () => ({
       if (answers.failed) return json({ error: 'database is locked' }, 500)
       const [what, id, part] = path.split('/')
       if (what === 'status') return json(status)
+      if (what === 'call') return json({ call: sent?.call }, 202)
+      if (what === 'calls' && sent && id === sent.call.id) return json(sent)
+      if (what === 'servers' && part) return json(lists[part as McpListKind])
       if (what === 'servers') return json(id ? mcpServerMock(id) : { data: servers })
       if (what === 'runs') return json(id ? mcpTimelineMock(id, inside.tie ?? 'trace') : { data: runs, meta: {} })
       if (!id) return json({ data: mcpServiceMock, meta: {} })

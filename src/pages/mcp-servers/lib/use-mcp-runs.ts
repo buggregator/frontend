@@ -88,7 +88,7 @@ export const useMcpRuns = (
   }
   const stateOf = (now: McpStatus): McpRunsState => {
     if (now.enabled === false) return 'off'
-    return runs.value.length || isNarrowed() || now.last_call_at ? 'ready' : 'empty'
+    return runs.value.length || isNarrowed() || now.last_call_at || now.person_calls ? 'ready' : 'empty'
   }
 
   const update = (count: () => number, id: number) =>

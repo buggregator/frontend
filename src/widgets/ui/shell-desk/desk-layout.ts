@@ -142,7 +142,7 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
     label: 'MCP',
     tabs: [
       page(RouteName.McpTimeline, 'Timeline'), page(RouteName.McpCalls, 'Calls'),
-      page(RouteName.McpServers, 'Servers'), page(RouteName.McpConnect, 'Connect')
+      page(RouteName.McpServers, 'Servers'), page(RouteName.McpTools, 'Tools'), page(RouteName.McpConnect, 'Connect')
     ]
   },
   { label: 'Jobs', tabs: [page(RouteName.SentryCrons, 'Crons'), page(RouteName.SentryQueues, 'Queues')] }

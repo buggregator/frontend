@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
 import {
-  causeOf, clientName, durationText, isGroupedByTime, McpTag, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive
+  causeOf, durationText, isGroupedByTime, McpTag, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive, whoRan
 } from '@/entities/mcp'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
@@ -171,7 +171,7 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
           >
             <header class="mcp-timeline__head">
               <h2>{{ timeline.run.title }}</h2>
-              <span>{{ clientName(timeline.run.client) }} {{ timeline.run.client?.version }}</span>
+              <span>{{ whoRan(timeline.run) }} {{ timeline.run.client?.version }}</span>
               <span>{{ startedText(timeline.run.started_at) }}</span>
               <span>{{ durationText(timeline.total_ms) }}</span>
               <McpTag

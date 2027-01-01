@@ -28,6 +28,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.McpCalls]: { path: '/mcp-servers', empty: PANEL },
   [RouteName.McpTimeline]: { path: '/mcp-servers/timeline', empty: PANEL },
   [RouteName.McpServers]: { path: '/mcp-servers/servers', empty: PANEL },
+  [RouteName.McpTools]: { path: '/mcp-servers/tools', empty: PANEL },
   [RouteName.Metrics]: { path: '/metrics', empty: GUIDE },
   [RouteName.MockServer]: { path: '/mock-server', empty: '.mock-start--page' },
   [RouteName.Xdebug]: { path: '/xdebug', empty: GUIDE },

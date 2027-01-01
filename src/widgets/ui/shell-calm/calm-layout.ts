@@ -60,7 +60,7 @@ const SECTIONS: { place: 'title' | 'line'; tabs: CalmTab[] }[] = [
     place: 'title',
     tabs: [
       tab(RouteName.McpTimeline, 'Timeline'), tab(RouteName.McpCalls, 'Calls'),
-      tab(RouteName.McpServers, 'Servers'), tab(RouteName.McpConnect, 'Connect')
+      tab(RouteName.McpServers, 'Servers'), tab(RouteName.McpTools, 'Tools'), tab(RouteName.McpConnect, 'Connect')
     ]
   },
   { place: 'line', tabs: [tab(RouteName.SentryCrons, 'Crons'), tab(RouteName.SentryQueues, 'Queues')] }

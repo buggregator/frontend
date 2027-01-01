@@ -10,7 +10,9 @@ export class ApiError extends Error {
     // field → message of a 422
     readonly fields: FieldErrors = {},
     // An older server without the route.
-    readonly unsupported = status === 404
+    readonly unsupported = status === 404,
+    // A word of the server for what went wrong, where it gives one.
+    readonly reason = ''
   ) {
     super(message)
     this.name = 'ApiError'
@@ -36,7 +38,7 @@ export const useApiRequest = () => {
     }
     const body = await res.json().catch(() => null)
     if (!res.ok) {
-      throw new ApiError(body?.message || body?.error || `Request failed: ${res.status}`, res.status, body?.errors || {})
+      throw new ApiError(body?.message || body?.error || `Request failed: ${res.status}`, res.status, body?.errors || {}, undefined, body?.reason || '')
     }
     return body as T
   }

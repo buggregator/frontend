@@ -1,6 +1,8 @@
 // The answers of /api/mcp (design #14759, section 2). Times are RFC 3339,
 // durations milliseconds; a field that does not apply is null.
 
+export * from './list-types'
+
 export type McpCallState =
   | 'running'
   | 'waiting'
@@ -22,7 +24,8 @@ export type McpCall = {
   method: string
   // A tool, the address of a resource, or a prompt.
   name: string
-  source: 'agent' | 'repeat' | 'mock'
+  // form, repeat: a person, from these pages. buggregator: service messages of ours.
+  source: 'agent' | 'form' | 'repeat' | 'buggregator' | 'mock'
   // Greetings, lists, subscriptions: no work of the agent.
   service: boolean
   state: McpCallState
@@ -46,8 +49,8 @@ export type McpCall = {
 export type McpRunInfo = {
   id: string
   title: string
-  // How its calls were found to belong together; `time` is a guess.
-  by: 'model' | 'trace' | 'time'
+  // How its calls were found to belong together; `time` is a guess. person: calls made from these pages.
+  by: 'model' | 'trace' | 'time' | 'person'
   client: McpClient | null
   project: string
   started_at: string
@@ -116,7 +119,9 @@ export type McpCallDetail = {
 export type McpStatus = {
   enabled: boolean
   content: 'keep' | 'names'
+  // Of agents. Beside them those of persons; absent on a server that cannot call.
   calls: number
+  person_calls?: number
   servers: number
   // Messages that were passed on but not written down.
   dropped: number
@@ -151,6 +156,7 @@ export type McpServer = {
   // null: no agent asked for the list, or it came in pages.
   tools: number | null
   calls: number
+  person_calls?: number
   // The agents seen, by the names they give.
   clients: string[]
   // Where agents reach it through Buggregator. null: a program, or no longer configured.

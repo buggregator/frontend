@@ -47,6 +47,7 @@ const HEADS: Partial<Record<RouteName, TodayHead>> = {
   [RouteName.McpCalls]: { keep: true },
   [RouteName.McpTimeline]: { keep: true },
   [RouteName.McpServers]: { keep: true },
+  [RouteName.McpTools]: { keep: true },
   [RouteName.McpConnect]: { keep: true },
   [RouteName.SmtpRules]: { title: 'Mail', to: '/smtp' },
   [RouteName.ProxyRules]: { title: 'HTTP', to: '/http-dump' },

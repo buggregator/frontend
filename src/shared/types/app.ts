@@ -21,6 +21,7 @@ export enum RouteName {
   McpCalls = 'mcp-calls',
   McpTimeline = 'mcp-timeline',
   McpServers = 'mcp-server-list',
+  McpTools = 'mcp-tools',
   McpConnect = 'mcp-connect',
   Audit = 'audit',
   NotFound = 'not-found',

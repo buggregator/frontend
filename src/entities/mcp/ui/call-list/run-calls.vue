@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { IconSvg } from '@/shared/ui'
 import { foldCalls, type CallLine as Row } from '../../lib/call-folds'
-import { clientName, countOf, durationText, isGroupedByTime, startedText } from '../../lib/call-words'
+import { countOf, durationText, isGroupedByTime, startedText, whoRan } from '../../lib/call-words'
 import type { McpRun } from '../../types'
 import { McpTag } from '../mcp-tag'
 import CallRow from './call-row.vue'
@@ -44,7 +44,7 @@ const toggle = (row: Row) => (chosen.value = { ...chosen.value, [row.key]: !isUn
         {{ run.title }}
       </h3>
       <span>{{ started }}</span>
-      <span>{{ clientName(run.client) }}</span>
+      <span>{{ whoRan(run) }}</span>
       <span>{{ countOf(run.calls_total, 'call') }}</span>
       <span
         v-if="run.failed"

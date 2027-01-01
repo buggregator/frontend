@@ -8,7 +8,7 @@ import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { AppButton, EventNote, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { NO_FILTERS, useCallInside, useMcpCall, useMcpQuery, useMcpRuns, useServiceCalls, useShown } from '../../lib'
+import { NO_FILTERS, useAnswerFile, useCallInside, useMcpCall, useMcpQuery, useMcpRuns, useServiceCalls, useShown } from '../../lib'
 import McpPanes from '../mcp-panes.vue'
 import McpState from '../mcp-state.vue'
 import McpTabs from '../mcp-tabs.vue'
@@ -79,20 +79,7 @@ const clearCalls = async () => {
   }
 }
 
-const isSaving = ref(false)
-const saveAnswer = async () => {
-  const id = shownId.value
-  isSaving.value = true
-  try {
-    const url = URL.createObjectURL(await api.answer(id))
-    Object.assign(document.createElement('a'), { href: url, download: `mcp-answer-${id}.txt` }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  } catch (e) {
-    showToast(`Could not load the answer. ${e instanceof Error ? e.message : ''}`)
-  } finally {
-    isSaving.value = false
-  }
-}
+const { isSaving, save } = useAnswerFile()
 
 const hasPage = computed(() => state.value === 'ready' || state.value === 'loading')
 </script>
@@ -222,7 +209,7 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
             :link-to="linkTo"
             :is-saving="isSaving"
             :server-to="serverTo"
-            @download="saveAnswer"
+            @download="save(shownId)"
           >
             <template #inside>
               <CallInside

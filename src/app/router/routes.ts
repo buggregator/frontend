@@ -35,6 +35,7 @@ const mcpPages = () => import('@/pages/mcp-servers')
 const McpCallsPage = () => mcpPages().then((m) => m.McpCallsPage)
 const McpTimelinePage = () => mcpPages().then((m) => m.McpTimelinePage)
 const McpServersPage = () => mcpPages().then((m) => m.McpServersPage)
+const McpToolsPage = () => mcpPages().then((m) => m.McpToolsPage)
 const McpConnectPage = () => mcpPages().then((m) => m.McpConnectPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
@@ -177,6 +178,12 @@ export const routes = [
     path: '/mcp-servers/servers',
     name: RouteName.McpServers,
     component: McpServersPage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/tools',
+    name: RouteName.McpTools,
+    component: McpToolsPage,
     meta: forUsers
   },
   {

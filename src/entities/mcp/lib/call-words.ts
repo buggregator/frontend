@@ -62,4 +62,11 @@ export const argsLine = (start: string | null) => {
 
 export const clientName = (client: McpClient | null) => client?.title || client?.name || 'Unknown agent'
 
+/** Whose calls a run holds: an agent's, or those a person made from these pages. */
+export const whoRan = (run: Pick<McpRunInfo, 'by' | 'client'>) =>
+  run.by === 'person' ? 'Called by hand' : clientName(run.client)
+
+/** A call a person made from these pages. */
+export const isByHand = ({ source }: Pick<McpCall, 'source'>) => source === 'form' || source === 'repeat'
+
 export const isGroupedByTime = (run: Pick<McpRunInfo, 'by'>) => run.by === 'time'

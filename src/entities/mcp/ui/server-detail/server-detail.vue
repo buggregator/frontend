@@ -14,6 +14,7 @@ import StartList from './start-list.vue'
 type Props = {
   server: McpServerDetail
   callsTo: RouteLocationRaw
+  toolsTo: RouteLocationRaw
 }
 const props = defineProps<Props>()
 const emit = defineEmits<{ change: []; remove: [] }>()
@@ -63,6 +64,13 @@ const rows = computed(() => {
           data-test="mcp-server-calls"
         >
           {{ countOf(server.calls, 'call') }}
+        </AppButton>
+        <AppButton
+          icon="tool"
+          :to="toolsTo"
+          data-test="mcp-server-tools"
+        >
+          {{ server.tools ? countOf(server.tools, 'tool') : 'Tools' }}
         </AppButton>
         <template v-if="!server.read_only">
           <AppButton

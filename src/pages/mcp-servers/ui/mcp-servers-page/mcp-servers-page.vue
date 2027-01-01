@@ -36,13 +36,16 @@ useMcpLive({ changed: refresh, project: () => activeProjectKey.value, also: ['mc
 const failed = computed(() => servers.value.filter((s) => s.state === 'did_not_start').length)
 const callsTo = computed(() => ({ name: RouteName.McpCalls, query: { server: open.detail.value?.name } }))
 
+const toolsTo = computed(() => ({ name: RouteName.McpTools, query: { server: open.detail.value?.id } }))
+
 const form = useTemplateRef<InstanceType<typeof ServerForm>>('form')
 const onSaved = async (server: McpServerDetail) => {
   await list.refresh()
   if (pickedId.value === server.id) open.refresh()
   else pick(server.id)
 }
-const remove = async ({ id, name, calls, source }: McpServerDetail) => {
+const remove = async ({ id, name, calls: ofAgents, person_calls: ofPersons = 0, source }: McpServerDetail) => {
+  const calls = ofAgents + ofPersons
   const withCalls = calls ? ` and its ${countOf(calls, 'call')}` : ''
   const back = source === 'tap' ? ' It shows up again when the agent starts it.' : ' The agent can no longer reach it through Buggregator.'
   if (!window.confirm(`Remove ${name}${withCalls}?${back} This cannot be undone.`)) return
@@ -153,6 +156,7 @@ const isEmpty = computed(() => state.value === 'ready' && !servers.value.length)
             :key="open.detail.value.id"
             :server="open.detail.value"
             :calls-to="callsTo"
+            :tools-to="toolsTo"
             @change="form?.open(undefined, open.detail.value)"
             @remove="remove(open.detail.value)"
           />

@@ -4,7 +4,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { formatDate, useFormats } from '@/shared/lib/formats'
 import { CopyButton, EventNote, JsonTreeView, KeyValues, SectionCard } from '@/shared/ui'
 import { answerFacts } from '../../lib/answer-facts'
-import { clientName, durationText, isOpen } from '../../lib/call-words'
+import { clientName, durationText, isByHand, isOpen } from '../../lib/call-words'
 import { changedArgs, explainCall } from '../../lib/explain-call'
 import type { McpCallDetail } from '../../types'
 import { CallState } from '../call-state'
@@ -46,6 +46,7 @@ const rows = computed(() => {
   const { client, protocol, trace, tool_use_id: toolUseId, request } = props.detail
   const { server, started_at: at, duration_ms: ms, http_status: http, rounds, method } = call.value
   return [
+    { label: 'Called by', value: isByHand(call.value) ? 'a person, from Buggregator' : null },
     { label: 'Agent', value: client && [clientName(client), client.version].filter(Boolean).join(' ') },
     { label: 'Server', value: server.name },
     { label: 'Method', value: method },

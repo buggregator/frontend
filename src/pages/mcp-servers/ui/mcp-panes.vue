@@ -6,7 +6,7 @@ import { AppButton, PageSide } from '@/shared/ui'
 // A list and what is open from it: side by side, or one at a time. A row of the
 // list carries its id in the attribute `row`.
 type Props = {
-  row: 'data-call' | 'data-run' | 'data-server'
+  row: 'data-call' | 'data-run' | 'data-server' | 'data-tool'
   // What the address says is open.
   pickedId: string
   // What stands on the right: also the one nobody picked.

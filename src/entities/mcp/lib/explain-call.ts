@@ -1,6 +1,6 @@
 import type { IconName } from '@/shared/ui'
 import type { McpCallDetail, McpExplainKey } from '../types'
-import { durationText } from './call-words'
+import { durationText, isByHand } from './call-words'
 
 export type CallNote = { tone: 'err' | 'warn' | 'info'; icon?: IconName; title: string; text: string }
 
@@ -42,7 +42,7 @@ export const explainCall = ({ call, explain }: McpCallDetail): CallNote | null =
       tone: 'err',
       title: `The ${thing} itself said no.`,
       text: said(
-        'The model reads this answer and may try again.',
+        !isByHand(call) && 'The model reads this answer and may try again.',
         http && http < 400 && `HTTP says ${http}, so a plain list of requests shows it as a success.`
       )
     }
@@ -53,7 +53,7 @@ export const explainCall = ({ call, explain }: McpCallDetail): CallNote | null =
       tone: 'warn',
       icon: 'stop',
       title: after ? `Cancelled after ${after}.` : 'Cancelled.',
-      text: 'The agent did not wait for the answer. The server may still be working.'
+      text: `${isByHand(call) ? 'A person stopped it' : 'The agent did not wait for the answer'}. The server may still be working.`
     }
   }
   if (state === 'lost') {
