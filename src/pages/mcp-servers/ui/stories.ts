@@ -1,12 +1,10 @@
-import { computed, onUnmounted, provide, reactive, ref } from 'vue'
-import {
-  createMemoryHistory, createRouter, routeLocationKey, routerKey, type LocationQueryRaw, type RouteLocationNormalizedLoaded
-} from 'vue-router'
+import { onUnmounted, ref } from 'vue'
+import type { LocationQueryRaw } from 'vue-router'
 import {
   mcpDetailMock, mcpInsideMock, mcpNothingInside, mcpRunsMock, mcpServerMock, mcpServersMock, mcpServiceMock, mcpStatusMock, mcpTimelineMock
 } from '@/entities/mcp/mocks'
 import type { McpInside, McpRun, McpServer, McpStatus } from '@/entities/mcp/types'
-import { RouteName } from '@/shared/types'
+import { provideAddress } from '@/shared/lib/testing/story-address'
 
 const json = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
@@ -21,22 +19,6 @@ type Answers = {
   query?: LocationQueryRaw
   // The server fails.
   failed?: boolean
-}
-
-// A router of the story alone: the one of the app lets no address of Storybook through.
-const provideAddress = (query: LocationQueryRaw) => {
-  const component = { template: '<i />' }
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [{ path: '/', component }, ...Object.values(RouteName).map((name) => ({ path: `/${name}`, name, component }))]
-  })
-  const { currentRoute } = router
-  const keys = Object.keys(currentRoute.value) as (keyof RouteLocationNormalizedLoaded)[]
-  provide(routerKey, router)
-  provide(routeLocationKey, reactive(
-    Object.fromEntries(keys.map((key) => [key, computed(() => currentRoute.value[key])]))
-  ) as unknown as RouteLocationNormalizedLoaded)
-  return router.replace({ path: '/', query })
 }
 
 /** For the stories of the MCP pages: the answers of /api/mcp. */

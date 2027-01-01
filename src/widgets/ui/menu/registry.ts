@@ -121,8 +121,11 @@ export const MENU_ENTRIES = {
 export type MenuEntryId = keyof typeof MENU_ENTRIES
 export const menuEntry = (id: MenuEntryId): MenuEntry => MENU_ENTRIES[id]
 
-// Pages no menu opens: the way in, and an address that is wrong.
-export const PAGES_WITHOUT_ENTRY: RouteName[] = [RouteName.Login, RouteName.NotFound]
+// Pages no menu opens: the way in, an address that is wrong, and the MQTT pages
+// until their entry comes with the card in the feed.
+export const PAGES_WITHOUT_ENTRY: RouteName[] = [
+  RouteName.Login, RouteName.NotFound, RouteName.MqttConnections, RouteName.MqttConnect
+]
 
 type RouteLike = { name?: unknown; params: Record<string, unknown> }
 

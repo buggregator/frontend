@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { RouteLocationRaw } from 'vue-router'
-import { StateWord } from '@/shared/ui'
+import { StateWord } from '@/shared/ui/state-word'
 import { countOf } from '../../lib/call-words'
 import { serverState } from '../../lib/server-words'
 import type { McpServer } from '../../types'

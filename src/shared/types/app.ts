@@ -22,6 +22,8 @@ export enum RouteName {
   McpTimeline = 'mcp-timeline',
   McpServers = 'mcp-server-list',
   McpConnect = 'mcp-connect',
+  MqttConnections = 'mqtt-connections',
+  MqttConnect = 'mqtt-connect',
   Audit = 'audit',
   NotFound = 'not-found',
   SentryExceptions = 'sentry-exceptions',

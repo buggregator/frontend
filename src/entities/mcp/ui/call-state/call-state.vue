@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { StateWord } from '@/shared/ui'
+import { StateWord } from '@/shared/ui/state-word'
 import { callState } from '../../lib/call-words'
 import type { McpCall } from '../../types'
 

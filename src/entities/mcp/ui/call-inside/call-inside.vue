@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import { AppButton, EventNote, PlainTag, SectionCard } from '@/shared/ui'
+import { AppButton, EventNote, SectionCard } from '@/shared/ui'
+import { PlainTag } from '@/shared/ui/plain-tag'
 import { countOf, durationText } from '../../lib/call-words'
 import { insideKind, insideLink, TIES } from '../../lib/inside-link'
 import type { McpInside } from '../../types'

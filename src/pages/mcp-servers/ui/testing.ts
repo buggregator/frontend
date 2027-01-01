@@ -2,43 +2,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import type { Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { serveAt } from '@/shared/lib/testing'
 import { RouteName } from '@/shared/types'
 
-// For the specs of the MCP pages: the live channel, the server and a page on its address.
+// For the specs of the MCP pages: what /api/mcp answers and a page on its address.
 
-type Handler = (ctx: unknown) => void
-export const handlers = new Map<Handler, string>()
-export const centrifugeMock = {
-  useCentrifuge: () => ({
-    centrifuge: {
-      on: (name: string, h: Handler) => handlers.set(h, name),
-      removeListener: (_: string, h: Handler) => handlers.delete(h)
-    }
-  })
-}
-export const publish = (event: string, data: unknown) =>
-  handlers.forEach((name, h) => name === 'publication' && h({ data: { event, data } }))
-
-export const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-
-export const asked: string[] = []
-/** What /api/mcp/… answers: by «GET path?query», null is a 404. */
-export const serve = (answer: (path: string, url: URL, init?: RequestInit) => unknown) => {
-  asked.length = 0
-  vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
-    const url = new URL(input, 'http://localhost')
-    const path = url.pathname.replace('/api/mcp/', '')
-    asked.push(`${init?.method ?? 'GET'} ${path}${url.search}`)
-    const body = await answer(path, url, init)
-    if (body instanceof Response) return body
-    return body === null ? json({ error: 'not found' }, 404) : json(body)
-  }))
-}
-export const setWide = (isWide: boolean) =>
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('min-width: 1024px') && isWide, addEventListener: vi.fn(), removeEventListener: vi.fn()
-  }))
+export { asked, centrifugeMock, handlers, json, publish, setWide } from '@/shared/lib/testing'
+export const serve = (answer: Parameters<typeof serveAt>[1]) => serveAt('/api/mcp/', answer)
 
 const Other = { template: '<i/>' }
 export const openPage = async (page: Component, path: string) => {

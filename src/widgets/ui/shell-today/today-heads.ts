@@ -48,6 +48,8 @@ const HEADS: Partial<Record<RouteName, TodayHead>> = {
   [RouteName.McpTimeline]: { keep: true },
   [RouteName.McpServers]: { keep: true },
   [RouteName.McpConnect]: { keep: true },
+  [RouteName.MqttConnections]: { keep: true },
+  [RouteName.MqttConnect]: { keep: true },
   [RouteName.SmtpRules]: { title: 'Mail', to: '/smtp' },
   [RouteName.ProxyRules]: { title: 'HTTP', to: '/http-dump' },
   [RouteName.SentryExceptions]: SENTRY,
