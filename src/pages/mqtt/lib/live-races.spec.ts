@@ -111,6 +111,21 @@ it('clients: «Show more» beside a refresh keeps both answers; another project 
   expect(list.clients.value).toEqual([])
 })
 
+it('clients: the answer for the project before comes first: not a row of it is shown', async () => {
+  answer = (_, url) => page([url.searchParams.get('project') === 'other' ? b : a])
+  const project = ref<string | undefined>()
+  isHolding = true
+  const list = run(() => useMqttClients(project))
+  await flushPromises()
+  project.value = 'other'
+  await flushPromises()
+  await release(0)
+  expect(list.clients.value).toEqual([])
+  expect(list.state.value).toBe('loading')
+  await release(0)
+  expect(list.clients.value.map(({ name }) => name)).toEqual(['b'])
+})
+
 it('the open client: a tick during its reading is not undone', async () => {
   answer = () => mqttDetail(a)
   isHolding = true
