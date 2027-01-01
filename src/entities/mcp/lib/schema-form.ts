@@ -125,7 +125,7 @@ const digitsOf = (number: string) => {
 }
 // A number the browser would change on the way: 9007199254740993 becomes …992.
 const isLost = (number: string) => digitsOf(number) !== digitsOf(String(Number(number)))
-const numbersIn = (json: string) => json.replace(/"(?:[^"\\]|\\.)*"/g, '""').match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) ?? []
+const numbersIn = (json: string) => json.replace(/"[^"\\]*(?:\\.[^"\\]*)*"/g, '""').match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) ?? []
 type Parsed = { value?: unknown; error: string }
 export const parseJson = (text: string): Parsed => {
   let value: unknown

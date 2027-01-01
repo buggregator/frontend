@@ -60,6 +60,9 @@ it.each(['1.50', '0.1', '-0.0', '1e21', '15E-1', '1000000', '0', '90071992547409
   expect(parseField('number', text)).toEqual({ value: Number(text), error: '' })
   expect(parseJson(`{"12345678901.123456789": ${text}, "b": "1e-400 \\" 1e-400"}`).error).toBe('')
 })
+it('a very long text in JSON is no trouble', () => {
+  expect(parseJson(JSON.stringify({ note: 'x'.repeat(20_000_000) })).error).toBe('')
+})
 
 describe('createArgsEditor', () => {
   const edit = (given: unknown = schema) => {
