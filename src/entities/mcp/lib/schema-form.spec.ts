@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { createArgsEditor } from './args-editor'
-import { drawSchema, parseField } from './schema-form'
+import { drawSchema, parseField, parseJson } from './schema-form'
 
 const schema = {
   type: 'object',
@@ -50,6 +50,15 @@ it('a number is never sent changed', () => {
   expect(parseField('number', '0x10').error).toContain('not a number')
   expect(parseField('number', '-1.50')).toEqual({ value: -1.5, error: '' })
   expect(parseField('json', '{"id": 9007199254740993}').error).toContain('too long')
+})
+
+it.each(['12345678901.123456789', '1e-400', '1e400', '100000000000000.123', '9007199254740993'])('%s is not sent, nor inside JSON', (text) => {
+  expect(parseField('number', text).error).toContain('Too long')
+  expect(parseJson(`{"a": [${text}]}`).error).toContain('too long')
+})
+it.each(['1.50', '0.1', '-0.0', '1e21', '15E-1', '1000000', '0', '9007199254740992', '1.7976931348623157e308', '5e-324'])('%s is sent', (text) => {
+  expect(parseField('number', text)).toEqual({ value: Number(text), error: '' })
+  expect(parseJson(`{"12345678901.123456789": ${text}, "b": "1e-400 \\" 1e-400"}`).error).toBe('')
 })
 
 describe('createArgsEditor', () => {
@@ -119,5 +128,26 @@ describe('createArgsEditor', () => {
     at.value = { anyOf: [] }
     await nextTick()
     expect(editor.state).toMatchObject({ mode: 'json', json: '{\n  "limit": 7\n}' })
+  })
+  it.each(['constructor', 'toString', '__proto__'])('an argument may be called %s', (name) => {
+    const { editor, type } = edit(JSON.parse(`{"type":"object","properties":{"${name}":{"type":"string"}},"required":["${name}"]}`))
+    expect(editor.fields[0].text).toBe('')
+    expect(editor.read()).toBeNull()
+    type(name, 'x')
+    expect(JSON.stringify(editor.read())).toBe(`{"${name}":"x"}`)
+  })
+  it('what is half typed stays under a new schema, and is not sent', async () => {
+    const { at, editor, type, shown } = edit()
+    type('status', '"PAID"')
+    type('limit', '10')
+    type('limit', '10x')
+    at.value = { ...schema, properties: { ...schema.properties, more: { type: 'string' } } }
+    await nextTick()
+    expect(shown('limit').text).toBe('10x')
+    expect(editor.read()).toBeNull()
+    at.value = { anyOf: [] }
+    await nextTick()
+    expect(editor.state.json).toContain('"limit": 10x')
+    expect(editor.read()).toBeNull()
   })
 })

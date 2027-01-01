@@ -116,11 +116,16 @@ export const drawSchema = (given: unknown): DrawnSchema => {
   return { fields: [...fields.filter((f) => f.isRequired), ...fields.filter((f) => !f.isRequired)], why: '' }
 }
 
-// A number the browser would change on the way: 9007199254740993 becomes …992.
-const hasLostNumber = (value: unknown): boolean => {
-  if (typeof value === 'number') return !Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value))
-  return !!value && typeof value === 'object' && Object.values(value).some(hasLostNumber)
+/** «1.50», «15e-1» and «1.5» are one number: its digits and where the point stands. */
+const digitsOf = (number: string) => {
+  const [, sign, whole, fraction = '', power = '0'] = /^([-+]?)(\d*)\.?(\d*)(?:e([-+]?\d+))?$/i.exec(number.trim()) ?? []
+  const all = `${whole}${fraction}`.replace(/^0+/, '')
+  const digits = all.replace(/0+$/, '')
+  return digits ? `${sign === '-' ? '-' : ''}${digits}e${Number(power) - fraction.length + all.length - digits.length}` : '0'
 }
+// A number the browser would change on the way: 9007199254740993 becomes …992.
+const isLost = (number: string) => digitsOf(number) !== digitsOf(String(Number(number)))
+const numbersIn = (json: string) => json.replace(/"(?:[^"\\]|\\.)*"/g, '""').match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi) ?? []
 type Parsed = { value?: unknown; error: string }
 export const parseJson = (text: string): Parsed => {
   let value: unknown
@@ -129,7 +134,7 @@ export const parseJson = (text: string): Parsed => {
   } catch (e) {
     return { error: `This is not JSON yet: ${(e instanceof Error ? e.message : String(e)).replace(/^JSON\.parse: /, '')}` }
   }
-  return hasLostNumber(value) ? { error: 'A number in it is too long for the browser, it would be sent changed.' } : { value, error: '' }
+  return numbersIn(text).some(isLost) ? { error: 'A number in it is too long for the browser, it would be sent changed.' } : { value, error: '' }
 }
 /** The arguments as a whole. */
 export const parseArgs = (text: string): { value: Schema; error: '' } | { value: null; error: string } => {
@@ -146,7 +151,7 @@ export const parseField = (kind: ArgKind, text: string): Parsed => {
     if (!/^\s*-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(text)) return { error: 'This is not a number.' }
     const value = Number(text)
     if (kind === 'integer' && !Number.isInteger(value)) return { error: 'This has to be a whole number.' }
-    return hasLostNumber(value) ? { error: 'Too long for the browser, it would be sent changed.' } : { value, error: '' }
+    return isLost(text) ? { error: 'Too long for the browser, it would be sent changed.' } : { value, error: '' }
   }
   return parseJson(text)
 }

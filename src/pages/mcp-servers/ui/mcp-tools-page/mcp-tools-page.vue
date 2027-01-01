@@ -34,7 +34,7 @@ watch(servers, (all) => {
   firstServer.value = (all.find(({ tools }) => tools) ?? all[0])?.id ?? ''
 }, { immediate: true })
 const serverId = computed(() => address.serverId.value || firstServer.value)
-const serverName = computed(() => servers.value.find(({ id }) => id === serverId.value)?.name)
+const server = computed(() => servers.value.find(({ id }) => id === serverId.value))
 
 const opened = useMcpLists(serverId)
 const lists = opened.detail
@@ -49,13 +49,13 @@ const entry = computed(() => entries.value.find(({ id }) => id === shownId.value
 
 const tool = computed(() => (kind.value === 'tools' ? lists.value?.tools.data.find((t) => t.name === shownId.value) : undefined))
 const toolCall = useToolCall(serverId, tool)
-const serverKey = useServerKey(serverId)
+const serverKey = useServerKey(serverId, computed(() => server.value?.target))
 
 // The use of a tool is counted by the server: read again when agents pause.
 const recount = useDebounceFn(opened.refresh, 1000)
 useMcpLive({
   call: (call) => {
-    toolCall.sent.put(call)
+    toolCall.put(call)
     if (call.server.id === serverId.value && call.source === 'agent' && !isOpen(call)) recount()
   },
   changed: () => {
@@ -68,7 +68,7 @@ useMcpLive({
 })
 
 const linkTo = (id: string) => address.linkTo(serverId.value, id)
-const callsTo = computed(() => ({ name: RouteName.McpCalls, query: { server: serverName.value, q: shownId.value } }))
+const callsTo = computed(() => ({ name: RouteName.McpCalls, query: { server: server.value?.name, q: shownId.value } }))
 const ONE = { tools: 'tool', resources: 'resource', prompts: 'prompt' } as const
 </script>
 

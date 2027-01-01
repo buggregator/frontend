@@ -2,6 +2,8 @@ import { computed, reactive, watch } from 'vue'
 import { drawSchema, fieldText, fitsField, parseArgs, parseField, type ArgField, type ArgKind } from './schema-form'
 
 type Args = Record<string, unknown>
+// An argument may be called «constructor».
+const own = (args: Args, name: string) => (Object.prototype.hasOwnProperty.call(args, name) ? args[name] : undefined)
 
 // The arguments of one call: fields by the schema, or JSON. One value behind
 // both, so nothing is lost on the way from one to the other; what a field
@@ -13,7 +15,7 @@ export const createArgsEditor = (schema: () => unknown) => {
     value: {} as Args,
     json: '{}',
     // As typed, until the fields are filled anew.
-    texts: {} as Record<string, string>,
+    texts: new Map<string, string>(),
     // Fields whose value is not of their kind.
     asJson: [] as string[],
     // The person tried to send: what is missing is said from then on.
@@ -21,11 +23,11 @@ export const createArgsEditor = (schema: () => unknown) => {
   })
 
   const kindOf = (field: ArgField): ArgKind => (state.asJson.includes(field.name) ? 'json' : field.kind)
-  const textOf = (field: ArgField) => state.texts[field.name] ?? fieldText(kindOf(field), state.value[field.name])
+  const textOf = (field: ArgField) => state.texts.get(field.name) ?? fieldText(kindOf(field), own(state.value, field.name))
   const wrongIn = (field: ArgField) => parseField(kindOf(field), textOf(field)).error
   const fields = computed(() =>
     (drawn.value.fields ?? []).map((field) => {
-      const isMissing = state.isTried && field.isRequired && state.value[field.name] === undefined
+      const isMissing = state.isTried && field.isRequired && own(state.value, field.name) === undefined
       return { ...field, kind: kindOf(field), text: textOf(field), error: wrongIn(field) || (isMissing ? 'This one must be there.' : '') }
     })
   )
@@ -38,13 +40,13 @@ export const createArgsEditor = (schema: () => unknown) => {
 
   const fill = (value: Args) => {
     state.value = value
-    state.texts = {}
-    state.asJson = (drawn.value.fields ?? []).filter((f) => !fitsField(f, value[f.name])).map((f) => f.name)
+    state.texts.clear()
+    state.asJson = (drawn.value.fields ?? []).filter((f) => !fitsField(f, own(value, f.name))).map((f) => f.name)
   }
   const type = (field: ArgField, text: string) => {
-    state.texts[field.name] = text
-    const { value, error } = parseField(kindOf(field), text)
-    if (error) return
+    state.texts.set(field.name, text)
+    // What cannot be read has no value: never the one before it.
+    const { value } = parseField(kindOf(field), text)
     const rest = Object.entries(state.value).filter(([name]) => name !== field.name)
     state.value = Object.fromEntries(value === undefined ? rest : [...rest, [field.name, value]])
   }
@@ -77,11 +79,29 @@ export const createArgsEditor = (schema: () => unknown) => {
     return fields.value.some(({ error }) => error) ? null : state.value
   }
 
-  // The list was read again with another schema: the value stays.
+  // What is half typed and cannot be read yet.
+  const unread = () =>
+    [...state.texts].flatMap(([name, text]) => {
+      const isJson = state.asJson.includes(name)
+      return text.trim() && own(state.value, name) === undefined ? [{ name, text, isJson }] : []
+    })
+  // The list was read again with another schema: what was typed stays.
   watch(() => JSON.stringify(schema()), () => {
     if (state.mode === 'json') return
-    if (drawn.value.fields) fill(state.value)
-    else toJson()
+    const halves = unread()
+    if (!drawn.value.fields) {
+      toJson()
+      // In its place as it was typed, so it is seen and not sent without it.
+      const rows = halves.map(({ name, text }) => `  ${JSON.stringify(name)}: ${text}`)
+      if (rows.length) state.json = `{\n${[...Object.entries(state.value).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`), ...rows].join(',\n')}\n}`
+      return
+    }
+    fill(state.value)
+    state.asJson.push(...halves.filter(({ isJson }) => isJson).map(({ name }) => name))
+    halves.forEach(({ name, text }) => {
+      const field = drawn.value.fields?.find((f) => f.name === name)
+      if (field) type(field, text)
+    })
   }, { immediate: true })
 
   return reactive({ state, drawn, fields, others, jsonError, type, setJson, switchTo, read })

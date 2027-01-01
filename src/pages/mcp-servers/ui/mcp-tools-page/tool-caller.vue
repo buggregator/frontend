@@ -59,6 +59,10 @@ watch(() => detail.value?.call.state, async () => {
   await nextTick()
   if (document.activeElement === document.body) answer.value?.focus({ preventScroll: true })
 }, { flush: 'pre' })
+// A key held down is one press; in a text it goes on making lines.
+const onEnter = (event: KeyboardEvent) => {
+  if (event.repeat && !(event.target instanceof HTMLTextAreaElement)) event.preventDefault()
+}
 const { isSaving, save } = useAnswerFile()
 </script>
 
@@ -81,6 +85,7 @@ const { isSaving, save } = useAnswerFile()
         novalidate
         data-test="mcp-call-form"
         @submit.prevent="submit"
+        @keydown.enter="onEnter"
       >
         <p class="tool-caller__dim">
           The call is real: the server does the work, just like for an agent.

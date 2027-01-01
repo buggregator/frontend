@@ -17,6 +17,8 @@ const later = <T,>() => {
   return { promise, done }
 }
 
+let serveBroken = false
+let clock = 0
 let servers: McpServer[]
 let listsOf: (id: string) => McpLists | null
 let onPost: Record<string, (body: Record<string, unknown>) => unknown>
@@ -38,6 +40,9 @@ describe('McpToolsPage', () => {
     setActivePinia(createPinia())
     vi.useRealTimers()
     sent.length = 0
+    serveBroken = false
+    clock = 1_000_000
+    vi.spyOn(Date, 'now').mockImplementation(() => clock)
     servers = mcpServersMock
     listsOf = () => mcpListsMock
     calls = { mine: mcpDetail(own()) }
@@ -52,11 +57,13 @@ describe('McpToolsPage', () => {
         return onPost[path](body)
       }
       const [what, id, kind] = path.split('/')
+      if (serveBroken && what === 'calls') return json({ message: 'boom' }, 500)
       return what === 'servers' ? (listsOf(id)?.[kind as McpListKind] ?? null) : (calls[id] ?? null)
     })
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     vi.useRealTimers()
     handlers.clear()
     document.body.innerHTML = ''
@@ -214,8 +221,24 @@ describe('McpToolsPage', () => {
       calls.mine = mcpDetail(own())
       publish('mcp.call', { call: own(), run: {} })
       await flushPromises()
+      // The second click of a double one.
+      clock += 300
+      await press(page)
+      expect(sentCalls()).toHaveLength(1)
+      clock += 400
       await press(page)
       expect(sentCalls()).toHaveLength(2)
+    })
+    it('a key held down is one press, but goes on in a text', async () => {
+      const { page } = await open()
+      const held = (el: Element) => {
+        const event = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })
+        el.dispatchEvent(event)
+        return event.defaultPrevented
+      }
+      expect(held(page.get('[data-test="mcp-call-send"]').element)).toBe(true)
+      expect(held(page.get('[data-arg="weeks"]').element)).toBe(true)
+      expect(held(page.get('[data-arg="filter"]').element)).toBe(false)
     })
     it('an answer that comes late lands with its own tool', async () => {
       const slow = later<unknown>()
@@ -257,6 +280,7 @@ describe('McpToolsPage', () => {
       await type(page, 'month', '2026-03')
       await press(page)
       await page.get('[data-test="mcp-key"]').setValue('Bearer test-only')
+      clock += 5000
       await press(page)
       expect(sentCalls()[1].headers).toEqual({ Authorization: 'Bearer test-only' })
     })
@@ -287,6 +311,45 @@ describe('McpToolsPage', () => {
       await page.get('[data-test="mcp-confirm"] input').trigger('change')
       await press(page)
       expect(sentCalls().map(({ confirm }) => confirm)).toEqual([undefined, true])
+    })
+  })
+
+  describe('what changes meanwhile', () => {
+    it('the call whose details could not be read still runs: no second one', async () => {
+      calls = {}
+      serveBroken = true
+      const { page } = await open()
+      await type(page, 'month', '2026-03')
+      await press(page)
+      clock += 5000
+      await press(page)
+      expect(sentCalls()).toHaveLength(1)
+      publish('mcp.call', { call: own(), run: {} })
+      await flushPromises()
+      await press(page)
+      expect(sentCalls()).toHaveLength(2)
+    })
+    it('a key typed for one address does not go to another', async () => {
+      onPost.call = ({ headers }) => (headers ? json({ call: own() }, 202) : refusal(409, 'key_needed'))
+      const { page } = await open()
+      await type(page, 'month', '2026-03')
+      await press(page)
+      await page.get('[data-test="mcp-key"]').setValue('Bearer test-only')
+      servers = servers.map((s) => (s.id === 'srv-shop' ? { ...s, target: 'https://elsewhere.example/mcp' } : s))
+      publish('mcp.server', { id: 'srv-shop', project: 'default' })
+      await new Promise((r) => setTimeout(r, 1500))
+      await flushPromises()
+      await press(page)
+      expect(sentCalls()[1]?.headers).toBeUndefined()
+    })
+    it('the yes does not stand for a tool that was changed meanwhile', async () => {
+      const { page } = await open('server=srv-shop&name=find_orders')
+      await type(page, 'status', 'PAID')
+      await page.get('[data-test="mcp-confirm"] input').trigger('change')
+      listsOf = () => ({ ...mcpListsMock, tools: { ...mcpListsMock.tools, data: mcpListsMock.tools.data.map((t) => (t.name === 'find_orders' ? { ...t, annotations: { destructiveHint: true }, confirm: true } : t)) } })
+      publish('mcp.server', { id: 'srv-shop', project: 'default' })
+      await vi.waitFor(() => expect(page.get('[data-test="mcp-confirm"]').text()).toContain('may destroy'), 3000)
+      expect(page.get<HTMLInputElement>('[data-test="mcp-confirm"] input').element.checked).toBe(false)
     })
   })
 
