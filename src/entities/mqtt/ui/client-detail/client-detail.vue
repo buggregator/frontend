@@ -20,7 +20,7 @@ const SHOWN = 3
 const refusals = computed(() => props.detail.refusals.slice(0, SHOWN))
 const moreRefusals = computed(() => props.detail.refusals.length - refusals.value.length)
 // Before 5.0 a broker has no word for «refused».
-const isMute = computed(() => !!client.value.version?.startsWith('3') && client.value.sent > 0)
+const isMute = computed(() => client.value.state === 'online' && !!client.value.version?.startsWith('3') && client.value.sent > 0)
 </script>
 
 <template>
@@ -68,7 +68,7 @@ const isMute = computed(() => !!client.value.version?.startsWith('3') && client.
       </p>
     </EventNote>
     <EventNote
-      v-else-if="isMute && !trouble"
+      v-else-if="isMute"
       tone="info"
     >
       <b>MQTT {{ client.version }}.</b>

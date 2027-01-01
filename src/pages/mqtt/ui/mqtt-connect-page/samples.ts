@@ -1,4 +1,5 @@
-// The first message from an app, as in the accepted page (#14591).
+// The first message from an app, as in the accepted page (#14591). Each of them was
+// run against a server.
 
 export type Language = 'php' | 'node' | 'python' | 'shell'
 
@@ -13,9 +14,9 @@ type Sample = { title: string; language: string; code: string }
 
 const SAMPLES: Record<Language, (host: string, port: number) => Sample> = {
   php: (host, port) => ({
-    title: 'PHP, php-mqtt/client',
+    title: 'PHP, php-mqtt/client 3',
     language: 'php',
-    code: `$mqtt = new \\PhpMqtt\\Client\\MqttClient('${host}', ${port}, 'shop-backend');
+    code: `$mqtt = new \\PhpMqtt\\Client\\Mqtt5Client('${host}', ${port}, 'shop-backend');
 $mqtt->connect();
 $mqtt->publish('shop/orders/created', '{"number": 1042}', 1);
 $mqtt->loop(true, true);
