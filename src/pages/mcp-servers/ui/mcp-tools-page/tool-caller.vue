@@ -172,8 +172,20 @@ const { isSaving, save } = useAnswerFile()
       aria-label="What came back"
       tabindex="-1"
     >
+      <!-- Nothing of the call before: its answer is not the one to come. -->
+      <div
+        v-if="work.isSending"
+        role="status"
+        data-test="mcp-connecting"
+      >
+        <StatusPanel
+          compact
+          title="Connecting to the server…"
+          text="The tool is called as soon as it answers."
+        />
+      </div>
       <SentCall
-        v-if="detail"
+        v-else-if="detail"
         :detail="detail"
         :call-to="callTo"
         :busy="work.isActing"
