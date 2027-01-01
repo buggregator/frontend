@@ -14,15 +14,26 @@ export const useMqttClient = (id: Ref<string>, onMoved: (id: string, before: str
   const names = new Map<string, MqttClient>()
   const remember = (client: MqttClient) => names.set(String(client.id), client)
 
+  // A tick counts only against an answer that was asked for before it came: the
+  // end of a connection does not move `last_at`, so that cannot tell which is newer.
+  let ticks = 0
+  const ticksBefore = new WeakMap<MqttClientDetail, number>()
+  const read = async (wanted: string | number) => {
+    const before = ticks
+    const answer = await api.client(wanted)
+    ticksBefore.set(answer, before)
+    return answer
+  }
+
   const ask = async (wanted: string): Promise<MqttClientDetail> => {
     try {
-      return await api.client(wanted)
+      return await read(wanted)
     } catch (e) {
       const was = names.get(wanted)
       if (!was || !(e instanceof ApiError) || e.status !== 404) throw e
       const now = await api.clientByName(was.name, was.project)
       if (!now) throw e
-      return api.client(now.id)
+      return read(now.id)
     }
   }
   const opened = useOpened(id, ask, { isSame: (detail, wanted) => String(detail.client.id) === wanted })
@@ -36,10 +47,12 @@ export const useMqttClient = (id: Ref<string>, onMoved: (id: string, before: str
   })
 
   // A tick knows the client, not the rest of the detail.
-  const latest = shallowRef<MqttClient | null>(null)
+  const latest = shallowRef<{ client: MqttClient; tick: number } | null>(null)
   const shown = computed<MqttClientDetail | null>(() => {
     const now = detail.value
-    return now && latest.value?.id === now.client.id ? { ...now, client: fresher(now.client, latest.value) } : now
+    const came = latest.value
+    if (!now || came?.client.id !== now.client.id || came.tick <= (ticksBefore.get(now) ?? 0)) return now
+    return { ...now, client: fresher(now.client, came.client) }
   })
   const refreshSoon = useThrottleFn(() => opened.refresh(), 1000, true, true)
   /** True when the open client is among them. */
@@ -47,7 +60,7 @@ export const useMqttClient = (id: Ref<string>, onMoved: (id: string, before: str
     clients.forEach(remember)
     const mine = clients.find((c) => String(c.id) === id.value)
     if (!mine) return false
-    latest.value = mine
+    latest.value = { client: mine, tick: ++ticks }
     refreshSoon()
     return true
   }

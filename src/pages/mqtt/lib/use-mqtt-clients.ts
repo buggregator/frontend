@@ -111,7 +111,8 @@ export const useMqttClients = (project: Ref<string | undefined>) => {
           page = await api.clients({ project: project.value, limit: PAGE_SIZE, before: from })
           // A refresh moved the end of the list meanwhile: from there again.
         } while (id === seq && next.value && next.value !== from)
-        if (id !== seq) return
+        // Cleared, or the refresh brought all there is.
+        if (id !== seq || !next.value) return
         const known = new Set(clients.value.map((c) => c.id))
         clients.value = [...clients.value, ...withNewest(page.data.filter((c) => !known.has(c.id)), late)]
         next.value = page.next

@@ -31,7 +31,7 @@ describe('what it says', () => {
     serve()
     const { page } = await open()
     expect(page.get('.list-panes__left').text()).toContain('6 clients')
-    expect(page.get('.list-panes__left').text()).toContain('4 connected now')
+    expect(page.get('.list-panes__left').text()).toContain('3 connected now')
     expect(page.get('[aria-current="true"][data-client]').text()).toContain('18 refused')
     expect(page.get('[data-test="mqtt-refusals"]').text()).toMatch(/refused 18 messages.*may not write to\s*shop\/admin\/prices.*0x87/)
     expect(page.findAll('.packet')).toHaveLength(4)
@@ -148,6 +148,24 @@ describe('live', () => {
     store.$patch({ keptIds: null })
     await flushPromises()
     expect(asked.filter((a) => a.startsWith('GET clients?'))).toHaveLength(1)
+  })
+  it('the connection breaks during a pause, with no packet: after it the open client says so', async () => {
+    let now = { ...mqttClientsMock[4] }
+    const broken = { ...now, state: 'offline' as const, breaks: 1 }
+    serve({ over: (path) => (path === 'clients/5' ? { ...mqttDetailMock(5), client: now, breaks: now.breaks ? mqttDetailMock(3)!.breaks : [] } : undefined) })
+    const { page } = await open('/mqtt?client=5')
+    publish('mqtt.tick', { clients: [now], topics: [], more: false })
+    await settle()
+    expect(page.get('.client-detail__head').text()).toContain('Connected')
+    const store = useEventsStore()
+    store.$patch({ keptIds: [] })
+    await flushPromises()
+    now = broken
+    publish('mqtt.tick', { clients: [broken], topics: [], more: false })
+    await settle()
+    store.$patch({ keptIds: null })
+    await settle()
+    expect(page.get('.client-detail__head').text()).toContain('Link lost')
   })
   it('cleared: the open client goes on under its new id, also in the address', async () => {
     let isCleared = false

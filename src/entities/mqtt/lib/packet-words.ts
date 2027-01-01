@@ -72,7 +72,9 @@ export const ackWord = ({ ack }: Pick<MqttPacket, 'ack'>): Outcome | null => {
 /** Who sent what the broker handed over. */
 export const senderText = ({ from }: Pick<MqttPacket, 'from'>) => {
   if (!from) return ''
-  if (!from.client) return 'unknown: it does not go through Buggregator'
-  const who = from.by === 'will' ? `the will of ${from.client}` : from.client
+  if (!from.client && from.by === 'unknown') return 'unknown: it does not go through Buggregator'
+  // The server forgets the oldest clients, and keeps what they sent.
+  const name = from.client ?? 'a client that is no longer kept'
+  const who = from.by === 'will' ? `the will of ${name}` : name
   return from.sure ? who : `${who}, most likely`
 }

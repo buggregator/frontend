@@ -27,26 +27,34 @@ describe('why a connection broke', () => {
 
   it('a refused sign-in, in both versions', () => {
     expect(isSignInRefused(signIn)).toBe(true)
-    expect(breakWords(signIn, 60)).toMatchObject({ title: 'The broker did not let the app in', tag: 'code 4' })
-    expect(breakWords(signIn, 60).lines.join()).toContain('Compare the login and the password')
+    expect(breakWords(signIn, 60, true)).toMatchObject({ title: 'The broker did not let the app in', tag: 'code 4' })
+    expect(breakWords(signIn, 60, true).lines.join()).toContain('Compare the login and the password')
     // The same code later is no sign-in.
     expect(isSignInRefused(mqttBreak({ by: 'broker', code: 0x87 }))).toBe(false)
     const connack = mqttSays('CONNACK', { ...down, note: { code: 0x87 } })
     expect(isSignInRefused(mqttBreak({ by: 'broker', code: 0x87, before: [connack] }))).toBe(true)
   })
   it('a broker that was not reached: no code, for Buggregator answered itself', () => {
-    const words = breakWords(mqttBreak({ by: 'broker', code: 3, reason: 'broker_refused' }), 60)
+    const words = breakWords(mqttBreak({ by: 'broker', code: 3, reason: 'broker_refused' }), 60, true)
     expect(words).toMatchObject({ title: 'The broker could not be reached', tag: '' })
     expect(words.lines.join()).toContain('connection refused')
   })
   it('silence is named only when it was longer than promised', () => {
-    const lines = (silent_ms: number, keepAlive: number | null) => breakWords(mqttBreak({ silent_ms }), keepAlive).lines.join()
+    const lines = (silent_ms: number, keepAlive: number | null, isOfLink = true) =>
+      breakWords(mqttBreak({ silent_ms }), keepAlive, isOfLink).lines.join()
     expect(lines(22_000, 15)).toContain('silent for 22 s, though the app promised a sign of life every 15 s')
+    // An older connection: what the app promised then is not known.
+    expect(lines(22_000, 15, false)).toContain('silent for 22 s. Now the app promises a sign of life every 15 s')
     expect(lines(14_000, 15)).not.toContain('silent')
     expect(lines(900_000, 0)).not.toContain('silent')
   })
+  it('a 5.0 broker that ends it with code 0 did let the app in', () => {
+    const end = mqttBreak({ by: 'broker', code: 0 })
+    expect(isSignInRefused(end)).toBe(false)
+    expect(breakWords(end, 60, true)).toMatchObject({ title: 'The broker closed the connection', tag: '' })
+  })
   it('the words of the broker and the will are told', () => {
-    const { lines } = breakWords(mqttBreak({ by: 'broker', reason: 'maintenance', will_sent: true }), null)
+    const { lines } = breakWords(mqttBreak({ by: 'broker', reason: 'maintenance', will_sent: true }), null, true)
     expect(lines).toEqual(['The broker says: «maintenance»', 'The broker then sent its will to those who listen.'])
   })
 })
@@ -64,6 +72,13 @@ describe('the trouble of a client', () => {
     const words = clientTrouble(mqttDetailMock(2)!)!
     expect(words.title).toBe('It connects again and again. The broker closed the connection.')
     expect(words.lines.join()).toMatch(/Give every app a name of its own.*several addresses/)
+  })
+  it('a loop of clean goodbyes is not blamed on an older break', () => {
+    const client = mqttClient({ state: 'loop', breaks: 1, last_at: '2027-01-01T11:20:20.000Z' })
+    const why = (at: string) => clientTrouble(mqttDetail(client, { breaks: [mqttBreak({ at })] }))
+    expect(why('2027-01-01T11:19:15.000Z')).toEqual({ title: 'It connects again and again', tag: '', lines: [] })
+    expect(why('2027-01-01T11:19:25.000Z')?.title).toContain('The app was gone without a goodbye')
+    expect(clientTrouble(mqttDetail(client))?.title).toBe('It connects again and again')
   })
 })
 
@@ -149,6 +164,9 @@ describe('packets', () => {
     expect(senderText({ from: { ...from, sure: false } })).toBe('greenhouse-1, most likely')
     expect(senderText({ from: { ...from, by: 'will' } })).toBe('the will of greenhouse-1')
     expect(senderText({ from: { client: null, client_id: null, by: 'unknown', sure: false } })).toContain('unknown')
+    // It did go through Buggregator; only its record is gone.
+    expect(senderText({ from: { client: null, client_id: null, by: 'link', sure: true } })).toBe('a client that is no longer kept')
+    expect(senderText({ from: { client: null, client_id: null, by: 'will', sure: true } })).toBe('the will of a client that is no longer kept')
   })
   it('an open one: its parts, its content, its bytes', () => {
     const detail = mqttPacketMock(57)

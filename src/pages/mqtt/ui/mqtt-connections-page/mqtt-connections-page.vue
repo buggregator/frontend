@@ -65,7 +65,8 @@ useMqttLive({
 })
 
 // ---- what the page shows ----------------------------------------------------------
-const connected = computed(() => clients.value.filter((c) => c.state !== 'offline').length)
+// Who loops may be between two connections.
+const connected = computed(() => clients.value.filter((c) => c.state === 'online').length)
 // Why there is no list.
 const why = computed(() => {
   if (state.value === 'error' || state.value === 'unsupported') return state.value

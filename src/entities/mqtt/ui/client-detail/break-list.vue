@@ -14,13 +14,21 @@ type Props = {
   // The last 20 at most, the newest first.
   breaks: MqttBreak[]
   total: number
+  // Of the newest connection.
   keepAlive?: number | null
+  // The first of them ended that one.
+  isNewestBroken?: boolean
 }
 const props = defineProps<Props>()
 
 const FEW = 4
 const isAll = ref(false)
-const shown = computed(() => (isAll.value ? props.breaks : props.breaks.slice(0, FEW)))
+const shown = computed(() =>
+  (isAll.value ? props.breaks : props.breaks.slice(0, FEW)).map((item, i) => ({
+    item,
+    words: breakWords(item, props.keepAlive, !!props.isNewestBroken && i === 0)
+  }))
+)
 const hidden = computed(() => props.breaks.length - shown.value.length)
 const forgotten = computed(() => Math.max(0, props.total - props.breaks.length))
 
@@ -39,21 +47,21 @@ const said = (p: MqttPacket) =>
   >
     <ul class="break-list">
       <li
-        v-for="(item, i) in shown"
+        v-for="({ item, words }, i) in shown"
         :key="`${item.at} ${i}`"
       >
         <time :datetime="item.at">{{ timeOf(item.at) }}</time>
         <div>
-          <b>{{ breakWords(item, keepAlive).title }}</b>
+          <b>{{ words.title }}</b>
           <PlainTag
-            v-if="breakWords(item, keepAlive).tag"
+            v-if="words.tag"
             tone="err"
             class="break-list__tag"
           >
-            {{ breakWords(item, keepAlive).tag }}
+            {{ words.tag }}
           </PlainTag>
           <p
-            v-for="line in breakWords(item, keepAlive).lines"
+            v-for="line in words.lines"
             :key="line"
             class="break-list__dim"
           >

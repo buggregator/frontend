@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { EventNote, KeyValues, SectionCard } from '@/shared/ui'
 import { StateWord } from '@/shared/ui/state-word'
-import { clientEnd, clientTrouble } from '../../lib/break-words'
+import { clientEnd, clientTrouble, isNewestBroken } from '../../lib/break-words'
 import { clientState, countOf, linkRows, subState } from '../../lib/client-words'
 import { codeHelp, codeTag, codeText } from '../../lib/code-words'
 import type { MqttClientDetail } from '../../types'
@@ -114,6 +114,7 @@ const isMute = computed(() => client.value.state === 'online' && !!client.value.
       :breaks="detail.breaks"
       :total="client.breaks"
       :keep-alive="detail.link?.keep_alive_s"
+      :is-newest-broken="isNewestBroken(detail)"
     />
   </article>
 </template>

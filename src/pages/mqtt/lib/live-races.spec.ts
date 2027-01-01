@@ -111,6 +111,24 @@ it('clients: «Show more» beside a refresh keeps both answers; another project 
   expect(list.clients.value).toEqual([])
 })
 
+it('clients: a clearing during «Show more» brings nobody back', async () => {
+  const many = Array.from({ length: 100 }, (_, i) => mqttClient({ id: 100 + i, name: `c${i}` }))
+  answer = (_, url) => (url.searchParams.get('before') ? page([b]) : page(many, 'cur'))
+  const list = run(() => useMqttClients(ref(undefined)))
+  await flushPromises()
+  isHolding = true
+  const more = list.loadMore()
+  await flushPromises()
+  answer = () => page([a])
+  list.refresh()
+  await flushPromises()
+  await release(1)
+  await release(0)
+  await more
+  while (held.length) await release()
+  expect(list.clients.value.map(({ name }) => name)).toEqual(['a'])
+})
+
 it('clients: the answer for the project before comes first: not a row of it is shown', async () => {
   answer = (_, url) => page([url.searchParams.get('project') === 'other' ? b : a])
   const project = ref<string | undefined>()
@@ -134,6 +152,25 @@ it('the open client: a tick during its reading is not undone', async () => {
   open.put([{ ...a, sent: 7, last_at: at(7) }])
   await release()
   expect(open.detail.value?.client.sent).toBe(7)
+})
+it('the open client: an end that no tick told of is seen by the next reading, though `last_at` is the same', async () => {
+  answer = () => mqttDetail(a)
+  const open = run(() => useMqttClient(ref('1'), () => {}))
+  await flushPromises()
+  open.put([a])
+  await flushPromises()
+  answer = () => mqttDetail({ ...a, state: 'offline', breaks: 1 })
+  await open.refresh()
+  expect(open.detail.value?.client).toMatchObject({ state: 'offline', breaks: 1 })
+})
+it('the open client: a tick of its end during a reading is not undone, though `last_at` is the same', async () => {
+  answer = () => mqttDetail(a)
+  isHolding = true
+  const open = run(() => useMqttClient(ref('1'), () => {}))
+  await flushPromises()
+  open.put([{ ...a, state: 'offline', breaks: 1 }])
+  await release()
+  expect(open.detail.value?.client.state).toBe('offline')
 })
 it('cleared: a connected client is found again by its name, and stays on screen', async () => {
   const again = { ...a, id: 31, sent: 0 }
