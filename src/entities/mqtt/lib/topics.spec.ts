@@ -124,6 +124,7 @@ describe('the chart', () => {
     const chart = numberChart(answer('step', [T - 900, 1, 1, 1, 'OPEN'], [T - 100, 0, 0, 0, 'closed']), 300, 'door')!
     expect([0, 199, 200, 300].map((i) => chart.series[0].points[i])).toEqual([1, 1, 0, 0])
     expect(chart.words).toEqual(['closed', 'OPEN'])
+    expect(numberChart(answer('step', [T - 100, 1, 1, 1, 'open']), 300, 'door')!.words).toEqual(['', 'open'])
   })
   it('nothing in the period, or no such field: no chart', () => {
     expect(numberChart(answer('line', [T - 900, 1, 1, 1, null]), 300, 't')).toBeNull()

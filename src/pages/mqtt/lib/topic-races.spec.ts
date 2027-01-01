@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { effectScope, ref } from 'vue'
 import { mqttMessage, mqttTopic } from '@/entities/mqtt/mocks'
 import { asked, json, serveAt } from '@/shared/lib/testing'
+import { useEventsStore } from '@/shared/stores'
 import { useMqttTopics } from './use-mqtt-topics'
 import { useTopicHistory } from './use-topic-history'
 
@@ -39,6 +40,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   scopes.splice(0).forEach((s) => s.stop())
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -60,6 +62,64 @@ it('topics: a tick during a reading is not undone by its answer', async () => {
   topics.put([{ ...a, count: 9 }])
   await release()
   expect(counts(topics)).toEqual(['a 9'])
+})
+it('topics: one that is new during a reading is not lost to its answer, the first reading too', async () => {
+  answer = () => list(a)
+  isHolding = true
+  const topics = topicsOf()
+  await flushPromises()
+  topics.put([b])
+  await release()
+  expect(counts(topics)).toEqual(['a 5', 'b 5'])
+  topics.refresh()
+  await wait()
+  topics.put([{ ...b, id: 3, name: 'c' }])
+  await release()
+  expect(counts(topics)).toEqual(['a 5', 'c 5'])
+})
+it('topics: one that is new while a search is read: the server is asked again', async () => {
+  answer = () => list(a)
+  const topics = topicsOf()
+  await flushPromises()
+  isHolding = true
+  topics.search.value = 'a'
+  await wait()
+  topics.put([b])
+  await release()
+  isHolding = false
+  asked.length = 0
+  await wait()
+  expect(counts(topics)).toEqual(['a 5'])
+  expect(asked).toEqual(['GET topics?q=a&limit=10000'])
+})
+it.each(['planned', 'on its way'])('topics: a refresh %s when the pause begins waits for its end', async (when) => {
+  let rows = [a]
+  answer = () => list(...rows)
+  const topics = topicsOf()
+  await flushPromises()
+  rows = [a, b]
+  isHolding = true
+  topics.refresh()
+  if (when === 'on its way') await wait()
+  useEventsStore().pause()
+  await wait()
+  if (held.length) await release()
+  isHolding = false
+  expect(counts(topics)).toEqual(['a 5'])
+  useEventsStore().resume()
+  await wait()
+  expect(counts(topics)).toEqual(['a 5', 'b 5'])
+})
+it('topics: a reading that took long does not hold the next one up for minutes', async () => {
+  answer = () => list(a)
+  let clock = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => (clock += 30_000))
+  const topics = topicsOf()
+  await flushPromises()
+  asked.length = 0
+  topics.refresh()
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(asked).toHaveLength(1)
 })
 it('topics: what was searched for before does not land over what is searched for now', async () => {
   answer = (_, url) => (url.searchParams.get('q') === 'a' ? list(a) : list(b))

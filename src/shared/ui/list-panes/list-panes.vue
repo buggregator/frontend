@@ -21,7 +21,8 @@ type Props = {
   ownScroll?: boolean
 }
 const props = defineProps<Props>()
-const emit = defineEmits<{ close: [] }>()
+// unseen: back at the list, whose row `id` is not drawn.
+const emit = defineEmits<{ close: []; unseen: [id: string] }>()
 
 const left = useTemplateRef<HTMLElement>('left')
 const right = useTemplateRef<HTMLElement>('right')
@@ -38,9 +39,11 @@ watch(() => props.isLoading, (isLoading) => {
 watch(() => props.pickedId, async (id, before) => {
   if (props.isWide) return
   await nextTick()
-  if (id) right.value?.focus({ preventScroll: true })
+  if (id) return right.value?.focus({ preventScroll: true })
+  const row = rowOf(before)
   // The row is gone, or was never in the list: the list.
-  else (rowOf(before) ?? left.value)?.focus()
+  ;(row ?? left.value)?.focus()
+  if (!row) emit('unseen', before)
 })
 watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
 </script>

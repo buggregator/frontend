@@ -7,6 +7,7 @@ type Problem = {
   type: string
   topic: string | null
   code: number | null
+  // broker, app, network; buggregator: it had no broker to ask.
   by: string | null
   // The words of the broker, or broker_refused, broker_timeout, broker_unknown_host.
   reason: string | null

@@ -1,18 +1,22 @@
 import { refDebounced } from '@vueuse/core'
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
-import { fresherTopic, putTopics, useMqttApi, type MqttTopic } from '@/entities/mqtt'
+import { putTopics, useMqttApi, type MqttTopic } from '@/entities/mqtt'
 import { ApiError } from '@/shared/lib/api-request'
 import { oneAtATime } from '@/shared/lib/one-at-a-time'
+import { useEventsStore } from '@/shared/stores'
 
 // All the server keeps: the folders are made here.
 const LIMIT = 10_000
 // Of the time, the part that reading the list may take: 10,000 topics are 3 MB,
 // and on a busy broker something changes all the time.
 const SHARE = 0.1
+// One reading that hung does not stop the next ones for minutes.
+const MOST_REST_MS = 10_000
 
 /** The topics of the project, or those that `search` finds by name or last value; kept up to date by `put` and `refresh`. */
 export const useMqttTopics = (project: Ref<string | undefined>, searchDelay = 300) => {
   const api = useMqttApi()
+  const store = useEventsStore()
   const search = ref('')
   const q = refDebounced(computed(() => search.value.trim()), searchDelay)
 
@@ -28,10 +32,24 @@ export const useMqttTopics = (project: Ref<string | undefined>, searchDelay = 30
   let landed = 0
   let took = 0
 
+  // A refresh that fell into a pause: the screen stands still, it is made after it.
+  let isMissed = false
+  watch(() => store.isPaused, (isPaused) => {
+    if (isPaused || !isMissed) return
+    isMissed = false
+    refreshSoon()
+  })
+
   // What came live during a reading, for its answer may be older.
   const listening = new Set<Map<number, MqttTopic>>()
 
-  const read = async (id: number) => {
+  // Whether a new topic is what was searched for, the server knows.
+  const isUnknown = (came: Iterable<MqttTopic>) => {
+    const known = new Set(topics.value.map(({ id }) => id))
+    return [...came].some(({ id }) => !known.has(id))
+  }
+
+  const read = async (id: number, isRefresh = false) => {
     const turn = ++asked
     const wanted = q.value
     const late = new Map<number, MqttTopic>()
@@ -40,11 +58,16 @@ export const useMqttTopics = (project: Ref<string | undefined>, searchDelay = 30
     try {
       const { data } = await api.topics({ project: project.value, q: wanted, limit: LIMIT })
       if (id !== seq || turn < landed) return
+      if (isRefresh && store.isPaused) {
+        isMissed = true
+        return
+      }
       landed = turn
-      topics.value = late.size ? data.map((topic) => fresherTopic(topic, late.get(topic.id) ?? topic)) : data
+      topics.value = late.size ? putTopics(data, [...late.values()], !wanted) : data
       shownQ.value = wanted
       state.value = 'ready'
       error.value = ''
+      if (wanted && isUnknown(late.values())) refreshSoon()
     } finally {
       listening.delete(late)
       took = performance.now() - began
@@ -65,22 +88,21 @@ export const useMqttTopics = (project: Ref<string | undefined>, searchDelay = 30
     }
   }
   // The next notice tries again; what is on screen stays.
-  const refresh = oneAtATime(() => read(seq).catch(() => {}))
+  const refresh = oneAtATime(() => read(seq, true).catch(() => {}))
   let rest: ReturnType<typeof setTimeout> | undefined
   const refreshSoon = () => {
     rest ??= setTimeout(() => {
       rest = undefined
-      refresh()
-    }, took / SHARE)
+      if (store.isPaused) isMissed = true
+      else refresh()
+    }, Math.min(took / SHARE, MOST_REST_MS))
   }
   onScopeDispose(() => clearTimeout(rest))
 
   const put = (came: MqttTopic[]) => {
     listening.forEach((late) => came.forEach((topic) => late.set(topic.id, topic)))
     if (state.value !== 'ready') return
-    const known = new Set(topics.value.map(({ id }) => id))
-    // Whether a new one is what was searched for, the server knows.
-    if (shownQ.value && came.some(({ id }) => !known.has(id))) refreshSoon()
+    if (shownQ.value && isUnknown(came)) refreshSoon()
     topics.value = putTopics(topics.value, came, !shownQ.value)
   }
 

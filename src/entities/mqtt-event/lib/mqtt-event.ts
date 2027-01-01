@@ -25,8 +25,9 @@ const said = ({ state, bad, problem }: MqttPayload): Said => {
   if (!problem) return { state: 'had trouble', text: '' }
   const { kind, type, topic, code, by, reason } = problem
   const why = codeOf(code)
-  if (kind === 'faulty') return { state: 'faulty packet', text: `Sent a packet that cannot be read, ${type}` }
-  if (reason?.startsWith('broker_')) return { state: 'no broker', text: 'The broker could not be reached' }
+  if (kind === 'faulty') return { state: 'faulty packet', text: `A packet that cannot be read, ${type}` }
+  // With no broker behind it Buggregator answers the sign-in itself.
+  if (reason?.startsWith('broker_') || (type === 'CONNACK' && by === 'buggregator')) return { state: 'no broker', text: 'The broker could not be reached' }
   if (type === 'CONNACK') return { state: 'not let in', text: `The broker did not let it in${why}` }
   if (kind === 'broke' && by !== 'broker') return { state: 'link lost', text: 'Gone without a goodbye' }
   if (kind === 'broke' || type === 'DISCONNECT') return { state: 'link lost', text: `The broker closed the connection${why}` }

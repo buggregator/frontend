@@ -70,6 +70,7 @@ defineExpose({
         v-if="last"
         :message="last"
         :was="was"
+        :is-first="topic.count <= 1"
         :is-picked="!!picked"
         :numbers="numbers"
         :charted="chart.field.value"

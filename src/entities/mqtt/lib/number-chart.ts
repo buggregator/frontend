@@ -26,15 +26,15 @@ export const numberChart = (answer: MqttChartData, span: number, label: string):
   const last = pick(([, v]) => v)
   if (last.every((v) => v === null)) return null
 
-  const wordOf = (value: number, otherwise: string) =>
-    points.filter(([, v, , , word]) => v === value && word !== null).at(-1)?.[4] ?? otherwise
+  // A word that was never sent is not made up.
+  const wordOf = (value: number) => points.filter(([, v]) => v === value).at(-1)?.[4] ?? ''
   const isWords = points.every(([, , , , word]) => word !== null)
   const hasBand = !isStep && points.some(([, , low, high]) => low < high)
   return {
     kind: isStep ? 'step' : 'line',
     from, step, steps, partial: false, unit: '', fromZero: false, restarts: [], isJoined: !isStep,
     series: [{ key: 'value', label, color: 'var(--chart-1)', points: last }],
-    ...(isWords && { words: [wordOf(0, 'off'), wordOf(1, 'on')] as [string, string] }),
+    ...(isWords && { words: [wordOf(0), wordOf(1)] as [string, string] }),
     ...(hasBand && { band: { low: pick(([, , low]) => low), high: pick(([, , , high]) => high) } })
   }
 }

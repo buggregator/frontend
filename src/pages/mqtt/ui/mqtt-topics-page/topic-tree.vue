@@ -31,6 +31,19 @@ watch(shownName, async (name) => {
   scrollToKey(keyOf(name), 'instant')
 }, { immediate: true, flush: 'post' })
 
+const frame = () => new Promise((done) => requestAnimationFrame(done))
+/** For a list that was hidden until now: its rows are drawn and measured first, or the row would be drawn anew and lose the focus. */
+const focusTopic = async (id: string) => {
+  const name = props.topics.find((topic) => String(topic.id) === id)?.name
+  if (name === undefined) return
+  reveal(name)
+  await frame()
+  await frame()
+  // The person may have gone on meanwhile.
+  if (scroller.value?.offsetParent) await focusRow(name)
+}
+defineExpose({ focusTopic })
+
 // ---- the keys of a tree: right opens, left closes or goes to the folder ------------
 const focusRow = async (path: string) => {
   await scrollToKey(keyOf(path), 'instant')

@@ -8,15 +8,19 @@ const SPAN_S = 300
 // The time goes on also while nothing comes.
 const EVERY_MS = 10_000
 
-/** The chart of one number of a topic over the last five minutes: of the field picked, or the first there is. */
+/** The chart of one number of a topic over the last five minutes: of the field picked, or the first there was. */
 export const useTopicChart = (topicId: Ref<number | null>, numbers: Ref<string[]>) => {
   const api = useMqttApi()
   const store = useEventsStore()
   const picked = ref<string | null>(null)
   watch(topicId, () => (picked.value = null))
-  const field = computed(() =>
-    picked.value !== null && numbers.value.includes(picked.value) ? picked.value : (numbers.value[0] ?? null)
-  )
+  // The server lists the fields of the newest message first: the chart stays with
+  // the one it began with.
+  const first = ref<string | null>(null)
+  watch([topicId, numbers], ([id, names], [before]) => {
+    if (id !== before || first.value === null || !names.includes(first.value)) first.value = names[0] ?? null
+  }, { immediate: true, flush: 'sync' })
+  const field = computed(() => (picked.value !== null && numbers.value.includes(picked.value) ? picked.value : first.value))
 
   const key = computed(() => (topicId.value === null || field.value === null ? '' : `${topicId.value}:${field.value}`))
   const ask = (of: string) => {

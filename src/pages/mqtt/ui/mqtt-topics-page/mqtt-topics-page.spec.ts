@@ -90,6 +90,33 @@ describe('the open topic', () => {
     await page.get('[data-test="mqtt-previous"]').trigger('click')
     expect(page.get('[aria-pressed="true"][data-message]').attributes('data-message')).toBe('499')
   })
+  const compared = async (count: number, ...data: unknown[]) => {
+    serve({ over: (path) => {
+      if (path === 'topics/1/messages') return { data, meta: { next: null, has_more: false } }
+      const detail = mqttTopicMock(1)!
+      return path === 'topics/1' ? { ...detail, topic: { ...detail.topic, count } } : undefined
+    } })
+    const { page } = await open()
+    return page.get('[data-test="mqtt-compared"]').text()
+  }
+  it('the only message that is kept is the first one only when no other came', async () => {
+    expect(await compared(1, mqttMessage({ id: 500 }))).toBe('The first message, nothing to compare with')
+    expect(await compared(242, mqttMessage({ id: 500 }))).toBe('No older message is kept, nothing to compare with')
+  })
+  it('of messages kept in part only the kept part is compared', async () => {
+    const cut = (id: number, text = '{"a":[1,2,3') => mqttMessage({ id, text, size: id * 1000, truncated: true })
+    expect(await compared(9, cut(500), cut(499))).toBe('The kept beginning is the same as in the previous message')
+    expect(await compared(9, cut(500), cut(499, '{"a":[1,2,4'))).toContain('only the kept beginning: +1 −1')
+  })
+  it('the chart stays with its field when the server lists them in another order', async () => {
+    let numbers = ['temperature', 'humidity']
+    serve({ over: (path) => (path === 'topics/1' ? { ...mqttTopicMock(1)!, numbers } : undefined) })
+    const { page } = await open()
+    numbers = ['humidity', 'temperature']
+    tick()
+    await settle()
+    expect(page.get('.time-chart').attributes('aria-label')).toMatch(/^temperature/)
+  })
   it('the whole value, its bytes', async () => {
     serve()
     const { page } = await open()
@@ -226,5 +253,6 @@ describe('when there is nothing, or nothing works', () => {
     await page.get('[data-test="list-back"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({})
+    expect(document.activeElement?.getAttribute('data-topic')).toBe('1')
   })
 })

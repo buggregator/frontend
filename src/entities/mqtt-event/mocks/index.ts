@@ -19,6 +19,10 @@ export const mqttRefusedEventMock = event(1, {
 export const mqttSignInEventMock = event(4, {
   name: 'old-scale', state: 'offline', sent: 0, recv: 0, refused: 1, breaks: 1, subs: 0, bad: true, problem: problem({ type: 'CONNACK', code: 4 })
 })
+// As the server sends it with the broker down.
+export const mqttNoBrokerEventMock = event(2, {
+  name: 'shop-admin', state: 'offline', sent: 0, recv: 0, refused: 1, breaks: 1, subs: 0, bad: true, problem: problem({ type: 'CONNACK', code: 3, by: 'buggregator' })
+})
 export const mqttLostEventMock = event(3, {
   name: 'door-1', state: 'offline', sent: 1, recv: 0, breaks: 1, subs: 0, bad: true, problem: problem({ kind: 'broke', type: 'closed', by: 'network' })
 })

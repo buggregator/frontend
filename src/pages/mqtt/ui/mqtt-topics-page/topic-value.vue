@@ -9,8 +9,10 @@ import { DiffLines } from '@/shared/ui/diff-lines'
 // The last value of a topic: what has changed in it, all of it, its bytes.
 type Props = {
   message: MqttMessage
-  // What it is compared with; null: it is the first one.
+  // What it is compared with; null: no other one is kept.
   was: MqttMessage | null
+  // No other one ever came.
+  isFirst: boolean
   // The person picked `was` in the history.
   isPicked: boolean
   // What a chart can show, and what it shows.
@@ -37,10 +39,14 @@ const changed = computed<DiffLine[]>(() => (props.was ? diffLines(valueLines(pro
 // Of what is the same the long runs are folded: «Value» has all of it.
 const count = computed(() => countChanges(changed.value))
 const compared = computed(() => {
-  if (!props.was) return 'The first message, nothing to compare with'
+  if (!props.was) return props.isFirst ? 'The first message, nothing to compare with' : 'No older message is kept, nothing to compare with'
   const other = props.isPicked ? formatDate(props.was.at, 'HH:mm:ss') : 'the previous message'
   const { added, removed } = count.value
-  return added || removed ? `Compared with ${other}: +${added} −${removed}` : `The same as ${props.isPicked ? 'at ' : ''}${other}`
+  // Of a large message only the beginning is kept: nothing is known of the rest.
+  const isCut = props.message.truncated || props.was.truncated
+  if (added || removed) return `Compared with ${other}${isCut ? ', only the kept beginning' : ''}: +${added} −${removed}`
+  if (isCut) return `The kept beginning is the same as ${props.isPicked ? 'at' : 'in'} ${other}`
+  return `The same as ${props.isPicked ? 'at ' : ''}${other}`
 })
 
 // A long value is drawn in part: thousands of lines would hold the page up.

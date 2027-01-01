@@ -55,6 +55,7 @@ watch([topics, open.isDeleted], () => {
 
 // ---- live -----------------------------------------------------------------------
 const opened = useTemplateRef<InstanceType<typeof TopicOpen>>('opened')
+const tree = useTemplateRef<InstanceType<typeof TopicTree>>('tree')
 const refreshOpen = () => {
   open.refresh()
   opened.value?.refresh()
@@ -134,6 +135,7 @@ const retry = () => {
           open-label="The open topic"
           back-label="All topics"
           @close="close"
+          @unseen="tree?.focusTopic($event)"
         >
           <template #list>
             <div class="mqtt-topics__tools">
@@ -159,6 +161,7 @@ const retry = () => {
               </p>
               <TopicTree
                 v-if="topics.length"
+                ref="tree"
                 :topics="topics"
                 :q="shownQ"
                 :project="activeProjectKey"

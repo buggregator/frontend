@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { mqttEventMock, mqttLostEventMock, mqttRefusedEventMock, mqttSignInEventMock } from '../mocks'
+import { mqttEventMock, mqttLostEventMock, mqttNoBrokerEventMock, mqttRefusedEventMock, mqttSignInEventMock } from '../mocks'
 import type { MqttPayload } from '../types'
 import { mqttEventLink, mqttSummary, mqttTraffic } from './mqtt-event'
 
@@ -16,6 +16,7 @@ it('one in trouble: what went wrong comes first, in words', () => {
   expect(mqttSummary(mqttRefusedEventMock.payload)).toMatchObject({ line: 'Refused at shop/admin/prices: not authorized, 0x87', state: 'refused', tone: 'err' })
   expect(mqttSummary(mqttSignInEventMock.payload)).toMatchObject({ line: 'The broker did not let it in: bad user name or password, code 4', state: 'not let in' })
   expect(mqttSummary(mqttLostEventMock.payload)).toMatchObject({ line: 'Gone without a goodbye', state: 'link lost' })
+  expect(mqttSummary(mqttNoBrokerEventMock.payload)).toMatchObject({ line: 'The broker could not be reached', state: 'no broker' })
   expect(mqttTraffic(mqttRefusedEventMock.payload)).toContain('18 refused')
 })
 it.each([
@@ -23,7 +24,7 @@ it.each([
   [{ kind: 'refused', type: 'DISCONNECT', code: 0x8b }, 'The broker closed the connection: 0x8B'],
   [{ kind: 'broke', by: 'network', type: 'closed', reason: 'broker_refused' }, 'The broker could not be reached'],
   [{ type: 'SUBACK', code: 0x80 }, 'May not listen: 0x80'],
-  [{ kind: 'faulty' }, 'Sent a packet that cannot be read, PUBLISH']
+  [{ kind: 'faulty' }, 'A packet that cannot be read, PUBLISH']
 ] as const)('%o', (patch, line) => expect(trouble(patch).line).toBe(line))
 it('what went wrong is not kept any more: that it did is still said', () => {
   expect(trouble(null)).toMatchObject({ state: 'had trouble', tone: 'err', line: expect.stringContaining('412 messages sent') })
