@@ -104,6 +104,9 @@ it('clients: «Show more» beside a refresh keeps both answers; another project 
   answer = () => page([])
   project.value = 'other'
   await flushPromises()
+  await release(0)
+  expect(list.clients.value).toEqual([])
+  expect(list.state.value).toBe('loading')
   while (held.length) await release()
   expect(list.clients.value).toEqual([])
 })
@@ -186,6 +189,20 @@ it('the talk: an answer for another client or filter is dropped', async () => {
   await release(1)
   await release(0)
   expect(ids(talk)).toEqual([4])
+})
+it('the talk: the answer for the client before comes first: not a row of it is shown', async () => {
+  answer = (path) => page([p(path.startsWith('clients/1/') ? 1 : 2)])
+  const client = ref<number | null>(1)
+  isHolding = true
+  const talk = run(() => useMqttTalk(client, 0))
+  await flushPromises()
+  client.value = 2
+  await flushPromises()
+  await release(0)
+  expect(ids(talk)).toEqual([])
+  expect(talk.state.value).toBe('loading')
+  await release(0)
+  expect(ids(talk)).toEqual([2])
 })
 it('the talk: «Show older» while newer ones come, and when they push the end away', async () => {
   let newest = page([p(5), p(4)], 4)
