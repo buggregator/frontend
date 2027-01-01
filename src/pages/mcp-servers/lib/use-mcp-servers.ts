@@ -12,10 +12,15 @@ export const useMcpServers = (project: Ref<string | undefined>) => {
   const error = ref('')
   const servers = shallowRef<McpServer[]>([])
   let seq = 0
+  // Readings by the order they were asked in: an older answer never lands over a newer one.
+  let asked = 0
+  let landed = 0
 
   const read = async (id: number) => {
+    const turn = ++asked
     const [status, list] = await Promise.all([api.status(), api.servers(project.value)])
-    if (id !== seq) return
+    if (id !== seq || turn < landed) return
+    landed = turn
     servers.value = sortServers(list)
     state.value = status.enabled === false ? 'off' : 'ready'
     error.value = ''
@@ -26,7 +31,8 @@ export const useMcpServers = (project: Ref<string | undefined>) => {
     try {
       await read(id)
     } catch (e) {
-      if (id !== seq) return
+      // A refresh brought the list meanwhile.
+      if (id !== seq || state.value !== 'loading') return
       error.value = e instanceof Error ? e.message : String(e)
       state.value = e instanceof ApiError && e.unsupported ? 'unsupported' : 'error'
     }

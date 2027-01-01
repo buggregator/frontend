@@ -228,7 +228,10 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
                 <TimelineRowOpen
                   :line="line"
                   :call="focus.detail.value?.call.id === line.call_id ? focus.detail.value : null"
+                  :error="focus.error.value"
+                  :is-deleted="focus.isDeleted.value"
                   :call-to="callTo(line.call_id ?? '')"
+                  @retry="focus.load"
                 />
               </template>
             </RunTimeline>

@@ -104,4 +104,18 @@ describe('how much of a kind there is', () => {
     rows = [{ project: 'p1', kind: 'smtp', count: 900 }, { project: 'p2', kind: 'smtp', count: 10 }]
     expect((await start()).mails()).toBe(910)
   })
+
+  it('the kind mcp counts calls: its cards in the feed neither add to it nor take from it', async () => {
+    rows = [{ project: 'p1', kind: 'smtp', count: 900 }, { project: 'p1', kind: 'mcp', count: 157 }]
+    const { events, of } = await start()
+    const totals = useKindTotals()
+    events.addList([event('m', 'mcp')])
+    expect(of(EventTypes.Mcp)).toBe(157)
+    // Of the feed: the cards the browser holds.
+    expect(totals.feedCountOf(EventTypes.Mcp)).toBe(1)
+    expect(totals.feedCountOf(EventTypes.Smtp)).toBe(900)
+    events.removeByType(EventTypes.Mcp)
+    await flushPromises()
+    expect(of(EventTypes.Mcp)).toBe(157)
+  })
 })

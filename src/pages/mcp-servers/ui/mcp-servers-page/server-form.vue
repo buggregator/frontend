@@ -20,9 +20,13 @@ const project = ref('')
 const isTried = ref(false)
 const isSaving = ref(false)
 const refusal = ref('')
+// The name that turned out to be taken: the server would change the one that has it.
+const takenName = ref('')
 
+const takenError = (wanted: string) =>
+  wanted && wanted === takenName.value ? `«${wanted}» is taken by another server. Change that one, or take another name.` : ''
 const errors = computed(() => ({
-  name: changed.value ? '' : nameError(name.value.trim()),
+  name: changed.value ? '' : nameError(name.value.trim()) || takenError(name.value.trim()),
   url: urlError(url.value.trim(), changed.value?.target)
 }))
 const shownErrors = computed(() => (isTried.value ? errors.value : { name: '', url: '' }))
@@ -36,25 +40,39 @@ const open = (event?: Event, server: McpServer | null = null) => {
   url.value = server?.target ?? ''
   project.value = ofNew
   isTried.value = false
+  takenName.value = ''
   refusal.value = ''
   dialog.value?.open(event, server ? '[data-field="url"]' : '[data-field="name"]')
 }
 defineExpose({ open })
 
+// Of every project: the address /mcp/<name> is one for all. A program is told by the server.
+const isTaken = async (wanted: string) =>
+  (await api.servers()).some((s) => s.name === wanted && s.transport === 'http')
+
+const focusWrong = async () => {
+  const wrong = errors.value.name ? 'name' : errors.value.url ? 'url' : ''
+  if (!wrong) return false
+  await nextTick()
+  dialog.value?.el?.querySelector<HTMLElement>(`[data-field="${wrong}"]`)?.focus()
+  return true
+}
+
 const save = async () => {
   if (isSaving.value) return
   isTried.value = true
   refusal.value = ''
-  const wrong = errors.value.name ? 'name' : errors.value.url ? 'url' : ''
-  if (wrong) {
-    await nextTick()
-    dialog.value?.el?.querySelector<HTMLElement>(`[data-field="${wrong}"]`)?.focus()
-    return
-  }
+  if (await focusWrong()) return
   isSaving.value = true
   try {
+    const wanted = name.value.trim()
+    if (!changed.value && (await isTaken(wanted))) {
+      takenName.value = wanted
+      await focusWrong()
+      return
+    }
     const to = changed.value ? undefined : project.value || undefined
-    emit('saved', await api.saveServer(name.value.trim(), { url: url.value.trim(), project: to }))
+    emit('saved', await api.saveServer(wanted, { url: url.value.trim(), project: to }))
     dialog.value?.close()
   } catch (e) {
     refusal.value = e instanceof Error ? e.message : String(e)

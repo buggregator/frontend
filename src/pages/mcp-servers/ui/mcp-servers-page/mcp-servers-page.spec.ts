@@ -158,4 +158,44 @@ describe('McpServersPage', () => {
     expect((document.activeElement as HTMLElement).dataset.server).toBe('srv-files')
     page.unmount()
   })
+
+  it('a name that is taken is refused, and the server that has it is not changed', async () => {
+    // Also in another project: the address /mcp/<name> is one for all.
+    servers = [...mcpServersMock, mcpServer({ id: 'srv-far', name: 'far', project: 'other' })]
+    const { page } = await open()
+    for (const name of ['shop', 'far']) {
+      await page.get('[data-test="mcp-server-add"]').trigger('click')
+      await page.get('[data-field="name"]').setValue(name)
+      await page.get('[data-field="url"]').setValue('http://127.0.0.1:9/other')
+      await page.get('[data-test="mcp-server-form"] form').trigger('submit')
+      await flushPromises()
+      expect(asked.filter((a) => a.startsWith('PUT'))).toEqual([])
+      expect(page.get('[data-test="mcp-server-form"]').text()).toContain(`«${name}» is taken`)
+    }
+    page.unmount()
+  })
+
+  it('a server that came while the first list was on its way stays', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((r) => (release = r))
+    let lists = 0
+    serve(async (path) => {
+      if (path === 'status') return mcpStatusMock
+      if (path !== 'servers') return mcpServerMock(path.split('/')[1])
+      const data = servers
+      if (lists++ === 0) await gate
+      return { data }
+    })
+    const { page } = await open()
+    servers = [...servers, mcpServer({ id: 'srv-new', name: 'newcomer' })]
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    publish('mcp.server', { id: 'srv-new', project: 'default' })
+    vi.advanceTimersByTime(1000)
+    vi.useRealTimers()
+    await flushPromises()
+    release()
+    await flushPromises()
+    expect(page.find('[data-server="srv-new"]').exists()).toBe(true)
+    page.unmount()
+  })
 })

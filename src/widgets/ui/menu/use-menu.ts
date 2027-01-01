@@ -16,7 +16,7 @@ export const useMenu = (at?: Pick<RouteLocationNormalizedLoaded, 'name' | 'param
   const route = at ?? useRoute()
   const { availableEvents, hiddenMenuItems } = storeToRefs(useSettingsStore())
   const { lockedIds } = storeToRefs(useEventsStore())
-  const { countOf } = useKindTotals()
+  const { countOf, feedCountOf } = useKindTotals()
   const { counts } = useKindCounts()
   const xdebug = useXdebugEnabled()
 
@@ -49,7 +49,7 @@ export const useMenu = (at?: Pick<RouteLocationNormalizedLoaded, 'name' | 'param
   const total = (id: MenuEntryId): number | null => {
     const { count, types } = menuEntry(id)
     if (id === 'favorites') return lockedIds.value.length
-    if (id === 'home') return sum(allTypes, countOf)
+    if (id === 'home') return sum(allTypes, feedCountOf)
     if (count) return counts.value?.[count] ?? null
     return types.length ? sum(types, countOf) : null
   }

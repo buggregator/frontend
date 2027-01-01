@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mcpDetailMock, mcpRunsMock, mcpStatusMock, mcpTimelineMock } from '@/entities/mcp/mocks'
 import type { McpTimeline } from '@/entities/mcp/types'
-import { asked, handlers, openPage, publish, serve, setWide } from '../testing'
+import { asked, handlers, json, openPage, publish, serve, setWide } from '../testing'
 import McpTimelinePage from './mcp-timeline-page.vue'
 
 vi.mock('@/shared/lib/io/centrifuge', async () => (await import('../testing')).centrifugeMock)
@@ -97,6 +97,42 @@ describe('McpTimelinePage', () => {
     vi.useRealTimers()
     await flushPromises()
     expect(page.findAll('[data-row]')).toHaveLength(4)
+    page.unmount()
+  })
+
+  it('a row whose call cannot be read says so, and is read again', async () => {
+    let isBroken = true
+    serve((path) => {
+      if (path === 'status') return mcpStatusMock
+      if (path === 'runs') return { data: mcpRunsMock, meta: {} }
+      const id = path.split('/')[1]
+      if (path.startsWith('runs/')) return mcpTimelineMock(id)
+      return isBroken ? json({ error: 'database is locked' }, 500) : mcpDetailMock(id)
+    })
+    const { page } = await openPage(McpTimelinePage, PAY)
+    await page.get('[data-row="call:call-PAID"]').trigger('click')
+    await flushPromises()
+    const opened = () => page.get('.run-timeline__open')
+    expect(opened().text()).not.toContain('Loading the call')
+    expect(opened().text()).toContain('Could not load the call')
+    isBroken = false
+    await opened().get('[data-test="timeline-call-retry"]').trigger('click')
+    await flushPromises()
+    expect(opened().text()).toContain('"status"')
+    page.unmount()
+  })
+
+  it('a row whose call was deleted says that, with nothing to try', async () => {
+    serve((path) => {
+      if (path === 'status') return mcpStatusMock
+      if (path === 'runs') return { data: mcpRunsMock, meta: {} }
+      return path.startsWith('runs/') ? mcpTimelineMock(path.split('/')[1]) : null
+    })
+    const { page } = await openPage(McpTimelinePage, PAY)
+    await page.get('[data-row="call:call-PAID"]').trigger('click')
+    await flushPromises()
+    expect(page.get('.run-timeline__open').text()).toContain('The call is gone')
+    expect(page.find('[data-test="timeline-call-retry"]').exists()).toBe(false)
     page.unmount()
   })
 })
