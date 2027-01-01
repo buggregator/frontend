@@ -88,6 +88,7 @@ export const DESK_WORDS: DeskWord[] = [
   { id: 'plugins', label: 'Plugins', entries: ['plugin'], group: 2 },
   { id: 'llm', label: 'LLM', entries: ['llm-calls'], group: 2 },
   { id: 'mcp', label: 'MCP', entries: ['mcp'], group: 2 },
+  { id: 'mqtt', label: 'MQTT', entries: ['mqtt'], group: 2 },
   { id: 'checks', label: 'Checks', entries: ['checks'], group: 2 },
   { id: 'profiles', label: 'Profiles', entries: ['profiler', 'xdebug-trace'], group: 3 },
   { id: 'jobs', label: 'Jobs', entries: ['crons'], group: 3 },
@@ -99,9 +100,9 @@ export const DESK_WORDS: DeskWord[] = [
 ]
 
 // Their word does not wait for data: tools store nothing, a plugin has to be
-// made before there is a card of it, checks are turned on and MCP servers added
-// on their page.
-const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin', 'checks', 'mcp']
+// made before there is a card of it, checks are turned on, MCP servers added and
+// MQTT apps connected on their page.
+const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin', 'checks', 'mcp', 'mqtt']
 
 const KINDS: Partial<Record<MenuEntryId, string[]>> = {
   errors: ['sentry', 'feedback'],

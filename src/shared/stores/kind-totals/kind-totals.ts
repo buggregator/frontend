@@ -8,8 +8,9 @@ import { useProfileStore } from '../profile'
 
 type KindRow = { kind: string; count: number }
 
-// The server counts the calls under `mcp`: the cards in the feed are not among them.
-const isOfFeed = (kind: string): kind is EventType => isEventType(kind) && kind !== EventTypes.Mcp
+// The server counts the calls under `mcp` and the clients under `mqtt`: the cards in the feed are not among them.
+const OWN: string[] = [EventTypes.Mcp, EventTypes.Mqtt]
+const isOfFeed = (kind: string): kind is EventType => isEventType(kind) && !OWN.includes(kind)
 
 /**
  * How much of each kind the server has in the chosen project (GET /api/kinds):

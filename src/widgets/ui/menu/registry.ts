@@ -77,6 +77,12 @@ export const MENU_ENTRIES = {
     routes: [RouteName.McpCalls, RouteName.McpTimeline, RouteName.McpServers, RouteName.McpConnect],
     settingId: MENU_TOOL_IDS.mcp, modules: [MCP_MODULE]
   },
+  mqtt: {
+    id: 'mqtt', label: 'MQTT', icon: 'mqtt', to: { name: RouteName.MqttConnections },
+    types: [EventTypes.Mqtt],
+    routes: [RouteName.MqttConnections, RouteName.MqttTopics, RouteName.MqttConnect],
+    settingId: MENU_TOOL_IDS.mqtt, modules: [EventTypes.Mqtt]
+  },
   // The runs of tests and linters, kept from the cards of plugins (#14338).
   checks: {
     id: 'checks', label: 'Checks', icon: 'checks', to: { name: RouteName.Checks },
@@ -121,11 +127,8 @@ export const MENU_ENTRIES = {
 export type MenuEntryId = keyof typeof MENU_ENTRIES
 export const menuEntry = (id: MenuEntryId): MenuEntry => MENU_ENTRIES[id]
 
-// Pages no menu opens: the way in, an address that is wrong, and the MQTT pages
-// until their entry comes with the card in the feed.
-export const PAGES_WITHOUT_ENTRY: RouteName[] = [
-  RouteName.Login, RouteName.NotFound, RouteName.MqttConnections, RouteName.MqttTopics, RouteName.MqttConnect
-]
+// Pages no menu opens: the way in, and an address that is wrong.
+export const PAGES_WITHOUT_ENTRY: RouteName[] = [RouteName.Login, RouteName.NotFound]
 
 type RouteLike = { name?: unknown; params: Record<string, unknown> }
 

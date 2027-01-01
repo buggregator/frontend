@@ -20,6 +20,7 @@ export const useMenuItems = () => {
       if (item.id === MENU_TOOL_IDS.logs) return availableEvents.value.includes(EventTypes.Monolog)
       if (item.id === MENU_TOOL_IDS.llmCalls) return availableEvents.value.includes(GENAI_MODULE)
       if (item.id === MENU_TOOL_IDS.mcp) return availableEvents.value.includes(MCP_MODULE)
+      if (item.id === MENU_TOOL_IDS.mqtt) return availableEvents.value.includes(EventTypes.Mqtt)
       if (item.id === MENU_TOOL_IDS.checks) return availableEvents.value.includes(EventTypes.Plugin)
       if (item.id === MENU_TOOL_IDS.mockServer) return isMockServerAvailable.value
       if (item.id === MENU_TOOL_IDS.xdebug) return xdebugEnabled.value
