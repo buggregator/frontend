@@ -71,8 +71,10 @@ export const useToolCall = (serverId: Ref<string>, tool: Ref<McpTool | undefined
       const answer = await api.callTool({ server: work.server, tool: seen.tool.name, arguments: values, confirm, headers })
       work.callId = answer.call.id
     } catch (e) {
-      work.problem = problemOf(e, true)
-      if (work.problem.reason === 'confirm_required') work.isAsked = true
+      const { reason } = (work.problem = problemOf(e, true))
+      if (reason === 'confirm_required') work.isAsked = true
+      // Refused before the tool was called: the yes still stands.
+      else work.isSure = !!confirm && reason !== 'unsure'
     } finally {
       work.isSending = false
     }

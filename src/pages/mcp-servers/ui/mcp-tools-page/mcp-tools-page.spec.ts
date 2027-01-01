@@ -1,9 +1,10 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  mcpCall, mcpDetail, mcpListsMock, mcpNoLists, mcpProgramLists, mcpServersMock, mcpStatusMock, mcpTool, oddTool, refundTool, reportTool
+} from '@/entities/mcp/mocks'
 import type { McpCall, McpCallDetail, McpListKind, McpLists, McpServer } from '@/entities/mcp/types'
-import { mcpCall, mcpDetail, mcpServersMock, mcpStatusMock } from '@/entities/mcp/mocks'
-import { mcpListsMock, mcpNoLists, mcpProgramLists, mcpTool, oddTool, refundTool, reportTool } from '@/entities/mcp/mocks/lists'
 import { asked, handlers, json, openPage, publish, serve, setWide } from '../testing'
 import McpToolsPage from './mcp-tools-page.vue'
 
@@ -257,6 +258,17 @@ describe('McpToolsPage', () => {
       await press(page)
       expect(sentCalls()[1].headers).toEqual({ Authorization: 'Bearer test-only' })
     })
+    it.each([
+      ['stands when the server was not reached', () => refusal(502, 'not_reached'), true],
+      ['is gone when nobody knows what happened', () => json(null, 502), false]
+    ])('the yes for a call %s', async (_, answer, isSure) => {
+      onPost.call = answer
+      const { page } = await open(`server=srv-shop&name=${refundTool.name}`)
+      await type(page, 'id', '1004')
+      await page.get('[data-test="mcp-confirm"] input').trigger('change')
+      await press(page)
+      expect(page.get<HTMLInputElement>('[data-test="mcp-confirm"] input').element.checked).toBe(isSure)
+    })
     it('without an answer from Buggregator it does not say that nothing happened', async () => {
       onPost.call = () => Promise.reject(new TypeError('Failed to fetch'))
       const { page } = await open()
@@ -292,11 +304,13 @@ describe('McpToolsPage', () => {
         return json({ call: calls.mine.call }, 202)
       }
       const { page } = await started()
+      page.get<HTMLElement>('[data-test="mcp-call-stop"]').element.focus()
       await page.get('[data-test="mcp-call-stop"]').trigger('click')
       await flushPromises()
       expect(sent.at(-1)).toEqual({ path: 'repeat/stop', body: { call_id: 'mine' } })
       expect(page.get('.sent-call').text()).toMatch(/Cancelled[^]*A person stopped it/)
       expect(page.find('[data-test="mcp-call-stop"]').exists()).toBe(false)
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('What came back')
     })
     it('a question is answered by its schema, or declined', async () => {
       calls.mine = mcpDetail(own({ state: 'waiting', answer_start: null }), { questions: [{ ...question, schema }] })

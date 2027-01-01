@@ -90,6 +90,7 @@ defineExpose({ focusWrong })
       >
         <SelectField
           v-if="field.kind === 'choice'"
+          size="md"
           :label="field.isRequired ? field.name : `${field.name}, optional`"
           :options="field.options"
           :any-label="field.isRequired ? undefined : 'Left out'"

@@ -28,6 +28,8 @@ const call = computed(() => props.detail.call)
 const isGoing = computed(() => isOpen(call.value))
 const note = computed(() => explainCall(props.detail))
 const open = computed(() => props.detail.questions.filter(({ action }) => action === null))
+// The open question stands above, in its form.
+const past = computed(() => ({ ...props.detail, questions: props.detail.questions.filter(({ action }) => action !== null) }))
 const facts = computed(() => {
   const { duration_ms: ms, bytes_out: bytes } = call.value
   return [durationText(ms), bytes !== null && formatFileSize(bytes)].filter(Boolean).join(', ')
@@ -96,7 +98,7 @@ const facts = computed(() => {
       :is-saving="isSaving"
       @download="emit('download')"
     />
-    <CallSteps :detail="detail" />
+    <CallSteps :detail="past" />
   </div>
 </template>
 

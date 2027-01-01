@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { mcpNoLists, mcpProgramLists, oddTool, refundTool } from '@/entities/mcp/mocks/lists'
+import { mcpNoLists, mcpProgramLists, oddTool, refundTool } from '@/entities/mcp/mocks'
 import { withMcpServer } from '../stories'
 import McpToolsPage from './mcp-tools-page.vue'
 

@@ -3,9 +3,8 @@ import {
   createMemoryHistory, createRouter, routeLocationKey, routerKey, type LocationQueryRaw, type RouteLocationNormalizedLoaded
 } from 'vue-router'
 import {
-  mcpDetailMock, mcpInsideMock, mcpNothingInside, mcpRunsMock, mcpServerMock, mcpServersMock, mcpServiceMock, mcpStatusMock, mcpTimelineMock
+  mcpDetailMock, mcpInsideMock, mcpListsMock, mcpNothingInside, mcpRunsMock, mcpServerMock, mcpServersMock, mcpServiceMock, mcpStatusMock, mcpTimelineMock
 } from '@/entities/mcp/mocks'
-import { mcpListsMock } from '@/entities/mcp/mocks/lists'
 import type { McpCallDetail, McpInside, McpListKind, McpLists, McpRun, McpServer, McpStatus } from '@/entities/mcp/types'
 import { RouteName } from '@/shared/types'
 

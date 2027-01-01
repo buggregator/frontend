@@ -32,6 +32,12 @@ watch(needsKey, () => {
   if (needsKey.value) props.serverKey.set({ isOpen: true, place: 'call' })
 }, { immediate: true })
 const key = computed(() => props.serverKey.key)
+const keyWords = computed(() => {
+  if (key.value.isOpen && key.value.value) return { text: 'The key you typed goes along.', action: 'Change it' }
+  return props.can?.key === 'in_memory'
+    ? { text: 'The key of your agent goes along.', action: 'Use another one' }
+    : { text: 'No key goes along.', action: 'Add one' }
+})
 const hasKeyHere = computed(() => key.value.isOpen && key.value.place === 'call')
 
 const args = useTemplateRef<InstanceType<typeof ArgsForm>>('args')
@@ -47,6 +53,12 @@ const submit = async () => {
   if (end === 'wrong') args.value?.focusWrong()
   if (end === 'unsure') yes.value?.querySelector('input')?.focus()
 }
+// «Stop» and the form of a question go away under the focus: it stays with the answer.
+watch(() => detail.value?.call.state, async () => {
+  if (!answer.value?.contains(document.activeElement)) return
+  await nextTick()
+  if (document.activeElement === document.body) answer.value?.focus({ preventScroll: true })
+}, { flush: 'pre' })
 const { isSaving, save } = useAnswerFile()
 </script>
 
@@ -89,14 +101,14 @@ const { isSaving, save } = useAnswerFile()
           v-else
           class="tool-caller__dim"
         >
-          {{ key.isOpen && key.value ? 'The key you typed goes along.' : can.key === 'in_memory' ? 'The key of your agent goes along.' : 'No key goes along.' }}
+          {{ keyWords.text }}
           <button
             type="button"
             class="tool-caller__link"
             data-test="mcp-own-key"
             @click="serverKey.set({ isOpen: true, place: 'call' })"
           >
-            {{ key.isOpen && key.value ? 'Change it' : 'Use another one' }}
+            {{ keyWords.action }}
           </button>
         </p>
 
@@ -158,6 +170,7 @@ const { isSaving, save } = useAnswerFile()
       ref="answer"
       class="tool-caller__answer"
       aria-label="What came back"
+      tabindex="-1"
     >
       <SentCall
         v-if="detail"
@@ -207,6 +220,10 @@ const { isSaving, save } = useAnswerFile()
 
 .tool-caller__answer {
   min-width: 0;
+
+  &:focus {
+    outline: none;
+  }
 }
 
 .tool-caller__dim {
