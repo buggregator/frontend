@@ -21,23 +21,23 @@ it('an older record does not take the place of a newer one; of one moment the la
 })
 
 const p = (...ids: number[]) => ids.map((id) => mqttPacket({ id }))
-const ids = (talk: { packets: { id: number }[] }) => talk.packets.map(({ id }) => id)
+const ids = (list: { data: { id: number }[] }) => list.data.map(({ id }) => id)
 
 it('the newest part goes on top, the older one and its end stay', () => {
-  const talk = putNewest({ packets: p(5, 4, 3, 2), next: '2' }, { packets: p(7, 6, 5, 4), next: '4' })
+  const talk = putNewest({ data: p(5, 4, 3, 2), next: '2' }, { data: p(7, 6, 5, 4), next: '4' })
   expect(ids(talk)).toEqual([7, 6, 5, 4, 3, 2])
   expect(talk.next).toBe('2')
 })
 it('no hole: when the parts do not meet, the older one goes', () => {
-  expect(putNewest({ packets: p(3, 2), next: '2' }, { packets: p(9, 8), next: '8' })).toEqual({ packets: p(9, 8), next: '8' })
+  expect(putNewest({ data: p(3, 2), next: '2' }, { data: p(9, 8), next: '8' })).toEqual({ data: p(9, 8), next: '8' })
 })
 it('an answer with everything is everything', () => {
-  expect(ids(putNewest({ packets: p(3, 2, 1), next: '' }, { packets: p(3), next: '' }))).toEqual([3])
-  expect(ids(putNewest({ packets: p(3), next: '' }, { packets: [], next: '' }))).toEqual([])
+  expect(ids(putNewest({ data: p(3, 2, 1), next: '' }, { data: p(3), next: '' }))).toEqual([3])
+  expect(ids(putNewest({ data: p(3), next: '' }, { data: [], next: '' }))).toEqual([])
 })
 it('does not grow without an end: what is cut off can be asked for again', () => {
-  const talk = putNewest({ packets: p(4, 3, 2), next: '' }, { packets: p(5, 4), next: '4' }, 3)
-  expect(talk).toEqual({ packets: p(5, 4, 3), next: '3' })
+  const talk = putNewest({ data: p(4, 3, 2), next: '' }, { data: p(5, 4), next: '4' }, 3)
+  expect(talk).toEqual({ data: p(5, 4, 3), next: '3' })
 })
 it('a message that waits for its answer is read again, however far down', () => {
   const waiting = mqttPacket({ id: 1, ack: { state: 'waiting', by: null, ms: null, code: null } })

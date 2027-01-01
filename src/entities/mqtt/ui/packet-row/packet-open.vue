@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { RouteName } from '@/shared/types'
 import { AppButton, CodeSnippet, KeyValues } from '@/shared/ui'
 import { bytesFacts, contentText, packetRows } from '../../lib/packet-facts'
 import type { MqttPacket, MqttPacketDetail } from '../../types'
@@ -27,6 +28,14 @@ const bytes = computed(() => props.detail?.bytes && bytesFacts(props.detail.byte
       class="packet-open__facts"
     />
     <div class="packet-open__inside">
+      <AppButton
+        v-if="packet.topic_id"
+        :to="{ name: RouteName.MqttTopics, query: { topic: String(packet.topic_id) } }"
+        class="packet-open__topic"
+        data-test="mqtt-open-topic"
+      >
+        Open the topic
+      </AppButton>
       <p
         v-if="error"
         class="packet-open__error"
@@ -119,6 +128,10 @@ const bytes = computed(() => props.detail?.bytes && bytesFacts(props.detail.byte
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+}
+
+.packet-open__topic {
+  align-self: flex-start;
 }
 
 .packet-open__bytes {

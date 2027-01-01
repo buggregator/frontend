@@ -1,14 +1,21 @@
 <script lang="ts" setup>
-import { IconSvg } from '@/shared/ui'
+import { IconSvg } from '../icon-svg'
+import type { DiffLine } from './types'
 
-// A few lines of a settings file: what goes and what comes in its place.
-export type DiffLine = { text: string; is?: 'was' | 'now' }
-defineProps<{ lines: DiffLine[]; label: string }>()
+// Lines of a text: what goes and what comes in its place. What can be done with
+// a line stands at its end, in the slot.
+type Props = {
+  lines: DiffLine[]
+  label: string
+  // What a screen reader says before a line that goes, and one that comes.
+  words?: [string, string]
+}
+withDefaults(defineProps<Props>(), { words: () => ['Remove:', 'Add:'] })
 </script>
 
 <template>
   <div
-    class="settings-diff"
+    class="diff-lines"
     role="group"
     :aria-label="label"
     tabindex="0"
@@ -16,10 +23,10 @@ defineProps<{ lines: DiffLine[]; label: string }>()
     <div
       v-for="(line, i) in lines"
       :key="i"
-      class="settings-diff__line"
-      :class="line.is && `settings-diff__line--${line.is}`"
+      class="diff-lines__line"
+      :class="line.is && `diff-lines__line--${line.is}`"
     >
-      <span class="settings-diff__sign"><IconSvg
+      <span class="diff-lines__sign"><IconSvg
         v-if="line.is"
         :name="line.is === 'was' ? 'minus' : 'plus'"
         size="xs"
@@ -27,14 +34,15 @@ defineProps<{ lines: DiffLine[]; label: string }>()
       <span
         v-if="line.is"
         class="sr-only"
-      >{{ line.is === 'was' ? 'Remove:' : 'Add:' }}</span>
+      >{{ line.is === 'was' ? words[0] : words[1] }}</span>
       <code>{{ line.text }}</code>
+      <span class="diff-lines__end"><slot :index="i" /></span>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.settings-diff {
+.diff-lines {
   padding: 6px 0;
   background: var(--code-bg);
 
@@ -44,13 +52,17 @@ defineProps<{ lines: DiffLine[]; label: string }>()
   }
 }
 
-.settings-diff__line {
+.diff-lines__line {
   display: flex;
   gap: 8px;
   align-items: center;
   min-height: 26px;
   padding-right: 14px;
   color: var(--text);
+
+  @media (max-width: 767px) {
+    min-height: 34px;
+  }
 
   code {
     @apply font-mono;
@@ -62,19 +74,28 @@ defineProps<{ lines: DiffLine[]; label: string }>()
   }
 }
 
-.settings-diff__sign {
+.diff-lines__end {
+  flex: none;
+  margin-left: auto;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.diff-lines__sign {
   display: grid;
   flex: none;
   place-items: center;
   width: 26px;
 }
 
-.settings-diff__line--was {
+.diff-lines__line--was {
   background: var(--err-bg);
   color: var(--err);
 }
 
-.settings-diff__line--now {
+.diff-lines__line--now {
   background: var(--ok-bg);
   color: var(--ok);
 }

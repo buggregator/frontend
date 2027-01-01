@@ -17,6 +17,8 @@ type Props = {
   listLabel: string
   openLabel: string
   backLabel: string
+  // The list scrolls in itself also beside the page: it draws only the rows in sight.
+  ownScroll?: boolean
 }
 const props = defineProps<Props>()
 const emit = defineEmits<{ close: [] }>()
@@ -52,6 +54,7 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
       <section
         ref="left"
         class="rules-page__left list-panes__left"
+        :class="{ 'list-panes__left--own': ownScroll }"
         :aria-label="listLabel"
         tabindex="-1"
         :aria-busy="isLoading"
@@ -93,6 +96,12 @@ watch(() => props.shownId, () => right.value?.scrollTo?.({ top: 0 }))
   :slotted(.rules-page__scroll) {
     border-bottom: 1px solid var(--edge);
   }
+}
+
+.list-panes__left.list-panes__left--own {
+  flex-shrink: 1;
+  height: 100%;
+  min-height: 0;
 }
 
 .list-panes__right {

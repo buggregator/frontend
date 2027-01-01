@@ -1,12 +1,16 @@
 import { ApiError, useApiRequest } from '@/shared/lib/api-request'
 import { REST_API_URL } from '@/shared/lib/io'
-import type { MqttClient, MqttClientDetail, MqttPacket, MqttPacketDetail, MqttStatus } from '../types'
+import type {
+  MqttChartData, MqttClient, MqttClientDetail, MqttMessage, MqttPacket, MqttPacketDetail, MqttStatus, MqttTopicDetail, MqttTopicList
+} from '../types'
 
 // before: the cursor of the page before.
 type PageQuery = { limit?: number; before?: string }
 export type MqttClientsQuery = PageQuery & { project?: string; q?: string }
 export type MqttShow = 'messages' | 'all' | 'bad'
 export type MqttPacketsQuery = PageQuery & { show?: MqttShow; q?: string }
+// after: what is newer than this message, the next to it first.
+export type MqttMessagesQuery = PageQuery & { q?: string; after?: number }
 export type MqttPage<T> = { data: T[]; next: string }
 
 type PageBody<T> = { data: T[] | null; meta?: { next?: string | number | null; has_more?: boolean } }
@@ -45,6 +49,11 @@ export const useMqttApi = () => {
       (await clients({ q: name, project, limit: 500 })).data.find((c) => c.name === name),
     packets: (clientId: number, query: MqttPacketsQuery) => page<MqttPacket>(`clients/${clientId}/packets`, query),
     packet: (id: string) => get<MqttPacketDetail>(`packets/${encodeURIComponent(id)}`),
+    topics: (query: { project?: string; q?: string; limit?: number }) => get<MqttTopicList>(`topics${search(query)}`),
+    topic: (id: string | number) => get<MqttTopicDetail>(`topics/${encodeURIComponent(id)}`),
+    messages: (topicId: number, query: MqttMessagesQuery) => page<MqttMessage>(`topics/${topicId}/messages`, query),
+    // field: one of `numbers` of the topic.
+    numbers: (topicId: number, field: string, range: string) => get<MqttChartData>(`topics/${topicId}/numbers${search({ field, range })}`),
     // No project: all of them.
     clear: (project?: string) => request<unknown>(urlOf(`messages${search({ project })}`), 'DELETE')
   }

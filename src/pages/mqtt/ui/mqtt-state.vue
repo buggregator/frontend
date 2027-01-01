@@ -7,20 +7,26 @@ import { StatusPanel } from '@/shared/ui'
 // Why there are no clients to show.
 type Props = {
   state: 'error' | 'unsupported' | 'empty'
+  // What the page lists.
+  what?: 'client' | 'topic'
   error: string
   status: MqttStatus | null
   // Where an app connects to.
   address: string
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { what: 'client' })
 const emit = defineEmits<{ retry: [] }>()
 
 const HOW = { name: RouteName.MqttConnect }
+const titleOfNone = computed(() => {
+  if (props.what === 'topic') return props.status?.topics ? 'No topic in this project' : 'No message has been sent yet'
+  return props.status?.clients ? 'No client in this project' : 'No client has connected yet'
+})
 const empty = computed(
   () =>
     (props.status && closedPort(props.status)) ?? {
-      title: props.status?.clients ? 'No client in this project' : 'No client has connected yet',
-      text: `Give your app the address ${props.address}, and its talk with the broker shows up here.`
+      title: titleOfNone.value,
+      text: `Give your app the address ${props.address}, and ${props.what === 'topic' ? 'what it sends' : 'its talk with the broker'} shows up here.`
     }
 )
 </script>
@@ -29,7 +35,7 @@ const empty = computed(
   <StatusPanel
     v-if="state === 'error'"
     tone="error"
-    title="Could not load the MQTT clients"
+    :title="`Could not load the MQTT ${what}s`"
     :text="error"
     action-label="Try again"
     @action="emit('retry')"

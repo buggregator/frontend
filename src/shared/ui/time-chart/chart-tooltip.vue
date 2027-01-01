@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { formatValue } from './format-value'
+import { chartValue } from './format-value'
 import { stepAt, stepText } from './scale'
 import type { TimeChartData } from './types'
 import { useChartHover } from './use-chart-hover'
@@ -27,7 +27,7 @@ const step = computed(() =>
 )
 
 const text = (v: number | null) => {
-  const value = formatValue(v, props.data.unit)
+  const value = chartValue(v, props.data)
   return v == null ? value : `${value}${props.suffix}`
 }
 

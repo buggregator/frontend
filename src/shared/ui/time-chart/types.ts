@@ -29,6 +29,11 @@ export type TimeChartData = {
   // When the sender restarted.
   restarts: number[]
   markers?: ChartMarker[]
+  // A line of single measurements: it goes on over the steps with no value, and
+  // the pointer finds the nearest one.
+  isJoined?: boolean
+  // What the values 0 and 1 are called: «off», «on».
+  words?: [string, string]
 }
 
 // The time axis; charts of one page share it.

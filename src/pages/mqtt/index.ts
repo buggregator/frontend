@@ -1,1 +1,1 @@
-export { MqttConnectionsPage, MqttConnectPage } from './ui'
+export { MqttConnectionsPage, MqttConnectPage, MqttTopicsPage } from './ui'

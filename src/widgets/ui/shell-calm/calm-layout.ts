@@ -63,7 +63,7 @@ const SECTIONS: { place: 'title' | 'line'; tabs: CalmTab[] }[] = [
       tab(RouteName.McpServers, 'Servers'), tab(RouteName.McpConnect, 'Connect')
     ]
   },
-  { place: 'title', tabs: [tab(RouteName.MqttConnections, 'Connections'), tab(RouteName.MqttConnect, 'Connect')] },
+  { place: 'title', tabs: [tab(RouteName.MqttConnections, 'Connections'), tab(RouteName.MqttTopics, 'Topics'), tab(RouteName.MqttConnect, 'Connect')] },
   { place: 'line', tabs: [tab(RouteName.SentryCrons, 'Crons'), tab(RouteName.SentryQueues, 'Queues')] }
 ]
 export const calmSection = (name: unknown) =>

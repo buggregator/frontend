@@ -3,10 +3,11 @@ import { RouteName } from '@/shared/types'
 import { Tabs } from '@/shared/ui'
 
 // The pages of the MQTT section, for a look that draws the tabs a page gives.
-defineProps<{ current: RouteName.MqttConnections | RouteName.MqttConnect }>()
+defineProps<{ current: RouteName.MqttConnections | RouteName.MqttTopics | RouteName.MqttConnect }>()
 
 const TABS = [
   { id: RouteName.MqttConnections, label: 'Connections', to: { name: RouteName.MqttConnections } },
+  { id: RouteName.MqttTopics, label: 'Topics', to: { name: RouteName.MqttTopics } },
   { id: RouteName.MqttConnect, label: 'Connect', to: { name: RouteName.MqttConnect } }
 ]
 </script>

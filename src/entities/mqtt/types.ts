@@ -25,6 +25,8 @@ export type MqttStatus = {
   messages: number
   // Written down too slowly: passed on, not kept.
   dropped: number
+  // How many are kept of one topic.
+  max_messages: number
 }
 export type MqttStatusNotice = Pick<MqttStatus, 'upstream' | 'listening'>
 
@@ -125,7 +127,7 @@ export type MqttPacket = {
   message_id: number | null
   // The first 500 characters.
   start: string | null
-  kind: 'json' | 'number' | 'word' | 'text' | 'bytes' | 'empty' | null
+  kind: MqttContentKind | null
   size: number | null
   qos: number | null
   retain: boolean | null
@@ -147,4 +149,60 @@ export type MqttPacketDetail = {
   listeners_online: number
 }
 
-export type MqttTick = { clients: MqttClient[]; topics: unknown[]; more: boolean }
+export type MqttContentKind = 'json' | 'number' | 'word' | 'text' | 'bytes' | 'empty'
+
+export type MqttTopic = {
+  id: number
+  name: string
+  // Since the topic was first seen; not all of them are kept.
+  count: number
+  per_minute: number
+  // The broker keeps a message for who subscribes later.
+  retained: boolean
+  qos: number
+  // start: the first 120 characters, 500 in the answer about one topic.
+  last: { id: number; at: string; start: string; kind: MqttContentKind; size: number; client: string | null }
+}
+export type MqttTopicList = { data: MqttTopic[]; meta: { total: number; more: boolean } }
+
+type MqttSender = { client: string | null; client_id: number | null; by: 'link' | 'will' | 'unknown' }
+
+export type MqttTopicDetail = {
+  topic: MqttTopic
+  // Of the kept messages, the busiest first.
+  senders: (MqttSender & { count: number })[]
+  // What a chart can show: «a.b» is a field in a field, «» the whole content.
+  numbers: string[]
+  // Not built yet.
+  listeners: null
+}
+
+export type MqttMessage = {
+  id: number
+  topic: string
+  topic_id: number
+  at: string
+  from: MqttSender & { sure: boolean }
+  qos: number
+  retain: boolean
+  kind: MqttContentKind
+  // Of the whole content; only the first 256 KiB are kept.
+  size: number
+  truncated: boolean
+  text: string | null
+  // When it is no text.
+  base64: string | null
+  heard: number
+}
+
+// [unix second, last, smallest, largest, word]
+export type MqttPoint = [number, number, number, number, string | null]
+export type MqttChartData = {
+  from: string
+  until: string
+  step_s: number
+  // step: there are words among the values.
+  data: { mode: 'line' | 'step'; lines: { topic: string; points: MqttPoint[] }[] }[]
+}
+
+export type MqttTick = { clients: MqttClient[]; topics: MqttTopic[]; more: boolean }

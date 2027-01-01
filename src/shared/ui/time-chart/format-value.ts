@@ -99,3 +99,7 @@ export const tickBase = (unit: string, highest: number) => {
   const power = bytes > 0 ? Math.floor(Math.log(bytes) / Math.log(1024)) : 0
   return 1024 ** Math.max(0, power) / BYTES[unit]
 }
+
+/** A value of a chart in words: «on», «21.4 ms». */
+export const chartValue = (v: number | null | undefined, { unit, words }: { unit: string; words?: [string, string] }) =>
+  (words && (v === 0 || v === 1) ? words[v] : formatValue(v, unit))

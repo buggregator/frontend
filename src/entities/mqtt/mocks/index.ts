@@ -1,5 +1,5 @@
 import type {
-  MqttBreak, MqttClient, MqttClientDetail, MqttPacket, MqttPacketDetail, MqttStatus
+  MqttBreak, MqttChartData, MqttClient, MqttClientDetail, MqttMessage, MqttPacket, MqttPacketDetail, MqttPoint, MqttStatus, MqttTopic, MqttTopicDetail
 } from '../types'
 
 // Answers of /api/mqtt as the server gives them: a shop and a greenhouse behind
@@ -10,7 +10,7 @@ const at = (s: number) => `2027-01-01T11:20:${String(s).padStart(2, '0')}.000Z`
 export const mqttStatusMock: MqttStatus = {
   enabled: true, way: 'proxy', listening: true, why_not: null, address: { port: 1883 },
   upstream: { address: 'mosquitto:1883', tls: false, state: 'answers', error: null, checked_at: at(4) },
-  open_to_network: true, clients: 6, online: 3, topics: 17, messages: 2140, dropped: 0
+  open_to_network: true, clients: 6, online: 3, topics: 17, messages: 2140, dropped: 0, max_messages: 1000
 }
 export const mqttNoBroker: MqttStatus = {
   ...mqttStatusMock, way: 'none', listening: false, address: { port: null }, upstream: null, clients: 0, online: 0
@@ -125,5 +125,73 @@ export const mqttPacketMock = (id: number): MqttPacketDetail => {
     },
     listeners: packet.dir === 'up' && !packet.bad && isMessage ? [{ client: 'shop-worker', qos: 1 }] : [],
     listeners_online: 1
+  }
+}
+
+// ---- topics ---------------------------------------------------------------------
+type TopicPatch = Partial<Omit<MqttTopic, 'last'>> & { last?: Partial<MqttTopic['last']> }
+export const mqttTopic = ({ last, ...patch }: TopicPatch = {}): MqttTopic => ({
+  id: 1, name: 'greenhouse/1/climate', count: 242, per_minute: 30, retained: false, qos: 0, ...patch,
+  last: { id: 500, at: at(22), start: '{"temperature":22.4,"humidity":61}', kind: 'json', size: 34, client: 'greenhouse-1', ...last }
+})
+const shopTopic = (id: number, name: string, start: string, patch: TopicPatch = {}) =>
+  mqttTopic({ id, name: `shop/${name}`, count: 95, qos: 1, ...patch, last: { start, client: 'shop-backend', ...patch.last } })
+
+export const mqttTopicsMock: MqttTopic[] = [
+  mqttTopic({ id: 7, name: 'devices/door-1/state', count: 2, retained: true, last: { start: 'offline', kind: 'word', size: 7, client: 'door-1' } }),
+  mqttTopic(),
+  mqttTopic({ id: 2, name: 'greenhouse/1/photo', count: 48, last: { start: '', kind: 'bytes', size: 12 } }),
+  mqttTopic({ id: 3, name: 'greenhouse/1/pump/state', count: 12, retained: true, last: { start: 'on', kind: 'word', size: 2, client: 'pump-1' } }),
+  shopTopic(5, 'admin/prices', '{"sku":"BASIL-01","price":3.5}', { count: 18 }),
+  shopTopic(6, 'orders/confirmed', '{"number":1043}', { last: { client: 'shop-worker' } }),
+  shopTopic(4, 'orders/created', '{"number":1043,"total":83.44,"items":["watering can"]}'),
+  shopTopic(8, 'status', 'online', { count: 1, retained: true, last: { kind: 'word' } })
+]
+
+const CONTENTS: Record<number, (n: number) => Partial<MqttMessage>> = {
+  1: (n) => ({ text: `{"temperature":${(22 + Math.sin(n / 2)).toFixed(1)},"humidity":61}` }),
+  2: () => ({ kind: 'bytes', text: null, base64: '/9j/4AAQSkZJRgAB' }),
+  3: (n) => ({ kind: 'word', text: n % 2 ? 'off' : 'on' }),
+  4: (n) => ({ text: `{"number":${1043 - n},"total":83.44,"items":["watering can"]}` })
+}
+const topicOf = (id: number) => mqttTopicsMock.find((topic) => topic.id === id)
+
+export const mqttMessage = (patch: Partial<MqttMessage> = {}): MqttMessage => ({
+  id: 500, topic: 'greenhouse/1/climate', topic_id: 1, at: at(22), from: { client: 'greenhouse-1', client_id: 6, by: 'link', sure: true },
+  qos: 0, retain: false, kind: 'json', size: 34, truncated: false, text: '{"temperature":22.4,"humidity":61}', base64: null, heard: 1, ...patch
+})
+/** The kept messages of a topic, the newest first. */
+export const mqttMessagesMock = (id: number, count = 12): MqttMessage[] => {
+  const topic = topicOf(id)
+  if (!topic) return []
+  const sender = mqttClientsMock.find(({ name }) => name === topic.last.client)
+  return Array.from({ length: Math.min(count, topic.count) }, (_, n) => mqttMessage({
+    id: 500 - n, topic: topic.name, topic_id: id, at: at(22 - Math.min(n, 22)), qos: topic.qos, kind: topic.last.kind, size: topic.last.size,
+    retain: topic.retained, text: topic.last.start, from: { client: topic.last.client, client_id: sender?.id ?? null, by: 'link', sure: true },
+    ...CONTENTS[id]?.(n)
+  }))
+}
+
+const NUMBERS: Record<number, string[]> = { 1: ['humidity', 'temperature'], 3: [''], 4: ['number', 'total'], 5: ['price'], 6: ['number'], 7: [''], 8: [''] }
+export const mqttTopicMock = (id: number): MqttTopicDetail | null => {
+  const topic = topicOf(id)
+  if (!topic) return null
+  const [{ from }] = mqttMessagesMock(id, 1)
+  const senders = [{ client: from.client, client_id: from.client_id, by: from.by, count: topic.count }]
+  if (id === 7) senders.push({ client: 'door-1', client_id: 3, by: 'will', count: 1 }, { client: null, client_id: null, by: 'unknown', count: 1 })
+  return { topic, senders, numbers: NUMBERS[id] ?? [], listeners: null }
+}
+
+/** Five minutes up to `until`, unix seconds. */
+export const mqttNumbersMock = (id: number, until = Date.parse(at(22)) / 1000): MqttChartData => {
+  const isWord = topicOf(id)?.last.kind === 'word'
+  const value = (i: number): MqttPoint[1] => (isWord ? (Math.floor(i / 4) % 2) : Number((22 + 3 * Math.sin(i / 6)).toFixed(1)))
+  const points = Array.from({ length: 31 }, (_, i): MqttPoint => {
+    const v = value(i)
+    return [until - 300 + i * 10, v, v, v, isWord ? ['off', 'on'][v] : null]
+  })
+  return {
+    from: new Date((until - 300) * 1000).toISOString(), until: new Date(until * 1000).toISOString(), step_s: 1,
+    data: [{ mode: isWord ? 'step' : 'line', lines: [{ topic: topicOf(id)?.name ?? '', points }] }]
   }
 }

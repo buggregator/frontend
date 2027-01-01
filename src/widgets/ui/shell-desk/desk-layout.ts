@@ -145,7 +145,7 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
       page(RouteName.McpServers, 'Servers'), page(RouteName.McpConnect, 'Connect')
     ]
   },
-  { label: 'MQTT', tabs: [page(RouteName.MqttConnections, 'Connections'), page(RouteName.MqttConnect, 'Connect')] },
+  { label: 'MQTT', tabs: [page(RouteName.MqttConnections, 'Connections'), page(RouteName.MqttTopics, 'Topics'), page(RouteName.MqttConnect, 'Connect')] },
   { label: 'Jobs', tabs: [page(RouteName.SentryCrons, 'Crons'), page(RouteName.SentryQueues, 'Queues')] }
 ]
 

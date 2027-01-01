@@ -1,23 +1,23 @@
 import type { MqttPacket } from '../types'
-
-export type Talk = { packets: MqttPacket[]; next: string }
+import type { MqttPage } from './mqtt-api'
 
 /**
- * The talk after its newest part was read again. What is older stays as it is;
+ * A list with the newest on top after its newest part was read again. What is older stays as it is;
  * when so much came that the two parts do not meet, the older one goes: a hole
  * would look like silence.
  */
-export const putNewest = (talk: Talk, newest: Talk, most = Infinity): Talk => {
-  const oldest = newest.packets.at(-1)
+export const putNewest = <T extends { id: number }>(list: MqttPage<T>, newest: MqttPage<T>, most = Infinity): MqttPage<T> => {
+  const oldest = newest.data.at(-1)
   const isAll = !oldest || !newest.next
-  const meets = !isAll && talk.packets.some(({ id }) => id >= oldest.id)
+  const meets = !isAll && list.data.some(({ id }) => id >= oldest.id)
   if (!meets) return newest
-  const older = talk.packets.filter(({ id }) => id < oldest.id)
-  const packets = [...newest.packets, ...older]
-  // The cursor of a page is the id of its last packet.
-  if (packets.length > most) return { packets: packets.slice(0, most), next: String(packets[most - 1].id) }
-  return { packets, next: older.length ? talk.next : newest.next }
+  const older = list.data.filter(({ id }) => id < oldest.id)
+  return cutTo({ data: [...newest.data, ...older], next: older.length ? list.next : newest.next }, most)
 }
+
+/** The cursor of a page is the id of its last row. */
+export const cutTo = <T extends { id: number }>(list: MqttPage<T>, most: number): MqttPage<T> =>
+  list.data.length > most ? { data: list.data.slice(0, most), next: String(list.data[most - 1].id) } : list
 
 /** How many of the newest to read, so that every message that waits for its answer is among them. */
 export const countToRefresh = (packets: MqttPacket[], page: number, most: number) => {

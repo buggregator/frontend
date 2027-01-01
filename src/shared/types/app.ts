@@ -23,6 +23,7 @@ export enum RouteName {
   McpServers = 'mcp-server-list',
   McpConnect = 'mcp-connect',
   MqttConnections = 'mqtt-connections',
+  MqttTopics = 'mqtt-topics',
   MqttConnect = 'mqtt-connect',
   Audit = 'audit',
   NotFound = 'not-found',

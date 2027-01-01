@@ -154,6 +154,8 @@ export const ICONS = {
   llm: [
     'M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6'
   ],
+  // A value over time
+  chart: ['M4 19h16', 'M4 15l4 -6l4 3l4 -6l4 4'],
   // MCP: a plug, tools an agent is given
   mcp: ['M9 7v-4', 'M15 7v-4', 'M6 7h12v5a6 6 0 0 1 -12 0z', 'M12 18v3'],
   // Profiler: where the time burns (Tabler `flame`)
