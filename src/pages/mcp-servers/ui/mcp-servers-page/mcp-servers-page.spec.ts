@@ -120,6 +120,7 @@ describe('McpServersPage', () => {
     await flushPromises()
     expect(asked).toContain('DELETE servers/srv-shop')
     expect(page.find('[data-server="srv-shop"]').exists()).toBe(false)
+    expect((document.activeElement as HTMLElement).dataset.server).toBe('srv-stock')
     page.unmount()
   })
 

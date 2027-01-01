@@ -29,31 +29,31 @@ const end = computed(() => [endText(props.start), startLine({ ...props.start, la
       aria-label="What the program wrote"
       data-test="mcp-program-output"
     >
-      <p class="program-output__dim">
-        $ {{ start.command }}
-      </p>
+      <!-- As text, not in the template: its line breaks would be shown. -->
+      <p
+        class="program-output__dim"
+        v-text="`$ ${start.command}`"
+      />
       <p
         v-for="(line, i) in stray"
         :key="i"
         class="program-output__stray"
       >
-        {{ line }} <em>stray line: only messages may be here</em>
+        <span v-text="line" /> <em>stray line: only messages may be here</em>
       </p>
       <p
         v-if="stderr"
-        class="program-output__stderr"
-      >
-        {{ stderr }}
-      </p>
+        v-text="stderr"
+      />
       <p
         v-if="start.error"
         class="program-output__bad"
-      >
-        {{ start.error }}
-      </p>
-      <p class="program-output__dim">
-        {{ end || (start.state === 'running' ? 'It has not answered yet.' : 'It is running.') }}
-      </p>
+        v-text="start.error"
+      />
+      <p
+        class="program-output__dim"
+        v-text="end || (start.state === 'running' ? 'It has not answered yet.' : 'It is running.')"
+      />
     </div>
     <p
       v-if="!start.content"
@@ -108,12 +108,16 @@ const end = computed(() => [endText(props.start), startLine({ ...props.start, la
   font-size: 12.5px;
   font-variant-ligatures: none;
   line-height: 21px;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 
   &:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: -2px;
+  }
+
+  p:not(.program-output__stray),
+  span {
+    white-space: pre-wrap;
   }
 
   em {

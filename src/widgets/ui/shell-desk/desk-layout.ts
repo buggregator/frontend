@@ -99,8 +99,9 @@ export const DESK_WORDS: DeskWord[] = [
 ]
 
 // Their word does not wait for data: tools store nothing, a plugin has to be
-// made before there is a card of it, and checks are turned on on their page.
-const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin', 'checks']
+// made before there is a card of it, checks are turned on and MCP servers added
+// on their page.
+const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin', 'checks', 'mcp']
 
 const KINDS: Partial<Record<MenuEntryId, string[]>> = {
   errors: ['sentry', 'feedback'],

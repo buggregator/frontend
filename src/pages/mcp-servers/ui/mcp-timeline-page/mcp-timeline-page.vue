@@ -59,7 +59,8 @@ const pair = computed(() => {
   const said = call.error?.text || call.answer_start
   return { name: call.name || call.method, got: call.content && said ? said : 'An error, its text is not kept', cause: cause.value.title }
 })
-const isGuess = computed(() => !!timeline.value?.rows.some((row) => row.tie === 'time'))
+// Of what is on screen: one call alone may have an exact tie.
+const isGuess = computed(() => timelineLines(timeline.value?.rows ?? [], zoomId.value).some((row) => row.tie === 'time'))
 
 // What stands in the address while the scale is «one call».
 const scale = computed({
@@ -209,10 +210,6 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
                 With two calls at once the guess can be wrong.
               </p>
             </EventNote>
-            <EventNote v-if="timeline.model === 'none'">
-              <b>Requests to the model are not on the line.</b>
-              <p>Here are the calls to MCP servers and what these servers sent to Buggregator.</p>
-            </EventNote>
 
             <SegmentedControl
               v-if="hasScales"
@@ -235,6 +232,12 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
                 />
               </template>
             </RunTimeline>
+            <p
+              v-if="timeline.model === 'none'"
+              class="mcp-timeline__dim"
+            >
+              Requests to the model are not on the line: here are the calls to MCP servers and what these servers sent to Buggregator.
+            </p>
           </article>
           <OpenedState
             v-else
@@ -320,6 +323,11 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
 
 .mcp-timeline__pair .mcp-timeline__cause {
   color: var(--err);
+}
+
+.mcp-timeline__dim {
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 
 .mcp-timeline__scale {

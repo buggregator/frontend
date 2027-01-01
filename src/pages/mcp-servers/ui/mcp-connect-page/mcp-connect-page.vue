@@ -93,7 +93,8 @@ const keepsNames = computed(() => status.value?.content === 'names')
           <p>
             <RouterLink :to="{ name: RouteName.McpServers }">
               Add it on the page «Servers»
-            </RouterLink>, or write it into the settings of Buggregator:
+            </RouterLink>
+            or write it into the settings of Buggregator:
           </p>
           <CodeSnippet
             :code="CONFIG"

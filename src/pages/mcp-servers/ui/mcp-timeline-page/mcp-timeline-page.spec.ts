@@ -53,6 +53,11 @@ describe('McpTimelinePage', () => {
     const { page } = await openPage(McpTimelinePage, PAY)
     expect(page.get('[data-test="mcp-timeline-guess"]').text()).toContain('guess by time')
     expect(page.get('[data-row="in:ev-error"]').text()).toContain('looks related')
+    await page.get('[data-row="call:call-PAID"]').trigger('click')
+    await page.get('[data-test="mcp-scale-call"]').trigger('click')
+    await flushPromises()
+    // Nothing of it is a guess: that call alone.
+    expect(page.find('[data-test="mcp-timeline-guess"]').exists()).toBe(false)
     page.unmount()
   })
 

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { PageFrame } from '@/widgets/ui'
 import { ServerDetail, ServerRow, countOf, useMcpApi, useMcpLive, type McpServerDetail } from '@/entities/mcp'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -50,6 +50,10 @@ const remove = async ({ id, name, calls, source }: McpServerDetail) => {
     await api.deleteServer(id)
     if (pickedId.value) await close()
     await list.refresh()
+    // The button is gone with its server: the focus goes to the list.
+    await nextTick()
+    const row = document.querySelector<HTMLElement>('[data-server][aria-current], [data-server]')
+    ;(row ?? document.getElementById('main-content'))?.focus()
   } catch (e) {
     showToast(`Could not remove the server. ${e instanceof Error ? e.message : ''}`)
   }
