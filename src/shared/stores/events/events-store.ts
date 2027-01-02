@@ -179,7 +179,8 @@ export const useEventsStore = defineStore("eventsStore", {
       const isAnswered = listState === 'ready' || (listState === 'loading' && listFor === questionOf(this));
       return (type) => {
         const own = kind?.type === type ? kind.state : 'ready';
-        if (listState === 'error' || own === 'error') return 'error';
+        // Asked again, the list of the kind is loading, whatever it was before.
+        if (listState === 'error' || (listState === 'ready' && own === 'error')) return 'error';
         return isAnswered && own === 'ready' ? 'ready' : 'loading';
       };
     },
