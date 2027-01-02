@@ -47,6 +47,16 @@ beforeEach(() => {
 })
 afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
+it.each(['GET /api/mocks', 'GET /api/mocks/requests'])('no row of a first run while %s is not answered', async (path) => {
+  let go = () => {}
+  gate = new Promise((r) => (go = r)); gateOn = path
+  const w = await open()
+  expect(w.find('.mock-start').exists()).toBe(false)
+  go(); gate = null
+  await flushPromises(); await flushPromises()
+  expect(w.find('.mock-start--page').exists()).toBe(true)
+})
+
 it('A: a late press keeps the rule being typed', async () => {
   const w = await open()
   let go = () => {}

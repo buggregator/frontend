@@ -1,11 +1,19 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RULE_ACTION_TEXT, ruledRequests } from '@/entities/http-dump'
+import type { FeedAnswer } from '@/shared/stores'
 import type { ServerEvent } from '@/shared/types'
-import { StatusPanel } from '@/shared/ui'
+import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
 // The latest captured requests a rule acted on.
-const props = defineProps<{ events: ServerEvent<unknown>[] }>()
+type Props = {
+  events: ServerEvent<unknown>[]
+  // Of the server, about the captured requests.
+  answer: FeedAnswer
+  error?: string
+}
+const props = withDefaults(defineProps<Props>(), { error: '' })
+const emit = defineEmits<{ retry: [] }>()
 
 const LIMIT = 20
 
@@ -33,7 +41,13 @@ const rows = computed(() =>
   <div class="rules-page__card">
     <div class="rules-page__ph">
       <h2>
-        Calls a rule touched <span class="rules-page__count">{{ requests.length }}</span>
+        Calls a rule touched
+        <span
+          v-if="requests.length || answer === 'ready'"
+          class="rules-page__count"
+        >{{
+          requests.length
+        }}</span>
       </h2>
     </div>
     <ul
@@ -55,6 +69,21 @@ const rows = computed(() =>
         </RouterLink>
       </li>
     </ul>
+    <SkeletonLoader
+      v-else-if="answer === 'loading'"
+      variant="card"
+      :rows="6"
+      aria-label="Loading requests"
+    />
+    <StatusPanel
+      v-else-if="answer === 'error'"
+      tone="error"
+      compact
+      title="Could not load the requests"
+      :text="error"
+      action-label="Try again"
+      @action="emit('retry')"
+    />
     <StatusPanel
       v-else
       compact

@@ -53,6 +53,27 @@ const open = async () => {
 const store = () => useEventsStore()
 
 describe('useKindList', () => {
+  it('a live event is no answer: nothing is known until the first list is in, and again for another project', async () => {
+    type.value = EventTypes.RayDump
+    const list = scope.run(() => useKindList(() => type.value))!
+    expect(list.answer.value).toBe('loading')
+    store().setListState('loading')
+    store().addList([event('sms', 9000)])
+    expect([list.items.value.length, list.answer.value]).toEqual([0, 'loading'])
+
+    stored = [event('sms', 9000)]
+    await useEventsApi().getAll()
+    await settle()
+    expect(list.answer.value).toBe('ready')
+    // The same list asked for again: what was said stays true meanwhile.
+    store().setListState('loading')
+    expect(list.answer.value).toBe('ready')
+    store().setActiveProjectKey('shop')
+    expect(list.answer.value).toBe('loading')
+    store().setListState('error', 'down')
+    expect(list.answer.value).toBe('error')
+  })
+
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     setActivePinia(createPinia())

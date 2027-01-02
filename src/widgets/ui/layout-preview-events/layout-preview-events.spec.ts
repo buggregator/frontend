@@ -106,6 +106,7 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
   // first event» with the setup guide.
   it('a page filter that hides every event: says so, no setup guide, a way to clear it', async () => {
     items.value = [{ ...event('a'), type: 'sentry', payload: { level: 'error' } }]
+    useEventsStore().setListState('ready')
     const wrapper = await render({
       type: 'sentry',
       filter: () => false,
@@ -117,6 +118,17 @@ describe('LayoutPreviewEvents: empty, loading and error views', () => {
     expect(panel.text()).toContain('No fatal exceptions')
     await panel.get('button').trigger('click')
     expect(wrapper.emitted('clear-filter')).toHaveLength(1)
+  })
+
+  it('a live event of another type does not end the first load', async () => {
+    const store = useEventsStore()
+    store.setListState('loading')
+    store.events = [event('live')] as never
+
+    const wrapper = await render({ type: 'ray' })
+
+    expect(wrapper.find('[aria-label="Loading events"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('No Ray events yet')
   })
 
   it('shows a skeleton, not the welcome, while the first load runs', async () => {

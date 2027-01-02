@@ -87,6 +87,12 @@ const feedFilter = () => {
   return (type: string) => isEventType(type) || availableEvents.includes(type);
 };
 
+export type FeedAnswer = 'loading' | 'ready' | 'error'
+
+// What a list of events is asked with.
+const questionOf = ({ activeProjectKey, period, filters }: { activeProjectKey?: string; period: string; filters: FeedFilter[] }) =>
+  `${activeProjectKey ?? ''}|${period}|${filtersKey(filters)}`
+
 export const useEventsStore = defineStore("eventsStore", {
   state: () => ({
     // The newest of all kinds.
@@ -165,6 +171,18 @@ export const useEventsStore = defineStore("eventsStore", {
     feedLoad: ({ kind, listState, listError }) => (type: string) => {
       const own = kind?.type === type && listState === 'ready' ? kind : null;
       return own ? { state: own.state, error: own.error } : { state: listState, error: listError };
+    },
+    // Whether the server has answered for what is on screen: only then is an empty
+    // list empty. Live events come before the first answer too, and a new load
+    // of the same question leaves the answer there was.
+    feedAnswer({ kind, listState, listFor }): (type: string) => FeedAnswer {
+      const isAnswered = listState === 'ready' || (listState === 'loading' && listFor === questionOf(this));
+      return (type) => {
+        const own = kind?.type === type ? kind.state : 'ready';
+        // Asked again, the list of the kind is loading, whatever it was before.
+        if (listState === 'error' || (listState === 'ready' && own === 'error')) return 'error';
+        return isAnswered && own === 'ready' ? 'ready' : 'loading';
+      };
     },
     eventsCounts: ({ countsMap, events, kind }) => (eventType: EventTypes | undefined): number => {
       if (!eventType) {
@@ -605,7 +623,7 @@ export const useEventsStore = defineStore("eventsStore", {
     },
     // pause
     listQuestion(): string {
-      return `${this.activeProjectKey ?? ''}|${this.period}|${filtersKey(this.filters)}`;
+      return questionOf(this);
     },
     // Also while paused, when a page loads its list again: what came until now
     // is in that list, and the number starts from 0.

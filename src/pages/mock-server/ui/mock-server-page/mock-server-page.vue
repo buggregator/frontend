@@ -32,7 +32,16 @@ import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
-import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel, SwitchField, useCopyCode } from '@/shared/ui'
+import {
+  AppButton,
+  IconSvg,
+  PageSide,
+  SegmentedControl,
+  SkeletonLoader,
+  StatusPanel,
+  SwitchField,
+  useCopyCode
+} from '@/shared/ui'
 import { FilterBar } from '@/shared/ui/fields/filter-bar'
 import { useRequestFilter } from '../../lib/use-request-filter'
 import { MockGroupHead } from '../mock-group-head'
@@ -154,7 +163,12 @@ const errors = ref<MockRuleErrors>({})
 const formError = ref('')
 const saving = ref(false)
 
-const openEditor = (ruleId: string | null, input: MockRuleInput, from?: string, offers?: MockCondition[]) => {
+const openEditor = (
+  ruleId: string | null,
+  input: MockRuleInput,
+  from?: string,
+  offers?: MockCondition[]
+) => {
   const back = view.value.kind === 'edit' ? view.value.back : view.value
   draft.value = input
   errors.value = {}
@@ -258,7 +272,10 @@ const pressService = async (service: MockService) => {
     source: { input: { service: service.id }, service },
     group: result.group,
     name: service.name,
-    basePath: basePathOf(service, ownRules.value.filter((r) => r.group === result.group)),
+    basePath: basePathOf(
+      service,
+      ownRules.value.filter((r) => r.group === result.group)
+    ),
     skipped: result.skipped
   })
 }
@@ -349,6 +366,14 @@ watch(
 
 const loading = computed(
   () => rulesState.state.value === 'loading' || traffic.state.value === 'loading'
+)
+// Until the first answers nobody knows whether this is a first run: that page
+// offers the services itself, the bar is for a page with something on it.
+const isKnown = ref(false)
+watch(
+  () => rulesState.state.value === 'ready' && traffic.state.value === 'ready',
+  (isReady) => isReady && (isKnown.value = true),
+  { immediate: true }
 )
 // Requests alone failed (they load again on a project switch): an open rule
 // form stays, with what was typed in it.
@@ -585,7 +610,10 @@ onBeforeUnmount(() => {
             :aria-label="PANE_LABELS[view.kind]"
           >
             <MockStart
-              v-if="view.kind === 'traffic' || view.kind === 'mocked' || view.kind === 'agent'"
+              v-if="
+                isKnown &&
+                  (view.kind === 'traffic' || view.kind === 'mocked' || view.kind === 'agent')
+              "
               :mocks="mocks"
               :is-agent="view.kind === 'agent'"
               @press="pressService"
@@ -643,8 +671,8 @@ onBeforeUnmount(() => {
                         No requests yet. Send one to <code>{{ baseUrl }}</code>.
                       </template>
                       <template v-else>
-                        Pick a rule to see only its requests. Every request is also an
-                        HTTP dump in Events.
+                        Pick a rule to see only its requests. Every request is also an HTTP dump in
+                        Events.
                       </template>
                     </p>
                   </template>
@@ -777,7 +805,8 @@ onBeforeUnmount(() => {
                     v-if="editing?.group && !readOnly"
                     class="mock-page__callout mock-page__callout--note"
                   >
-                    <span>Imported into group <code>{{ editing.group }}</code>. Adding methods to the group keeps your changes; an import that replaces the group loses them.</span>
+                    <span>Imported into group <code>{{ editing.group }}</code>. Adding methods to the group keeps your changes; an import that replaces the
+                      group loses them.</span>
                   </div>
                   <div
                     v-if="formError"
@@ -811,9 +840,7 @@ onBeforeUnmount(() => {
                   </AppButton>
                   <span class="rules-page__spacer" />
                   <template v-if="readOnly && editing">
-                    <AppButton
-                      @click="duplicate(editing)"
-                    >
+                    <AppButton @click="duplicate(editing)">
                       Duplicate as editable
                     </AppButton>
                     <AppButton
@@ -824,9 +851,7 @@ onBeforeUnmount(() => {
                     </AppButton>
                   </template>
                   <template v-else>
-                    <AppButton
-                      @click="closeEditor"
-                    >
+                    <AppButton @click="closeEditor">
                       Cancel
                     </AppButton>
                     <AppButton

@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { emptyRule, type SmtpRule } from '@/entities/smtp'
 import SmtpRulesPage from './smtp-rules-page.vue'
@@ -11,8 +11,12 @@ const mails = [
   { uuid: 'm2', type: 'smtp', project: null, timestamp: 1765300000, payload: { subject: 'Fine', to: [{ email: 'k@x' }] } }
 ]
 
+const answer = ref('ready')
+const stored = ref(mails)
+const getAll = vi.fn()
 vi.mock('@/shared/lib/use-events', () => ({
-  useKindList: () => ({ items: computed(() => mails) })
+  useEvents: () => ({ events: { getAll } }),
+  useKindList: () => ({ items: computed(() => stored.value), load: computed(() => ({ state: answer.value, error: 'down' })), answer })
 }))
 
 vi.mock('@/widgets/ui', async () => ({
@@ -43,6 +47,8 @@ const mountAt = async (path: string, list: () => Promise<Response>) => {
 
 describe('SmtpRulesPage (#531, design A)', () => {
   beforeEach(() => {
+    answer.value = 'ready'
+    stored.value = mails
     setActivePinia(createPinia())
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   })
@@ -58,6 +64,36 @@ describe('SmtpRulesPage (#531, design A)', () => {
     await w.get('[data-test="smtp-template-mailbox-full"]').trigger('click')
     expect(w.get('[data-test="smtp-rule-editor"]').text()).toContain('New rule')
     expect((w.get('input[placeholder="4.2.2"]').element as HTMLInputElement).value).toBe('4.2.2')
+  })
+
+  it('«No replies yet» only when the mails are here and none was answered', async () => {
+    stored.value = []
+    answer.value = 'loading'
+    const w = await mountAt('/smtp/rules', () => json({ data: [rule('a')] }))
+    expect(w.find('[aria-label="Loading replies"]').exists()).toBe(true)
+    expect(w.text()).not.toContain('No replies yet')
+    expect(w.get('.rules-page__right h2').text()).toBe('What the rules did')
+
+    answer.value = 'error'
+    await nextTick()
+    expect(w.text()).not.toContain('No replies yet')
+    await w.get('[role="alert"] button').trigger('click')
+    expect(getAll).toHaveBeenCalledOnce()
+
+    answer.value = 'ready'
+    await nextTick()
+    expect(w.text()).toContain('No replies yet')
+  })
+
+  it('the check of a rule waits for the mails too', async () => {
+    stored.value = []
+    answer.value = 'loading'
+    const w = await mountAt('/smtp/rules?rule=a', () => json({ data: [rule('a')] }))
+    const check = w.get('[data-test="smtp-rule-check"]')
+    expect(check.text()).toBe('Loading the stored mails…')
+    answer.value = 'ready'
+    await nextTick()
+    expect(check.text()).toContain('No stored mails')
   })
 
   it('a failed load shows an error with Retry', async () => {
