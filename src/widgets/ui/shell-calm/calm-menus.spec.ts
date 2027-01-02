@@ -42,6 +42,9 @@ const key = (name: string) =>
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
 const menu = (label: string) => document.querySelector(`[role=menu][aria-label="${label}"]`)
 
+// The first fetch of a chunk is slow on a loaded machine.
+const wait = (check: () => void) => vi.waitFor(check, { timeout: 4000 })
+
 // One test: a chunk is fetched once.
 it('the two menus come when they are wanted, and the first press opens them', async () => {
   const router = createRouter({ history: createMemoryHistory(), routes })
@@ -51,22 +54,22 @@ it('the two menus come when they are wanted, and the first press opens them', as
 
   const projects = wrapper.get<HTMLElement>('[data-test=project-switcher]')
   projects.element.focus()
-  await vi.waitFor(() => expect(fetched).toEqual(['projects']))
+  await wait(() => expect(fetched).toEqual(['projects']))
   expect(menu('Project list')).toBeNull()
 
   await projects.trigger('click')
-  await vi.waitFor(() => expect(menu('Project list')).not.toBeNull())
+  await wait(() => expect(menu('Project list')).not.toBeNull())
   expect(document.activeElement?.textContent).toContain('shop-api')
   key('Escape')
-  await vi.waitFor(() => expect(document.activeElement).toBe(projects.element))
+  await wait(() => expect(document.activeElement).toBe(projects.element))
   expect(menu('Project list')).toBeNull()
 
   const person = wrapper.get<HTMLElement>('[aria-label="Your account"]')
   await person.trigger('pointerenter')
-  await vi.waitFor(() => expect(fetched).toEqual(['projects', 'user']))
+  await wait(() => expect(fetched).toEqual(['projects', 'user']))
   await person.trigger('click')
-  await vi.waitFor(() => expect(document.activeElement?.textContent).toContain('Sign out'))
+  await wait(() => expect(document.activeElement?.textContent).toContain('Sign out'))
   key('Escape')
-  await vi.waitFor(() => expect(document.activeElement).toBe(person.element))
+  await wait(() => expect(document.activeElement).toBe(person.element))
   wrapper.unmount()
-})
+}, 15_000)

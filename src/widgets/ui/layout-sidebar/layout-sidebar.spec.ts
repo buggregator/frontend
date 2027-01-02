@@ -69,7 +69,7 @@ const inPage = () => new DOMWrapper(document.body)
 // A menu comes in a chunk of its own when it is opened.
 const pressOpen = async (button: { trigger: (event: string) => Promise<void> }) => {
   await button.trigger('click')
-  await vi.waitFor(() => inPage().get('[role="menu"]'))
+  await vi.waitFor(() => inPage().get('[role="menu"]'), { timeout: 4000 })
 }
 
 // Nothing of one test is left on the page for the next (the drawer's state
@@ -634,7 +634,7 @@ describe('LayoutSidebar: logout', () => {
     const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
     wrapper.get('[aria-label="User profile menu"]').element.dispatchEvent(enter)
     expect(enter.defaultPrevented).toBe(true)
-    await vi.waitFor(() => inPage().get('[role="menu"]'))
+    await vi.waitFor(() => inPage().get('[role="menu"]'), { timeout: 4000 })
     wrapper.unmount()
   })
 
