@@ -13,10 +13,17 @@ import {
 } from '@/entities/http-dump'
 import { formConditions, type MockCondition } from '@/entities/mock-server'
 import { useEventsRequests } from '@/shared/lib/io'
-import { useKindList } from '@/shared/lib/use-events'
+import { useEvents, useKindList } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { EventTypes } from '@/shared/types'
-import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import {
+  AppButton,
+  IconSvg,
+  PageSide,
+  SegmentedControl,
+  SkeletonLoader,
+  StatusPanel
+} from '@/shared/ui'
 import { emptyProxyRule, PROXY_RULE_TEMPLATES, toInput, useProxyRules } from '../../lib'
 import { ProxyRuleEditor } from '../proxy-rule-editor'
 import { ProxyRuleRow } from '../proxy-rule-row'
@@ -32,7 +39,8 @@ const router = useRouter()
 
 const list = useProxyRules()
 const { rules, configRules, ownRules, state } = list
-const { items: dumps } = useKindList(() => EventTypes.HttpDump)
+const { items: dumps, load: dumpsLoad, answer } = useKindList(() => EventTypes.HttpDump)
+const { events } = useEvents()
 const hits = computed(() => proxyRuleHits(dumps.value))
 
 // ---- right pane ---------------------------------------------------------
@@ -53,7 +61,11 @@ const editorTitle = computed(() => {
 
 // Nothing captured and no rules: the right pane says how to use the proxy.
 const isSetupShown = computed(
-  () => state.value === 'ready' && !dumps.value.length && !rules.value.length
+  () =>
+    state.value === 'ready' &&
+    answer.value === 'ready' &&
+    !dumps.value.length &&
+    !rules.value.length
 )
 const rightLabel = computed(() =>
   editor.value ? 'Editor' : isSetupShown.value ? 'Setup' : 'Requests'
@@ -302,7 +314,8 @@ const crumbs = [{ label: 'HTTP', to: '/http-dump' }]
                       v-if="ownRules.length"
                       class="rules-page__grp"
                     >
-                      Your rules <span class="rules-page__muted rules-page__keys">Alt+↑/↓ to reorder</span>
+                      Your rules
+                      <span class="rules-page__muted rules-page__keys">Alt+↑/↓ to reorder</span>
                     </div>
                   </template>
                   <ProxyRuleRow
@@ -367,7 +380,12 @@ const crumbs = [{ label: 'HTTP', to: '/http-dump' }]
                 v-else
                 class="rules-page__stage"
               >
-                <ProxyRecent :events="dumps" />
+                <ProxyRecent
+                  :events="dumps"
+                  :answer="answer"
+                  :error="dumpsLoad.error"
+                  @retry="events.getAll()"
+                />
                 <details
                   v-if="state === 'ready'"
                   class="proxy-rules__setup"

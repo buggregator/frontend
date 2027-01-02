@@ -30,6 +30,10 @@ export const useDeskPlaces = () => {
     return loadRouteLocation(resolved)
   }
 
+  // The address of a type may be a page of the whole width (`/mqtt`: the
+  // clients): beside its event stands the stream.
+  const listAt = (path: string) => (placeOf(router.resolve(path)) === 'list' ? path : '/')
+
   watch(
     route,
     async (to, from) => {
@@ -44,8 +48,9 @@ export const useDeskPlaces = () => {
       // A list seen before a page of the whole width is not where this came from.
       const isFromPair = !!from?.matched.length && ['list', 'detail'].includes(placeOf(from))
       const current = isFromPair ? list.value?.fullPath : undefined
-      const wanted = keptList() ?? current ?? (own && router.resolve(own).fullPath)
-      if (!wanted) return
+      const asked = keptList() ?? current ?? (own && router.resolve(own).fullPath)
+      if (!asked) return
+      const wanted = listAt(asked)
       keepList(wanted)
       if (list.value?.fullPath === wanted) return
       const loaded = await load(wanted)

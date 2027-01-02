@@ -21,11 +21,18 @@ import {
   type SmtpRuleInput
 } from '@/entities/smtp'
 import { browserUnixClock } from '@/shared/lib/formats/browser-time'
-import { useKindList } from '@/shared/lib/use-events'
+import { useEvents, useKindList } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
-import { AppButton, IconSvg, PageSide, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
+import {
+  AppButton,
+  IconSvg,
+  PageSide,
+  SegmentedControl,
+  SkeletonLoader,
+  StatusPanel
+} from '@/shared/ui'
 import { SmtpRuleEditor } from '../smtp-rule-editor'
 import { SmtpRuleRow } from '../smtp-rule-row'
 
@@ -38,7 +45,8 @@ const router = useRouter()
 
 const rulesState = useSmtpRules()
 const { rules, configRules, ownRules, state } = rulesState
-const { items: mails } = useKindList(() => EventTypes.Smtp)
+const { items: mails, load: mailsLoad, answer: mailsAnswer } = useKindList(() => EventTypes.Smtp)
+const { events } = useEvents()
 const { availableProjects } = storeToRefs(useEventsStore())
 const projects = computed(() => availableProjects.value.map((p) => p.key))
 
@@ -306,7 +314,8 @@ const crumbs = [{ label: 'Mail', to: '/smtp' }]
                       v-if="ownRules.length"
                       class="rules-page__grp"
                     >
-                      Your rules <span class="rules-page__muted rules-page__keys">Alt+↑/↓ to reorder</span>
+                      Your rules
+                      <span class="rules-page__muted rules-page__keys">Alt+↑/↓ to reorder</span>
                     </div>
                   </template>
                   <SmtpRuleRow
@@ -351,6 +360,7 @@ const crumbs = [{ label: 'Mail', to: '/smtp' }]
               :made-from="view.madeFrom"
               :projects="projects"
               :events="mails"
+              :events-answer="mailsAnswer"
               :save="saveDraft"
               @close="closeEditor"
               @saved="closeEditor"
@@ -365,7 +375,11 @@ const crumbs = [{ label: 'Mail', to: '/smtp' }]
               <div class="rules-page__card">
                 <div class="rules-page__ph">
                   <h2>
-                    What the rules did <span class="rules-page__count">{{ replies.length }}</span>
+                    What the rules did
+                    <span
+                      v-if="replies.length || mailsAnswer === 'ready'"
+                      class="rules-page__count"
+                    >{{ replies.length }}</span>
                   </h2>
                 </div>
                 <div class="rules-page__scroll">
@@ -392,6 +406,21 @@ const crumbs = [{ label: 'Mail', to: '/smtp' }]
                       </RouterLink>
                     </li>
                   </ul>
+                  <SkeletonLoader
+                    v-else-if="mailsAnswer === 'loading'"
+                    variant="card"
+                    :rows="6"
+                    aria-label="Loading replies"
+                  />
+                  <StatusPanel
+                    v-else-if="mailsAnswer === 'error'"
+                    tone="error"
+                    compact
+                    title="Could not load the mails"
+                    :text="mailsLoad.error"
+                    action-label="Try again"
+                    @action="events.getAll()"
+                  />
                   <StatusPanel
                     v-else
                     compact

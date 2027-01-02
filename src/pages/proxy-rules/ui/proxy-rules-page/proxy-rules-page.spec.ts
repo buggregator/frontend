@@ -16,7 +16,12 @@ const captured = [
 ]
 
 let dumps: unknown[] = captured
-vi.mock('@/shared/lib/use-events', () => ({ useKindList: () => ({ items: computed(() => dumps) }) }))
+const answer = ref('ready')
+const getAll = vi.fn()
+vi.mock('@/shared/lib/use-events', () => ({
+  useEvents: () => ({ events: { getAll } }),
+  useKindList: () => ({ items: computed(() => dumps), load: computed(() => ({ state: answer.value, error: 'down' })), answer })
+}))
 vi.mock('@/widgets/ui', async () => ({
   SetupGuide: (await import('@/widgets/ui/setup-guide')).SetupGuide,
   SetupHelpButton: (await import('@/widgets/ui/setup-guide')).SetupHelpButton,
@@ -73,11 +78,32 @@ const switchOf = (w: Page, name: string) =>
 describe('ProxyRulesPage', () => {
   beforeEach(() => {
     dumps = captured
+    answer.value = 'ready'
     setActivePinia(createPinia())
     vi.stubGlobal('localStorage', { getItem: () => 'shop.local', setItem: vi.fn(), removeItem: vi.fn() })
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each([['no rules', []], ['a rule', [rule('a')]]])('%s: nothing is called empty before the requests are here', async (_, rules) => {
+    dumps = []
+    answer.value = 'loading'
+    serve(rules)
+    const w = await mountAt()
+    expect(w.find('[aria-label="Loading requests"]').exists()).toBe(true)
+    expect(w.text()).not.toContain('No requests yet')
+    expect(w.find('.setup-guide').exists()).toBe(false)
+
+    answer.value = 'error'
+    await flushPromises()
+    await w.get('[role="alert"] button').trigger('click')
+    expect(getAll).toHaveBeenCalled()
+
+    answer.value = 'ready'
+    await flushPromises()
+    expect(w.text().includes('No requests yet')).toBe(rules.length > 0)
+    expect(w.find('[aria-label="Loading requests"]').exists()).toBe(false)
+  })
 
   it('«Make a rule» of a captured request opens a new rule for it', async () => {
     serve([yaml])

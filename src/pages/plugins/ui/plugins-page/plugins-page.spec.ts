@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { brokenPluginMock, failedPluginMock, pluginFileMock } from '@/entities/plugin/mocks'
+import { useEventsStore } from '@/shared/stores'
 import PluginsPage from './plugins-page.vue'
 
 const SOURCE = 'return {\n  parse = function(req)\n    local a = req.body.annotations.summary\n  end,\n}\n'
@@ -147,6 +148,18 @@ describe('PluginsPage', () => {
     listing = over
     const { page } = await open()
     expect(page.find(`[data-test="${test}"]`).exists()).toBe(true)
+  })
+
+  it('«No JSON is caught» only when the list of events is here', async () => {
+    listing = { enabled: true, dir: '/plugins', plugins: [] }
+    const { page } = await open()
+    const store = useEventsStore()
+    store.setListState('loading')
+    await flushPromises()
+    expect(page.text()).not.toContain('No JSON is caught yet')
+    store.setListState('ready')
+    await flushPromises()
+    expect(page.text()).toContain('No JSON is caught yet')
   })
 
   it('says when plugins do not outlive the container, and only when the server knows', async () => {

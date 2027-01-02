@@ -32,7 +32,10 @@ const router = useRouter()
 
 const { listing, plugins, state, load, refresh, turn, addReady, remove } = usePlugins()
 onMounted(load)
-const { ready } = useReadyPlugins(plugins, () => state.value === 'ready' && !!listing.value?.enabled)
+const { ready } = useReadyPlugins(
+  plugins,
+  () => state.value === 'ready' && !!listing.value?.enabled
+)
 
 const { items: cards } = useKindList(() => EventTypes.Plugin)
 const store = useEventsStore()
@@ -178,6 +181,7 @@ const removeCurrent = (plugin: PluginFile) => {
         <PluginsStart
           :listing="listing"
           :caught="caught"
+          :caught-known="store.feedAnswer(EventTypes.HttpDump) === 'ready'"
           :ready="ready"
           :adding="adding"
           :ports="hasPorts"

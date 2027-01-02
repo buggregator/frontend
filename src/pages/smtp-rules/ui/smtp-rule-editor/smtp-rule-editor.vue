@@ -16,8 +16,17 @@ import {
   type SmtpRuleAction,
   type SmtpRuleInput
 } from '@/entities/smtp'
+import type { FeedAnswer } from '@/shared/stores'
 import type { ServerEvent } from '@/shared/types'
-import { AppButton, IconSvg, NumberField, SegmentedControl, SelectField, SwitchField, TextField } from '@/shared/ui'
+import {
+  AppButton,
+  IconSvg,
+  NumberField,
+  SegmentedControl,
+  SelectField,
+  SwitchField,
+  TextField
+} from '@/shared/ui'
 import { SmtpRuleCheck } from '../smtp-rule-check'
 import { SmtpStageStepper } from '../smtp-stage-stepper'
 
@@ -35,13 +44,15 @@ type Props = {
   madeFrom?: string
   projects?: string[]
   events: ServerEvent<unknown>[]
+  eventsAnswer?: FeedAnswer
   save: (input: SmtpRuleInput) => Promise<unknown>
 }
 
 const props = withDefaults(defineProps<Props>(), {
   backLabel: 'Replies',
   madeFrom: '',
-  projects: () => []
+  projects: () => [],
+  eventsAnswer: 'ready'
 })
 
 const emit = defineEmits<{ close: []; saved: []; remove: []; duplicate: [] }>()
@@ -220,7 +231,10 @@ onMounted(() => {
             :id="`${id}-conds`"
             class="rule-field__label"
           >
-            Conditions <span class="rule-field__opt">{{ draft.conditions.length ? 'all must match' : 'none means every mail' }}</span>
+            Conditions
+            <span class="rule-field__opt">{{
+              draft.conditions.length ? 'all must match' : 'none means every mail'
+            }}</span>
           </p>
           <div
             v-for="(c, i) in draft.conditions"
@@ -428,6 +442,7 @@ onMounted(() => {
       <SmtpRuleCheck
         :rule="draft"
         :events="events"
+        :answer="eventsAnswer"
       />
     </div>
 

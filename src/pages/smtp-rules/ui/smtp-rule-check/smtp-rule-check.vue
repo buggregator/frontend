@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { checkRuleAgainstMails, type SmtpRuleInput } from '@/entities/smtp'
 import { browserUnixClock } from '@/shared/lib/formats/browser-time'
+import type { FeedAnswer } from '@/shared/stores'
 import type { ServerEvent } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
 
@@ -10,16 +11,23 @@ import { IconSvg } from '@/shared/ui'
 type Props = {
   rule: SmtpRuleInput
   events: ServerEvent<unknown>[]
+  // Of the server, about the stored mails.
+  answer?: FeedAnswer
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { answer: 'ready' })
 
 const check = computed(() => checkRuleAgainstMails(props.rule, props.events))
 const shown = computed(() => check.value.matched.slice(0, 5))
 
+const NONE = {
+  loading: 'Loading the stored mails…',
+  error: 'Could not load the stored mails to check the rule against',
+  ready: 'No stored mails to check the rule against yet'
+}
 const title = computed(() => {
   const c = check.value
-  if (!c.checked) return 'No stored mails to check the rule against yet'
+  if (!c.checked) return NONE[props.answer]
   if (c.unsupported) return 'Header conditions cannot be checked here'
   const { action, probability } = props.rule
   const what = { reply: 'refused', disconnect: 'cut off', accept: 'held back' }[action]
@@ -27,7 +35,9 @@ const title = computed(() => {
   if (probability === 100) return `${hits} would be ${what}`
   // An empty or wrong «How often» has its own error at the field.
   const isShare = probability >= 1 && probability < 100
-  return isShare && c.matched.length ? `${hits} match, about ${probability} % of them would be ${what}` : `${hits} match`
+  return isShare && c.matched.length
+    ? `${hits} match, about ${probability} % of them would be ${what}`
+    : `${hits} match`
 })
 
 const note = computed(() => {

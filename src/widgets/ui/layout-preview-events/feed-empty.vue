@@ -13,12 +13,14 @@ import type { FeedProps } from './use-feed-events'
 const NoPluginCards = defineAsyncComponent(() => import('./no-plugin-cards.vue'))
 
 // What stands in place of a list of events that has nothing to show, and why.
-const props = defineProps<FeedProps & { search: string; hasSticky?: boolean; skeleton?: 'card' | 'rows' }>()
+const props = defineProps<
+  FeedProps & { search: string; hasSticky?: boolean; skeleton?: 'card' | 'rows' }
+>()
 const emit = defineEmits<{ 'clear-filter': [] }>()
 
 const router = useRouter()
 const eventsStore = useEventsStore()
-const { events, searchQuery, filters: feedFilters, period } = storeToRefs(eventsStore)
+const { searchQuery, filters: feedFilters, period } = storeToRefs(eventsStore)
 
 const feedFiltersText = computed(() =>
   feedFilters.value.map((f) => `${facetLabel(f.key)} ${f.not ? '≠' : '='} ${f.value}`).join(' · ')
@@ -45,9 +47,7 @@ const nothingYet = computed(() => {
 // search are still favorites.
 const emptyView = computed(() => {
   // Of its own kind: nobody knows yet whether the server has some.
-  const { state } = eventsStore.feedLoad(props.type)
-  const isKnown = eventsStore.listState === 'loading' && events.value.length > 0
-  if (state === 'loading' && !isKnown) return 'loading'
+  if (eventsStore.feedAnswer(props.type) === 'loading') return 'loading'
   if (props.search.trim()) return 'no-match'
   if (props.favoritesOnly) return 'no-favorites'
   if (feedFilters.value.length) return 'no-feed-filter-match'
