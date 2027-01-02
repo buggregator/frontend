@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { PageFrame, useSetupValues } from '@/widgets/ui'
-import { useMqttLive } from '@/entities/mqtt'
+import { portToUse, useMqttLive } from '@/entities/mqtt'
 import { countOf } from '@/shared/lib/formats/count-text'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { RouteName } from '@/shared/types'
@@ -9,10 +9,10 @@ import { AppButton, CodeSnippet, EventNote, SegmentedControl } from '@/shared/ui
 import { useMqttStatus } from '../../lib'
 import BrokerNote from '../broker-note.vue'
 import MqttTabs from '../mqtt-tabs.vue'
-import { LANGUAGES, sampleOf, type Language } from './samples'
+import { composeOf, LANGUAGES, sampleOf, type Language } from './samples'
 
-// How to send an app through Buggregator to its broker. Only what this server
-// can do: a broker of our own comes later.
+// How to connect an app: to Buggregator as the broker, or through it to another
+// one. The server says which of the two it is now.
 usePaneTitle('Connect an MQTT app | Buggregator')
 
 const setup = useSetupValues()
@@ -24,18 +24,29 @@ const isUp = computed(() => !!status.value?.listening && upstream.value?.state =
 // A connection says that something listens there; an app that was let in says it is a broker.
 const answers = computed(() => (status.value?.online ? 'Your broker answers' : 'Something answers'))
 
-const port = computed(() => status.value?.address.port ?? 1883)
-// Seen from a container, this machine has another name.
-const broker = computed(() => (upstream.value?.address ?? 'mosquitto:1883').replace(/^(127\.0\.0\.1|localhost)(?=:)/, 'host.docker.internal'))
-const compose = computed(() => `services:
-  buggregator:
-    image: ghcr.io/buggregator/server:latest
-    ports: ["8000:8000", "${port.value}:${port.value}"]
-    environment:${port.value === 1883 ? '' : `\n      MQTT_ADDR: ":${port.value}"`}
-      MQTT_UPSTREAM: ${broker.value}`)
+// Buggregator passes all on to another broker, or was meant to; else it is the broker itself.
+const isInFront = computed(
+  () => status.value?.way === 'proxy' || status.value?.why_not === 'bad_upstream'
+)
+const port = computed(() => (status.value ? portToUse(status.value) : 1883))
+const login = computed(() => !isInFront.value && !!status.value?.password)
+
+const otherBroker = computed(() => {
+  const address =
+    status.value?.why_not === 'upstream_is_buggregator' ? null : upstream.value?.address
+  // Seen from a container, this machine has another name.
+  return (address ?? 'mosquitto:1883').replace(
+    /^(127\.0\.0\.1|localhost)(?=:)/,
+    'host.docker.internal'
+  )
+})
+const inFront = computed(() => composeOf({ port: port.value, upstream: otherBroker.value }))
+const builtIn = computed(() => composeOf({ port: port.value, login: login.value }))
 
 const language = ref<Language>('php')
-const sample = computed(() => sampleOf(language.value, setup.values.value.host, port.value))
+const sample = computed(() =>
+  sampleOf(language.value, { host: setup.values.value.host, port: port.value, login: login.value })
+)
 </script>
 
 <template>
@@ -52,9 +63,20 @@ const sample = computed(() => sampleOf(language.value, setup.values.value.host, 
         <h2 class="mqtt-connect__title">
           Connect your app
         </h2>
-        <p class="mqtt-connect__dim">
-          Give the app the address of Buggregator in place of the broker's. Nothing else changes in its code: Buggregator
-          passes everything on to your broker and keeps a copy.
+        <p
+          v-if="status"
+          class="mqtt-connect__dim"
+          data-test="mqtt-way"
+        >
+          <template v-if="isInFront">
+            Buggregator stands in front of your broker. Give the app the address of Buggregator in
+            place of the broker's. Nothing else changes in its code: Buggregator passes everything
+            on to your broker and keeps a copy.
+          </template>
+          <template v-else>
+            Buggregator is an MQTT broker itself, you need no other. Give the app its address, and
+            every message shows up here.
+          </template>
         </p>
       </header>
 
@@ -64,7 +86,10 @@ const sample = computed(() => sampleOf(language.value, setup.values.value.host, 
         data-test="mqtt-unsupported"
       >
         <b>This server does not show MQTT.</b>
-        <p>It came with a newer Buggregator server, or the module mqtt is switched off.</p>
+        <p>
+          It came with a newer Buggregator server, or the module mqtt is switched off. Update the
+          server, or switch the module on and restart.
+        </p>
       </EventNote>
       <EventNote
         v-else-if="error && !status"
@@ -93,45 +118,104 @@ const sample = computed(() => sampleOf(language.value, setup.values.value.host, 
         <p>Every app signs in there with its own login. Passwords are not kept.</p>
       </EventNote>
 
-      <CodeSnippet
-        :code="compose"
-        title="docker-compose.yml"
-        language="yaml"
-      />
-      <p class="mqtt-connect__dim">
-        <code>MQTT_UPSTREAM</code> is the address of your broker as Buggregator sees it. In Docker <code>127.0.0.1</code>
-        is the container itself: for a broker on your machine write <code>host.docker.internal</code>.
-      </p>
-
-      <div class="mqtt-connect__stack">
-        <SegmentedControl
-          v-model="language"
-          :options="LANGUAGES"
-          label="Language"
-          test-prefix="mqtt-lang-"
-        />
-        <CodeSnippet
-          :code="sample.code"
-          :title="sample.title"
-          :language="sample.language"
-        />
-      </div>
-
-      <p
-        v-if="status?.listening"
-        class="mqtt-connect__wait"
-        role="status"
+      <EventNote
+        v-if="status?.way === 'broker' && status.listening"
+        tone="info"
+        icon="check"
+        data-test="mqtt-built-in"
       >
-        <template v-if="status.clients">
-          {{ status.online ? `${countOf(status.online, 'client')} connected.` : 'Nobody is connected now.' }}
-          <RouterLink :to="{ name: RouteName.MqttConnections }">
-            Open {{ status.online ? 'them' : 'those who were' }}
-          </RouterLink>
-        </template>
-        <template v-else>
-          Waiting for the first client. This page sees it by itself.
-        </template>
-      </p>
+        <b>Buggregator is the broker, on port <code>{{ port }}</code>.</b>
+        <p v-if="status.password">
+          Apps sign in with the login of this server, set in <code>MQTT_USERNAME</code> and
+          <code>MQTT_PASSWORD</code>. Put it in place of <code>app</code> and
+          <code>secret</code> below.
+        </p>
+        <p v-else>
+          It asks for no login: whoever can reach this port can send messages and read them.
+          <code>MQTT_USERNAME</code> and <code>MQTT_PASSWORD</code> set one.
+        </p>
+      </EventNote>
+
+      <template v-if="status">
+        <CodeSnippet
+          :code="isInFront ? inFront : builtIn"
+          title="docker-compose.yml"
+          language="yaml"
+        />
+        <p
+          v-if="isInFront"
+          class="mqtt-connect__dim"
+        >
+          <code>MQTT_UPSTREAM</code> is the address of your broker as Buggregator sees it. In Docker
+          <code>127.0.0.1</code> is the container itself: for a broker on your machine write
+          <code>host.docker.internal</code>. Without <code>MQTT_UPSTREAM</code> Buggregator is the
+          broker itself.
+        </p>
+        <p
+          v-else
+          class="mqtt-connect__dim"
+        >
+          For an app in the same <code>docker-compose.yml</code> the address is
+          <code>buggregator:{{ port }}</code>.
+        </p>
+
+        <div class="mqtt-connect__stack">
+          <SegmentedControl
+            v-model="language"
+            :options="LANGUAGES"
+            label="Language"
+            test-prefix="mqtt-lang-"
+          />
+          <CodeSnippet
+            :code="sample.code"
+            :title="sample.title"
+            :language="sample.language"
+          />
+        </div>
+
+        <p
+          v-if="status.listening"
+          class="mqtt-connect__wait"
+          role="status"
+        >
+          <template v-if="status.clients">
+            {{
+              status.online
+                ? `${countOf(status.online, 'client')} connected.`
+                : 'Nobody is connected now.'
+            }}
+            <RouterLink :to="{ name: RouteName.MqttConnections }">
+              Open {{ status.online ? 'them' : 'those who were' }}
+            </RouterLink>
+          </template>
+          <template v-else>
+            Waiting for the first client. This page sees it by itself.
+          </template>
+        </p>
+
+        <section
+          v-if="!isInFront"
+          class="mqtt-connect__stack"
+          data-test="mqtt-second-way"
+        >
+          <div>
+            <h3 class="mqtt-connect__subtitle">
+              You have a broker already?
+            </h3>
+            <p class="mqtt-connect__dim">
+              Put Buggregator in front of it. It then passes everything on to your broker and keeps
+              a copy, and every app signs in there with its own login. <code>MQTT_UPSTREAM</code> is
+              the address of your broker as Buggregator sees it: for one on your machine, outside
+              Docker, write <code>host.docker.internal</code>.
+            </p>
+          </div>
+          <CodeSnippet
+            :code="inFront"
+            title="docker-compose.yml"
+            language="yaml"
+          />
+        </section>
+      </template>
     </div>
   </PageFrame>
 </template>
@@ -175,6 +259,12 @@ const sample = computed(() => sampleOf(language.value, setup.values.value.host, 
 
 .mqtt-connect__title {
   font-size: 20px;
+  font-weight: 600;
+}
+
+.mqtt-connect__subtitle {
+  margin-top: 12px;
+  font-size: 15px;
   font-weight: 600;
 }
 

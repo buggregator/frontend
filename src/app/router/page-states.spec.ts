@@ -65,7 +65,7 @@ const json = (body: unknown, status = 200) =>
 const emptyBody = (path: string) => {
   if (path === '/api/plugins') return { enabled: true, dir: '/plugins', api: 1, plugins: [] }
   if (path === '/api/plugin-series') return { series: [] }
-  if (path === '/api/mqtt/status') return { enabled: true, way: 'none', listening: false, why_not: null, address: { port: null }, upstream: null, clients: 0 }
+  if (path === '/api/mqtt/status') return { enabled: true, way: 'none', listening: false, why_not: 'off', address: { port: null }, upstream: null, clients: 0 }
   if (path === '/api/xdebug') return { enabled: false, sessions: [] }
   return { data: [], meta: { total: 0 }, total: 0, facets: {}, rules: [], items: [], buckets: [] }
 }

@@ -1,7 +1,7 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mqttMessage, mqttNoBroker, mqttTopic, mqttTopicMock, mqttTopicsMock } from '@/entities/mqtt/mocks'
+import { mqttMessage, mqttOffMock, mqttTopic, mqttTopicMock, mqttTopicsMock } from '@/entities/mqtt/mocks'
 import { useEventsStore } from '@/shared/stores'
 import { asked, handlers, json, openPage, publish, serve, setWide } from '../testing'
 import MqttTopicsPage from './mqtt-topics-page.vue'
@@ -233,7 +233,7 @@ describe('when there is nothing, or nothing works', () => {
   }
   it('says which of them it is', async () => {
     expect(await panel({ topics: [] })).toMatch(/No topic in this project.*How to connect/)
-    expect(await panel({ status: mqttNoBroker, topics: [] })).toContain('No broker is set')
+    expect(await panel({ status: mqttOffMock, topics: [] })).toContain('The MQTT port is switched off')
     expect(await panel({ over: () => json({ message: 'database is locked' }, 500) })).toMatch(/Could not load the MQTT topics.*Try again/)
     expect(await panel({ over: () => null })).toContain('This server does not show MQTT')
   })

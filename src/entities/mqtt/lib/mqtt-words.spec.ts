@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  mqttBreak, mqttBrokerDown, mqttClient, mqttDetail, mqttDetailMock, mqttNoBroker, mqttPacket, mqttPacketMock, mqttSays, mqttStatusMock
+  mqttBreak, mqttBrokerDown, mqttClient, mqttDetail, mqttDetailMock, mqttOffMock, mqttPacket, mqttPacketMock, mqttSays, mqttStatusMock
 } from '../mocks'
+import type { MqttStatus } from '../types'
 import { breakWords, clientEnd, clientTrouble, isSignInRefused } from './break-words'
-import { clientState, clientTraffic, closedPort, linkRows, subState, upstreamTrouble } from './client-words'
+import { clientState, clientTraffic, closedPort, linkRows, portToUse, subState, upstreamTrouble } from './client-words'
 import { codeHelp, codeTag, codeText } from './code-words'
 import { bytesFacts, contentText, packetRows } from './packet-facts'
 import { ackWord, contentLine, packetLine, senderText } from './packet-words'
@@ -112,7 +113,7 @@ describe('a client', () => {
 
 it('the port and the broker: says what is wrong, and nothing when nothing is', () => {
   expect(closedPort(mqttStatusMock)).toBeNull()
-  expect(closedPort(mqttNoBroker)?.title).toBe('No broker is set')
+  expect(closedPort(mqttOffMock)?.title).toBe('The MQTT port is switched off')
   expect(closedPort({ ...mqttStatusMock, listening: false, why_not: 'port_taken' })?.title).toBe('Port 1883 is taken')
   for (const why_not of ['not_allowed', 'bad_upstream', 'upstream_is_buggregator', 'off', null] as const) {
     expect(closedPort({ ...mqttStatusMock, listening: false, why_not })?.text).toBeTruthy()
@@ -121,6 +122,11 @@ it('the port and the broker: says what is wrong, and nothing when nothing is', (
   expect(upstreamTrouble(null)).toBe('')
   expect(upstreamTrouble({ ...mqttStatusMock.upstream!, state: null })).toBe('')
   expect(upstreamTrouble(mqttBrokerDown.upstream)).toBe('connection refused')
+})
+
+it('the port to use: the open one, or another when it cannot be had', () => {
+  const at = (port: number | null, why_not: MqttStatus['why_not'] = null) => portToUse({ ...mqttStatusMock, why_not, address: { port } })
+  expect([at(1999), at(null, 'off'), at(1883, 'port_taken'), at(1000, 'not_allowed')]).toEqual([1999, 1883, 1884, 1883])
 })
 
 describe('packets', () => {

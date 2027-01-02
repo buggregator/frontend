@@ -10,10 +10,15 @@ const at = (s: number) => `2027-01-01T11:20:${String(s).padStart(2, '0')}.000Z`
 export const mqttStatusMock: MqttStatus = {
   enabled: true, way: 'proxy', listening: true, why_not: null, address: { port: 1883 },
   upstream: { address: 'mosquitto:1883', tls: false, state: 'answers', error: null, checked_at: at(4) },
-  open_to_network: true, clients: 6, online: 3, topics: 17, messages: 2140, dropped: 0, max_messages: 1000
+  password: false, open_to_network: true, clients: 6, online: 3, topics: 17, messages: 2140, dropped: 0, max_messages: 1000
 }
-export const mqttNoBroker: MqttStatus = {
-  ...mqttStatusMock, way: 'none', listening: false, address: { port: null }, upstream: null, clients: 0, online: 0
+// Without MQTT_UPSTREAM: Buggregator is the broker itself.
+export const mqttBuiltInMock: MqttStatus = { ...mqttStatusMock, way: 'broker', upstream: null }
+export const mqttOffMock: MqttStatus = {
+  ...mqttBuiltInMock, way: 'none', listening: false, why_not: 'off', address: { port: null }, open_to_network: false, clients: 0, online: 0
+}
+export const mqttPortTakenMock: MqttStatus = {
+  ...mqttBuiltInMock, listening: false, why_not: 'port_taken', open_to_network: false, clients: 0, online: 0
 }
 export const mqttBrokerDown: MqttStatus = {
   ...mqttStatusMock, online: 0, upstream: { ...mqttStatusMock.upstream!, state: 'refused', error: 'dial tcp: connection refused' }

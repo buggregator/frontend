@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mqttBrokerDown, mqttClientsMock, mqttDetailMock, mqttNoBroker, mqttStatusMock } from '@/entities/mqtt/mocks'
+import { mqttBrokerDown, mqttClientsMock, mqttDetailMock, mqttOffMock, mqttPortTakenMock, mqttStatusMock } from '@/entities/mqtt/mocks'
 import { useEventsStore } from '@/shared/stores'
 import { asked, handlers, json, openPage, publish, serve, setWide } from '../testing'
 import MqttConnectionsPage from './mqtt-connections-page.vue'
@@ -90,9 +90,9 @@ describe('when there is nothing, or nothing works', () => {
   it('nobody yet: where to connect to', async () => {
     expect(await panel({ status: { ...mqttStatusMock, clients: 0 }, clients: [] })).toMatch(/No client has connected yet.*:1883.*How to connect/)
   })
-  it('no broker, a port that is taken: the cause, not «nobody yet»', async () => {
-    expect(await panel({ status: mqttNoBroker, clients: [] })).toContain('No broker is set')
-    expect(await panel({ status: { ...mqttNoBroker, why_not: 'port_taken', address: { port: 1883 } }, clients: [] })).toContain('Port 1883 is taken')
+  it('a port that is off or taken: the cause, not «nobody yet»', async () => {
+    expect(await panel({ status: mqttOffMock, clients: [] })).toContain('The MQTT port is switched off')
+    expect(await panel({ status: mqttPortTakenMock, clients: [] })).toContain('Port 1883 is taken')
   })
   it('a failed load can be tried again; an older server is named', async () => {
     expect(await panel({ over: () => json({ message: 'database is locked' }, 500) })).toMatch(/database is locked.*Try again/)

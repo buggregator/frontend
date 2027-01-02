@@ -20,7 +20,7 @@ export enum EventTypes {
   Plugin = "plugin",
   // A failed call to an MCP server, or one that did not start.
   Mcp = "mcp",
-  // A client of the MQTT broker behind Buggregator.
+  // A client of the MQTT broker: of Buggregator, or of the one behind it.
   Mqtt = "mqtt",
 }
 
