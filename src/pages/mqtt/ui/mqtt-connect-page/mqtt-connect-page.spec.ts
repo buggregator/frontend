@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { mqttBrokerDown, mqttBuiltInMock, mqttOffMock, mqttPortTakenMock, mqttStatusMock } from '@/entities/mqtt/mocks'
+import { mqttBrokerDown, mqttBuiltInMock, mqttClientsMock, mqttOffMock, mqttPortTakenMock, mqttStatusMock } from '@/entities/mqtt/mocks'
 import { handlers, json, openPage, publish, serve } from '../testing'
 import MqttConnectPage from './mqtt-connect-page.vue'
 
@@ -103,6 +103,18 @@ it('the module is switched off: only its state still answers', async () => {
   expect(page.get('[data-test="mqtt-unsupported"]').text()).toContain('the module mqtt is switched off')
   expect(page.find('pre').exists()).toBe(false)
   expect(page.find('[data-test="mqtt-closed"]').exists()).toBe(false)
+})
+it('the server came back with the module off: nothing of before stays', async () => {
+  let isOff = false
+  const page = await open({ status: mqttBuiltInMock, over: () => (isOff ? { enabled: false } : undefined) })
+  expect(page.find('[data-test="mqtt-built-in"]').exists()).toBe(true)
+  isOff = true
+  // News of a client makes the page read at once.
+  publish('mqtt.tick', { clients: [mqttClientsMock[0]], topics: [], more: false })
+  await flushPromises()
+  expect(page.find('[data-test="mqtt-unsupported"]').exists()).toBe(true)
+  expect(page.find('[data-test="mqtt-built-in"]').exists()).toBe(false)
+  expect(page.find('pre').exists()).toBe(false)
 })
 it('promises nothing that is not built', async () => {
   expect((await open()).text()).not.toMatch(/soon|WebSocket|8883/i)

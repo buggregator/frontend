@@ -57,7 +57,7 @@ export const upstreamTrouble = (upstream: MqttUpstream | null | undefined) =>
   !upstream?.state || upstream.state === 'answers' ? '' : UPSTREAM[upstream.state]
 
 /** Another port to propose when this one cannot be had. */
-const freePort = (port: number) => (port < 1024 ? 1883 : port + 1)
+const freePort = (port: number) => (port < 1024 || port === 65535 ? 1883 : port + 1)
 
 /** The port for an app to use: the one that is open, or the one to open. */
 export const portToUse = ({ why_not, address }: MqttStatus) => {

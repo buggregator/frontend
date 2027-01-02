@@ -25,9 +25,11 @@ export const useMqttStatus = () => {
       error.value = ''
       isUnsupported.value = false
     } catch (e) {
-      // What is known stays: the next reading tries again.
+      // What is known stays: the next reading tries again. But not when the
+      // server came back without the module.
       error.value = e instanceof Error ? e.message : String(e)
       isUnsupported.value = e instanceof ApiError && e.unsupported
+      if (isUnsupported.value) status.value = null
     }
   })
   const put = (now: MqttStatusNotice) => {
