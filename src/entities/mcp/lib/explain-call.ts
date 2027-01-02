@@ -4,7 +4,7 @@ import { durationText, isByHand } from './call-words'
 
 export type CallNote = { tone: 'err' | 'warn' | 'info'; icon?: IconName; title: string; text: string }
 
-const PROTOCOL: Record<McpExplainKey, string> = {
+export const PROTOCOL_WORDS: Record<McpExplainKey, string> = {
   unknown_tool: 'There is no tool with this name.',
   invalid_params: 'The server did not accept the parameters.',
   header_mismatch: 'The header names one tool, the body names another.',
@@ -34,7 +34,7 @@ export const explainCall = ({ call, explain }: McpCallDetail): CallNote | null =
       tone: 'err',
       icon: 'blocked',
       title: said(`Error of the protocol${code ? `, ${code}` : ''}.`, reach),
-      text: said(explain && PROTOCOL[explain.key], isBefore && 'Usually the code is to blame, not the model.')
+      text: said(explain && PROTOCOL_WORDS[explain.key], isBefore && 'Usually the code is to blame, not the model.')
     }
   }
   if (state === 'tool_error') {

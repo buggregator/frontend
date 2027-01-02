@@ -8,11 +8,13 @@ const own = (args: Args, name: string) => (Object.prototype.hasOwnProperty.call(
 // The arguments of one call: fields by the schema, or JSON. One value behind
 // both, so nothing is lost on the way from one to the other; what a field
 // cannot hold is JSON in its place, and what has no field is sent as it is.
-export const createArgsEditor = (schema: () => unknown) => {
+// `start`: what it holds at first. `check`: what else is wrong with a value.
+type Options = { start?: Args; check?: (value: unknown) => string }
+export const createArgsEditor = (schema: () => unknown, { start = {}, check = () => '' }: Options = {}) => {
   const drawn = computed(() => drawSchema(schema()))
   const state = reactive({
     mode: 'form' as 'form' | 'json',
-    value: {} as Args,
+    value: start,
     json: '{}',
     // As typed, until the fields are filled anew.
     texts: new Map<string, string>(),
@@ -28,15 +30,22 @@ export const createArgsEditor = (schema: () => unknown) => {
   const fields = computed(() =>
     (drawn.value.fields ?? []).map((field) => {
       const isMissing = state.isTried && field.isRequired && own(state.value, field.name) === undefined
-      return { ...field, kind: kindOf(field), text: textOf(field), error: wrongIn(field) || (isMissing ? 'This one must be there.' : '') }
+      return { ...field, kind: kindOf(field), text: textOf(field), error: wrongIn(field) || check(own(state.value, field.name)) || (isMissing ? 'This one must be there.' : '') }
     })
   )
-  const jsonError = computed(() => (state.mode === 'json' ? parseArgs(state.json).error : ''))
-  // Sent too, though no field shows them.
-  const others = computed(() => {
-    const shown = drawn.value.fields?.map(({ name }) => name) ?? []
-    return Object.keys(state.value).filter((name) => !shown.includes(name))
+  const jsonError = computed(() => {
+    if (state.mode !== 'json') return ''
+    const { value, error } = parseArgs(state.json)
+    return error || check(value)
   })
+  // Sent too, though no field shows them.
+  const othersIn = (value: Args) => {
+    const shown = drawn.value.fields?.map(({ name }) => name) ?? []
+    return Object.keys(value).filter((name) => !shown.includes(name))
+  }
+  const others = computed(() => othersIn(state.value))
+  // Wrong, and no field would show it.
+  const isWrongUnseen = (value: Args) => othersIn(value).some((name) => check(own(value, name)))
 
   const fill = (value: Args) => {
     state.value = value
@@ -67,7 +76,7 @@ export const createArgsEditor = (schema: () => unknown) => {
       return true
     }
     const { value } = parseArgs(state.json)
-    if (!value || !drawn.value.fields) return false
+    if (!value || !drawn.value.fields || isWrongUnseen(value)) return false
     fill(value)
     state.mode = 'form'
     return true
@@ -75,7 +84,7 @@ export const createArgsEditor = (schema: () => unknown) => {
   /** What to send; null while something in it is wrong. */
   const read = (): Args | null => {
     state.isTried = true
-    if (state.mode === 'json') return parseArgs(state.json).value
+    if (state.mode === 'json') return jsonError.value ? null : parseArgs(state.json).value
     return fields.value.some(({ error }) => error) ? null : state.value
   }
 
@@ -102,6 +111,7 @@ export const createArgsEditor = (schema: () => unknown) => {
       const field = drawn.value.fields?.find((f) => f.name === name)
       if (field) type(field, text)
     })
+    if (isWrongUnseen(state.value)) toJson()
   }, { immediate: true })
 
   return reactive({ state, drawn, fields, others, jsonError, type, setJson, switchTo, read })

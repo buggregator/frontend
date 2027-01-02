@@ -6,7 +6,7 @@ import {
 } from '@/entities/mcp'
 import { AppButton, EventNote, SearchField, SegmentedControl, SelectField } from '@/shared/ui'
 import type { ServerKey, useMcpLists } from '../../lib'
-import ServerKeyField from './server-key-field.vue'
+import { ServerKeyField } from '../tool-caller'
 
 // What a server offers: whose, which list, when it was asked for, and the rows.
 type Props = {

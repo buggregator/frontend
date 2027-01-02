@@ -1,6 +1,9 @@
 // The answers of /api/mcp (design #14759, section 2). Times are RFC 3339,
 // durations milliseconds; a field that does not apply is null.
 
+import type { McpCan } from './list-types'
+
+export * from './finding-types'
 export * from './list-types'
 
 export type McpCallState =
@@ -99,8 +102,18 @@ export type McpAnswer = {
 
 export type McpLogLine = { at_ms: number; level: string; logger: string | null; text: string }
 
+// Whether a person may make this call again, and with what.
+export type McpRepeat = McpCan & {
+  // As the server marks the tool now; null: it does not say.
+  destructive: boolean | null
+  // hidden: some values are ***. cut: too long to be kept whole. none: contents are not kept.
+  arguments: 'whole' | 'hidden' | 'cut' | 'none'
+}
+
 export type McpCallDetail = {
   call: McpCall
+  // Absent on a server that cannot call.
+  repeat?: McpRepeat
   request: { arguments: unknown; size: number; truncated: boolean; hidden: string[] }
   answer: McpAnswer | null
   questions: McpQuestion[]
@@ -232,9 +245,9 @@ export type McpTimelineRow = {
   id: string
   // The row it hangs under.
   parent: string | null
-  kind: 'call' | 'inside' | 'error'
+  kind: 'model' | 'call' | 'inside' | 'error'
   title: string
-  // The server of a call.
+  // The server of a call, whose model it is.
   sub: string | null
   start_ms: number
   // 0: a moment. null: a call that still runs.
@@ -244,13 +257,23 @@ export type McpTimelineRow = {
   tie: McpTie | null
   call_id: string | null
   event: { type: string; id: string } | null
+  // Of a request to the model; none of them on a server before #15132.
+  genai_call_id?: string | null
+  model?: string | null
+  // `cached` is a part of `in`.
+  tokens?: { in: number | null; cached: number | null; out: number | null } | null
+  // The answer of the model that asked for this call. id: exact.
+  asked_by?: { row: string; tie: 'id' | 'guess' } | null
 }
 
 export type McpTimeline = {
   run: McpRunInfo
   total_ms: number
-  // none: the requests to the model are not part of it.
-  model: string
+  // none: the requests to the model are not part of it. traces: only spans told of them.
+  model: 'none' | 'proxy' | 'traces'
+  // off: the module of LLM calls. no_id: the agent does not say what asked for a call.
+  // not_seen: it does, but its requests did not pass Buggregator.
+  model_why_not?: 'off' | 'no_id' | 'not_seen' | null
   rows: McpTimelineRow[]
   truncated: boolean
 }

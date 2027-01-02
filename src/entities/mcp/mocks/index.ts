@@ -1,5 +1,5 @@
 import type {
-  McpCall, McpCallDetail, McpClient, McpInside, McpInsideItem, McpRun, McpServer, McpServerDetail, McpStart, McpStatus, McpTimeline,
+  McpCall, McpCallDetail, McpClient, McpInside, McpInsideItem, McpRepeat, McpRun, McpServer, McpServerDetail, McpStart, McpStatus, McpTimeline,
   McpTimelineRow
 } from '../types'
 
@@ -187,10 +187,17 @@ export const mcpStatusMock: McpStatus = {
   base_url: 'http://127.0.0.1:8000/mcp/'
 }
 
+/** Whether the page may offer a call once more. */
+export const mcpRepeat = ({ service, server }: McpCall, over: Partial<McpRepeat> = {}): McpRepeat => {
+  const no = service ? 'service' : server.transport === 'stdio' ? 'program' : null
+  return { can: !no, why_not: no, key: no ? 'none' : 'in_memory', destructive: null, arguments: 'whole', ...over }
+}
+
 export const mcpDetail = (call: McpCall, over: Partial<McpCallDetail> = {}): McpCallDetail => {
   const text = call.answer_start ?? ''
   return {
     call,
+    repeat: mcpRepeat(call),
     request: {
       arguments: call.args_start ? JSON.parse(call.args_start) : null,
       size: call.bytes_in,
@@ -352,6 +359,27 @@ const payRows = (tie: 'trace' | 'time'): McpTimelineRow[] => [
     duration_ms: 0, is_error: true, tie, event: { type: 'sentry', id: 'ev-error' }
   })
 ]
+const modelRow = (id: string, over: Partial<McpTimelineRow>): McpTimelineRow => timelineRow({
+  id: `model:${id}`, kind: 'model', title: 'claude-opus-5-6', sub: 'anthropic', model: 'claude-opus-5-6', genai_call_id: id,
+  tokens: { in: 21400, cached: 21000, out: 120 }, ...over
+})
+/** The same run when the model was seen: by = 'guess' for a model that only counts its calls. */
+export const mcpModelTimelineMock = (by: 'id' | 'guess' = 'id'): McpTimeline => {
+  const asked: Record<string, string> = { 'call:call-PAID': 'model:m1', 'call:call-pay': 'model:m2' }
+  const calls = payRows('trace').map((row) => ({
+    ...row, start_ms: row.start_ms + 2000, asked_by: asked[row.id] ? { row: asked[row.id], tie: by } : null
+  }))
+  const rows = [
+    modelRow('m1', { start_ms: 0, duration_ms: 1900 }),
+    calls[0],
+    modelRow('m2', { start_ms: 2100, duration_ms: 2700, tokens: { in: 21900, cached: null, out: 96 } }),
+    ...calls.slice(1),
+    modelRow('m3', { start_ms: 5000, duration_ms: 400, is_error: true, word: '529', tokens: null }),
+    modelRow('m4', { start_ms: 5500, duration_ms: 2100 })
+  ]
+  const run = { ...mcpRunsMock[1], by: 'model', title: 'Pay order 77 and tell me how it went', chat_id: 'm1', duration_ms: 7600 } as const
+  return { run, total_ms: 7600, model: 'proxy', model_why_not: null, rows, truncated: false }
+}
 /** GET /api/mcp/runs/{id}/timeline: the run of the payment with what was inside, the others with their calls alone. */
 export const mcpTimelineMock = (id: string, tie: 'trace' | 'time' = 'trace'): McpTimeline | null => {
   const run = mcpRunsMock.find((r) => r.id === id)
@@ -366,4 +394,5 @@ export const mcpTimelineMock = (id: string, tie: 'trace' | 'time' = 'trace'): Mc
   const total = Math.max(run.duration_ms, ...rows.map((row) => row.start_ms + (row.duration_ms ?? 0)))
   return { run, total_ms: id === 'run-pay' ? 5100 : total, model: 'none', rows, truncated: false }
 }
+export * from './findings'
 export * from './lists'

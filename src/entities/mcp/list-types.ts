@@ -4,7 +4,7 @@ import type { McpCall, McpServer } from './types'
 // #15060). They read what is stored; only a refresh and a call ask the server.
 
 // Why Buggregator does not do it itself.
-export type McpWhyNot = 'program' | 'old_sse' | 'not_connected' | 'forward_off' | 'repeat_off'
+export type McpWhyNot = 'program' | 'old_sse' | 'not_connected' | 'forward_off' | 'repeat_off' | 'service'
 export type McpCan = { can: boolean; why_not: McpWhyNot | null; key: 'in_memory' | 'none' }
 
 // Every entry. Of a list kept by names only there is the name, the size and the use.
@@ -68,5 +68,7 @@ export type McpRefreshed = {
 // For one request only: nobody keeps them.
 export type McpHeaders = Record<string, string>
 export type McpToolCall = { server: string; tool: string; arguments: Record<string, unknown>; confirm?: true; headers?: McpHeaders }
+// Without arguments: those of the kept call, to the letter.
+export type McpRepeatCall = { call_id: string; arguments?: Record<string, unknown>; confirm?: true; headers?: McpHeaders }
 export type McpReply = { action: 'accept' | 'decline' | 'cancel'; content?: Record<string, unknown> }
 export type McpSent = { call: McpCall }

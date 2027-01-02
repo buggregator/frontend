@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatDate, useFormats } from '@/shared/lib/formats'
-import { CopyButton, EventNote, JsonTreeView, KeyValues, SectionCard } from '@/shared/ui'
+import { AppButton, CopyButton, EventNote, JsonTreeView, KeyValues, SectionCard } from '@/shared/ui'
 import { answerFacts } from '../../lib/answer-facts'
 import { clientName, durationText, isByHand, isOpen } from '../../lib/call-words'
 import { changedArgs, explainCall } from '../../lib/explain-call'
@@ -18,6 +18,8 @@ type Props = {
   linkTo: (id: string) => RouteLocationRaw
   isSaving?: boolean
   serverTo?: RouteLocationRaw
+  // Absent: nothing to repeat.
+  repeatTo?: RouteLocationRaw
 }
 const props = defineProps<Props>()
 const emit = defineEmits<{ download: [] }>()
@@ -74,6 +76,15 @@ const headers = computed(() =>
         {{ call.name || call.method }}
       </h2>
       <CallState :call="call" />
+      <AppButton
+        v-if="repeatTo"
+        class="call-detail__repeat"
+        icon="repeat"
+        :to="repeatTo"
+        data-test="mcp-repeat"
+      >
+        Repeat with a change
+      </AppButton>
     </header>
 
     <EventNote
@@ -231,6 +242,10 @@ const headers = computed(() =>
       outline: none;
     }
   }
+}
+
+.call-detail__repeat {
+  margin-left: auto;
 }
 
 .call-detail__said {

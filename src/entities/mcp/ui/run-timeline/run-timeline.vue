@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
 import { SectionCard } from '@/shared/ui'
 import { durationText } from '../../lib/call-words'
-import { barOf, timelineLines, timelineScale, type TimelineLine } from '../../lib/timeline-rows'
+import { answerLine, askedLine, barOf, modelAnswers, timelineLines, timelineScale, type TimelineLine } from '../../lib/timeline-rows'
 import type { McpTimeline } from '../../types'
 
 // The calls of a run on one scale of time, each with what happened inside the
-// server under it. An exact tie is a full bar, a guess a dashed one.
+// server under it, and the answers of the model between them. An exact tie is a
+// full bar, a guess a dashed one.
 type Props = {
   timeline: McpTimeline
   // Only this call and what was inside.
@@ -20,16 +21,23 @@ defineSlots<{ open(props: { line: TimelineLine }): unknown }>()
 
 const { formatDuration } = useFormats()
 
-const KINDS = { call: 'MCP call', inside: 'Inside the server', error: 'Error inside the server' } as const
+const KINDS = { model: 'Request to the model', call: 'MCP call', inside: 'Inside the server', error: 'Error inside the server' } as const
 const kindOf = (line: TimelineLine) => KINDS[line.kind] ?? line.kind
 
 const lines = computed(() => timelineLines(props.timeline.rows, props.callId))
 const scale = computed(() => timelineScale(lines.value, props.timeline.total_ms, !props.callId))
+// Of the whole run: the numbers stay when one call is looked at alone.
+const answers = computed(() => modelAnswers(props.timeline.rows))
+const subOf = (line: TimelineLine) =>
+  line.kind === 'model'
+    ? answerLine(line, answers.value)
+    : [line.tie === 'time' && 'looks related', line.sub || kindOf(line)].filter(Boolean).join(', ')
 const rows = computed(() =>
   lines.value.map((line) => ({
     line,
     bar: barOf(line, scale.value),
-    sub: [line.tie === 'time' && 'looks related', line.sub || kindOf(line)].filter(Boolean).join(', '),
+    sub: subOf(line),
+    asked: askedLine(line, answers.value),
     took: line.duration_ms === null ? 'running' : line.duration_ms ? durationText(line.duration_ms) : ''
   }))
 )
@@ -42,7 +50,8 @@ const axis = computed(() =>
 const kinds = computed(() => (Object.keys(KINDS) as (keyof typeof KINDS)[]).filter((k) => lines.value.some((l) => l.kind === k)))
 const ties = computed(() => ({
   trace: lines.value.some((l) => l.tie === 'trace'),
-  time: lines.value.some((l) => l.tie === 'time')
+  time: lines.value.some((l) => l.tie === 'time'),
+  asked: lines.value.some((l) => l.asked_by?.tie === 'guess')
 }))
 const toggle = (id: string) => (openId.value = openId.value === id ? '' : id)
 </script>
@@ -65,7 +74,7 @@ const toggle = (id: string) => (openId.value = openId.value === id ? '' : id)
       </div>
       <ol aria-label="The run, by time">
         <li
-          v-for="{ line, bar, sub, took } in rows"
+          v-for="{ line, bar, sub, asked, took } in rows"
           :key="line.id"
           class="run-timeline__item"
           :class="[`run-timeline__item--${line.kind}`, { 'run-timeline__item--bad': line.is_error, 'run-timeline__item--guess': line.tie === 'time' }]"
@@ -84,7 +93,10 @@ const toggle = (id: string) => (openId.value = openId.value === id ? '' : id)
               <span class="run-timeline__kind" />
               <span class="run-timeline__words">
                 <b>{{ line.title }}</b>
-                <span>{{ sub }}</span>
+                <span>{{ sub }}<template v-if="asked">, <span
+                  class="run-timeline__asked"
+                  :class="{ 'run-timeline__asked--guess': line.asked_by?.tie === 'guess' }"
+                >{{ asked }}</span></template></span>
               </span>
             </span>
             <span
@@ -118,6 +130,7 @@ const toggle = (id: string) => (openId.value = openId.value === id ? '' : id)
           v-if="ties.time"
           class="run-timeline__item--guess"
         ><i />a guess by time</span>
+        <span v-if="ties.asked"><span class="run-timeline__asked--guess">looks asked for</span>a guess by the name of the tool</span>
       </p>
       <p
         v-if="timeline.truncated"
@@ -135,6 +148,10 @@ const toggle = (id: string) => (openId.value = openId.value === id ? '' : id)
 
   container-type: inline-size;
   font-size: 13px;
+}
+
+.run-timeline__item--model {
+  --k: var(--type-profiler);
 }
 
 .run-timeline__item--call {
@@ -251,23 +268,28 @@ const toggle = (id: string) => (openId.value = openId.value === id ? '' : id)
 .run-timeline__words {
   min-width: 0;
 
-  b,
-  span {
+  > b,
+  > span {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  b {
+  > b {
     font-weight: 600;
   }
 
-  span {
+  > span {
     color: var(--text-3);
     font-size: 12px;
     line-height: 1.3;
   }
+}
+
+.run-timeline__asked--guess {
+  text-decoration: underline dashed;
+  text-underline-offset: 2px;
 }
 
 .run-timeline__kind {

@@ -36,6 +36,7 @@ const McpCallsPage = () => mcpPages().then((m) => m.McpCallsPage)
 const McpTimelinePage = () => mcpPages().then((m) => m.McpTimelinePage)
 const McpServersPage = () => mcpPages().then((m) => m.McpServersPage)
 const McpToolsPage = () => mcpPages().then((m) => m.McpToolsPage)
+const McpProblemsPage = () => mcpPages().then((m) => m.McpProblemsPage)
 const McpConnectPage = () => mcpPages().then((m) => m.McpConnectPage)
 // Talks of apps with an MQTT broker (server module mqtt): its own chunk.
 const mqttPages = () => import('@/pages/mqtt')
@@ -189,6 +190,12 @@ export const routes = [
     path: '/mcp-servers/tools',
     name: RouteName.McpTools,
     component: McpToolsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/problems',
+    name: RouteName.McpProblems,
+    component: McpProblemsPage,
     meta: forUsers
   },
   {

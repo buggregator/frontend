@@ -2,7 +2,6 @@
 import { useDebounceFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { PageFrame } from '@/widgets/ui'
 import { EntryDetail, isOpen, listEntries, useMcpLive } from '@/entities/mcp'
 import { useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -10,10 +9,10 @@ import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
-import { useMcpLists, useMcpServers, useServerKey, useToolCall, useToolsQuery } from '../../lib'
+import { useListedTool, useMcpLists, useMcpServers, useServerKey, useToolCall, useToolsQuery } from '../../lib'
+import McpFrame from '../mcp-frame.vue'
 import McpState from '../mcp-state.vue'
-import McpTabs from '../mcp-tabs.vue'
-import ToolCaller from './tool-caller.vue'
+import { ToolCaller } from '../tool-caller'
 import ToolsList from './tools-list.vue'
 
 // What the MCP servers offer, and calling a tool without an agent (#15062,
@@ -48,7 +47,7 @@ const { isWide, shownId } = useShown(name, () => firstName.value)
 const entry = computed(() => entries.value.find(({ id }) => id === shownId.value))
 
 const tool = computed(() => (kind.value === 'tools' ? lists.value?.tools.data.find((t) => t.name === shownId.value) : undefined))
-const toolCall = useToolCall(serverId, tool)
+const toolCall = useToolCall(useListedTool(serverId, tool))
 const serverKey = useServerKey(serverId, computed(() => server.value?.target))
 
 // The use of a tool is counted by the server: read again when agents pause.
@@ -73,14 +72,10 @@ const ONE = { tools: 'tool', resources: 'resource', prompts: 'prompt' } as const
 </script>
 
 <template>
-  <PageFrame
-    title="MCP"
+  <McpFrame
+    :current="RouteName.McpTools"
     heading="MCP tools"
   >
-    <template #tabs>
-      <McpTabs :current="RouteName.McpTools" />
-    </template>
-
     <div class="rules-page">
       <McpState
         :state="state"
@@ -155,7 +150,7 @@ const ONE = { tools: 'tool', resources: 'resource', prompts: 'prompt' } as const
         </template>
       </ListPanes>
     </div>
-  </PageFrame>
+  </McpFrame>
 </template>
 
 <style lang="scss" scoped>
