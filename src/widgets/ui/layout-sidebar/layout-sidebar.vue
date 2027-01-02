@@ -12,7 +12,7 @@ import { useSeenEvents } from '@/shared/lib/use-seen-events'
 import { useSettingsStore, useProfileStore, useEventsStore, useKindTotals } from '@/shared/stores'
 import { type EventType, EventTypes, LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar, UserAvatar } from '@/shared/ui'
-import { MENU_ENTRIES, ProjectMenu, UserMenu } from '../menu'
+import { MENU_ENTRIES, ProjectMenu, UserMenu, warmUpProjects, warmUpUser } from '../menu'
 import { observabilityTabOf, observabilityTotal } from '../observability-tabs/observability-tabs'
 import { isKindActive, kindLinkLabel, type KindNavItem } from './kind-nav'
 import LiveControl from './live-control.vue'
@@ -381,6 +381,8 @@ const kindNewBadge = (item: KindNavItem) => {
             :aria-expanded="isVisibleProjects"
             :aria-label="projectSwitcherLabel"
             :title="activeProject.name"
+            @pointerenter="warmUpProjects"
+            @focus="warmUpProjects"
             @click="toggleProjects"
           >
             <ProjectAvatar
@@ -718,8 +720,10 @@ const kindNewBadge = (item: KindNavItem) => {
           aria-haspopup="true"
           :aria-expanded="isVisibleProfile"
           aria-label="User profile menu"
+          @pointerenter="warmUpUser"
+          @focus="warmUpUser"
           @click="toggleProfileDropdown"
-          @keydown.enter="toggleProfileDropdown"
+          @keydown.enter.prevent="toggleProfileDropdown"
           @keydown.space.prevent="toggleProfileDropdown"
         >
           <UserAvatar

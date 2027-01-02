@@ -18,6 +18,12 @@ const TYPED_KEYS: InjectionKey<() => string> = Symbol('typed keys')
 export const useTypedKeys = () => inject(TYPED_KEYS, () => '')()
 
 /**
+ * Fetches the code of a window ahead: for `pointerenter` and `focus` of what
+ * opens it. A failure here is no error yet: opening asks again.
+ */
+export const warmUp = (load: () => Promise<unknown>) => () => void load().catch(() => {})
+
+/**
  * A window (dialog, list, menu) in a chunk of its own, mounted when it opens.
  * Until the chunk is here the page behind gets no key: a letter meant for the
  * window would act on the page, and «x» deletes an event. Text goes to the
