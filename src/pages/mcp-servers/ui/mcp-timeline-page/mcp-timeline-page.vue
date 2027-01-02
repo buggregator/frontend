@@ -80,9 +80,12 @@ const openOther = async (row: string) => {
   button?.focus()
 }
 
+// The list may still hold runs that are gone: none of them is opened twice.
+const goneRuns = new Set<string>()
 useMovedRun(shownId, open, (to) => {
-  if (!pickedId.value) firstId.value = to || (runs.value.find(({ id }) => id !== shownId.value)?.id ?? '')
-  else if (to) router.replace({ query: { run: to } })
+  goneRuns.add(shownId.value)
+  if (!pickedId.value) firstId.value = to || (runs.value.find(({ id }) => !goneRuns.has(id))?.id ?? '')
+  else if (to) router.replace({ query: { ...route.query, run: to } })
 })
 
 // What stands in the address while the scale is «one call».

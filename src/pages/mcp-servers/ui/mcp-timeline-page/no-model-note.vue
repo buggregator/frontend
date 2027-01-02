@@ -1,17 +1,21 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { clientName, type McpTimeline } from '@/entities/mcp'
+import type { McpTimeline } from '@/entities/mcp'
 import { RouteName } from '@/shared/types'
 
 // Why the answers of the model are not on the line, and how to get them there.
 const props = defineProps<{ timeline: McpTimeline }>()
 
 const why = computed(() => props.timeline.model_why_not)
-const reason = computed(() => why.value && {
-  off: 'The module genai, which reads them, is switched off on this server.',
-  no_id: `${clientName(props.timeline.run.client)} does not say which answer of the model asked for a call. Claude Code does.`,
-  not_seen: 'The agent talks to the model past Buggregator. Send these requests through it too, and they stand here between the calls.'
-}[why.value])
+const reason = computed(() => {
+  const { client } = props.timeline.run
+  const isClaude = client?.name === 'claude-code'
+  return why.value && {
+    off: 'The module genai, which reads them, is switched off on this server.',
+    no_id: `These calls do not say which answer of the model asked for them.${isClaude ? '' : ' Those of Claude Code do.'}`,
+    not_seen: 'The requests of the agent to the model did not pass Buggregator, or were deleted. Send them through it, and they stand here between the calls.'
+  }[why.value]
+})
 </script>
 
 <template>

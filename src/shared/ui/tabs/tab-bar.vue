@@ -80,7 +80,8 @@ const reveal = (smooth: boolean) => {
 }
 
 onMounted(() => nextTick(() => reveal(false)))
-watch([selected, () => props.tabs.length], () => nextTick(() => reveal(true)))
+// A number that comes later moves the tabs too.
+watch([selected, () => props.tabs.map(({ count }) => count ?? '').join()], () => nextTick(() => reveal(true)))
 
 defineExpose({ focusSelected: focusCurrent })
 </script>

@@ -8,6 +8,12 @@ const PAUSE_MS = 5000
 // From one page of the section to the next the number stays.
 const known = shallowRef<{ project?: string; count: number }>({ count: 0 })
 
+/** The page of problems tells the others what it sees. */
+export const rememberProblems = (project: string | undefined, count: number) => (known.value = { project, count })
+/** What was last known: nobody is asked. */
+export const useKnownProblems = (project: Ref<string | undefined>) =>
+  computed(() => (known.value.project === project.value ? known.value.count : 0))
+
 /** Of the problems a person has not hidden; 0 also while nobody knows. */
 export const useProblemCount = (project: Ref<string | undefined>) => {
   const api = useMcpApi()
@@ -19,10 +25,10 @@ export const useProblemCount = (project: Ref<string | undefined>) => {
       // An older server, or a broken one: the page itself says so.
       () => null
     )
-    if (count !== null && asked === project.value) known.value = { project: asked, count }
+    if (count !== null && asked === project.value) rememberProblems(asked, count)
   })
   watch(project, read, { immediate: true })
   useMcpLive({ changed: read, project: () => project.value, also: ['mcp.server'], pause: PAUSE_MS })
 
-  return computed(() => (known.value.project === project.value ? known.value.count : 0))
+  return useKnownProblems(project)
 }

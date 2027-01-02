@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { RouteName } from '@/shared/types'
-import { mcpInsideMock, mcpServer, mcpServerMock, mcpServersMock, mcpStart, mcpTimelineMock } from '../mocks'
+import { mcpInsideMock, mcpModelTimelineMock, mcpServer, mcpServerMock, mcpServersMock, mcpStart, mcpTimelineMock } from '../mocks'
 import { insideLink } from './inside-link'
 import { endText, nameError, sortServers, startFailure, tellingLine, urlError } from './server-words'
-import { barOf, causeOf, tellingCall, timelineLines, timelineScale } from './timeline-rows'
+import { answerLine, barOf, causeOf, modelAnswers, tellingCall, timelineLines, timelineScale } from './timeline-rows'
 
 describe('servers', () => {
   it('those in trouble first, then by name', () => {
@@ -76,6 +76,13 @@ describe('the timeline', () => {
   it('a call that still runs reaches the end', () => {
     const [line] = timelineLines([{ ...rows[0], start_ms: 2550, duration_ms: null }])
     expect(barOf(line, { from: 0, length: 5100 })).toEqual({ left: 50, width: 50, isMoment: false })
+  })
+
+  it('an answer with a certain call and a guessed one tells of the guess', () => {
+    const rows = mcpModelTimelineMock().rows.map((row) =>
+      row.id === 'call:call-PAID' ? { ...row, asked_by: { row: 'model:m2', tie: 'guess' as const } } : row)
+    const answer = rows.find(({ id }) => id === 'model:m2')!
+    expect(answerLine(answer, modelAnswers(rows))).toBe('answer 2, asked for 2 calls, 1 by a guess')
   })
 
   it('the cause: an exception before the request that failed', () => {

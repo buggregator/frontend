@@ -59,7 +59,7 @@ const onMute = async ({ key }: McpFinding, muted: boolean) => {
   <McpFrame
     :current="RouteName.McpProblems"
     heading="MCP problems"
-    :problems="count"
+    counts
   >
     <div class="rules-page">
       <McpState

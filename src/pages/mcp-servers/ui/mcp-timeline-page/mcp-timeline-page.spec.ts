@@ -216,8 +216,8 @@ describe('McpTimelinePage', () => {
     })
 
     it.each([
-      ['not_seen', 'past Buggregator', true],
-      ['no_id', 'does not say which answer', false],
+      ['not_seen', 'did not pass Buggregator, or were deleted', true],
+      ['no_id', 'These calls do not say which answer', false],
       ['off', 'switched off', false],
       [undefined, 'Requests to the model are not on the line', false]
     ] as const)('without the model it says why and what to do: %s', async (why, text, isHelped) => {
@@ -246,8 +246,8 @@ describe('McpTimelinePage', () => {
       page.unmount()
     })
 
-    it('the calls moved to the run of their question: the page goes with them', async () => {
-      const { page, router } = await openPage(McpTimelinePage, PAY)
+    it('the calls moved to the run of their question: the page goes with them, the one call stays alone', async () => {
+      const { page, router } = await openPage(McpTimelinePage, `${PAY}&call=call-pay`)
       timelineOf = (id) => (id === 'run-pay' ? null : mcpModelTimelineMock())
       serve((path) => {
         if (path === 'status') return mcpStatusMock
@@ -258,8 +258,8 @@ describe('McpTimelinePage', () => {
         return detail && { ...detail, call: { ...detail.call, run_id: 'run-question' } }
       })
       await comes('mcp.changed')
-      expect(router.currentRoute.value.query).toEqual({ run: 'run-question' })
-      expect(page.findAll('[data-row]')).toHaveLength(8)
+      expect(router.currentRoute.value.query).toEqual({ run: 'run-question', call: 'call-pay' })
+      expect(page.findAll('[data-row]')).toHaveLength(3)
       page.unmount()
     })
 
@@ -275,6 +275,16 @@ describe('McpTimelinePage', () => {
       await comes('mcp.changed')
       expect(page.get('[aria-current="true"]').attributes('data-run')).toBe('run-pay')
       expect(page.findAll('[data-row]')).toHaveLength(4)
+      page.unmount()
+    })
+
+    it('runs that were gone before they were read are passed over, each once', async () => {
+      const gone = ['run-now', 'run-pay']
+      timelineOf = (id) => (gone.includes(id) ? null : mcpTimelineMock(id))
+      const { page } = await openPage(McpTimelinePage, '/mcp-servers/timeline')
+      await flushPromises()
+      expect(page.get('[aria-current="true"]').attributes('data-run')).toBe('run-script')
+      expect(asked.filter((one) => gone.some((id) => one.includes(`/${id}/`)))).toHaveLength(2)
       page.unmount()
     })
   })

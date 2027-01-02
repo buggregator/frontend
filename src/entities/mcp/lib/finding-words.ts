@@ -20,7 +20,11 @@ export type FindingWords = {
 
 const num = (n: number) => n.toLocaleString('en-US')
 const words = (...parts: (string | number | boolean | null | undefined)[]) => parts.filter(Boolean).join(' ')
-const valueText = (value: unknown) => (typeof value === 'string' ? `«${value}»` : JSON.stringify(value))
+// The server cuts a longer value there, and makes a text of it.
+const CUT_AT = 199
+const isCut = (value: unknown) => typeof value === 'string' && value.length >= CUT_AT
+const valueText = (value: unknown) =>
+  typeof value === 'string' ? `«${value}${isCut(value) && !value.endsWith('…') ? '…' : ''}»` : JSON.stringify(value)
 
 const THINGS: Record<string, string> = { 'resources/read': 'resource', 'prompts/get': 'prompt' }
 
@@ -34,8 +38,8 @@ const endOf = ({ signal, exit_code: code, end_seen: isSeen, lived_ms: lived }: M
   const end = signal ? `Ended by ${signal}` : code !== null ? `Exit code ${code}` : 'Ended'
   return `${words(end, after && `after ${after}`)}.`
 }
-const oftenOf = ({ starts, failed_starts: failed }: McpFacts['did_not_start']) =>
-  starts > 1 && `${failed} of the last ${starts} starts ended badly.`
+const oftenOf = ({ starts, failed_starts: failed, end_seen: isSeen }: McpFacts['did_not_start']) =>
+  isSeen && starts > 1 && `${failed} of the last ${starts} starts ended badly.`
 
 const SAY: { [K in McpFindingKind]: Say<K> } = {
   did_not_start: (f, { server, sure }) => ({
@@ -92,7 +96,7 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
     return {
       icon: isLost ? 'plug-off' : 'error',
       title: isLost ? `${name} got no answer` : `${name} fails`,
-      text: words(isLost ? 'The connection or the program ended first.' : how, f.worked_call_id && 'The next call in that run went well.'),
+      text: words(isLost ? 'The connection or the program ended first.' : how, f.worked_call_id && 'A later call of it in that run went well.'),
       said: f.text ?? '',
       proof: `${count === 1 ? 'One call ended like this.' : `${num(count)} calls ended in the same way.`}${byHand}`
     }
@@ -130,7 +134,8 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
     icon: 'clock',
     title: `${name} takes up to ${durationText(f.slowest_ms)}`,
     text: words(
-      `${num(count)} of ${countOf(f.calls_total, 'call')} ${count === 1 ? 'was' : 'were'} slow, usually ${durationText(f.median_ms)}.`,
+      `${num(count)} of ${countOf(f.calls_total, 'call')} ${count === 1 ? 'was' : 'were'} slow.`,
+      count > 1 && `The slow ones usually take ${durationText(f.median_ms)}.`,
       f.progress && 'It reports its progress.'
     ),
     proof: `Measured. Slow means ${durationText(f.slow_ms)} or more, set by mcp_debug.slow_ms.`
@@ -173,7 +178,7 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
   costly_unused: (f, _, name) => ({
     icon: 'cut',
     title: `${name} costs more than it gives`,
-    text: `Its description takes about ${countOf(f.tokens_about, 'token')} of the ${num(f.server_tokens_about)} of the whole server, and no agent has called it yet.`,
+    text: `Its description takes about ${countOf(f.tokens_about, 'token')} of the ${num(f.server_tokens_about)} of the whole server, and no call of it is kept.`,
     proof: `Characters divided by four. Never called: in the ${countOf(f.calls_of_server, 'call')} of this server that are kept.`
   })
 }
@@ -193,7 +198,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 export const findingFix = (finding: McpFinding): DiffLine[] => {
   if (finding.kind !== 'wrong_argument') return []
   const { argument, schema, worked, worked_missing: isLeftOut, sent_missing: wasLeftOut } = finding.facts
-  if (!isObject(schema) || isLeftOut || wasLeftOut || 'enum' in schema || 'examples' in schema) return []
+  if (!isObject(schema) || isLeftOut || wasLeftOut || isCut(worked) || 'enum' in schema || 'examples' in schema) return []
   const line = (value: object) => `${JSON.stringify(argument)}: ${JSON.stringify(value)}`
   return [{ text: line(schema), is: 'was' }, { text: line({ ...schema, examples: [worked] }), is: 'now' }]
 }

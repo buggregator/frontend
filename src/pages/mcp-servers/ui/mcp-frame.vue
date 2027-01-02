@@ -5,21 +5,21 @@ import { PageFrame } from '@/widgets/ui'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { Tabs } from '@/shared/ui'
-import { useProblemCount } from '../lib'
+import { useKnownProblems, useProblemCount } from '../lib'
 
 // The frame of every page of the MCP section: its tabs, and on them how many
 // problems there are.
 type Props = {
   current: RouteName
   heading?: string
-  // The page that lists the problems knows their number itself.
-  problems?: number
+  // The page lists the problems: it counts them itself.
+  counts?: boolean
 }
 const props = defineProps<Props>()
 
 const { activeProjectKey } = storeToRefs(useEventsStore())
-const asked = props.problems === undefined ? useProblemCount(computed(() => activeProjectKey.value)) : null
-const count = computed(() => props.problems ?? asked?.value ?? 0)
+const project = computed(() => activeProjectKey.value)
+const count = props.counts ? useKnownProblems(project) : useProblemCount(project)
 const tabCounts = computed((): Record<string, number> => {
   const counts: Record<string, number> = {}
   if (count.value) counts[RouteName.McpProblems] = count.value

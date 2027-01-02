@@ -17,8 +17,9 @@ export const useMovedRun = (shownId: Ref<string>, { detail, isDeleted }: Opened,
   })
   watch(isDeleted, async (isGone) => {
     const gone = shownId.value
-    // One that was never on screen: a link to a run of long ago.
-    if (!isGone || last.run !== gone) return
+    if (!isGone) return
+    // Never on screen: nobody knows its calls.
+    if (last.run !== gone) return moved('')
     const now = await api.call(last.call).then(({ call }) => call.run_id, () => '')
     if (shownId.value === gone) moved(now === gone ? '' : now)
   })

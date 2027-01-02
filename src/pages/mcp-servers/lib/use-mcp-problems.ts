@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { useMcpApi, type McpFinding, type McpFindings } from '@/entities/mcp'
 import { ApiError } from '@/shared/lib/api-request'
 import { oneAtATime } from '@/shared/lib/one-at-a-time'
+import { rememberProblems } from './use-problem-count'
 
 const NOTHING: McpFindings = { data: [], meta: { calls: 0, truncated: false, left_out: 0 } }
 
@@ -71,14 +72,19 @@ export const useMcpProblems = (project: Ref<string | undefined>) => {
   const shown = computed(() => answer.value.data.filter((one) => !one.muted))
   const only = (isSure: boolean) => shown.value.filter(({ sure }) => sure === isSure)
 
+  const count = computed(() => shown.value.length)
+
   watch(project, load, { immediate: true })
+  watch([state, count], () => {
+    if (state.value === 'ready' || state.value === 'empty') rememberProblems(project.value, count.value)
+  })
 
   return {
     state, error, busy,
     sure: computed(() => only(true)),
     guesses: computed(() => only(false)),
     hidden: computed(() => answer.value.data.filter((one: McpFinding) => one.muted)),
-    count: computed(() => shown.value.length),
+    count,
     meta: computed(() => answer.value.meta),
     load, refresh, mute
   }

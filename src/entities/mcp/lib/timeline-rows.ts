@@ -72,8 +72,11 @@ export const answerLine = ({ id, is_error: isError }: Pick<McpTimelineRow, 'id' 
   if (isError) return 'request to the model, no answer'
   const asked = calls.get(id) ?? []
   const what = asked.length === 1 ? asked[0].title : countOf(asked.length, 'call')
-  const how = asked.every(({ isGuess }) => isGuess) ? 'looks like it asked for' : 'asked for'
-  return `answer ${numbers.get(id)}${asked.length ? `, ${how} ${what}` : ''}`
+  const guesses = asked.filter(({ isGuess }) => isGuess).length
+  const isAllGuess = guesses === asked.length
+  const how = isAllGuess ? 'looks like it asked for' : 'asked for'
+  const some = guesses && !isAllGuess ? `, ${guesses} by a guess` : ''
+  return `answer ${numbers.get(id)}${asked.length ? `, ${how} ${what}${some}` : ''}`
 }
 
 /** «asked for in answer 2» of a call; '' where nobody knows. */

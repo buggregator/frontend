@@ -35,8 +35,20 @@ describe('the words of a problem', () => {
       title: 'pay_order fails', text: 'The tool itself said no.', said: 'Payment failed', proof: '3 calls ended in the same way.'
     })
     expect(textOf(mcpFinding('failed', {}, { state: 'lost' }))).toContain('got no answer')
-    expect(textOf(mcpFinding('failed', {}, { worked_call_id: 'x' }))).toContain('The next call in that run went well')
+    expect(textOf(mcpFinding('failed', {}, { worked_call_id: 'x' }))).toContain('A later call of it in that run went well')
     expect(textOf(mcpFinding('failed', {}, { source: 'form' }))).toContain('Called by hand')
+  })
+
+  it('the end nobody saw is not called a bad one; the median is that of the slow calls', () => {
+    expect(textOf(mcpFinding('did_not_start', { sure: false }, { end_seen: false, exit_code: null }))).not.toContain('ended badly')
+    expect(textOf(mcpFinding('slow', { count: 12 }))).toContain('12 of 12 calls were slow. The slow ones usually take 9.0 s.')
+    expect(textOf(mcpFinding('slow', { count: 1 }, { calls_total: 20 }))).not.toContain('usually')
+  })
+
+  it('a value the server cut: the sentence shows that, and it is no example for the schema', () => {
+    const cut = mcpFinding('wrong_argument', {}, { worked: 'x'.repeat(200) })
+    expect(textOf(cut)).toContain('x…»')
+    expect(findingFix(cut)).toEqual([])
   })
 
   it('an argument: what was sent and what worked, also when one of them was not there', () => {
