@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { AppButton, IconSvg, useCopyCode } from '@/shared/ui'
 import { SetupHelpPanel } from '../setup-guide'
 import type { Channel } from './channels'
@@ -41,7 +42,7 @@ const statusText = computed(
 )
 const countText = computed(() => {
   if (props.count === null || props.channel.state === 'off') return ''
-  const n = props.parts || `${props.count} ${props.count === 1 ? 'event' : 'events'}`
+  const n = props.parts || plainCountOf(props.count, 'event')
   return props.recent ? `${n} · just now` : n
 })
 </script>

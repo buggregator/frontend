@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { countOf } from '@/entities/genai'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton, IconSvg } from '@/shared/ui'
 
 // Over the end of the text: what waits below, or what could not load.

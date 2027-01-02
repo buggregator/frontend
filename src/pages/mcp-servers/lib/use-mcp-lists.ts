@@ -1,5 +1,6 @@
 import { ref, shallowRef, watch, type Ref } from 'vue'
-import { countOf, problemOf, useMcpApi, type McpHeaders, type McpListKind, type McpProblem, type McpRefreshed } from '@/entities/mcp'
+import { problemOf, useMcpApi, type McpHeaders, type McpListKind, type McpProblem, type McpRefreshed } from '@/entities/mcp'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { useOpened } from '@/shared/lib/opened'
 
 const WORDS: Record<McpListKind, string> = { tools: 'tool', resources: 'resource', prompts: 'prompt' }

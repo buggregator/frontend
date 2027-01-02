@@ -1,13 +1,10 @@
+import { sizeUpTo } from '@/shared/lib/formats/size-kinds'
 import type { HttpDump } from '../../types'
 
 // frontend#422: Trap keeps only the start of a long request (trap#418) and
 // says so in the payload. A request without these flags is whole.
 
-export const formatBytes = (n: number): string => {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`
-}
+export const formatBytes = (n: number): string => sizeUpTo(n, 'MB')
 
 // Trap counts bytes, the body here is text: count it back in bytes.
 const byteLength = (s: string) => new TextEncoder().encode(s).length

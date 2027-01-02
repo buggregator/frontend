@@ -2,8 +2,16 @@
 import { computed, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import {
-  countOf, EntryRow, findEntries, startedText, whyNotText, type ListEntry, type McpListKind, type McpLists, type McpServer
+  EntryRow,
+  findEntries,
+  startedText,
+  whyNotText,
+  type ListEntry,
+  type McpListKind,
+  type McpLists,
+  type McpServer
 } from '@/entities/mcp'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton, EventNote, SearchField, SegmentedControl, SelectField } from '@/shared/ui'
 import type { ServerKey, useMcpLists } from '../../lib'
 import { ServerKeyField } from '../tool-caller'

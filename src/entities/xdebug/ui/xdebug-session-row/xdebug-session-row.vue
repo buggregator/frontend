@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { browserClock } from '@/shared/lib/formats/browser-time'
 import { AppButton, IconSvg } from '@/shared/ui'
 import { isFinished, isLive, sessionTitle, shortFile } from '../../lib/xdebug-format'
 import type { XdebugSession } from '../../types'
@@ -24,10 +25,7 @@ const badge = computed(() => {
   return s.state
 })
 
-const started = computed(() => {
-  const d = props.session.started_at ? new Date(props.session.started_at) : null
-  return d && !Number.isNaN(d.getTime()) ? d.toLocaleTimeString([], { hour12: false }) : ''
-})
+const started = computed(() => browserClock(props.session.started_at))
 </script>
 
 <template>

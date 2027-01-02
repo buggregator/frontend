@@ -1,24 +1,24 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { countOf, numberText } from '@/shared/lib/formats/count-text'
 import { type Fact, FactLine } from '@/shared/ui'
-import { countOf, formatCost, formatMs, formatTokenSums } from '../../lib'
+import { formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIPercentiles, GenAITotals } from '../../types'
 
 // The totals of the chats on screen, in one line. What a sum leaves out (calls
 // without a price or token counts) stands next to it. Default slot: a control.
 const props = defineProps<{ total: GenAITotals }>()
 
-const n = (value: number) => value.toLocaleString('en-US')
 const range = (p: GenAIPercentiles) => `${formatMs(p.p50)}, p95 ${formatMs(p.p95)}`
 
 const facts = computed<Fact[]>(() => {
   const t = props.total
-  const failed = t.errors ? `${n(t.errors)}, ${Math.round((100 * t.errors) / t.calls)}%` : ''
+  const failed = t.errors ? `${numberText(t.errors)}, ${Math.round((100 * t.errors) / t.calls)}%` : ''
   const noTokens = t.untokened_calls ? `, ${t.untokened_calls} not reported` : ''
   const noPrice = t.unpriced_calls ? `, ${countOf(t.unpriced_calls, 'call')} without price` : ''
   return [
-    { label: 'Chats', value: n(t.chats) },
-    { label: 'Calls', value: n(t.calls) },
+    { label: 'Chats', value: numberText(t.chats) },
+    { label: 'Calls', value: numberText(t.calls) },
     { label: 'Failed', value: failed, tone: 'err' },
     { label: 'Tokens in / out', value: `${formatTokenSums(t)}${noTokens}` },
     {

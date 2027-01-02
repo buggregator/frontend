@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { EventNote } from '@/shared/ui'
-import { plural } from '../../lib/sms-fact-rows'
 import { missingFieldName, savesParts, type SmsFacts } from '../../lib/sms-facts'
 import { invisibleName } from '../../lib/sms-parts'
 import type { SmsPayload } from '../../types'
@@ -30,7 +30,7 @@ const saving = computed(() => {
   return {
     lead: `${count.parts} parts cost ${TIMES[count.parts] ?? count.parts} times one SMS.`,
     without: count.foreign.map((c) => invisibleName(c) ?? c).join(' '),
-    fits: plain.parts === 1 ? 'one' : plural(plain.parts, 'part')
+    fits: plain.parts === 1 ? 'one' : plainCountOf(plain.parts, 'part')
   }
 })
 </script>

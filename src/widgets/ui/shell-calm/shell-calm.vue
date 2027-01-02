@@ -117,11 +117,6 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
   display: none;
 }
 
-// The header has said it already.
-.calm-page.settings-page .event-detail__header {
-  display: none;
-}
-
 .calm__column {
   display: flex;
   flex: 1;

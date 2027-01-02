@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref } from 'vue'
+import { plainCountOf, wordOf } from '@/shared/lib/formats/count-text'
 import { conversationOf, toolNamesOf } from '../../lib'
 import type { GenAICallDetail } from '../../types'
 import { GenaiLabel } from '../genai-label'
@@ -39,7 +40,7 @@ const showEarlier = async () => {
   >
     <h3 class="call-conversation__title">
       Sent
-      <span>{{ sentCount }} {{ sentCount === 1 ? 'message' : 'messages' }}</span>
+      <span>{{ plainCountOf(sentCount, 'message') }}</span>
     </h3>
     <MessageBlock
       v-for="(message, i) in view.system"
@@ -53,7 +54,7 @@ const showEarlier = async () => {
       class="call-conversation__omitted"
     >
       {{ call.omitted_messages }} earlier
-      {{ call.omitted_messages === 1 ? 'message' : 'messages' }} not stored
+      {{ wordOf(call.omitted_messages, 'message') }} not stored
     </p>
     <button
       v-if="view.earlier.length && !isAll"

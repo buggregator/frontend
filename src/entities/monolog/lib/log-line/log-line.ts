@@ -1,3 +1,4 @@
+import { clock } from '@/shared/lib/formats/clock'
 import type { Monolog } from '../../types'
 
 type Bag = Record<string, unknown>
@@ -33,13 +34,10 @@ export const monologContextSummary = (context: unknown, max = 3, maxValue = 32):
     .map(({ name, value }) => `${name}=${value}`)
     .join(' ')
 
-const pad = (n: number, size = 2) => String(n).padStart(size, '0')
-
 // 14:02:11.482 in local time; the receive time when the record has no date.
 export const monologClock = (datetime: string | undefined, fallbackSeconds: number): string => {
   const parsed = datetime ? Date.parse(datetime) : NaN
-  const d = new Date(Number.isNaN(parsed) ? fallbackSeconds * 1000 : parsed)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
+  return clock(Number.isNaN(parsed) ? fallbackSeconds * 1000 : parsed, 'ms')
 }
 
 const json = (value: unknown) => {

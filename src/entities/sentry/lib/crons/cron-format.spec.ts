@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeCrontab, describeSchedule, formatClock, formatRelative, knownTimeZone } from './cron-format'
+import { describeCrontab, describeSchedule } from './cron-format'
 
 describe('describeCrontab', () => {
   it.each([
@@ -52,43 +52,5 @@ describe('describeSchedule', () => {
   it('no schedule (a ping job before it gets one)', () => {
     expect(describeSchedule(null)).toEqual({ words: 'No schedule', expr: '' })
     expect(describeSchedule({ type: '', value: '' })).toEqual({ words: 'No schedule', expr: '' })
-  })
-})
-
-describe('formatRelative', () => {
-  const now = Date.parse('2026-11-21T14:12:00Z')
-  it.each([
-    ['2026-11-21T14:11:50Z', 'just now'],
-    ['2026-11-21T14:10:00Z', '2 min ago'],
-    ['2026-11-21T14:15:00Z', 'in 3 min'],
-    ['2026-11-21T09:12:00Z', '5 h ago'],
-    ['2026-11-18T14:12:00Z', '3 d ago']
-  ])('%s → %s', (iso, text) => {
-    expect(formatRelative(iso, now)).toBe(text)
-  })
-
-  it('nothing for no time or a bad one', () => {
-    expect(formatRelative(null, now)).toBe('')
-    expect(formatRelative('soon', now)).toBe('')
-  })
-})
-
-describe('formatClock', () => {
-  const now = Date.parse('2026-11-21T14:12:00Z')
-
-  it('the time alone today, with the date another day', () => {
-    expect(formatClock('2026-11-21T14:10:05.000Z', 'UTC', now)).toBe('14:10')
-    expect(formatClock('2026-11-21T14:10:05.000Z', 'UTC', now, true)).toBe('14:10:05')
-    expect(formatClock('2026-11-20T02:30:00.000Z', 'UTC', now)).toBe('20 Nov 02:30')
-  })
-
-  it('in the monitor time zone', () => {
-    expect(formatClock('2026-11-21T02:00:00.000Z', 'Europe/Berlin', now)).toBe('03:00')
-  })
-
-  it('an unknown time zone falls back to UTC', () => {
-    expect(knownTimeZone('Mars/Base')).toBe('UTC')
-    expect(knownTimeZone('')).toBe('UTC')
-    expect(formatClock('2026-11-21T14:10:00.000Z', 'Mars/Base', now)).toBe('14:10')
   })
 })

@@ -2,12 +2,28 @@
 import { computed, ref, toRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { eventLink } from '@/shared/lib/event-link'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { fromNow } from '@/shared/lib/formats/date-time'
 import { EventTypes } from '@/shared/types'
 import { AppButton, AppDialog, CopyButton, EventTag, IconSvg, SectionCard, SegmentedControl, StatusPanel, type IconName } from '@/shared/ui'
 import {
-  askToMakeGreen, capital, changeLine, chartNames, chartTitle, checkName, failuresCount, failuresOf, greenLine, longResult, MOST_RUNS,
-  numberOf, plural, runFacts, runTone, useCheckRuns, useRunCard, whenText
+  askToMakeGreen,
+  capital,
+  changeLine,
+  chartNames,
+  chartTitle,
+  checkName,
+  failuresCount,
+  failuresOf,
+  greenLine,
+  longResult,
+  MOST_RUNS,
+  numberOf,
+  runFacts,
+  runTone,
+  useCheckRuns,
+  useRunCard,
+  whenText
 } from '../../lib'
 import type { Check, RunTone } from '../../types'
 import RunChart from '../run-chart/run-chart.vue'
@@ -304,7 +320,7 @@ const removeNow = async () => {
       :title="`Delete the history of ${fullName}?`"
       width="sm"
     >
-      <p>The numbers of {{ plural(check.runs, 'run') }} go for good. The cards that are still kept stay.</p>
+      <p>The numbers of {{ countOf(check.runs, 'run') }} go for good. The cards that are still kept stay.</p>
       <p
         v-if="removeError"
         role="alert"

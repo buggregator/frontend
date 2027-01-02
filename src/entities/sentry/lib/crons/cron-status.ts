@@ -1,3 +1,4 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import type { IconName } from '@/shared/ui'
 import type { CronCheckIn, CronMonitor, CronRunStatus } from '../../types'
@@ -119,7 +120,7 @@ export const historyStrip = (m: CronMonitor, now: number) => {
   if (n === 0) summary = 'no runs yet'
   else if (parts.length) summary = `${parts.join(', ')} of last ${n}`
   else if (count('ok') === n) summary = n === 1 ? '1 run, OK' : `${n} runs, all OK`
-  else summary = `${n} ${n === 1 ? 'run' : 'runs'}, no failures`
+  else summary = `${plainCountOf(n, 'run')}, no failures`
 
   return { cells, summary, bad: parts.length > 0 }
 }

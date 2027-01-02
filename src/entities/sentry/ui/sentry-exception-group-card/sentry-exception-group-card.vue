@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
 import { RouteName } from '@/shared/types'
 import { EventTag, type TagTone } from '@/shared/ui'
@@ -58,7 +59,7 @@ const hint = computed(
     <span
       class="exc-group__count"
       :title="String(group.count)"
-    >{{ count }}<span class="sr-only">{{ group.count === 1 ? ' time' : ' times' }}</span></span>
+    >{{ count }}<span class="sr-only">{{ ` ${wordOf(group.count, 'time')}` }}</span></span>
     <span class="exc-group__what">
       <span
         class="exc-group__name"

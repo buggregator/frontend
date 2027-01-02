@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { formatDate } from '@/shared/lib/formats/date-time'
 import type { NormalizedEvent } from '@/shared/types'
 import { EventTag, EventView } from '@/shared/ui'
 import { senderName } from '../../lib/phone'
 import { rowTime } from '../../lib/phone-history'
-import { plural } from '../../lib/sms-fact-rows'
 import type { SmsMeta, SmsPayload } from '../../types'
 import { SmsCutProbe } from '../sms-phones'
 import SmsNotes from './sms-notes.vue'
@@ -56,7 +56,7 @@ const date = computed(() =>
         {{ payload.gateway }}
       </EventTag>
       <EventTag v-if="facts.count.parts">
-        {{ plural(facts.count.parts, 'part') }}
+        {{ plainCountOf(facts.count.parts, 'part') }}
       </EventTag>
       <time
         v-if="date"

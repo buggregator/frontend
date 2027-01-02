@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { EventNote } from '@/shared/ui'
 import { findLongestCall } from '../../lib/find-longest-call'
 import { longestWait } from '../../lib/longest-wait'
@@ -45,7 +46,7 @@ const showWait = async () => {
       v-if="wait"
       data-test="trace-wait"
     >
-      <b>{{ wait.percent }}% of the time is one function:</b> <code>{{ wait.func }}</code>, {{ wait.count.toLocaleString('en-US') }} {{ wait.count === 1 ? 'call' : 'calls' }}.
+      <b>{{ wait.percent }}% of the time is one function:</b> <code>{{ wait.func }}</code>, {{ countOf(wait.count, 'call') }}.
       <button
         type="button"
         class="trace-page-tree__show"

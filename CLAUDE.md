@@ -62,9 +62,9 @@ Stories располагаются **рядом с компонентом** (col
 ```
 src/
 ├── shared/ui/
-│   └── badge-number/
-│       ├── badge-number.vue
-│       └── badge-number.stories.ts      # title: "Shared/BadgeNumber"
+│   └── copy-button/
+│       ├── copy-button.vue
+│       └── copy-button.stories.ts       # title: "Shared/CopyButton"
 ├── entities/
 │   └── ray/ui/
 │       └── ray-page/
@@ -85,7 +85,7 @@ src/
 
 | Слой FSD    | Формат title                                                               | Пример                      |
 | ----------- | -------------------------------------------------------------------------- | --------------------------- |
-| `shared/ui` | `Shared/{ComponentName}`                                                   | `"Shared/BadgeNumber"`      |
+| `shared/ui` | `Shared/{ComponentName}`                                                   | `"Shared/CopyButton"`       |
 | `entities`  | `Screens/{Entity}/{ComponentName}` или `Entities/{Entity}/{ComponentName}` | `"Screens/Ray/RayPage"`     |
 | `widgets`   | `Widgets/{ComponentName}`                                                  | `"Widgets/LayoutSidebar"`   |
 | `pages`     | `Screens/{Page}/{ComponentName}`                                           | `"Screens/Login/LoginPage"` |
@@ -114,20 +114,20 @@ export const Default: StoryObj<typeof MyComponent> = {
 
 ```typescript
 export default {
-  title: 'Shared/BadgeNumber',
-  component: BadgeNumber,
+  title: 'Shared/FactLine',
+  component: FactLine,
   render: (args) => ({
     setup() {
       return { args }
     },
-    components: { BadgeNumber },
+    components: { FactLine },
     template: `
-      <BadgeNumber v-bind="args">
+      <FactLine v-bind="args">
         <button>Button</button>
-      </BadgeNumber>
+      </FactLine>
     `
   })
-} as Meta<typeof BadgeNumber>
+} as Meta<typeof FactLine>
 ```
 
 #### Event handlers через actions
@@ -224,8 +224,8 @@ export const Failed: StoryObj<typeof StatusPanel> = {
 - Пустой экран раздела (первый запуск) — `<SetupGuide section-id="…">` из слоя страницы, как в Sentry Exceptions. Текст справки — в `setup-help.json`. Исключение — Mock server: там `MockStart` («Which API does your app call?»), справка открывается кнопкой с книгой.
 - «Ничего не найдено» и ошибки — `StatusPanel`; загрузка — `SkeletonLoader`.
 - Иконка — только `IconSvg` (`src/shared/ui/icon-svg`), никогда символ («→», «✕», «+ New», эмодзи). Новая — путь 24 × 24 в `icons.ts`, одно значение — одно имя. Размер — `size`: `xs`, `sm`, `md`. Следит ESLint-правило `buggregator/no-text-icons` (`eslint-rules/`); если это правда текст, отключи его для строки и напиши причину.
-- Списки «название — значение» — `TableBase` / `TableBaseRow`; блоки с заголовком — `EventDetailSection`; поле фильтра — `SearchBar`; шапка страницы события — `EventDetailLayout`.
-- Размеры и длительности — `formatFileSize`, `formatDuration`; фокус в диалоге — `useDialogFocus`.
+- Списки «название — значение» — `TableBase` / `TableBaseRow`; блоки с заголовком — `EventDetailSection`; поле фильтра — `SearchBar`.
+- Время, длительность, размер и счёт слов — только функции `shared/lib/formats` (`clock`, `clockOrDay`, `fromNow`, `formatRelative`, `durationText`, `formatFileSize`, `numberText`, `countOf`), свои в разделе не пиши; фокус в диалоге — `useDialogFocus`.
 - Общему компоненту не хватает возможности — добавь ему проп (с тестом) и напиши об этом в PR. Копию в папку нового раздела не делай.
 
 Ревьюер проверяет это правило в каждом PR с новым UI.

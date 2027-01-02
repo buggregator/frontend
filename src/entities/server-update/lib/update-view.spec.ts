@@ -18,7 +18,7 @@ import {
   verifyingStatus,
 } from '../mocks'
 import type { UpdateStatus } from '../types'
-import { timeAgo, toUpdateView } from './update-view'
+import { toUpdateView } from './update-view'
 
 const NOW = Date.parse('2026-11-17T10:00:00Z')
 const view = (status: UpdateStatus, extra: { checking?: boolean; loadedVersion?: string; fallbackVersion?: string } = {}) =>
@@ -32,23 +32,6 @@ const view = (status: UpdateStatus, extra: { checking?: boolean; loadedVersion?:
 
 const stepStates = (status: UpdateStatus) => view(status).steps.map((step) => `${step.id}:${step.state}`)
 const actionKinds = (status: UpdateStatus) => view(status).actions.map((action) => action.kind)
-
-describe('timeAgo', () => {
-  it.each([
-    ['2026-11-17T09:59:40Z', 'just now'],
-    ['2026-11-17T09:55:00Z', '5 min ago'],
-    ['2026-11-17T08:00:00Z', '2 h ago'],
-    ['2026-11-14T10:00:00Z', '3 d ago'],
-    ['2026-11-17T10:05:00Z', 'just now'],
-  ])('%s → %s', (iso, text) => {
-    expect(timeAgo(iso, NOW)).toBe(text)
-  })
-
-  it('is empty for a missing or broken date', () => {
-    expect(timeAgo(undefined, NOW)).toBe('')
-    expect(timeAgo('soon', NOW)).toBe('')
-  })
-})
 
 describe('toUpdateView: before an update', () => {
   it('up to date: version, status, last check, no buttons', () => {

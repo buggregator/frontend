@@ -2,8 +2,8 @@
 import { useTimeoutFn } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { IconSvg } from '@/shared/ui'
-import { countOf } from '../../lib/client-words'
 import { contentLine } from '../../lib/packet-words'
 import type { TreeRow } from '../../lib/topic-tree'
 

@@ -1,4 +1,5 @@
 import { ref, watch, type Ref } from 'vue'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import type { ServerEvent } from '@/shared/types'
 import type { StreamLine } from './types'
 
@@ -26,7 +27,7 @@ export const useStreamNews = ({ events, asked, isReady, isOlder, openLine }: Opt
       if (now !== askedBefore || !isReady.value) return
       if (!came.length) return
       came.forEach(({ uuid }) => fresh.value.add(uuid))
-      note.value = `${came.length} new ${came.length === 1 ? 'event' : 'events'}`
+      note.value = `${came.length} new ${wordOf(came.length, 'event')}`
     }
   )
   watch(openLine, (line) => line?.events.forEach(({ uuid }) => fresh.value.delete(uuid)), { immediate: true })

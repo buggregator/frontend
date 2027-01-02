@@ -8,7 +8,7 @@ import { lazyWindow } from '@/shared/lib/lazy-window'
 import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar } from '@/shared/ui'
-import { menuEntry, ProjectMenu, UserMenu, type useMenu } from '../menu'
+import { menuEntry, ProjectMenu, UserMenu, warmUpProjects, warmUpUser, type useMenu } from '../menu'
 import { pageNameOf, type ShownWord } from './use-desk-words'
 import { useFitting } from './use-fitting'
 
@@ -90,6 +90,8 @@ const paletteKey = paletteKeyCaption()
       :aria-label="`Project: ${activeProject.name}. Switch project${hasNewElsewhere ? ', new events in other projects' : ''}`"
       :title="activeProject.name"
       data-test="project-switcher"
+      @pointerenter="warmUpProjects"
+      @focus="warmUpProjects"
       @click="toggle('project')"
     >
       <ProjectAvatar
@@ -230,6 +232,8 @@ const paletteKey = paletteKeyCaption()
       :aria-expanded="open === 'user'"
       aria-label="Your account"
       :title="profile.username || profile.email"
+      @pointerenter="warmUpUser"
+      @focus="warmUpUser"
       @click="toggle('user')"
     >
       {{ initials }}

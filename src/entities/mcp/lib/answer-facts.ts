@@ -1,9 +1,9 @@
 import { useFormats } from '@/shared/lib/formats'
+import { numberText } from '@/shared/lib/formats/count-text'
 import type { McpAnswer, McpClient } from '../types'
 
 const { formatFileSize } = useFormats()
 
-const num = (n: number) => n.toLocaleString('en-US')
 
 // What Claude Code takes from one answer; other agents have limits we do not know.
 const LIMIT = { client: 'claude-code', tokens: 25_000, chars: 50_000 }
@@ -15,7 +15,7 @@ export const answerFacts = (answer: McpAnswer, client: McpClient | null) => {
   const isCut = Array.from(text).length < answer.chars
   const shown = new TextEncoder().encode(text).length
   return {
-    length: `${num(answer.chars)} characters, about ${num(answer.tokens_about)} tokens`,
+    length: `${numberText(answer.chars)} characters, about ${numberText(answer.tokens_about)} tokens`,
     isCut,
     cut: isCut ? `Shown is the start, ${formatFileSize(shown)} of ${formatFileSize(answer.size)}.` : '',
     // Stored in part: the agent had more than there is to download.
@@ -24,7 +24,7 @@ export const answerFacts = (answer: McpAnswer, client: McpClient | null) => {
       : '',
     isOverLimit:
       client?.name === LIMIT.client && (answer.tokens_about > LIMIT.tokens || answer.chars > LIMIT.chars),
-    limit: `Its limit is ${num(LIMIT.chars)} characters or ${num(LIMIT.tokens)} tokens.`
+    limit: `Its limit is ${numberText(LIMIT.chars)} characters or ${numberText(LIMIT.tokens)} tokens.`
   }
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { EventTypes, type ServerEvent } from '@/shared/types'
 import { EventTile, IconSvg } from '@/shared/ui'
 import { plural } from './fold-lines'
@@ -31,7 +32,7 @@ const types = computed(() => {
       name="arrow-up"
       size="xs"
     />
-    <b role="status">{{ events.length.toLocaleString('en-US') }} new {{ events.length === 1 ? 'event' : 'events' }}</b>
+    <b role="status">{{ events.length.toLocaleString('en-US') }} new {{ wordOf(events.length, 'event') }}</b>
     <span
       v-for="[type, count] in types"
       :key="type"

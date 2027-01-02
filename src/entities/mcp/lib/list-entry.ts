@@ -1,6 +1,7 @@
+import { countOf } from '@/shared/lib/formats/count-text'
 import type { KeyValue } from '@/shared/ui'
 import type { McpListKind, McpLists, McpPrompt, McpResource, McpTool } from '../list-types'
-import { countOf, durationText } from './call-words'
+import { durationText } from './call-words'
 import { marksText, toolMark } from './tool-words'
 
 /** A tool, a resource or a prompt, as the list and its page show it. */

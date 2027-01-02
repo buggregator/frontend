@@ -66,6 +66,11 @@ const render = () => {
   return wrapper
 }
 const inPage = () => new DOMWrapper(document.body)
+// A menu comes in a chunk of its own when it is opened.
+const pressOpen = async (button: { trigger: (event: string) => Promise<void> }) => {
+  await button.trigger('click')
+  await vi.waitFor(() => inPage().get('[role="menu"]'), { timeout: 4000 })
+}
 
 // Nothing of one test is left on the page for the next (the drawer's state
 // is app-wide).
@@ -174,7 +179,7 @@ describe('LayoutSidebar: menu and project switcher', () => {
     const wrapper = render()
     const button = wrapper.get('[data-test="project-switcher"]')
 
-    await button.trigger('click')
+    await pressOpen(button)
     const menu = inPage().get('[role="menu"][aria-label="Project list"]')
     expect(document.activeElement?.textContent).toContain('shop-api')
 
@@ -296,7 +301,7 @@ describe('LayoutSidebar: project list rows', () => {
     ])
     store.setActiveProjectKey('shop')
     const wrapper = render()
-    await wrapper.get('[data-test="project-switcher"]').trigger('click')
+    await pressOpen(wrapper.get('[data-test="project-switcher"]'))
 
     const [all, def, shop] = inPage().findAll('[role="menuitemradio"]')
     expect(shop.attributes('aria-current')).toBe('true')
@@ -320,7 +325,7 @@ describe('LayoutSidebar: project list rows', () => {
     // Drawn in two components: only their style marks and classes may differ.
     const drawn = (el: Pick<DOMWrapper<Element>, 'html'>) => el.html().replace(/ (data-v-\w+=""|class="[^"]*")/g, '')
     const switcherBug = drawn(wrapper.get('[data-test="project-switcher"] [data-test="project-avatar"]'))
-    await wrapper.get('[data-test="project-switcher"]').trigger('click')
+    await pressOpen(wrapper.get('[data-test="project-switcher"]'))
 
     const rows = inPage().findAll('[role="menuitemradio"]')
     const bugs = rows.map((row) => drawn(row.get('[data-test="project-avatar"]')))
@@ -593,7 +598,7 @@ describe('LayoutSidebar: logout', () => {
     useProfileStore().setProfile({ username: 'ann', email: 'ann@example.test', avatar: 'https://example.test/a.png' })
     const wrapper = render()
 
-    await wrapper.get('[aria-label="User profile menu"]').trigger('click')
+    await pressOpen(wrapper.get('[aria-label="User profile menu"]'))
     const logout = inPage().findAll('[role="menuitem"]').find((b) => b.text().includes('Sign out'))!
     await logout.trigger('click')
     await flushPromises()
@@ -607,7 +612,7 @@ describe('LayoutSidebar: logout', () => {
     useProfileStore().setProfile({ username: 'Ann Smith', email: 'ann@example.test', avatar: '' })
     const wrapper = render()
 
-    await wrapper.get('[aria-label="User profile menu"]').trigger('click')
+    await pressOpen(wrapper.get('[aria-label="User profile menu"]'))
     const who = inPage().get('[data-test="user-menu-who"]')
 
     expect(who.text()).toContain('Ann Smith')
@@ -620,6 +625,19 @@ describe('LayoutSidebar: logout', () => {
     expect(inPage().findAll('[role="menuitem"]').map((i) => i.text())).toEqual(['Sign out'])
   })
 
+  // The focus goes into the menu: the same press would click «Sign out» there.
+  it('Enter opens the menu and does nothing else', async () => {
+    useSettingsStore().isAuthEnabled = true
+    useProfileStore().setProfile({ username: 'ann', email: '', avatar: '' })
+    const wrapper = render()
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    wrapper.get('[aria-label="User profile menu"]').element.dispatchEvent(enter)
+    expect(enter.defaultPrevented).toBe(true)
+    await vi.waitFor(() => inPage().get('[role="menu"]'), { timeout: 4000 })
+    wrapper.unmount()
+  })
+
   it('ends the session on the server before going to the login page', async () => {
     const fetchMock = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(new Response(null, { status: 204 })))
     vi.stubGlobal('fetch', fetchMock)
@@ -628,7 +646,7 @@ describe('LayoutSidebar: logout', () => {
     useProfileStore().setProfile({ username: 'ann', email: '', avatar: '' })
     const wrapper = render()
 
-    await wrapper.get('[aria-label="User profile menu"]').trigger('click')
+    await pressOpen(wrapper.get('[aria-label="User profile menu"]'))
     await inPage().get('[role="menuitem"]').trigger('click')
     await flushPromises()
 
@@ -643,7 +661,7 @@ describe('LayoutSidebar: logout', () => {
     useProfileStore().setProfile({ username: 'ann', email: '', avatar: '', is_admin: true })
     const wrapper = render()
 
-    await wrapper.get('[aria-label="User profile menu"]').trigger('click')
+    await pressOpen(wrapper.get('[aria-label="User profile menu"]'))
     const items = inPage().findAll('[role="menuitem"]')
 
     expect(items.map((i) => i.text())).toEqual(['Audit log', 'Sign out'])
@@ -656,7 +674,7 @@ describe('LayoutSidebar: logout', () => {
     const wrapper = render()
 
     expect(wrapper.get('[aria-label="User profile menu"] [data-test="user-avatar"]').text()).toBe('AS')
-    await wrapper.get('[aria-label="User profile menu"]').trigger('click')
+    await pressOpen(wrapper.get('[aria-label="User profile menu"]'))
     expect(inPage().get('[role="menu"]').text()).toContain('Ann Smith')
     const logout = inPage().findAll('[role="menuitem"]').find((b) => b.text().includes('Sign out'))!
     await logout.trigger('click')
@@ -685,7 +703,7 @@ describe('LayoutSidebar: menus over the page header', () => {
     ] as never)
     const wrapper = render()
 
-    await wrapper.get('[aria-label^="Project:"]').trigger('click')
+    await pressOpen(wrapper.get('[aria-label^="Project:"]'))
     const menu = document.body.querySelector<HTMLElement>(':scope > [role="menu"]')
 
     expect(menu?.getAttribute('aria-label')).toBe('Project list')

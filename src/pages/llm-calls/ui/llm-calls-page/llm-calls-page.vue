@@ -7,13 +7,13 @@ import { PageFrame, SetupGuide } from '@/widgets/ui'
 import {
   chatListRow,
   ChatTable,
-  countOf,
   ModelTable,
   onGenAIStored,
   TotalsStrip,
   useGenAIApi,
   type GenAIChat
 } from '@/entities/genai'
+import { countOf, plainCountOf } from '@/shared/lib/formats/count-text'
 import { usePaneTitle, useRoomFor, useRowList } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'
@@ -264,7 +264,7 @@ const count = computed(() =>
             @select="openChat"
           />
           <p class="llm-calls__footer">
-            {{ rows.length }} of {{ total }} {{ total === 1 ? 'chat' : 'chats' }}
+            {{ rows.length }} of {{ plainCountOf(total, 'chat') }}
             <button
               v-if="hasMore"
               type="button"

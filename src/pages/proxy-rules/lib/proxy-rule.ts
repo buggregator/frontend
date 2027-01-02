@@ -1,5 +1,6 @@
 import type { ProxyRule, ProxyRuleAction, ProxyRuleInput } from '@/entities/http-dump'
 import { cleanConditions, delayText, validateRule } from '@/entities/mock-server'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 
 // Mirrors the server's limits and checks (modules/httpdumps/proxy_rules.go),
 // so the form can show the error before a round trip; its 422 still wins.
@@ -122,7 +123,7 @@ export const ruleTags = (rule: ProxyRule): string[] => {
   const n = rule.conditions?.length ?? 0
   return [
     rule.probability < 100 ? `${rule.probability} %` : '',
-    n ? `${n} ${n === 1 ? 'condition' : 'conditions'}` : ''
+    n ? plainCountOf(n, 'condition') : ''
   ].filter(Boolean)
 }
 

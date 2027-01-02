@@ -1,8 +1,8 @@
+import { countOf } from '@/shared/lib/formats/count-text'
 import { normalizeEvent } from '@/shared/lib/normalize-event'
 import { EventTypes, RouteName, type EventSummary, type NormalizedEvent, type ServerEvent } from '@/shared/types'
 import type { MqttPayload } from '../types'
 
-const many = (n: number, one: string) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`
 
 // The codes met most, in words: the card is part of the first load. All of them
 // are on the page of the client.
@@ -38,11 +38,11 @@ const said = ({ state, bad, problem }: MqttPayload): Said => {
 /** «412 messages sent, 95 received, listens to 1 topic». */
 export const mqttTraffic = ({ sent, recv, subs, refused, breaks }: MqttPayload) =>
   [
-    `${many(sent, 'message')} sent`,
+    `${countOf(sent, 'message')} sent`,
     `${recv.toLocaleString('en-US')} received`,
-    subs > 0 && `listens to ${many(subs, 'topic')}`,
+    subs > 0 && `listens to ${countOf(subs, 'topic')}`,
     refused > 0 && `${refused.toLocaleString('en-US')} refused`,
-    breaks > 1 && many(breaks, 'break')
+    breaks > 1 && countOf(breaks, 'break')
   ].filter(Boolean).join(', ')
 
 /** What the card, the row and the page of a client say: first what went wrong. */

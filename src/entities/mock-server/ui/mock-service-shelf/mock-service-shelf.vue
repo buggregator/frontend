@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton } from '@/shared/ui'
-import { plural } from '../../lib/mock-operations'
 import type { useMockServices } from '../../lib/use-mock-services'
 import type { MockService } from '../../types'
 import MockServiceFailure from './mock-service-failure.vue'
@@ -49,7 +49,7 @@ const choose = (service: MockService, event: Event) => {
         <span
           v-if="sizes.has(s.id)"
           class="mock-service-shelf__here"
-        >{{ plural(sizes.get(s.id)!, 'rule') }}</span>
+        >{{ countOf(sizes.get(s.id)!, 'rule') }}</span>
       </AppButton>
       <AppButton
         size="form"
@@ -67,7 +67,7 @@ const choose = (service: MockService, event: Event) => {
       class="mock-service-shelf__loading"
     >
       <p role="status">
-        Getting {{ loading.name }}. Then {{ plural(loading.operations.length, 'rule') }}
+        Getting {{ loading.name }}. Then {{ countOf(loading.operations.length, 'rule') }}
         {{ loading.operations.length === 1 ? 'is' : 'are' }} made.
       </p>
       <div

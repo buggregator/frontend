@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { browserClock } from '@/shared/lib/formats/browser-time'
 import { IconSvg } from '@/shared/ui'
 import { delayText } from '../../lib/mock-format'
 import { requestPath, withQuery } from '../../lib/mock-rule'
@@ -23,9 +24,7 @@ const mock = computed(() => props.event.payload.mock)
 const path = computed(() =>
   withQuery(requestPath(props.event.payload.request.uri), props.event.payload.request.query)
 )
-const time = computed(() =>
-  new Date(props.event.timestamp * 1000).toLocaleTimeString([], { hour12: false })
-)
+const time = computed(() => browserClock(props.event.timestamp * 1000))
 </script>
 
 <template>

@@ -5,6 +5,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { useKindCounts } from '@/entities/sentry/lib'
 import { useServerUpdateStore } from '@/entities/server-update/lib'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
+import { plainCountOf, wordOf } from '@/shared/lib/formats/count-text'
 import { useEvents } from '@/shared/lib/use-events'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore, useSettingsStore } from '@/shared/stores'
@@ -63,23 +64,22 @@ const countOf = (c: Channel) => {
   const n = getItemsCount.value(c.eventType)
   return c.eventType === EventTypes.Sentry ? n + storedTotal.value : n
 }
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 // «2 events, 4 traces, 1 log» on the Sentry card; null: the usual «N events».
 const partsOf = (c: Channel) => {
   if (c.eventType !== EventTypes.Sentry || storedTotal.value === 0) return null
   const events = getItemsCount.value(EventTypes.Sentry)
   return [
-    events > 0 ? plural(events, 'event') : '',
-    stored.value.traces > 0 ? plural(stored.value.traces, 'trace') : '',
-    stored.value.logs > 0 ? plural(stored.value.logs, 'log') : ''
+    events > 0 ? plainCountOf(events, 'event') : '',
+    stored.value.traces > 0 ? plainCountOf(stored.value.traces, 'trace') : '',
+    stored.value.logs > 0 ? plainCountOf(stored.value.logs, 'log') : ''
   ]
     .filter(Boolean)
     .join(', ')
 }
 const storedText = computed(() =>
   [
-    stored.value.traces > 0 ? plural(stored.value.traces, 'trace') : '',
-    stored.value.logs > 0 ? plural(stored.value.logs, 'log') : ''
+    stored.value.traces > 0 ? plainCountOf(stored.value.traces, 'trace') : '',
+    stored.value.logs > 0 ? plainCountOf(stored.value.logs, 'log') : ''
   ]
     .filter(Boolean)
     .join(' and ')
@@ -102,7 +102,7 @@ watch(
         lastArrival.value = { ...lastArrival.value, [id]: Date.now() }
         const title = channels.value.find((c) => c.id === id)?.title ?? id
         const added = n - was
-        liveNote.value = `${added} new ${title} ${added === 1 ? 'event' : 'events'}`
+        liveNote.value = `${added} new ${title} ${wordOf(added, 'event')}`
       }
     }
   }
@@ -134,7 +134,6 @@ watch(total, async (now, before) => {
   await nextTick()
   root.value?.querySelector<HTMLElement>('[data-test="channel-panel-open-list"]')?.focus()
 })
-const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
 </script>
 
 <template>
@@ -183,7 +182,7 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
         v-else
         class="channel-panel__lead"
       >
-        {{ eventsWord(total) }}{{ storedTotal > 0 ? ` and ${storedText}` : '' }} so far.
+        {{ plainCountOf(total, 'event') }}{{ storedTotal > 0 ? ` and ${storedText}` : '' }} so far.
       </p>
 
       <FirstAddress :values="values" />
@@ -271,7 +270,7 @@ const eventsWord = (n: number) => `${n} ${n === 1 ? 'event' : 'events'}`
       id="channel-panel-all"
     >
       <h2 class="channel-panel__all-title">
-        Listening on {{ listening }} {{ listening === 1 ? 'channel' : 'channels' }}
+        Listening on {{ plainCountOf(listening, 'channel') }}
       </h2>
       <div
         v-for="group in groups"

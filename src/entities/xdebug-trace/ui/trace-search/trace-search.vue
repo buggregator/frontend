@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { useKeyHints } from '@/shared/lib/shortcuts'
 import { AppButton, SearchField } from '@/shared/ui'
 import { KeyHints } from '@/shared/ui/key-hints'
@@ -77,7 +78,7 @@ const emit = defineEmits<{
         </template>
         <template v-else>
           {{ search.hits.value.length }}{{ search.next.value !== null ? '+' : '' }}
-          call{{ search.hits.value.length === 1 ? '' : 's' }} match «{{ search.searched.value }}». Pick one to see it in the tree.
+          {{ wordOf(search.hits.value.length, 'call') }} match «{{ search.searched.value }}». Pick one to see it in the tree.
           <button
             type="button"
             class="trace-search__link"

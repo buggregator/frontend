@@ -1,1 +1,1 @@
-export { lazyWindow, useTypedKeys } from './lazy-window'
+export { lazyWindow, useTypedKeys, warmUp } from './lazy-window'

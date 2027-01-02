@@ -1,4 +1,6 @@
 import { formatDate, isValidDate, toDate } from '@/shared/lib/formats'
+import { clockOrDay } from '@/shared/lib/formats/clock'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { RouteName } from '@/shared/types'
 import type { ListRow } from '@/shared/ui/row-list'
@@ -22,18 +24,14 @@ import { spansLabel, traceStatusTone } from './trace-label'
 // functions. The tables of the same data stay for a place with more width.
 
 /** The clock for today, the date before it for another day. */
-export const listTime = (ts: string, now = new Date()): string => {
-  const at = toDate(ts)
-  if (!isValidDate(at)) return ''
-  return formatDate(at, at.toDateString() === now.toDateString() ? 'HH:mm:ss' : 'DD.MM HH:mm:ss')
-}
+export const listTime = (ts: string, now = new Date()): string => clockOrDay(ts, now, 'DD.MM')
 const hint = (ts: string) => (isValidDate(toDate(ts)) ? formatDate(ts) : undefined)
 
 /** What went wrong in a trace, in a few words; '' when nothing did. */
 export const traceFailure = (trace: SentryTrace): string => {
   // Of its spans; error_count adds exceptions and error lines of the log.
   if (trace.failed_spans) return `${trace.failed_spans} failed`
-  if (trace.error_count) return `${trace.error_count} ${trace.error_count === 1 ? 'error' : 'errors'}`
+  if (trace.error_count) return plainCountOf(trace.error_count, 'error')
   return traceStatusTone(trace.status) === 'error' ? trace.status : ''
 }
 
@@ -100,7 +98,7 @@ export const allCronsRow = (monitors: CronMonitor[], now: number): ListRow => {
       kind: 'Table',
       title: 'All crons',
       line: [
-        `${monitors.length} ${monitors.length === 1 ? 'job' : 'jobs'}`,
+        plainCountOf(monitors.length, 'job'),
         attention && `${attention} ${attention === 1 ? 'needs' : 'need'} a look`
       ]
         .filter(Boolean)

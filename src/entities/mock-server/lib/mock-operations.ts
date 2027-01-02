@@ -71,5 +71,3 @@ export const rulesByOperation = (
   })
   return out
 }
-
-export const plural = (n: number, one: string): string => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`

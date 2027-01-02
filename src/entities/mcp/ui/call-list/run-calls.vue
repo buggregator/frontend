@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { IconSvg } from '@/shared/ui'
 import { PlainTag } from '@/shared/ui/plain-tag'
 import { foldCalls, type CallLine as Row } from '../../lib/call-folds'
-import { countOf, durationText, isGroupedByTime, startedText, whoRan } from '../../lib/call-words'
+import { durationText, isGroupedByTime, startedText, whoRan } from '../../lib/call-words'
 import type { McpRun } from '../../types'
 import CallRow from './call-row.vue'
 

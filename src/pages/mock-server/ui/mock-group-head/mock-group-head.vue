@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { plural, type MockService } from '@/entities/mock-server'
+import type { MockService } from '@/entities/mock-server'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton } from '@/shared/ui'
 
 // The line over the rules of one import.
@@ -17,7 +18,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ methods: [service: MockService, event: Event]; remove: [group: string] }>()
 
 const count = computed(() =>
-  props.total ? `${props.size} of ${plural(props.total, 'method')}` : plural(props.size, 'rule')
+  props.total ? `${props.size} of ${countOf(props.total, 'method')}` : countOf(props.size, 'rule')
 )
 </script>
 

@@ -2,6 +2,7 @@
 import { useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, ref } from 'vue'
 import { copyTextToClipboard } from '../../../lib/clipboard'
+import { plainCountOf } from '../../../lib/formats/count-text'
 import { showToast } from '../../../lib/use-keyboard-nav'
 import { useEventsStore } from '../../../stores'
 import { IconSvg } from '../../icon-svg'
@@ -230,7 +231,7 @@ const add = async (id: string) => {
           ref="resetButton"
           type="button"
           class="filter-bar__link"
-          :aria-label="count ? `Reset ${count} ${count === 1 ? 'filter' : 'filters'}` : undefined"
+          :aria-label="count ? `Reset ${plainCountOf(count, 'filter')}` : undefined"
           :title="count ? 'Reset all filters (Shift R)' : undefined"
           :data-test="count ? 'filter-reset' : 'filter-restore'"
           @click="count ? resetAll() : restore()"

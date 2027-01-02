@@ -15,7 +15,7 @@ import { useEventsStore, useProfileStore, useSettingsStore } from '@/shared/stor
 import { LocalStorageKeys, RouteName } from '@/shared/types'
 import { IconSvg, ProjectAvatar } from '@/shared/ui'
 import { useLiveState, useSidebarDrawer } from '../layout-sidebar'
-import { ProjectMenu, UserMenu, useMenu } from '../menu'
+import { ProjectMenu, UserMenu, useMenu, warmUpProjects, warmUpUser } from '../menu'
 import { CALM_OBSERVE, CALM_TYPES } from './calm-layout'
 import CalmMenuLink from './calm-menu-link.vue'
 
@@ -151,6 +151,8 @@ const paletteKey = paletteKeyCaption()
           :aria-label="projectLabel"
           :title="activeProject.name"
           data-test="project-switcher"
+          @pointerenter="warmUpProjects"
+          @focus="warmUpProjects"
           @click="isProjects = !isProjects"
         >
           <ProjectAvatar
@@ -256,6 +258,8 @@ const paletteKey = paletteKeyCaption()
           :aria-expanded="isUser"
           aria-label="Your account"
           title="Your account"
+          @pointerenter="warmUpUser"
+          @focus="warmUpUser"
           @click="isUser = !isUser"
         >
           <span class="calm-item__icon"><IconSvg name="user" /></span>

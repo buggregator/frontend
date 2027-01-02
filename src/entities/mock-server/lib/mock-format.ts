@@ -1,4 +1,5 @@
 import { isDetectedHeader } from '@/shared/lib/detected-header'
+import { setDuration } from '@/shared/lib/formats/duration-kinds'
 import type { MockHttpDump, MockNearReason } from '../types'
 import { withQuery } from './mock-rule'
 
@@ -34,7 +35,7 @@ export const NEAR_REASON_TEXT: Record<MockNearReason, string> = {
   conditions: 'path fits, a condition failed',
 }
 
-export const delayText = (ms: number): string => (ms >= 1000 ? `${ms / 1000} s` : `${ms} ms`)
+export const delayText = setDuration
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 

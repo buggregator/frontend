@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { countOf } from '../../lib'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { genaiCallsMock, genaiChatOf, genaiForkedChat, genaiSupportChat } from '../../mocks'
 import type { GenAIChat } from '../../types'
 import ChatTable from './chat-table.vue'

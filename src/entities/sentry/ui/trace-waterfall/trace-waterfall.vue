@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
-import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { durationText } from '@/shared/lib/formats/duration-kinds'
 import { barGeometry, waterfallScale } from '../../lib/mini-waterfall'
 import { longestSpanId, selfTimes } from '../../lib/trace-graph/trace-graph'
 import type { SentrySpan } from '../../types'
@@ -108,15 +108,14 @@ const barStyle = (span: SentrySpan) => {
   return geo ? { left: `${geo.left}%`, width: `${geo.width}%` } : {}
 }
 
-const ms = (n: number) => formatDuration(n, { unit: 'ms', style: 'compact' })
 const TICKS = [0, 1 / 3, 2 / 3, 1]
-const ticks = computed(() => (scale.value > 0 ? TICKS.map((at) => ms(Math.round(scale.value * at))) : []))
+const ticks = computed(() => (scale.value > 0 ? TICKS.map((at) => durationText(Math.round(scale.value * at))) : []))
 
 // Orange: the span that worked the longest itself.
 const longest = computed(() => longestSpanId(props.spans))
 const hint = computed(() =>
   [
-    requestEnd.value !== null && `The dashed line: the request ended at ${ms(props.totalMs)}.`,
+    requestEnd.value !== null && `The dashed line: the request ended at ${durationText(props.totalMs)}.`,
     longest.value && 'Orange: the span that took the most time itself.',
     'Press a row for details.'
   ]
@@ -207,7 +206,7 @@ const hint = computed(() =>
               v-if="span.is_error"
               class="trace-wf__failed"
             >failed</span>
-            <span>{{ ms(span.duration_ms) }}</span>
+            <span>{{ durationText(span.duration_ms) }}</span>
           </span>
         </button>
 

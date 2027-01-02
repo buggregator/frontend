@@ -1,4 +1,5 @@
 import { computed, inject, provide, type InjectionKey, type Ref } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 
 // #421: profiles come from many formats (XHProf, SPX, Speedscope/Excimer,
 // phpspy, pprof, Sentry…) and measure different things. The payload says
@@ -76,7 +77,7 @@ export const countText = ({ countLabel }: ProfileTraits, count: number): string 
 export const samplingNote = (payload: { samples?: unknown; period_ns?: unknown }): string => {
   const { samples, period_ns: period } = payload
   if (typeof samples !== 'number') return ''
-  const count = `${samples} sample${samples === 1 ? '' : 's'}`
+  const count = plainCountOf(samples, 'sample')
   if (typeof period !== 'number' || period <= 0) return count
   const ms = Math.round(period / 100_000) / 10
   return `${count}, one every ${ms} ms`

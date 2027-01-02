@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { checkRuleAgainstMails, type SmtpRuleInput } from '@/entities/smtp'
+import { browserUnixClock } from '@/shared/lib/formats/browser-time'
 import type { FeedAnswer } from '@/shared/stores'
 import type { ServerEvent } from '@/shared/types'
 import { IconSvg } from '@/shared/ui'
@@ -52,7 +53,7 @@ const addr = (e: ServerEvent<unknown>) => {
   return p.to?.[0]?.email ?? ''
 }
 const time = (e: ServerEvent<unknown>) =>
-  e.timestamp ? new Date(e.timestamp * 1000).toLocaleTimeString([], { hour12: false }) : ''
+  browserUnixClock(e.timestamp)
 </script>
 
 <template>

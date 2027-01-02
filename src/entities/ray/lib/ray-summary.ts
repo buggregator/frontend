@@ -1,5 +1,5 @@
+import { durationText } from '@/shared/lib/formats/duration-kinds'
 import { filePlace } from '@/shared/lib/formats/file-place'
-import { formatDuration } from '@/shared/lib/formats/format-duration'
 import { dumpText, markupText } from '@/shared/lib/formats/plain-text'
 import type { EventSummary } from '@/shared/types'
 import type {
@@ -11,7 +11,6 @@ import { rayTitle } from './ray-title'
 
 type Said = { text?: string; mono?: boolean; note?: string; tone?: 'err' }
 
-const ms = (value: number) => formatDuration(value, { unit: 'ms', style: 'compact' })
 const frameOf = (content: unknown) => (content as RayContentFrame)?.frame
 
 // A dump, or plain JSON that names the class.
@@ -26,7 +25,7 @@ const SAYS: Record<string, (content: never) => Said> = {
     const isMarkup = !!label && typeof content === 'string' && content.includes('<')
     return isMarkup ? {} : { text: dumpText(content), mono: !label }
   },
-  executed_query: (c: RayContentSQL) => ({ text: c.sql, mono: true, note: c.time ? ms(c.time) : '' }),
+  executed_query: (c: RayContentSQL) => ({ text: c.sql, mono: true, note: c.time ? durationText(c.time) : '' }),
   exception: (c: RayContentException) => ({ text: c.class, note: c.message, tone: 'err' }),
   mailable: (c: RayContentMail) => ({
     text: c.subject,
@@ -39,7 +38,7 @@ const SAYS: Record<string, (content: never) => Said> = {
   job_event: (c: RayContentJob) => ({ text: jobName(c.job), mono: true, note: c.event_name }),
   carbon: (c: RayContentCarbon) => ({ text: c.formatted, note: c.timezone }),
   measure: (c: RayContentMeasure) =>
-    c.is_new_timer ? { text: 'Timer started' } : { text: `+ ${ms(c.time_since_last_call)}`, note: `${ms(c.total_time)} in all` },
+    c.is_new_timer ? { text: 'Timer started' } : { text: `+ ${durationText(c.time_since_last_call)}`, note: `${durationText(c.total_time)} in all` },
   notify: (c: RayContentNotify) => ({ text: c.value }),
   create_lock: (c: RayContentLock) => ({ note: c.state ?? 'waits for you' }),
   table: (c: { label?: string }) => ({ text: c.label }),

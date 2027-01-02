@@ -1,3 +1,4 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { formatDate, fromNow } from '@/shared/lib/formats/date-time'
 import type { IconName } from '@/shared/ui'
 import type { PluginFile, PluginTakes } from '../types'
@@ -31,7 +32,7 @@ export const pluginMark = (plugin: PluginFile): Mark => {
 /** «17 cards, last 26 minutes ago». */
 export const pluginUse = ({ taken, last_taken_at }: PluginFile): string => {
   if (!taken) return 'no cards yet'
-  const cards = `${taken} ${taken === 1 ? 'card' : 'cards'}`
+  const cards = plainCountOf(taken, 'card')
   return last_taken_at ? `${cards}, last ${fromNow(last_taken_at)}` : cards
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { attachmentIcon, HighlightText, IconSvg } from '@/shared/ui'
 
 // The files of a letter: two by name, the others as a number.
@@ -30,7 +31,7 @@ const others = computed(() => props.count - named.value.length)
       v-if="others > 0"
       class="mail-files__file"
     >
-      {{ named.length ? `+${others} more` : `${count} ${count === 1 ? 'file' : 'files'}` }}
+      {{ named.length ? `+${others} more` : plainCountOf(count, 'file') }}
     </li>
   </ul>
 </template>

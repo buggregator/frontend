@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { CodeSnippet, SegmentedControl } from '@/shared/ui'
 import { wireBytes } from '../../lib/wire-bytes'
 
@@ -29,7 +30,7 @@ const view = computed(() => (wire.value.text === null ? 'hex' : picked.value))
     data-test="wire-view"
   >
     <div class="wire-view__bar">
-      <span>{{ wire.size === 1 ? '1 byte' : `${wire.size} bytes`
+      <span>{{ plainCountOf(wire.size, 'byte')
       }}<template v-if="wire.isCut">, the first 16 KB shown</template></span>
       <SegmentedControl
         v-if="wire.size && wire.text !== null"

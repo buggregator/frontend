@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { countOf, formatClock, formatCost, formatMs, formatTokenSums } from '../../lib'
+import { countOf, wordOf } from '@/shared/lib/formats/count-text'
+import { formatClock, formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIChat } from '../../types'
 
 // A chat in one line, above its text. Default slot: what stands first instead
@@ -17,7 +18,7 @@ const span = computed(() => {
 <template>
   <div class="chat-summary">
     <slot>
-      <span><b>{{ chat.calls.toLocaleString('en-US') }}</b> {{ chat.calls === 1 ? 'call' : 'calls' }}{{ failed }}</span>
+      <span><b>{{ chat.calls.toLocaleString('en-US') }}</b> {{ wordOf(chat.calls, 'call') }}{{ failed }}</span>
     </slot>
     <span
       v-for="model in chat.models"

@@ -1,8 +1,8 @@
 import { ApiError } from '@/shared/lib/api-request'
+import { numberText } from '@/shared/lib/formats/count-text'
 import type { McpTool, McpWhyNot } from '../list-types'
 
-const num = (n: number) => n.toLocaleString('en-US')
-export const tokensText = (tokens: number) => `~${num(tokens)} tokens`
+export const tokensText = (tokens: number) => `~${numberText(tokens)} tokens`
 
 /** What the server says a tool does to the world. */
 export const toolMark = ({ annotations }: Pick<McpTool, 'annotations'>): { text: string; tone?: 'warn' } | null => {

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { IconSvg } from '@/shared/ui'
 import { foldFrames, shortFile } from '../../lib/xdebug-format'
 import type { XdebugFrame } from '../../types'
@@ -33,7 +34,7 @@ const open = (first: number) => { expanded.value = new Set([...expanded.value, f
           name="layers"
           size="xs"
         />
-        {{ row.count }} framework {{ row.count === 1 ? 'frame' : 'frames' }}
+        {{ row.count }} framework {{ wordOf(row.count, 'frame') }}
       </button>
       <button
         v-else

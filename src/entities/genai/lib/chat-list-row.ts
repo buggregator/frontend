@@ -1,7 +1,9 @@
 import type { RouteLocationRaw } from 'vue-router'
+import { browserDateTime } from '@/shared/lib/formats/browser-time'
+import { countOf } from '@/shared/lib/formats/count-text'
 import type { ListRow } from '@/shared/ui/row-list'
 import type { GenAIChat } from '../types'
-import { countOf, formatClock, formatCost, formatTokenSums, modelName } from './format'
+import { formatClock, formatCost, formatTokenSums, modelName } from './format'
 
 /** A chat as a dense row (look Desk); the table of chats has the columns. */
 export const chatListRow = (chat: GenAIChat, to: RouteLocationRaw, mark = ''): ListRow => {
@@ -27,7 +29,7 @@ export const chatListRow = (chat: GenAIChat, to: RouteLocationRaw, mark = ''): L
       ...(chat.errors > 0 && { state: failed, tone: 'err' as const })
     },
     time: [day, time].filter(Boolean).join(' '),
-    timeHint: new Date(chat.last_at).toLocaleString(),
+    timeHint: browserDateTime(chat.last_at),
     // «+2 calls»: what the last update brought.
     ...(mark && { tag: { text: mark, tone: 'info' as const } })
   }

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { countOf, formatCost, formatMs, RunTimeline, type GenAICall, type Run } from '@/entities/genai'
+import { formatCost, formatMs, RunTimeline, type GenAICall, type Run } from '@/entities/genai'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton } from '@/shared/ui'
 
 // Every call of the same trace, on one time line: also those of other chats.

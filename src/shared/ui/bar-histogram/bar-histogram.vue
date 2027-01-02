@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { clock } from '../../lib/formats/clock'
 import { bucketTotal, type BarBucket, type BarSeries } from './fill-buckets'
 
 // Counts over time as stacked bars (plain SVG): lines per minute on the Logs
@@ -27,11 +28,6 @@ const HEIGHT = 40
 const max = computed(() => Math.max(1, ...props.bars.map(bucketTotal)))
 const width = computed(() => Math.max(1, props.bars.length) * BAR)
 
-const pad = (n: number) => String(n).padStart(2, '0')
-const clock = (t: number) => {
-  const d = new Date(t * 1000)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 
 type Rect = { key: string; tone: BarSeries['tone']; y: number; h: number }
 const columns = computed(() =>
@@ -54,7 +50,7 @@ const columns = computed(() =>
       t: bar.t,
       x: i * BAR,
       rects,
-      title: `${clock(bar.t)} · ${total}${parts.length ? ` (${parts.join(', ')})` : ''}`
+      title: `${clock(bar.t * 1000, 'min')} · ${total}${parts.length ? ` (${parts.join(', ')})` : ''}`
     }
   })
 )
@@ -64,9 +60,9 @@ const ticks = computed(() => {
   if (!bars.length) return []
   const last = bars.length - 1
   const mid = Math.floor(last / 2)
-  const list = [{ at: 0, text: clock(bars[0].t) }]
-  if (mid > 0 && mid < last) list.push({ at: mid / last, text: clock(bars[mid].t) })
-  if (last > 0) list.push({ at: 1, text: props.endLabel || clock(bars[last].t) })
+  const list = [{ at: 0, text: clock(bars[0].t * 1000, 'min') }]
+  if (mid > 0 && mid < last) list.push({ at: mid / last, text: clock(bars[mid].t * 1000, 'min') })
+  if (last > 0) list.push({ at: 1, text: props.endLabel || clock(bars[last].t * 1000, 'min') })
   return list
 })
 

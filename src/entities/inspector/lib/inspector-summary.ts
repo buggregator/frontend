@@ -1,3 +1,4 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { EventSummary } from '@/shared/types'
 import type { Inspector } from '../types'
 import { errorsOf, resultOf } from './inspector-details'
@@ -12,7 +13,7 @@ export const inspectorSummary = (payload: Inspector): EventSummary => {
   return {
     kind: 'Inspector',
     title: name || 'Transaction',
-    line: [duration && msText(toNumber(duration)), count && `${count} ${count === 1 ? 'query' : 'queries'}`, error]
+    line: [duration && msText(toNumber(duration)), count && plainCountOf(count, 'query', 'queries'), error]
       .filter(Boolean)
       .join(', '),
     ...(isFailed ? { state: tone === 'err' ? text : 'error', tone: 'err' as const } : {})

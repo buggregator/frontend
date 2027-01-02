@@ -20,6 +20,7 @@ import {
   type SmtpRule,
   type SmtpRuleInput
 } from '@/entities/smtp'
+import { browserUnixClock } from '@/shared/lib/formats/browser-time'
 import { useEvents, useKindList } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
 import { useEventsStore } from '@/shared/stores'
@@ -154,7 +155,7 @@ const replyRows = computed(() =>
     uuid: e.uuid,
     info: smtpRejectInfo(e.payload),
     what: e.payload.subject || e.payload.to?.[0]?.email || 'Attempt · no mail body',
-    time: e.timestamp ? new Date(e.timestamp * 1000).toLocaleTimeString([], { hour12: false }) : ''
+    time: browserUnixClock(e.timestamp)
   }))
 )
 

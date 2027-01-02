@@ -1,3 +1,4 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import type { QueueAttempt, QueueJob } from '../../types'
 import type { CronStatusMeta } from '../crons'
@@ -28,12 +29,11 @@ export const jobStatus = (j: Pick<QueueJob, 'failed' | 'attempts'>): QueueDispla
 /** One attempt: done or failed. */
 export const attemptStatus = (a: Pick<QueueAttempt, 'failed'>): QueueDisplayStatus => (a.failed ? 'failed' : 'done')
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** The job page's headline: «Failed after 3 attempts», «Done after 2 attempts», «Done». */
 export const statusLine = (j: Pick<QueueJob, 'failed' | 'attempts'>): string => {
   const verb = j.failed ? 'Failed' : 'Done'
-  return j.attempts > 1 ? `${verb} after ${plural(j.attempts, 'attempt')}` : verb
+  return j.attempts > 1 ? `${verb} after ${plainCountOf(j.attempts, 'attempt')}` : verb
 }
 
 /** The Attempts cell: «1», «3», and «2 failed» under it when any failed. */

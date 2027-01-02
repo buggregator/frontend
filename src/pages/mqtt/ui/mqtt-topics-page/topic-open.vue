@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { refDebounced } from '@vueuse/core'
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { countOf, senderText, type MqttMessage, type MqttTopicDetail } from '@/entities/mqtt'
+import { senderText, type MqttMessage, type MqttTopicDetail } from '@/entities/mqtt'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { RouteName } from '@/shared/types'
 import { SectionCard, SkeletonLoader } from '@/shared/ui'
 import { PlainTag } from '@/shared/ui/plain-tag'

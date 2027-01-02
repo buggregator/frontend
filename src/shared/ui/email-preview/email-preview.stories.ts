@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import type { ComponentProps } from "vue-component-type-helpers";
-import {htmlEncode} from "../../lib/helpers";
 import { HTMLCode } from '../../mocks'
 import EmailPreview from './email-preview.vue';
 import {Device} from "./types";
@@ -14,11 +13,12 @@ export default {
     setup() {
       return {
         args,
+        html: `<html>${HTMLCode}</html>`,
       };
     },
     template: `<div style="height: 100vh">
       <EmailPreview v-bind="args">
-        <iframe srcdoc="<html>${htmlEncode(HTMLCode)}</html>"></iframe>
+        <iframe :srcdoc="html"></iframe>
       </EmailPreview>
     </div>`,
   })

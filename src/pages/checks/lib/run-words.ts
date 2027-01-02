@@ -1,4 +1,6 @@
 import { labelTone } from '@/entities/plugin'
+import { clock } from '@/shared/lib/formats/clock'
+import { countOf, numberText as groupedNumber, wordOf } from '@/shared/lib/formats/count-text'
 import { daysBetween, formatDate } from '@/shared/lib/formats/date-time'
 import { formatNumber, formatValue } from '@/shared/ui/time-chart/format-value'
 import type { Run, RunTone } from '../types'
@@ -26,16 +28,14 @@ export const runTone = (run: Run): RunTone => {
 
 export const isRed = (run?: Run) => !!run && runTone(run) === 'bad'
 
-const count = (n: number) => n.toLocaleString('en-US')
-export const plural = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? '' : 's'}`
 
 /** The result in two or three words, for a row. */
 export const shortResult = (run: Run): string => {
   const [failed, errors, tests, warnings, problems] = ['failed', 'errors', 'tests', 'warnings', 'problems'].map((name) => numberOf(run, name))
-  if (failed) return `${count(failed)} failed`
+  if (failed) return `${groupedNumber(failed)} failed`
   if (failed === 0) return tests === 0 ? 'No tests ran' : numberOf(run, 'skipped') ? 'Passed' : 'All passed'
-  if (errors) return plural(errors, 'error')
-  if (errors === 0) return warnings ? plural(warnings, 'warning') : problems ? plural(problems, 'problem') : 'No problems'
+  if (errors) return countOf(errors, 'error')
+  if (errors === 0) return warnings ? countOf(warnings, 'warning') : problems ? countOf(problems, 'problem') : 'No problems'
   return run.labels[0]?.text || run.title
 }
 
@@ -44,13 +44,13 @@ export const longResult = (run: Run): string => {
   const tests = numberOf(run, 'tests')
   const failed = numberOf(run, 'failed')
   if (tests && failed !== undefined) {
-    if (failed) return `${count(failed)} of ${plural(tests, 'test')} failed`
+    if (failed) return `${groupedNumber(failed)} of ${countOf(tests, 'test')} failed`
     const skipped = numberOf(run, 'skipped') ?? 0
-    return skipped ? `${plural(tests - skipped, 'test')} passed, ${count(skipped)} skipped` : `All ${plural(tests, 'test')} passed`
+    return skipped ? `${countOf(tests - skipped, 'test')} passed, ${groupedNumber(skipped)} skipped` : `All ${countOf(tests, 'test')} passed`
   }
   const errors = numberOf(run, 'errors')
   const warnings = numberOf(run, 'warnings')
-  if (errors && failed === undefined) return warnings ? `${plural(errors, 'error')}, ${plural(warnings, 'warning')}` : plural(errors, 'error')
+  if (errors && failed === undefined) return warnings ? `${countOf(errors, 'error')}, ${countOf(warnings, 'warning')}` : countOf(errors, 'error')
   return badName(run) ? shortResult(run) : run.title
 }
 
@@ -61,13 +61,13 @@ export const changeLine = (runs: Run[], i = 0): string => {
   if (!before) return 'The first run.'
   const was = badOf(before)
   if (now === undefined || was === undefined) return ''
-  const than = (by: number) => `${count(Math.abs(by))} ${by > 0 ? 'more' : 'fewer'}`
+  const than = (by: number) => `${groupedNumber(Math.abs(by))} ${by > 0 ? 'more' : 'fewer'}`
   if (now !== was) return `${than(now - was)} than the run before.`
   // As many failed: then what else is not the same.
   const rest = [['warnings', 'warning'], ['problems', 'problem'], ['skipped', 'skipped test'], ['tests', 'test']]
   for (const [name, word] of rest) {
     const by = (numberOf(runs[i], name) ?? 0) - (numberOf(before, name) ?? 0)
-    if (by) return `${than(by)} ${word}${Math.abs(by) === 1 ? '' : 's'} than the run before.`
+    if (by) return `${than(by)} ${wordOf(Math.abs(by), word)} than the run before.`
   }
   return 'Same as the run before.'
 }
@@ -90,11 +90,11 @@ export const greenLine = (runs: Run[], isAll: boolean, now = new Date()): string
 
 export const whenText = (at: number, now = new Date()): string => {
   const date = new Date(at)
-  const clock = formatDate(date, 'HH:mm')
+  const time = clock(date, 'min')
   const days = daysBetween(date, now)
-  if (days === 0) return `today ${clock}`
-  if (days === 1) return `yesterday ${clock}`
-  return `${formatDate(date, date.getFullYear() === now.getFullYear() ? 'D MMM' : 'D MMM YYYY')} ${clock}`
+  if (days === 0) return `today ${time}`
+  if (days === 1) return `yesterday ${time}`
+  return `${formatDate(date, date.getFullYear() === now.getFullYear() ? 'D MMM' : 'D MMM YYYY')} ${time}`
 }
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -106,7 +106,7 @@ export const unitOf = (name: string) => UNITS[name] ?? ''
 export const numberText = (name: string, value: number | undefined): string => {
   if (value === undefined) return '—'
   if (unitOf(name)) return formatValue(value, unitOf(name))
-  return Number.isInteger(value) ? count(value) : formatNumber(value)
+  return Number.isInteger(value) ? groupedNumber(value) : formatNumber(value)
 }
 
 export type RunFact = { name: string; label: string; value: string; change: string }

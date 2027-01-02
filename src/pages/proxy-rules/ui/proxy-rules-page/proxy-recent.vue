@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RULE_ACTION_TEXT, ruledRequests } from '@/entities/http-dump'
+import { browserUnixClock } from '@/shared/lib/formats/browser-time'
 import type { FeedAnswer } from '@/shared/stores'
 import type { ServerEvent } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -18,7 +19,7 @@ const emit = defineEmits<{ retry: [] }>()
 const LIMIT = 20
 
 const timeOf = (e: ServerEvent<unknown>) =>
-  e.timestamp ? new Date(e.timestamp * 1000).toLocaleTimeString([], { hour12: false }) : ''
+  browserUnixClock(e.timestamp)
 
 const requests = computed(() => ruledRequests(props.events))
 const rows = computed(() =>

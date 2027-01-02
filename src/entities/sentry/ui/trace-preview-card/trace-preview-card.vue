@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { fromNow } from '@/shared/lib/formats/date-time'
 import { RouteName } from '@/shared/types'
 import { SOURCE_LABEL } from '../../lib/otel'
@@ -50,7 +51,7 @@ const navigateToDetail = () => {
         v-if="trace.error_count"
         class="trace-card__label trace-card__label--error"
       >
-        {{ trace.error_count }} error{{ trace.error_count !== 1 ? 's' : '' }}
+        {{ plainCountOf(trace.error_count, 'error') }}
       </span>
 
       <span

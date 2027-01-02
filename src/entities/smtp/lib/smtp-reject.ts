@@ -1,3 +1,4 @@
+import { setDuration } from '@/shared/lib/formats/duration-kinds'
 import type { SMTP, SmtpRejection, SmtpStage } from '../types'
 import { STAGE_SHORT } from './smtp-stages'
 
@@ -121,7 +122,7 @@ export const smtpTalk = ({ stage, action, reply, from, to, delayMs, short }: Tal
       lines.push({ who: 'S', text: step.ok })
       continue
     }
-    const wait = delayMs ? `(waits ${delayMs >= 1000 ? `${delayMs / 1000} s` : `${delayMs} ms`}) ` : ''
+    const wait = delayMs ? `(waits ${setDuration(delayMs)}) ` : ''
     if (action === 'disconnect') {
       lines.push({ who: 'S', text: `${wait}connection closed`, hit: true })
     } else if (action === 'accept') {

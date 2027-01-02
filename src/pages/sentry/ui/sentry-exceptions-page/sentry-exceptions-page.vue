@@ -13,6 +13,7 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { usePane, usePaneTitle, useRowList } from '@/shared/lib/shell'
 import { DEFAULT_PERIOD, useEventsStore } from '@/shared/stores'
 import { EventTypes, type ServerEvent } from '@/shared/types'
@@ -116,7 +117,7 @@ const shownTotal = computed(() => total.value - (groupedItems.value.length - gro
 const countText = computed(() =>
   total.value > groupedItems.value.length
     ? `${groups.value.length} of ${shownTotal.value} groups`
-    : `${shownTotal.value} group${shownTotal.value !== 1 ? 's' : ''}`
+    : plainCountOf(shownTotal.value, 'group')
 )
 const isCleared = computed(
   () => isTypeCleared.value || (groupedItems.value.length > 0 && !groups.value.length)

@@ -1,6 +1,7 @@
+import { countOf } from '@/shared/lib/formats/count-text'
 import type { IconName } from '@/shared/ui'
 import type { McpServer, McpStart } from '../types'
-import { countOf, durationText } from './call-words'
+import { durationText } from './call-words'
 
 type Word = { tone: 'ok' | 'err' | 'warn' | 'info'; icon: IconName; text: string }
 

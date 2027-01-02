@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import { browserClock } from '@/shared/lib/formats/browser-time'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { IconSvg } from '@/shared/ui'
 import { shortFile } from '../../lib/xdebug-format'
 import type { XdebugAgentCall, XdebugAgentCallStarted } from '../../types'
@@ -25,17 +27,13 @@ const props = withDefaults(defineProps<Props>(), {
   hint: 'Read-only MCP calls an agent made in this session. Your IDE never sees them.'
 })
 
-const time = (at: string) => {
-  const d = new Date(at)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour12: false })
-}
 
 // The newest on top: it is in sight when the panel opens. The live region gets a summary only; it
 // stands outside the panel, which is closed at first.
 const announce = ref('')
 watch(() => props.calls.length, (now, before) => {
   const fresh = now - (before ?? now)
-  if (fresh > 0) announce.value = fresh === 1 ? '1 new agent call' : `${fresh} new agent calls`
+  if (fresh > 0) announce.value = `${fresh} new agent ${wordOf(fresh, 'call')}`
 })
 
 const newestFirst = computed(() => [...props.calls].reverse())
@@ -45,7 +43,7 @@ const empty = computed(() => !props.calls.length && !props.inflight)
 const latest = computed(() => {
   if (props.inflight) return `${props.inflight.tool}, reading…`
   const call = props.calls.at(-1)
-  return call ? `${call.tool}${call.ok ? '' : ', refused'}, ${time(call.at)}` : 'nothing yet'
+  return call ? `${call.tool}${call.ok ? '' : ', refused'}, ${browserClock(call.at)}` : 'nothing yet'
 })
 </script>
 
@@ -82,7 +80,7 @@ const latest = computed(() => {
               >{{ inflight.args }}</span>
             </div>
             <div class="xdebug-tl__m">
-              {{ time(inflight.at) }} · reading…
+              {{ browserClock(inflight.at) }} · reading…
             </div>
           </div>
         </li>
@@ -108,7 +106,7 @@ const latest = computed(() => {
               >{{ call.args }}</span>
             </div>
             <div class="xdebug-tl__m">
-              {{ time(call.at) }} ·
+              {{ browserClock(call.at) }} ·
               <span
                 v-if="call.ok"
                 class="xdebug-tl__res"
@@ -134,7 +132,7 @@ const latest = computed(() => {
               Paused at <b class="xdebug-tl__mono">{{ shortFile(pausedFile) }}:{{ pausedLine }}</b>
             </div>
             <div class="xdebug-tl__m">
-              {{ time(pausedAt) }} · {{ pausedBy }}
+              {{ browserClock(pausedAt) }} · {{ pausedBy }}
             </div>
           </div>
         </li>
