@@ -1,10 +1,9 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PageFrame } from '@/widgets/ui'
 import {
-  causeOf, durationText, isGroupedByTime, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive, whoRan
+  causeOf, durationText, isGroupedByTime, modelAnswers, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive, whoRan
 } from '@/entities/mcp'
 import { useOpened, usePicked, useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -13,13 +12,15 @@ import { RouteName } from '@/shared/types'
 import { AppButton, EventNote, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
 import { PlainTag } from '@/shared/ui/plain-tag'
-import { ARRIVALS, NO_FILTERS, useMcpCall, useMcpRuns } from '../../lib'
+import { ARRIVALS, NO_FILTERS, useMcpCall, useMcpRuns, useMovedRun } from '../../lib'
+import McpFrame from '../mcp-frame.vue'
 import McpState from '../mcp-state.vue'
-import McpTabs from '../mcp-tabs.vue'
+import NoModelNote from './no-model-note.vue'
 import TimelineRowOpen from './timeline-row-open.vue'
 
 // A run of the agent on one scale of time: its calls, and under each what
-// happened inside the server (#15061, design #14620).
+// happened inside the server (#15061, design #14620); between them the answers of
+// the model that asked for them (#15199).
 usePaneTitle('MCP timeline | Buggregator')
 
 const { activeProjectKey } = storeToRefs(useEventsStore())
@@ -64,6 +65,29 @@ const pair = computed(() => {
 // Of what is on screen: one call alone may have an exact tie.
 const isGuess = computed(() => timelineLines(timeline.value?.rows ?? [], zoomId.value).some((row) => row.tie === 'time'))
 
+const answers = computed(() => modelAnswers(timeline.value?.rows ?? []))
+const chatTo = computed(() => {
+  const chatId = timeline.value?.run.chat_id
+  return chatId ? { name: RouteName.LlmChat, params: { chatId } } : null
+})
+
+// From a call to the answer that asked for it, and back: to where the whole run is.
+const openOther = async (row: string) => {
+  if (zoomId.value) await router.replace({ query: { run: shownId.value } })
+  openRow.value = row
+  await nextTick()
+  const button = [...document.querySelectorAll<HTMLElement>('[data-row]')].find((el) => el.dataset.row === row)
+  button?.focus()
+}
+
+// The list may still hold runs that are gone: none of them is opened twice.
+const goneRuns = new Set<string>()
+useMovedRun(shownId, open, (to) => {
+  goneRuns.add(shownId.value)
+  if (!pickedId.value) firstId.value = to || (runs.value.find(({ id }) => !goneRuns.has(id))?.id ?? '')
+  else if (to) router.replace({ query: { ...route.query, run: to } })
+})
+
 // What stands in the address while the scale is «one call».
 const scale = computed({
   get: () => (zoomId.value ? 'call' : 'run'),
@@ -89,18 +113,14 @@ useMcpLive({
   },
   project: () => activeProjectKey.value
 })
-useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProjectKey.value, also: ARRIVALS })
+useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProjectKey.value, also: [...ARRIVALS, 'genai.stored'] })
 </script>
 
 <template>
-  <PageFrame
-    title="MCP"
+  <McpFrame
+    :current="RouteName.McpTimeline"
     heading="MCP timeline"
   >
-    <template #tabs>
-      <McpTabs :current="RouteName.McpTimeline" />
-    </template>
-
     <div class="rules-page">
       <McpState
         :state="state"
@@ -171,7 +191,9 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
             class="mcp-timeline"
           >
             <header class="mcp-timeline__head">
-              <h2>{{ timeline.run.title }}</h2>
+              <h2 :title="timeline.run.title">
+                {{ timeline.run.title }}
+              </h2>
               <span>{{ whoRan(timeline.run) }} {{ timeline.run.client?.version }}</span>
               <span>{{ startedText(timeline.run.started_at) }}</span>
               <span>{{ durationText(timeline.total_ms) }}</span>
@@ -181,6 +203,14 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
               >
                 grouped by time
               </PlainTag>
+              <RouterLink
+                v-if="chatTo"
+                class="mcp-timeline__chat"
+                :to="chatTo"
+                data-test="mcp-timeline-chat"
+              >
+                Open the talk with the model
+              </RouterLink>
             </header>
 
             <div
@@ -233,16 +263,17 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
                   :error="focus.error.value"
                   :is-deleted="focus.isDeleted.value"
                   :call-to="callTo(line.call_id ?? '')"
+                  :answers="answers"
                   @retry="focus.load"
+                  @open="openOther"
                 />
               </template>
             </RunTimeline>
-            <p
+            <NoModelNote
               v-if="timeline.model === 'none'"
-              class="mcp-timeline__dim"
-            >
-              Requests to the model are not on the line: here are the calls to MCP servers and what these servers sent to Buggregator.
-            </p>
+              :timeline="timeline"
+              data-test="mcp-no-model"
+            />
           </article>
           <OpenedState
             v-else
@@ -255,7 +286,7 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
         </template>
       </ListPanes>
     </div>
-  </PageFrame>
+  </McpFrame>
 </template>
 
 <style lang="scss" scoped>
@@ -282,6 +313,12 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
     font-size: 17px;
     font-weight: 600;
     overflow-wrap: anywhere;
+
+    // The question of a person may be a long one.
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 }
 
@@ -330,9 +367,18 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
   color: var(--err);
 }
 
-.mcp-timeline__dim {
-  color: var(--text-3);
-  font-size: 12.5px;
+.mcp-timeline__chat {
+  color: var(--link);
+
+  @media (max-width: 767px) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .mcp-timeline__scale {

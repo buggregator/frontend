@@ -66,9 +66,10 @@ const { fadeStyle } = useEdgeFades(list, () => props.tabs)
 // The selected tab is scrolled into view only when (part of) it is hidden,
 // past the edge fade: a click on a visible tab does not make the row jump.
 const FADE = 24
+const openTab = () => list.value?.querySelector<HTMLElement>('[aria-selected="true"], [aria-current="page"]')
 const reveal = (smooth: boolean) => {
   const el = list.value
-  const tab = el?.querySelector<HTMLElement>('[aria-selected="true"], [aria-current="page"]')
+  const tab = openTab()
   if (!el || !tab || el.scrollWidth <= el.clientWidth) return
   const start = tab.offsetLeft - el.scrollLeft
   const end = start + tab.offsetWidth
@@ -81,6 +82,18 @@ const reveal = (smooth: boolean) => {
 
 onMounted(() => nextTick(() => reveal(false)))
 watch([selected, () => props.tabs.length], () => nextTick(() => reveal(true)))
+// A number that comes later moves the tabs too: the open one stays in sight, but
+// a row that a person scrolled away from it is left alone.
+const isInSight = () => {
+  const el = list.value
+  const tab = openTab()
+  if (!el || !tab) return false
+  return tab.offsetLeft >= el.scrollLeft && tab.offsetLeft + tab.offsetWidth <= el.scrollLeft + el.clientWidth
+}
+watch(() => props.tabs.map(({ count }) => count ?? '').join(), () => {
+  // Asked before the row is drawn anew.
+  if (isInSight()) nextTick(() => reveal(true))
+})
 
 defineExpose({ focusSelected: focusCurrent })
 </script>

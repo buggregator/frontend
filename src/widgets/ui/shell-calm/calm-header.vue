@@ -15,7 +15,7 @@ const props = defineProps<PageFrameProps>()
 
 const route = useRoute()
 const head = computed(() => calmHead(route, { title: props.title, crumbs: props.crumbs ?? [] }))
-const section = computed(() => calmSection(route.name))
+const section = computed(() => calmSection(route.name, props.tabCounts))
 const beside = computed(() => calmBeside(route))
 
 // Only while the server updates itself.

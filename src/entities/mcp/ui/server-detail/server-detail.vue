@@ -15,16 +15,18 @@ type Props = {
   server: McpServerDetail
   callsTo: RouteLocationRaw
   toolsTo: RouteLocationRaw
+  // The start to show first; without it the newest.
+  startId?: string
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { startId: '' })
 const emit = defineEmits<{ change: []; remove: [] }>()
 
 const isProgram = computed(() => props.server.transport === 'stdio')
 const failure = computed(() => startFailure(props.server.starts))
 
 // The newest run, until the person picks another one.
-const pickedStart = ref('')
-watch(() => props.server.id, () => (pickedStart.value = ''))
+const pickedStart = ref(props.startId)
+watch([() => props.server.id, () => props.startId], () => (pickedStart.value = props.startId))
 const start = computed(() => props.server.starts.find(({ id }) => id === pickedStart.value) ?? props.server.starts[0])
 
 const also = computed(() => {

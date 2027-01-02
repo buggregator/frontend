@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import { durationText, TIES, type McpCallDetail, type TimelineLine } from '@/entities/mcp'
+import { durationText, TIES, type McpCallDetail, type ModelAnswers, type TimelineLine } from '@/entities/mcp'
 import { eventLink } from '@/shared/lib/event-link'
 import { AppButton, CodeSnippet, EventNote, IconSvg, KeyValues } from '@/shared/ui'
+import ModelRowOpen from './model-row-open.vue'
 
 // What a row of the timeline says when it is opened.
 type Props = {
@@ -13,9 +14,10 @@ type Props = {
   error: string
   isDeleted: boolean
   callTo: RouteLocationRaw
+  answers: ModelAnswers
 }
 const props = defineProps<Props>()
-const emit = defineEmits<{ retry: [] }>()
+const emit = defineEmits<{ retry: []; open: [row: string] }>()
 
 const SHOWN = 600
 const short = (text: string) => (text.length > SHOWN ? `${text.slice(0, SHOWN)}…` : text)
@@ -25,6 +27,12 @@ const args = computed(() => {
   return value == null ? '' : short(JSON.stringify(value, null, 2))
 })
 const answer = computed(() => short(props.call?.answer?.text || props.call?.call.error?.text || ''))
+// The answer of the model that asked for the call.
+const asker = computed(() => {
+  const by = props.line.asked_by
+  const number = by && props.answers.numbers.get(by.row)
+  return number ? { row: by.row, number, isGuess: by.tie === 'guess' } : null
+})
 const facts = computed(() => [
   { label: 'What', value: props.line.title },
   { label: 'Answer', value: props.line.word },
@@ -38,7 +46,13 @@ const eventTo = computed(() => {
 </script>
 
 <template>
-  <template v-if="line.kind === 'call'">
+  <ModelRowOpen
+    v-if="line.kind === 'model'"
+    :line="line"
+    :calls="answers.calls.get(line.id) ?? []"
+    @open="emit('open', $event)"
+  />
+  <template v-else-if="line.kind === 'call'">
     <p v-if="!call && isDeleted">
       The call is gone: it was deleted, or made room for newer ones.
     </p>
@@ -77,12 +91,32 @@ const eventTo = computed(() => {
         :copyable="!!answer"
       />
     </div>
-    <div v-if="!isDeleted">
+    <p
+      v-if="asker"
+      class="timeline-open__tie"
+      data-test="timeline-asker"
+    >
+      <IconSvg
+        :name="asker.isGuess ? 'help' : 'link'"
+        size="xs"
+      />
+      <span v-if="asker.isGuess"><b>Looks asked for in answer {{ asker.number }}:</b> it is the nearest one before the call that names this tool.</span>
+      <span v-else><b>Asked for in answer {{ asker.number }}:</b> the answer and the call carry the same id.</span>
+    </p>
+    <div class="timeline-open__does">
       <AppButton
+        v-if="!isDeleted"
         icon="arrow-right"
         :to="callTo"
       >
         Open the call
+      </AppButton>
+      <AppButton
+        v-if="asker"
+        data-test="timeline-to-answer"
+        @click="emit('open', asker.row)"
+      >
+        Show answer {{ asker.number }}
       </AppButton>
     </div>
   </template>
@@ -121,6 +155,12 @@ const eventTo = computed(() => {
   @container (max-width: 560px) {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.timeline-open__does {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .timeline-open__tie {

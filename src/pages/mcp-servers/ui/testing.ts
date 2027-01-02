@@ -19,9 +19,12 @@ export const openPage = async (page: Component, path: string) => {
       { path: '/mcp-servers/timeline', name: RouteName.McpTimeline, component: Other },
       { path: '/mcp-servers/servers', name: RouteName.McpServers, component: Other },
       { path: '/mcp-servers/tools', name: RouteName.McpTools, component: Other },
+      { path: '/mcp-servers/problems', name: RouteName.McpProblems, component: Other },
       { path: '/mcp-servers/connect', name: RouteName.McpConnect, component: Other },
       { path: '/sentry/exceptions/:id', name: RouteName.SentryExceptionDetail, component: Other },
       { path: '/sentry/traces/:traceId', name: RouteName.SentryTraceDetail, component: Other },
+      { path: '/llm-calls', name: RouteName.LlmCalls, component: Other },
+      { path: '/llm-calls/chat/:chatId', name: RouteName.LlmChat, component: Other },
       { path: '/logs', name: RouteName.Logs, component: Other },
       { path: '/:type/:id', name: RouteName.EventPage, component: Other }
     ]

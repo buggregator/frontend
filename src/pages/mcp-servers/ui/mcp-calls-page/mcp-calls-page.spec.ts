@@ -54,6 +54,7 @@ const open = async (path = '/mcp-servers') => {
     history: createMemoryHistory(),
     routes: [
       { path: '/mcp-servers', name: 'mcp-calls', component: McpCallsPage },
+      { path: '/mcp-servers/problems', name: 'mcp-problems', component: { template: '<i/>' } },
       { path: '/mcp-servers/tools', name: 'mcp-tools', component: { template: '<i/>' } },
       { path: '/mcp-servers/connect', name: 'mcp-connect', component: { template: '<i/>' } },
       { path: '/mcp-servers/timeline', name: 'mcp-timeline', component: { template: '<i/>' } },

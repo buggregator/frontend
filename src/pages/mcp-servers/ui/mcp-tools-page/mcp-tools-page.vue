@@ -2,7 +2,6 @@
 import { useDebounceFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { PageFrame } from '@/widgets/ui'
 import { EntryDetail, isOpen, listEntries, useMcpLive } from '@/entities/mcp'
 import { useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -11,8 +10,8 @@ import { RouteName } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
 import { useListedTool, useMcpLists, useMcpServers, useServerKey, useToolCall, useToolsQuery } from '../../lib'
+import McpFrame from '../mcp-frame.vue'
 import McpState from '../mcp-state.vue'
-import McpTabs from '../mcp-tabs.vue'
 import { ToolCaller } from '../tool-caller'
 import ToolsList from './tools-list.vue'
 
@@ -73,14 +72,10 @@ const ONE = { tools: 'tool', resources: 'resource', prompts: 'prompt' } as const
 </script>
 
 <template>
-  <PageFrame
-    title="MCP"
+  <McpFrame
+    :current="RouteName.McpTools"
     heading="MCP tools"
   >
-    <template #tabs>
-      <McpTabs :current="RouteName.McpTools" />
-    </template>
-
     <div class="rules-page">
       <McpState
         :state="state"
@@ -155,7 +150,7 @@ const ONE = { tools: 'tool', resources: 'resource', prompts: 'prompt' } as const
         </template>
       </ListPanes>
     </div>
-  </PageFrame>
+  </McpFrame>
 </template>
 
 <style lang="scss" scoped>

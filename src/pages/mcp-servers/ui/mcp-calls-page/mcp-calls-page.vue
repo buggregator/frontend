@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { PageFrame } from '@/widgets/ui'
 import { CallDetail, CallInside, isOpen, RunCalls, useMcpApi, useMcpLive } from '@/entities/mcp'
 import { useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -11,8 +10,8 @@ import { RouteName } from '@/shared/types'
 import { AppButton, EventNote, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
 import { NO_FILTERS, useAnswerFile, useCallInside, useMcpCall, useMcpQuery, useMcpRuns, useRepeat, useServiceCalls } from '../../lib'
+import McpFrame from '../mcp-frame.vue'
 import McpState from '../mcp-state.vue'
-import McpTabs from '../mcp-tabs.vue'
 import McpCallsFilters from './mcp-calls-filters.vue'
 import RepeatCall from './repeat-call.vue'
 import ServiceCalls from './service-calls.vue'
@@ -102,10 +101,7 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
 </script>
 
 <template>
-  <PageFrame title="MCP">
-    <template #tabs>
-      <McpTabs :current="RouteName.McpCalls" />
-    </template>
+  <McpFrame :current="RouteName.McpCalls">
     <template
       v-if="state === 'ready'"
       #controls
@@ -262,7 +258,7 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
         </template>
       </ListPanes>
     </div>
-  </PageFrame>
+  </McpFrame>
 </template>
 
 <style lang="scss" scoped>

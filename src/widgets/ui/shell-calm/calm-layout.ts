@@ -46,7 +46,7 @@ export const calmHead = (route: RouteLike, page: { title: string; crumbs: Crumb[
   return page
 }
 
-export type CalmTab = { id: RouteName; label: string; to: RouteLocationRaw }
+export type CalmTab = { id: RouteName; label: string; to: RouteLocationRaw; count?: number }
 const tab = (id: RouteName, label: string): CalmTab => ({ id, label, to: { name: id } })
 
 // Pages that share one entry of the menu: tabs between them. Beside the title,
@@ -60,14 +60,17 @@ const SECTIONS: { place: 'title' | 'line'; tabs: CalmTab[] }[] = [
     place: 'title',
     tabs: [
       tab(RouteName.McpTimeline, 'Timeline'), tab(RouteName.McpCalls, 'Calls'),
-      tab(RouteName.McpServers, 'Servers'), tab(RouteName.McpTools, 'Tools'), tab(RouteName.McpConnect, 'Connect')
+      tab(RouteName.McpServers, 'Servers'), tab(RouteName.McpTools, 'Tools'),
+      tab(RouteName.McpProblems, 'Problems'), tab(RouteName.McpConnect, 'Connect')
     ]
   },
   { place: 'title', tabs: [tab(RouteName.MqttConnections, 'Connections'), tab(RouteName.MqttTopics, 'Topics'), tab(RouteName.MqttConnect, 'Connect')] },
   { place: 'line', tabs: [tab(RouteName.SentryCrons, 'Crons'), tab(RouteName.SentryQueues, 'Queues')] }
 ]
-export const calmSection = (name: unknown) =>
-  SECTIONS.find((section) => section.tabs.some((t) => t.id === name))
+export const calmSection = (name: unknown, counts: Record<string, number> = {}) => {
+  const section = SECTIONS.find(({ tabs }) => tabs.some((t) => t.id === name))
+  return section && { ...section, tabs: section.tabs.map((t) => ({ ...t, count: counts[t.id] })) }
+}
 
 // What stands beside a list: a button in its header instead of a tab.
 type Beside = { to: RouteLocationRaw; label: string; icon: 'filter' | 'plug' }

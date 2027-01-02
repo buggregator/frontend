@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import { computed, onMounted, shallowRef } from 'vue'
-import { PageFrame, useSetupValues } from '@/widgets/ui'
+import { useSetupValues } from '@/widgets/ui'
 import { useMcpApi, useMcpLive, type McpStatus } from '@/entities/mcp'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { RouteName } from '@/shared/types'
 import { CodeSnippet, CopyButton, SectionCard } from '@/shared/ui'
 import { DiffLines, type DiffLine } from '@/shared/ui/diff-lines'
 import { PlainTag } from '@/shared/ui/plain-tag'
-import McpTabs from '../mcp-tabs.vue'
+import McpFrame from '../mcp-frame.vue'
 
 // How to send the calls of an agent through Buggregator, and what is written
 // down of them. Only what this server can do: servers with an address.
@@ -55,9 +55,15 @@ const programLines = computed<DiffLine[]>(() => [
 const SECRETS = [
   {
     what: 'Hidden before saving',
-    text: 'Authorization, Cookie, keys in the address, fields token, password, secret, api_key',
+    text: 'In the calls: Authorization, Cookie, keys in the address, fields token, password, secret, api_key',
     tag: 'for sure',
     tone: 'ok'
+  },
+  {
+    what: 'The address of a server you add by hand',
+    text: 'Stored whole, a key in it included: Buggregator needs it to connect. The pages and the API show it as ***',
+    tag: 'stored',
+    tone: 'warn'
   },
   { what: 'Keys inside plain text', text: 'By their known beginnings: sk-, ghp_', tag: 'not always', tone: 'warn' },
   {
@@ -71,14 +77,10 @@ const keepsNames = computed(() => status.value?.content === 'names')
 </script>
 
 <template>
-  <PageFrame
-    title="MCP"
+  <McpFrame
+    :current="RouteName.McpConnect"
     heading="Connect an MCP server"
   >
-    <template #tabs>
-      <McpTabs :current="RouteName.McpConnect" />
-    </template>
-
     <div class="mcp-connect">
       <header>
         <h2 class="mcp-connect__title">
@@ -207,7 +209,7 @@ Mcp-Name: find_orders"
         </template>
       </p>
     </div>
-  </PageFrame>
+  </McpFrame>
 </template>
 
 <style lang="scss" scoped>
