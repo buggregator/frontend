@@ -11,13 +11,16 @@ export type MqttUpstream = {
 }
 
 export type MqttStatus = {
-  enabled: boolean
-  // none: no broker to pass the talk on to, and the port stays closed.
+  enabled: true
+  // broker: Buggregator is the broker itself. proxy: it passes all on to `upstream`.
+  // none: neither, for the port is switched off or the address of the broker is wrong.
   way: 'proxy' | 'broker' | 'none'
   listening: boolean
   why_not: 'port_taken' | 'not_allowed' | 'bad_upstream' | 'upstream_is_buggregator' | 'off' | null
   address: { port: number | null }
   upstream: MqttUpstream | null
+  // Buggregator as the broker asks for a login.
+  password: boolean
   open_to_network: boolean
   clients: number
   online: number

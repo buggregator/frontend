@@ -56,27 +56,34 @@ const UPSTREAM = {
 export const upstreamTrouble = (upstream: MqttUpstream | null | undefined) =>
   !upstream?.state || upstream.state === 'answers' ? '' : UPSTREAM[upstream.state]
 
+/** Another port to propose when this one cannot be had. */
+const freePort = (port: number) => (port < 1024 ? 1883 : port + 1)
+
+/** The port for an app to use: the one that is open, or the one to open. */
+export const portToUse = ({ why_not, address }: MqttStatus) => {
+  const port = address.port ?? 1883
+  return why_not === 'port_taken' || why_not === 'not_allowed' ? freePort(port) : port
+}
+
 /** Why apps cannot connect to Buggregator at all, and what to do. */
-export const closedPort = ({ way, listening, why_not, address }: MqttStatus): { title: string; text: string } | null => {
+export const closedPort = ({ listening, why_not, address }: MqttStatus): { title: string; text: string } | null => {
   if (listening) return null
   const port = address.port ?? 1883
   switch (why_not) {
     case 'port_taken':
       return {
         title: `Port ${port} is taken`,
-        text: 'Another program on this machine has it, perhaps the broker itself. Give Buggregator another one in MQTT_ADDR, then restart it.'
+        text: `Another program on this machine has it, often another broker such as Mosquitto. Give Buggregator another one, like MQTT_ADDR=:${freePort(port)}, then restart it.`
       }
     case 'not_allowed':
-      return { title: `Port ${port} may not be opened`, text: 'The system does not let Buggregator open it. Choose another one in MQTT_ADDR, then restart Buggregator.' }
+      return { title: `Port ${port} may not be opened`, text: `The system does not let Buggregator open it. Choose another one, like MQTT_ADDR=:${freePort(port)}, then restart Buggregator.` }
     case 'bad_upstream':
-      return { title: 'The address of the broker cannot be used', text: 'MQTT_UPSTREAM takes mosquitto:1883 or mqtt://host:port. Correct it, then restart Buggregator.' }
+      return { title: 'The address of the broker cannot be used', text: 'MQTT_UPSTREAM takes mosquitto:1883 or mqtt://host:port. Correct it, or remove it and Buggregator is the broker itself. Then restart Buggregator.' }
     case 'upstream_is_buggregator':
-      return { title: 'The address of the broker leads back to Buggregator', text: 'MQTT_UPSTREAM has to name your broker, not this port. Correct it, then restart Buggregator.' }
+      return { title: 'The address of the broker leads back to Buggregator', text: 'MQTT_UPSTREAM has to name your broker, not this port. Correct it, or remove it and Buggregator is the broker itself. Then restart Buggregator.' }
     case 'off':
-      return { title: 'The MQTT port is switched off', text: 'Whoever runs this server set MQTT_ADDR to off.' }
+      return { title: 'The MQTT port is switched off', text: 'Whoever runs this server set MQTT_ADDR to off. Without that setting it opens at the start.' }
     default:
-      return way === 'none'
-        ? { title: 'No broker is set', text: 'Tell Buggregator where your broker is, and the talk of your apps with it shows up here.' }
-        : { title: 'The MQTT port is closed', text: 'The log of Buggregator says why.' }
+      return { title: 'The MQTT port is closed', text: 'The log of Buggregator says why.' }
   }
 }

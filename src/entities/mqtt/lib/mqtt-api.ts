@@ -22,6 +22,8 @@ const search = (query: object) => {
   return params && `?${params}`
 }
 
+const UNSUPPORTED = 'This server does not show MQTT'
+
 export const useMqttApi = () => {
   const request = useApiRequest()
   const urlOf = (path: string) => `${REST_API_URL}/api/mqtt/${path}`
@@ -29,7 +31,13 @@ export const useMqttApi = () => {
   const get = async <T>(path: string): Promise<T> => {
     const body = await request<T | null>(urlOf(path))
     // A server without the module may answer any path with its web page.
-    if (body === null) throw new ApiError('This server does not show MQTT', 404)
+    if (body === null) throw new ApiError(UNSUPPORTED, 404)
+    return body
+  }
+  const status = async (): Promise<MqttStatus> => {
+    // With the module off only this path still answers, and says just that.
+    const body = await get<MqttStatus | { enabled: false }>('status')
+    if (!body.enabled) throw new ApiError(UNSUPPORTED, 404)
     return body
   }
   const page = async <T>(path: string, query: object): Promise<MqttPage<T>> => {
@@ -41,7 +49,7 @@ export const useMqttApi = () => {
   const client = (id: string | number) => get<MqttClientDetail>(`clients/${encodeURIComponent(id)}`)
 
   return {
-    status: () => get<MqttStatus>('status'),
+    status,
     clients,
     client,
     // After a clearing a connected client has another id, and the same name.
