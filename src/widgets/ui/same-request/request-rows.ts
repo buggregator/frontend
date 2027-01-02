@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { PAGES_SETTINGS } from '@/shared/constants'
+import { eventLink } from '@/shared/lib/event-link'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import type { RelatedItem } from '@/shared/lib/request-context'
 import { EventTypes, isEventType, RouteName } from '@/shared/types'
@@ -44,6 +45,7 @@ const NAMES: Record<string, string> = {
 const tileOf = ({ type, kind }: RelatedItem) => type || TILES[kind] || kind
 
 const linkOf = ({ type, id, kind, trace_id: traceId, title }: RelatedItem) => {
+  if (type === EventTypes.Mcp) return eventLink({ type, uuid: id })
   // By address, not by route name: /broadcast/:id leads to the console.
   if (isEventType(type)) return `/${type}/${id}`
   if (kind === 'log') {

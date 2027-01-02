@@ -134,7 +134,8 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
 export const typePageLink = (type: string): RouteLocationRaw => {
   if (type === EventTypes.Sentry) return '/sentry/exceptions'
   if (type === EventTypes.Broadcast) return '/broadcast'
-  return { name: RouteName.EventList, params: { type } }
+  // /mcp belongs to the server.
+  return { name: type === EventTypes.Mcp ? RouteName.McpEvents : RouteName.EventList, params: { type } }
 }
 
 // What an event is called on its card and its page, one thing of it.

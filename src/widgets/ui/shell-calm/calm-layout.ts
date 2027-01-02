@@ -28,9 +28,9 @@ export const calmName = (id: MenuEntryId) => {
 type RouteLike = { name?: unknown; params: Record<string, unknown> }
 
 // Pages named by their menu entry, and pages of one thing below such a page.
-const LIST_ROUTES: unknown[] = [RouteName.EventList, RouteName.Broadcast]
+const LIST_ROUTES: unknown[] = [RouteName.EventList, RouteName.McpEvents, RouteName.Broadcast]
 const CHILD_ROUTES: unknown[] = [
-  RouteName.EventPage, RouteName.SentryExceptionDetail, RouteName.SmtpRules,
+  RouteName.EventPage, RouteName.McpEvent, RouteName.SentryExceptionDetail, RouteName.SmtpRules,
   RouteName.ProxyRules, RouteName.ProfilerCompare
 ]
 

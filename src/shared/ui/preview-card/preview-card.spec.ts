@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { collapsedCardIds } from './collapsed-cards'
@@ -53,6 +54,18 @@ describe('PreviewCard', () => {
     await wrapper.setProps({ title: '', summary: 'Order::find(1024)' } as never)
     expect(wrapper.get('.preview-card__folded').text()).toBe('Order::find(1024)')
     collapsedCardIds.value.clear()
+  })
+
+  // /mcp/:id belongs to the server: a reload there was a 404 (#15232).
+  it('the title and the kind of an MCP failure lead to a page of ours', () => {
+    const RouterLink = { props: ['to'], template: '<a :data-to="to.name"><slot /></a>' }
+    const wrapper = mount(PreviewCard, {
+      props: { event: { ...event, type: 'mcp' }, title: 'pay_order: Payment failed' } as never,
+      global: { plugins: [createPinia()], stubs: { RouterLink, PreviewCardFooter: true } },
+    })
+    const names = wrapper.findAll('[data-to]').map((a) => a.attributes('data-to'))
+    expect(names.length).toBeGreaterThan(1)
+    expect([...new Set(names)]).toEqual(['mcp-event'])
   })
 
   // Audit 5.12: a Sentry message without an environment showed «env null».

@@ -204,6 +204,19 @@ export const routes = [
     component: McpConnectPage,
     meta: forUsers
   },
+  // The failures in the feed. `type` stays a param, as for the rules of SMTP.
+  {
+    path: '/:type(mcp)-servers/events',
+    name: RouteName.McpEvents,
+    component: EventsListPage,
+    meta: forUsers
+  },
+  {
+    path: '/:type(mcp)-servers/events/:id',
+    name: RouteName.McpEvent,
+    component: EventPage,
+    meta: forUsers
+  },
   {
     path: '/mqtt',
     name: RouteName.MqttConnections,

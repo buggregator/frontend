@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { eventKind } from '../../constants'
+import { eventLink } from '../../lib/event-link'
 import { formatDate, fromNow } from '../../lib/formats/date-time'
 import { lazyWindow } from '../../lib/lazy-window'
-import { type EventType, type LabelColor, type NormalizedEvent, RouteName } from '../../types'
+import type { EventType, LabelColor, NormalizedEvent } from '../../types'
 import { AppButton } from '../app-button'
 import { EventTag, type TagTone } from '../event-tag'
 import { HighlightText } from '../highlight-text'
@@ -48,10 +49,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<Emits>()
 
-const link = computed(() => ({
-  name: RouteName.EventPage,
-  params: { type: props.eventType, id: props.eventId }
-}))
+const link = computed(() => eventLink({ type: props.eventType, uuid: props.eventId }))
 
 const time = computed(() => (props.eventDate ? formatDate(props.eventDate, 'HH:mm:ss') : ''))
 // Read when the pointer comes, so «5 minutes ago» is right then.

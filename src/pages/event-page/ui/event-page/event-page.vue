@@ -7,7 +7,7 @@ import { logger } from '@/shared/lib/logger'
 import { usePaneTitle, useShell } from '@/shared/lib/shell'
 import { useEventUpdates, useEvents } from '@/shared/lib/use-events'
 import { useEventsStore } from '@/shared/stores'
-import { type EventId, type PageEventTypes, type ServerEvent, isEventType } from '@/shared/types'
+import { type EventId, EventTypes, type PageEventTypes, type ServerEvent, isEventType } from '@/shared/types'
 import { SkeletonLoader } from '@/shared/ui/skeleton-loader'
 import { StatusPanel } from '@/shared/ui/status-panel'
 import EventAlone from './event-alone.vue'
@@ -47,6 +47,8 @@ const isMissing = ref(false)
 
 const listPath = computed(() => {
   if (route.path.startsWith('/sentry/')) return '/sentry/exceptions'
+  // /mcp belongs to the server.
+  if (paramsType.value === EventTypes.Mcp) return '/mcp-servers/events'
   return paramsType.value ? `/${paramsType.value}` : '/'
 })
 

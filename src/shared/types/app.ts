@@ -24,6 +24,8 @@ export enum RouteName {
   McpTools = 'mcp-tools',
   McpProblems = 'mcp-problems',
   McpConnect = 'mcp-connect',
+  McpEvents = 'mcp-events',
+  McpEvent = 'mcp-event',
   MqttConnections = 'mqtt-connections',
   MqttTopics = 'mqtt-topics',
   MqttConnect = 'mqtt-connect',

@@ -121,6 +121,28 @@ describe('EventPage: tab title', () => {
     expect(wrapper.text()).not.toContain('Could not load the event')
   })
 
+  // /mcp belongs to the server (#15232).
+  it.each([
+    ['/smtp/abc', '/smtp'],
+    ['/mcp-servers/events/abc', '/mcp-servers/events'],
+  ])('%s: a missing event leads back to %s', async (path, list) => {
+    getItem.mockResolvedValue(null)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/:type/:id', component: EventPage },
+        { path: '/:type(mcp)-servers/events/:id', component: EventPage },
+        { path: '/:rest(.*)*', component: stub },
+      ],
+    })
+    await router.push(path)
+    const w = mount(EventPage, {
+      global: { plugins: [router], stubs: { PageFrame: stub, EventControls: stub, EventPageMapper: stub } },
+    })
+    await flushPromises()
+    expect(w.findAll('a').map((a) => a.attributes('href'))).toContain(list)
+  })
+
   // #6737 A: row 2 of the header holds the tabs of the event pages that have
   // them, once the event is there.
   it.each([

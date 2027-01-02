@@ -33,9 +33,11 @@ const FEED: TodayHead = { keep: true }
 const HEADS: Partial<Record<RouteName, TodayHead>> = {
   [RouteName.Home]: { keep: true, form: 'home' },
   [RouteName.EventList]: FEED,
+  [RouteName.McpEvents]: FEED,
   [RouteName.Favorites]: FEED,
   [RouteName.Broadcast]: FEED,
   [RouteName.EventPage]: { form: 'id' },
+  [RouteName.McpEvent]: { form: 'id' },
   [RouteName.SentryExceptionDetail]: { form: 'id' },
   [RouteName.MockServer]: { form: 'heading' },
   [RouteName.Xdebug]: { form: 'heading', keep: true },
