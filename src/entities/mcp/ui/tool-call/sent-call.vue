@@ -19,6 +19,8 @@ type Props = {
   // A stop or a reply is on its way.
   busy: boolean
   isSaving: boolean
+  // Beside the answer of another call.
+  answerTitle?: string
 }
 const props = defineProps<Props>()
 const emit = defineEmits<{ stop: []; reply: [replies: Record<string, McpReply>]; download: [] }>()
@@ -92,6 +94,7 @@ const facts = computed(() => {
     </EventNote>
     <CallAnswer
       v-else-if="call.state !== 'waiting'"
+      :title="answerTitle"
       :answer="detail.answer"
       :client="null"
       :is-open="isGoing"

@@ -1,5 +1,5 @@
 import type {
-  McpCall, McpCallDetail, McpClient, McpInside, McpInsideItem, McpRun, McpServer, McpServerDetail, McpStart, McpStatus, McpTimeline,
+  McpCall, McpCallDetail, McpClient, McpInside, McpInsideItem, McpRepeat, McpRun, McpServer, McpServerDetail, McpStart, McpStatus, McpTimeline,
   McpTimelineRow
 } from '../types'
 
@@ -187,10 +187,17 @@ export const mcpStatusMock: McpStatus = {
   base_url: 'http://127.0.0.1:8000/mcp/'
 }
 
+/** Whether the page may offer a call once more. */
+export const mcpRepeat = ({ service, server }: McpCall, over: Partial<McpRepeat> = {}): McpRepeat => {
+  const no = service ? 'service' : server.transport === 'stdio' ? 'program' : null
+  return { can: !no, why_not: no, key: no ? 'none' : 'in_memory', destructive: null, arguments: 'whole', ...over }
+}
+
 export const mcpDetail = (call: McpCall, over: Partial<McpCallDetail> = {}): McpCallDetail => {
   const text = call.answer_start ?? ''
   return {
     call,
+    repeat: mcpRepeat(call),
     request: {
       arguments: call.args_start ? JSON.parse(call.args_start) : null,
       size: call.bytes_in,

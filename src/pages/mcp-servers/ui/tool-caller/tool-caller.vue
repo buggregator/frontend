@@ -14,8 +14,13 @@ type Props = {
   serverKey: ServerKey
   // Absent: an older server.
   can?: McpCan
+  // What is called, and that it is a call made once more.
+  what?: string
+  isRepeat?: boolean
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { can: undefined, what: 'tool' })
+// cannot: what to do instead. beside: what the answer is compared with.
+defineSlots<{ cannot?: () => unknown; beside?: () => unknown }>()
 
 const session = computed(() => props.toolCall.session.value)
 const work = computed(() => session.value?.work)
@@ -74,12 +79,13 @@ const { isSaving, save } = useAnswerFile()
   >
     <b>It cannot be called from here.</b>
     <p>{{ whyNotText(can?.why_not) }}</p>
+    <slot name="cannot" />
   </EventNote>
   <div
     v-else-if="session && work"
     class="tool-caller"
   >
-    <SectionCard title="Call it">
+    <SectionCard :title="isRepeat ? 'Repeat a call' : 'Call it'">
       <form
         class="tool-caller__form"
         novalidate
@@ -88,13 +94,13 @@ const { isSaving, save } = useAnswerFile()
         @keydown.enter="onEnter"
       >
         <p class="tool-caller__dim">
-          The call is real: the server does the work, just like for an agent.
+          The call is real: the server does the work{{ isRepeat ? ' once more' : '' }}, just like for an agent.
         </p>
         <ArgsForm
           ref="args"
-          :key="`${work.server} ${session.seen.tool.name}`"
+          :key="session.callee.key"
           :editor="session.args"
-          what="tool"
+          :what="what"
           label="Arguments"
         />
 
@@ -165,7 +171,7 @@ const { isSaving, save } = useAnswerFile()
             :busy="isBusy"
             data-test="mcp-call-send"
           >
-            Call
+            {{ isRepeat ? 'Send' : 'Call' }}
           </AppButton>
         </div>
       </form>
@@ -186,7 +192,7 @@ const { isSaving, save } = useAnswerFile()
         <StatusPanel
           compact
           title="Connecting to the server…"
-          text="The tool is called as soon as it answers."
+          :text="`The ${what} is called as soon as it answers.`"
         />
       </div>
       <SentCall
@@ -195,6 +201,7 @@ const { isSaving, save } = useAnswerFile()
         :call-to="callTo"
         :busy="work.isActing"
         :is-saving="isSaving"
+        :answer-title="isRepeat ? 'New answer' : undefined"
         @stop="toolCall.stop"
         @reply="toolCall.reply"
         @download="save(work.callId)"
@@ -213,6 +220,7 @@ const { isSaving, save } = useAnswerFile()
         title="The answer comes here"
         text="Progress and questions of the server too."
       />
+      <slot name="beside" />
     </section>
   </div>
 </template>
@@ -236,6 +244,9 @@ const { isSaving, save } = useAnswerFile()
 }
 
 .tool-caller__answer {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   min-width: 0;
 
   &:focus {
