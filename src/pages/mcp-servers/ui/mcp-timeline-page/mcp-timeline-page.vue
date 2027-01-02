@@ -210,7 +210,9 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
             class="mcp-timeline"
           >
             <header class="mcp-timeline__head">
-              <h2>{{ timeline.run.title }}</h2>
+              <h2 :title="timeline.run.title">
+                {{ timeline.run.title }}
+              </h2>
               <span>{{ whoRan(timeline.run) }} {{ timeline.run.client?.version }}</span>
               <span>{{ startedText(timeline.run.started_at) }}</span>
               <span>{{ durationText(timeline.total_ms) }}</span>
@@ -339,6 +341,12 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
     font-size: 17px;
     font-weight: 600;
     overflow-wrap: anywhere;
+
+    // The question of a person may be a long one.
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 }
 

@@ -48,6 +48,12 @@ const started = computed(() => startedText(props.run.started_at))
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: 600;
+
+  // The question of a person may be a long one.
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .run-row__sub {

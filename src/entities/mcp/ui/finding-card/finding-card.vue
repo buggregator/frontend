@@ -33,6 +33,7 @@ const titleId = useId()
     <div class="finding-card__main">
       <IconSvg
         :name="words.icon"
+        size="md"
         class="finding-card__icon"
         :class="`finding-card__icon--${finding.level}`"
       />
