@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { copyBlobToClipboard } from '@/shared/lib/clipboard'
 import { eventLink } from '@/shared/lib/event-link'
 import { useFeedFiltersRoute } from '@/shared/lib/feed-filters'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { withDays } from '@/shared/lib/formats/day-label'
 import { useToday } from '@/shared/lib/formats/use-today'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -75,7 +76,7 @@ watch(
       newIds.forEach((id) => recentEventIds.value.add(id))
       // the first list load is not news
       if (!keptIds.value && (oldLen > 0 || newIds.length === 1)) {
-        newEventsNote.value = `${newIds.length} new ${newIds.length === 1 ? 'event' : 'events'}`
+        newEventsNote.value = `${newIds.length} new ${wordOf(newIds.length, 'event')}`
       }
 
       setTimeout(() => {

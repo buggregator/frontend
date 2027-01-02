@@ -1,8 +1,9 @@
 import { useFormats } from '@/shared/lib/formats'
+import { countOf, numberText } from '@/shared/lib/formats/count-text'
 import type { IconName } from '@/shared/ui'
 import type { DiffLine } from '@/shared/ui/diff-lines'
 import type { McpFacts, McpFinding, McpFindingKind } from '../finding-types'
-import { countOf, durationText, isByHand, startedText } from './call-words'
+import { durationText, isByHand, startedText } from './call-words'
 import { PROTOCOL_WORDS } from './explain-call'
 import { tellingLine } from './server-words'
 
@@ -18,7 +19,6 @@ export type FindingWords = {
   proof: string
 }
 
-const num = (n: number) => n.toLocaleString('en-US')
 const words = (...parts: (string | number | boolean | null | undefined)[]) => parts.filter(Boolean).join(' ')
 // The server cuts a longer value there, and makes a text of it.
 const CUT_AT = 199
@@ -100,7 +100,7 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
       title: isLost ? `${name} got no answer` : `${name} fails`,
       text: words(isLost ? 'The connection or the program ended first.' : how, f.worked_call_id && 'A later call of it in that run went well.'),
       said: f.text ?? '',
-      proof: `${count === 1 ? 'One call ended like this.' : `${num(count)} calls ended in the same way.`}${byHand}`
+      proof: `${count === 1 ? 'One call ended like this.' : `${numberText(count)} calls ended in the same way.`}${byHand}`
     }
   },
   unknown_tool: (f, { server, method }, name) => ({
@@ -121,7 +121,7 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
     const isOver = f.client === f.limit_of
     const isCounted = f.chars !== null
     const size = f.chars === null ? formatFileSize(f.size) : countOf(f.chars, 'character')
-    const limit = `${num(f.limit_chars)} characters`
+    const limit = `${numberText(f.limit_chars)} characters`
     return {
       icon: 'alert',
       title: isOver ? 'An answer too long for the agent' : `A very long answer of ${name}`,
@@ -136,7 +136,7 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
     icon: 'clock',
     title: `${name} takes up to ${durationText(f.slowest_ms)}`,
     text: words(
-      `${num(count)} of ${countOf(f.calls_total, 'call')} ${count === 1 ? 'was' : 'were'} slow.`,
+      `${numberText(count)} of ${countOf(f.calls_total, 'call')} ${count === 1 ? 'was' : 'were'} slow.`,
       count > 1 && `The slow ones usually take ${durationText(f.median_ms)}.`,
       f.progress && 'It reports its progress.'
     ),
@@ -146,18 +146,18 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
     icon: 'copy',
     title: `${name} sends ${count >= f.calls_total ? 'every answer' : 'answers'} twice`,
     text: 'Once as text, once as a structure.',
-    proof: `${num(count)} of ${countOf(f.calls_total, 'answer')}.`
+    proof: `${numberText(count)} of ${countOf(f.calls_total, 'answer')}.`
   }),
   cancelled: (f, { count }, name) => ({
     icon: 'stop',
     title: `The agent did not wait for ${name}`,
-    text: `${num(count)} of ${countOf(f.calls_total, 'call')} cancelled, the longest after ${durationText(f.longest_ms)}. Why is not known.`,
+    text: `${numberText(count)} of ${countOf(f.calls_total, 'call')} cancelled, the longest after ${durationText(f.longest_ms)}. Why is not known.`,
     proof: 'The call was cancelled before its answer came.'
   }),
   queue: (f, _, name) => ({
     icon: 'queue',
     title: `Calls of ${name} wait for each other`,
-    text: `${num(f.in_a_row)} calls went one by one, ${durationText(f.total_ms)} in all. The tool does not say whether it only reads. If it does, mark it with readOnlyHint, and the agent may call it several times at once.`,
+    text: `${numberText(f.in_a_row)} calls went one by one, ${durationText(f.total_ms)} in all. The tool does not say whether it only reads. If it does, mark it with readOnlyHint, and the agent may call it several times at once.`,
     proof: 'Each call began right after the end of the one before. The agent may have had another reason.'
   }),
   wrong_argument: (f, { count }, name) => {
@@ -167,7 +167,7 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
     return {
       icon: 'repeat',
       title: f.sent_missing ? `${often} leaving out ${f.argument} of ${name}` : `${often} getting ${f.argument} of ${name} wrong`,
-      text: words(`${first}, ${then}.`, f.runs > 1 && `It happened in ${num(f.runs)} runs.`),
+      text: words(`${first}, ${then}.`, f.runs > 1 && `It happened in ${numberText(f.runs)} runs.`),
       proof: 'An error, and then the same call went well with only this argument changed.'
     }
   },
@@ -180,7 +180,7 @@ const SAY: { [K in McpFindingKind]: Say<K> } = {
   costly_unused: (f, _, name) => ({
     icon: 'cut',
     title: `${name} costs more than it gives`,
-    text: `Its description takes about ${countOf(f.tokens_about, 'token')} of the ${num(f.server_tokens_about)} of the whole server, and no call of it is kept.`,
+    text: `Its description takes about ${countOf(f.tokens_about, 'token')} of the ${numberText(f.server_tokens_about)} of the whole server, and no call of it is kept.`,
     proof: `Characters divided by four. Never called: in the ${countOf(f.calls_of_server, 'call')} of this server that are kept.`
   })
 }

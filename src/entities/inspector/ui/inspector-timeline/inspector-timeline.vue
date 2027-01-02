@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, useId } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { CodeSnippet, KeyValues, SectionCard } from '@/shared/ui'
 import { msText, type SegmentRow, timeOutside } from '../../lib/inspector-segments'
 
@@ -19,7 +20,7 @@ const toggle = (i: number) => (opened.value = opened.value === i ? null : i)
 
 const summary = computed(() => {
   const count = props.rows.length
-  const parts = `${count} ${count === 1 ? 'part' : 'parts'}`
+  const parts = plainCountOf(count, 'part')
   if (!props.duration) return parts
   return `${parts}, ${msText(timeOutside(props.rows, props.duration))} outside of ${count === 1 ? 'it' : 'them'}`
 })

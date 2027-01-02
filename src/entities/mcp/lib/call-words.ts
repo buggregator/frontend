@@ -1,4 +1,5 @@
-import { daysBetween, formatDate, useFormats } from '@/shared/lib/formats'
+import { useFormats } from '@/shared/lib/formats'
+import { clockOrDay } from '@/shared/lib/formats/clock'
 import type { IconName } from '@/shared/ui'
 import type { McpCall, McpClient, McpRunInfo } from '../types'
 
@@ -38,12 +39,7 @@ export const durationText = (ms: number | null) =>
   ms === null ? '' : formatDuration(ms, { unit: 'ms', style: 'compact' })
 
 /** The time of today, else with the day. */
-export const startedText = (time: string) => {
-  const at = new Date(time)
-  return formatDate(at, daysBetween(at, new Date()) === 0 ? 'HH:mm:ss' : 'D MMM HH:mm:ss')
-}
-
-export const countOf = (n: number, one: string) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`
+export const startedText = (time: string) => clockOrDay(time)
 
 /** «status: PAID, limit: 2» of the first characters of the arguments. */
 export const argsLine = (start: string | null) => {

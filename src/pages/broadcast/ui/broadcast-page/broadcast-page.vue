@@ -19,6 +19,7 @@ import {
   type BroadcastEvent
 } from '@/entities/broadcast'
 import { PAGES_SETTINGS } from '@/shared/constants'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { withDays } from '@/shared/lib/formats/day-label'
 import { useToday } from '@/shared/lib/formats/use-today'
 import { usePageSide } from '@/shared/lib/shell'
@@ -153,8 +154,8 @@ const rows = computed(() =>
 const streamTitle = computed(() => (isAll.value ? 'All channels' : (selected.value?.id ?? '')))
 const streamNote = computed(() => {
   const n = stream.value.length
-  const count = `${n} event${n === 1 ? '' : 's'}`
-  if (isAll.value) return `${count}, ${channels.value.length} channel${channels.value.length === 1 ? '' : 's'}`
+  const count = plainCountOf(n, 'event')
+  if (isAll.value) return `${count}, ${plainCountOf(channels.value.length, 'channel')}`
   const ch = selected.value
   if (!ch) return count
   const excluded = stream.value.filter((e) => e.payload.socket_id).length
@@ -164,10 +165,9 @@ const streamNote = computed(() => {
   return parts.join(', ')
 })
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const pickText = computed(
   () =>
-    `${plural(channels.value.length, 'channel')} got ${plural(shown.value.length, 'event')}. ` +
+    `${plainCountOf(channels.value.length, 'channel')} got ${plainCountOf(shown.value.length, 'event')}. ` +
     'Pick one to see its events in order, each with what changed since the previous one of its name.'
 )
 

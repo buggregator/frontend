@@ -10,6 +10,7 @@ import {
   SentryFeedbackList,
   useSentryFeedbackList
 } from '@/entities/sentry'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { usePane, usePaneTitle, useRowList } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { RowList, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -101,7 +102,7 @@ onSentryEvent(() => {
       v-if="!isDetail && !error && !isInitialLoading && total > 0"
       class="sentry-feedback-page__footer"
     >
-      {{ total }} feedback {{ total !== 1 ? 'entries' : 'entry' }}<template v-if="total > items.length">
+      {{ total }} feedback {{ wordOf(total, 'entry', 'entries') }}<template v-if="total > items.length">
         , the newest {{ items.length }} shown
       </template>
     </div>

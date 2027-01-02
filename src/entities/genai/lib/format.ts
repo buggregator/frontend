@@ -1,7 +1,6 @@
-import { useFormats } from '@/shared/lib/formats'
+import { clock } from '@/shared/lib/formats/clock'
+import { fineDuration } from '@/shared/lib/formats/duration-kinds'
 import type { GenAICall, GenAITotals } from '../types'
-
-const { formatDuration } = useFormats()
 
 export const UNKNOWN = '—'
 
@@ -35,13 +34,7 @@ export const formatTokenSums = (
     ? UNKNOWN
     : formatTokenPair(t)
 
-// Finer than formatDuration's compact style: calls are compared by it.
-export const formatMs = (ms: number | null) => {
-  if (ms === null) return UNKNOWN
-  if (ms < 1000) return `${Math.round(ms)} ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`
-  return formatDuration(ms, { unit: 'ms', style: 'compact' })
-}
+export const formatMs = (ms: number | null) => (ms === null ? UNKNOWN : fineDuration(ms))
 
 const isSelfHosted = (provider: string) => provider === 'ollama' || provider.endsWith('-compatible')
 
@@ -74,9 +67,6 @@ export const callOutcome = (call: Outcome) =>
 const USUAL = ['', 'stop', 'end_turn', 'tool_use', 'tool_calls']
 export const isUsualFinish = (reason: string) => USUAL.includes(reason.toLowerCase())
 
-export const countOf = (n: number, one: string, many = `${one}s`) =>
-  `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
-
 // The name the app asked for; the one that answered is in the call's details.
 export const modelName = (call: Pick<GenAICall, 'request_model' | 'model'>) =>
   call.request_model || call.model
@@ -85,7 +75,7 @@ export const modelName = (call: Pick<GenAICall, 'request_model' | 'model'>) =>
 export const formatClock = (iso: string, now = new Date()) => {
   const date = new Date(iso)
   return {
-    time: date.toLocaleTimeString('en-GB'),
+    time: clock(date),
     day:
       date.toDateString() === now.toDateString()
         ? ''

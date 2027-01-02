@@ -1,4 +1,5 @@
-import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
+import { spanDuration } from '@/shared/lib/formats/duration-kinds'
 import type { SentryNPlusOne, SentrySpan, SentryTraceDetail } from '../../types'
 import { spansWithRoot } from '../otel'
 
@@ -258,9 +259,6 @@ export const buildRequestTimeline = (detail: SentryTraceDetail, markers: Timelin
 
 export type SummaryPart = { lane: TimelineLane; text: string; tone?: MarkerTone }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-const fmtMs = (ms: number) =>
-  ms >= 10 ? formatDuration(ms, { unit: 'ms', style: 'compact' }) : `${Math.round(ms * 10) / 10} ms`
 
 // «34 queries · 151 ms, 3 cache, 1 error, 1 mail»: one part per lane with items.
 export const timelineSummary = (timeline: RequestTimelineModel): SummaryPart[] => {
@@ -271,14 +269,14 @@ export const timelineSummary = (timeline: RequestTimelineModel): SummaryPart[] =
   const queries = count('db')
   if (queries) {
     const ms = items('db').reduce((sum, i) => sum + spentMs(i), 0)
-    parts.push({ lane: 'db', text: `${plural(queries, 'query', 'queries')} · ${fmtMs(ms)}` })
+    parts.push({ lane: 'db', text: `${plainCountOf(queries, 'query', 'queries')} · ${spanDuration(ms)}` })
   }
   const add = (lane: TimelineLane, one: string, many?: string) => {
     const n = count(lane)
     if (!n) return
     const errors = items(lane).filter((i) => i.isError).length
-    const failed = lane === 'logs' ? plural(errors, 'error') : `${errors} failed`
-    parts.push({ lane, text: plural(n, one, many) + (errors && lane !== 'events' ? ` · ${failed}` : ''), tone: errors ? 'error' : undefined })
+    const failed = lane === 'logs' ? plainCountOf(errors, 'error') : `${errors} failed`
+    parts.push({ lane, text: plainCountOf(n, one, many) + (errors && lane !== 'events' ? ` · ${failed}` : ''), tone: errors ? 'error' : undefined })
   }
   add('cache', 'cache call')
   add('http', 'outgoing call')
@@ -293,8 +291,8 @@ export const timelineSummary = (timeline: RequestTimelineModel): SummaryPart[] =
 // The N+1 line: «The same query ran 30 times, 118 ms together: SELECT …, from file.php:31».
 export const nPlusOneText = (n: SentryNPlusOne) => ({
   count: `The same query ran ${n.count} times`,
-  took: `${fmtMs(n.total_ms)} together`,
+  took: `${spanDuration(n.total_ms)} together`,
   origin: n.origin || ''
 })
 
-export const formatMs = fmtMs
+export const formatMs = spanDuration

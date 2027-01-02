@@ -1,4 +1,5 @@
 import { formFields, isForm } from '@/shared/lib/form-body'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { MockCondition, MockConditionIn, MockConditionOp, MockHttpDump, MockRuleErrors } from '../types'
 
 // Mirrors the server's checks (modules/httpdumps/mock_conditions.go), so the
@@ -116,4 +117,4 @@ export const conditionText = (c: MockCondition): string => {
 }
 
 export const conditionsCountText = (n: number): string =>
-  n ? `+${n} ${n === 1 ? 'condition' : 'conditions'}` : ''
+  n ? `+${plainCountOf(n, 'condition')}` : ''

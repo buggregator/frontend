@@ -1,3 +1,4 @@
+import { setDuration } from '@/shared/lib/formats/duration-kinds'
 import type { GenAICall } from '../types'
 
 export type ToolSpan = { id: string; name: string; startedAt: number; durationMs: number }
@@ -84,10 +85,7 @@ export const buildRun = (unordered: GenAICall[], tools: ToolSpan[]): Run => {
   return { calls, steps, wallMs }
 }
 
-const tickLabel = (ms: number) => {
-  if (!ms) return '0'
-  return ms < 1000 ? `${ms} ms` : `${ms / 1000} s`
-}
+const tickLabel = (ms: number) => (ms ? setDuration(ms) : '0')
 
 // Round marks of the time line, 1-2-5 apart.
 export const axisTicks = (wallMs: number, max = 8) => {

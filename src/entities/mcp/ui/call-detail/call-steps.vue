@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { SectionCard } from '@/shared/ui'
-import { countOf, durationText, progressText } from '../../lib/call-words'
+import { durationText, progressText } from '../../lib/call-words'
 import type { McpCallDetail } from '../../types'
 
 // What happened between the request and the answer: the rounds with a person,

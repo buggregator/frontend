@@ -1,11 +1,11 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { CronSchedule } from '../../types'
+
+export { formatRelative } from '@/shared/lib/formats/short-ago'
+export { knownTimeZone, zoneClock as formatClock } from '@/shared/lib/formats/zone-clock'
 
 // Words for schedules, durations and times of cron monitors (#6617). Times
 // are shown in the monitor's own time zone: its schedule is written in it.
-
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
 
 const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays']
 const DAY_NAMES: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 }
@@ -22,7 +22,6 @@ const MACROS: Record<string, string> = {
 
 const isNum = (v: string) => /^\d+$/.test(v)
 const pad = (n: number | string) => String(n).padStart(2, '0')
-const plural = (n: number, word: string) => (n === 1 ? `1 ${word}` : `${n} ${word}s`)
 
 const dayOfWeek = (v: string): number | null => {
   if (isNum(v)) {
@@ -49,14 +48,14 @@ export const describeCrontab = (expr: string): string | null => {
   if (hour === '*' && dom === '*' && dow === '*') {
     if (min === '*') return 'Every minute'
     const s = step(min)
-    if (s) return `Every ${plural(Number(s), 'minute')}`
+    if (s) return `Every ${plainCountOf(Number(s), 'minute')}`
     if (isNum(min)) return `Hourly at :${pad(min)}`
     return null
   }
   if (!isNum(min)) return null
 
   const hs = step(hour)
-  if (hs && dom === '*' && dow === '*') return `Every ${plural(Number(hs), 'hour')} at :${pad(min)}`
+  if (hs && dom === '*' && dow === '*') return `Every ${plainCountOf(Number(hs), 'hour')} at :${pad(min)}`
   if (!isNum(hour)) return null
 
   const at = `${pad(hour)}:${pad(min)}`
@@ -82,74 +81,4 @@ export const describeSchedule = (schedule: CronSchedule | null | undefined): { w
     }
   }
   return { words: describeCrontab(schedule.value) ?? 'Custom schedule', expr: schedule.value }
-}
-
-/** «2 min ago», «in 3 min», «just now». */
-export const formatRelative = (iso: string | null | undefined, now: number): string => {
-  if (!iso) return ''
-  const at = Date.parse(iso)
-  if (Number.isNaN(at)) return ''
-  const diff = at - now
-  const abs = Math.abs(diff)
-  if (abs < 45_000) return diff <= 0 ? 'just now' : 'in a moment'
-  let text: string
-  if (abs < HOUR) text = `${Math.max(1, Math.round(abs / MINUTE))} min`
-  else if (abs < 2 * DAY) text = `${Math.round(abs / HOUR)} h`
-  else text = `${Math.round(abs / DAY)} d`
-  return diff < 0 ? `${text} ago` : `in ${text}`
-}
-
-const formatters = new Map<string, Intl.DateTimeFormat>()
-const formatter = (timeZone: string, withSeconds: boolean) => {
-  const key = `${timeZone}|${withSeconds}`
-  let f = formatters.get(key)
-  if (!f) {
-    try {
-      f = new Intl.DateTimeFormat('en-GB', {
-        timeZone,
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: withSeconds ? '2-digit' : undefined,
-        hourCycle: 'h23'
-      })
-    } catch {
-      // A time zone this browser does not know: UTC, and say so.
-      return formatter('UTC', withSeconds)
-    }
-    formatters.set(key, f)
-  }
-  return f
-}
-
-export const knownTimeZone = (timeZone: string | null | undefined): string => {
-  if (!timeZone) return 'UTC'
-  try {
-    new Intl.DateTimeFormat('en-GB', { timeZone })
-    return timeZone
-  } catch {
-    return 'UTC'
-  }
-}
-
-/**
- * A time in the monitor's zone: «14:10» today, «20 Nov 02:30» another day.
- * `seconds` adds them (check-in rows).
- */
-export const formatClock = (
-  iso: string | null | undefined,
-  timeZone: string,
-  now: number,
-  seconds = false
-): string => {
-  if (!iso) return ''
-  const at = Date.parse(iso)
-  if (Number.isNaN(at)) return ''
-  const f = formatter(knownTimeZone(timeZone), seconds)
-  const parts = (t: number) => Object.fromEntries(f.formatToParts(t).map((p) => [p.type, p.value]))
-  const p = parts(at)
-  const today = parts(now)
-  const time = seconds ? `${p.hour}:${p.minute}:${p.second}` : `${p.hour}:${p.minute}`
-  return p.day === today.day && p.month === today.month ? time : `${p.day} ${p.month} ${time}`
 }

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useIntersectionObserver } from '@vueuse/core'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { numberText } from '@/shared/lib/formats/count-text'
 import { MAX_KIND, useEventsStore } from '@/shared/stores'
 
 // The end of a list of one kind, while the server has older events: they come
@@ -19,7 +20,6 @@ const isLoading = computed(() => !!store.kind?.isLoadingOlder)
 const error = computed(() => store.kind?.olderError)
 const count = computed(() => store.kindEvents.length)
 const isFull = computed(() => count.value >= MAX_KIND)
-const number = (n: number) => n.toLocaleString('en-US')
 
 const el = ref<HTMLElement>()
 const isNear = ref(false)
@@ -53,10 +53,10 @@ onBeforeUnmount(() => clearTimeout(timer))
         Could not load older events. {{ error }}
       </template>
       <template v-else-if="isFull">
-        The newest {{ number(count) }} are here. Filter the list to reach older ones.
+        The newest {{ numberText(count) }} are here. Filter the list to reach older ones.
       </template>
       <template v-else-if="isNarrowed">
-        Looked through the newest {{ number(count) }}.
+        Looked through the newest {{ numberText(count) }}.
       </template>
     </p>
     <button

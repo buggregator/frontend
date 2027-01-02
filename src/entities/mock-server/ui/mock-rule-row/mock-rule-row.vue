@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { useMovedFocus } from '@/shared/lib/use-moved-focus'
 import { AppButton, IconSvg, SwitchField } from '@/shared/ui'
 import { conditionsCountText, conditionText } from '../../lib/mock-conditions'
@@ -125,7 +126,7 @@ const conditionsTitle = computed(() => conditions.value.map(conditionText).join(
       <span
         class="mock-rule-row__hits"
         title="Requests answered (stored events)"
-      >{{ hits }} {{ hits === 1 ? 'hit' : 'hits' }}</span>
+      >{{ plainCountOf(hits, 'hit') }}</span>
     </span>
 
     <span class="mock-rule-row__actions">

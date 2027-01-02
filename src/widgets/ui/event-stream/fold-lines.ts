@@ -1,3 +1,4 @@
+import { countOf, numberText } from '@/shared/lib/formats/count-text'
 import { EventTypes, type EventSummary, type ServerEvent } from '@/shared/types'
 import { eventSummary } from '../event-summary'
 import type { StreamLine } from './types'
@@ -25,8 +26,6 @@ const PLURALS: Partial<Record<string, string>> = {
 }
 /** «mails», «HTTP calls»: many of one type. */
 export const plural = (type: string) => PLURALS[type] ?? `${type} events`
-const num = (n: number) => n.toLocaleString('en-US')
-const counted = (n: number, one: string) => `${num(n)} ${one}${n === 1 ? '' : 's'}`
 
 // The failed one is what a person looks for, else the newest.
 const targetOf = (events: ServerEvent<unknown>[]) =>
@@ -49,14 +48,14 @@ const tally = (events: ServerEvent<unknown>[]): StreamLine => {
   const tones = events.map((e) => eventSummary(e).tone)
   const errors = tones.filter((t) => t === 'err').length
   const warnings = tones.filter((t) => t === 'warn').length
-  const bad = type === EventTypes.Sentry ? [] : [errors && counted(errors, 'error'), warnings && counted(warnings, 'warning')]
+  const bad = type === EventTypes.Sentry ? [] : [errors && countOf(errors, 'error'), warnings && countOf(warnings, 'warning')]
   return {
     ...line(events),
     count: 1,
     isTally: true,
     summary: {
       kind: eventSummary(target).kind,
-      title: `${num(events.length)} ${plural(type)}`,
+      title: `${numberText(events.length)} ${plural(type)}`,
       line: bad.filter(Boolean).join(', ') || eventSummary(target).title,
       tone: toneOf(events)
     }
@@ -71,7 +70,7 @@ const rest = (lines: StreamLine[]): StreamLine => {
     isTally: true,
     summary: {
       kind: 'Others',
-      title: `${num(events.length)} more`,
+      title: `${numberText(events.length)} more`,
       line: [...new Set(lines.map((l) => l.summary.kind))].join(', '),
       tone: toneOf(events)
     }

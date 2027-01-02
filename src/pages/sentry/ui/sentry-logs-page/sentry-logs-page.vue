@@ -10,6 +10,7 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { useEventsStore } from '@/shared/stores'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 
@@ -122,7 +123,7 @@ onSentryEvent(() => {
       v-if="!error && !isInitialLoading && total > 0"
       class="sentry-logs-page__footer"
     >
-      {{ total }} log{{ total !== 1 ? 's' : '' }}
+      {{ plainCountOf(total, 'log') }}
     </div>
   </div>
 </template>

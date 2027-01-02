@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { RouteName } from '@/shared/types'
 import { errorTitle } from '../../lib/error-title'
 import { useSentryRequests } from '../../lib/use-sentry-requests'
@@ -64,7 +65,6 @@ watch(
 const traceLogs = computed(() => (spanLogCount.value ? 0 : props.logCount))
 
 const profile = computed(() => (props.isRoot ? (props.profileUuid ?? '') : ''))
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const hasAny = computed(
   () =>
     spanErrors.value.length > 0 ||
@@ -106,7 +106,7 @@ const logsId = computed(() => `span-related-logs-${props.spanId}`)
           data-test="span-related-trace-errors"
           @click="emit('open-view', 'errors')"
         >
-          {{ plural(traceErrors, 'error') }} in this trace
+          {{ plainCountOf(traceErrors, 'error') }} in this trace
         </button>
       </li>
       <li v-if="spanLogCount">
@@ -118,7 +118,7 @@ const logsId = computed(() => `span-related-logs-${props.spanId}`)
           :aria-controls="logsId"
           @click="logsOpen = !logsOpen"
         >
-          {{ plural(spanLogCount, 'log') }} in this span
+          {{ plainCountOf(spanLogCount, 'log') }} in this span
         </button>
       </li>
       <li v-else-if="traceLogs">
@@ -128,7 +128,7 @@ const logsId = computed(() => `span-related-logs-${props.spanId}`)
           data-test="span-related-logs"
           @click="emit('open-view', 'logs')"
         >
-          {{ plural(traceLogs, 'log') }} in this trace
+          {{ plainCountOf(traceLogs, 'log') }} in this trace
         </button>
       </li>
       <li v-if="profile">

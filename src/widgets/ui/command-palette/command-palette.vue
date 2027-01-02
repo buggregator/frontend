@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { type Command, filterCommands, hiddenMatch } from '@/shared/lib/command-palette'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { useTypedKeys } from '@/shared/lib/lazy-window'
 import { AppDialog, HighlightText, IconSvg } from '@/shared/ui'
 import { usePaletteCommands } from './use-palette-commands'
@@ -40,7 +41,7 @@ watch(query, () => {
 const status = computed(() => {
   const n = flat.value.length
   if (n === 0) return 'Nothing matches.'
-  return n === 1 ? '1 result.' : `${n} results.`
+  return `${plainCountOf(n, 'result')}.`
 })
 
 const move = async (step: number) => {

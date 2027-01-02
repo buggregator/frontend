@@ -1,3 +1,4 @@
+import { exactDuration } from '@/shared/lib/formats/duration-kinds'
 import type { Inspector, InspectorSegment, InspectorTransaction } from '../types'
 
 // The measured parts of a transaction, read for drawing.
@@ -80,8 +81,4 @@ export const queriesOf = (rows: SegmentRow[]) => {
   }
 }
 
-/** «0.07 ms», «80.8 ms», «111 ms», «1.23 s». */
-export const msText = (ms: number): string => {
-  if (ms >= 1000) return `${(ms / 1000).toFixed(2)} s`
-  return `${Number(ms.toFixed(ms >= 100 ? 0 : ms >= 10 ? 1 : 2))} ms`
-}
+export const msText = exactDuration

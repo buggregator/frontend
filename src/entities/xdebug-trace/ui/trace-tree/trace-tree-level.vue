@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, reactive } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { useIdeLink } from '@/shared/lib/helpers/use-ide-link'
 import { AppButton, EditorLink, IconSvg } from '@/shared/ui'
 import { isHeavy } from '../../lib/longest-wait'
@@ -58,7 +59,7 @@ const label = (node: XdebugTraceNode) => (props.tree.isExpanded(node.offset) ? '
             class="trace-row__toggle"
             :aria-expanded="tree.isExpanded(node.offset)"
             :aria-label="label(node)"
-            :title="`${node.children} direct call${node.children === 1 ? '' : 's'}`"
+            :title="plainCountOf(node.children, 'direct call')"
             @click="tree.toggle(node)"
           >
             <IconSvg

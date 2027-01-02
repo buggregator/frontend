@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { badOf, highest, isRed, plural, runBars, runTone, shortResult } from '../../lib'
+import { countOf } from '@/shared/lib/formats/count-text'
+import { badOf, highest, isRed, runBars, runTone, shortResult } from '../../lib'
 import type { Run } from '../../types'
 
 // The last runs of a check in its row: which were red, and how much.
@@ -18,7 +19,7 @@ const bars = computed(() => {
 })
 const label = computed(() => {
   const red = shown.value.filter(isRed).length
-  return `${red} of the last ${plural(shown.value.length, 'run')} red, now: ${shortResult(props.runs[0])}`
+  return `${red} of the last ${countOf(shown.value.length, 'run')} red, now: ${shortResult(props.runs[0])}`
 })
 </script>
 

@@ -1,3 +1,4 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { SentryTraceDetail } from '../types'
 
 // How many spans a trace has, on every page the same: the server's count, the
@@ -7,7 +8,7 @@ export const traceSpanCount = ({ summary, spans }: Pick<SentryTraceDetail, 'summ
   summary?.span_count ?? spans.length
 
 // «1 span», «4 spans» (#9237: the list said «1 spans»).
-export const spansLabel = (n: number) => `${n} ${n === 1 ? 'span' : 'spans'}`
+export const spansLabel = (n: number) => plainCountOf(n, 'span')
 
 // The link in the head of the card «Trace»: the card has named it already.
 export const traceLinkLabel = (spanCount: number) =>

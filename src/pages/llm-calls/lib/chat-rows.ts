@@ -1,4 +1,5 @@
-import { countOf, type GenAIChat, type GenAIPage } from '@/entities/genai'
+import { type GenAIChat, type GenAIPage } from '@/entities/genai'
+import { countOf } from '@/shared/lib/formats/count-text'
 
 // The rows on screen are the server's list from its top down, without a hole.
 // These put a newer answer over them and keep it so. A chat that got a call

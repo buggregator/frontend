@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { SearchField, IconSvg } from '@/shared/ui'
 import type { BroadcastChannel } from '../../lib/channels'
 import { formatClock } from '../../lib/format'
@@ -104,7 +105,7 @@ const lastLine = (c: BroadcastChannel) => {
         <template v-else>
           <span class="bc-channels__name">All channels</span>
           <span class="bc-channels__count">{{ totalEvents }}<span class="sr-only"> events</span></span>
-          <span class="bc-channels__more">{{ totalChannels }} channel{{ totalChannels === 1 ? '' : 's' }}</span>
+          <span class="bc-channels__more">{{ plainCountOf(totalChannels, 'channel') }}</span>
         </template>
       </button>
       <p

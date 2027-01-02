@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { RouteName } from '@/shared/types'
 import { formatClock, formatRelative } from '../../lib/crons'
 import { attemptsLabel, durationShare, formatJobMs, jobName, jobStatus, localTimeZone, QUEUE_STATUS } from '../../lib/queues'
@@ -120,7 +121,7 @@ const rows = computed(() => {
             :class="{ 'queue-table__tries--many': r.j.attempts > 1 }"
             :title="r.attempts.note || undefined"
           >
-            {{ r.attempts.text }}<span class="queue-table__word">{{ r.j.attempts === 1 ? ' try' : ' tries' }}</span>
+            {{ r.attempts.text }}<span class="queue-table__word">{{ ` ${wordOf(r.j.attempts, 'try', 'tries')}` }}</span>
           </td>
           <td class="queue-table__took">
             <span class="queue-table__took-in">

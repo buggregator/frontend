@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { countOf, formatClock, isCutOff, textOf, type TurnText } from '../../lib'
+import { countOf } from '@/shared/lib/formats/count-text'
+import { formatClock, isCutOff, textOf, type TurnText } from '../../lib'
 import type { GenAITurn } from '../../types'
 import CallLine from './call-line.vue'
 import ChatEntry from './chat-entry.vue'

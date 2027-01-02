@@ -1,6 +1,6 @@
 import { splitRequest, traceStatusTone } from '@/entities/sentry'
 import type { SentryTrace } from '@/entities/sentry/types'
-import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { durationText } from '@/shared/lib/formats/duration-kinds'
 import { EventTypes } from '@/shared/types'
 import { eventSummary } from '../event-summary'
 import type { StreamGroup } from './types'
@@ -20,7 +20,6 @@ export type GroupHead = {
   duration: string
 }
 
-const ms = (value: number) => formatDuration(value, { unit: 'ms', style: 'compact' })
 
 const verbOf = (op: string) => {
   if (/^(queue|job|messaging)/.test(op)) return 'JOB'
@@ -59,12 +58,12 @@ export const groupHead = (group: StreamGroup, trace: SentryTrace | undefined, no
       state: stateOf(trace),
       isRunning: false,
       // A part may be shorter than what is known of the whole.
-      duration: isOpen ? `${ms(Math.max(trace.duration_ms ?? 0, (group.lastAt - group.startedAt) * 1000))}+` : ms(trace.duration_ms ?? 0)
+      duration: isOpen ? `${durationText(Math.max(trace.duration_ms ?? 0, (group.lastAt - group.startedAt) * 1000))}+` : durationText(trace.duration_ms ?? 0)
     }
   }
   const isRunning = isWaiting(group, now)
   const lasted = ((isRunning ? now : group.lastAt) - group.startedAt) * 1000
-  const time = lasted >= 1 ? ms(lasted) : ''
+  const time = lasted >= 1 ? durationText(lasted) : ''
   const name = trace?.transaction_name ? named(trace.transaction_name, trace.op) : nameFromEvents(group)
   return { ...name, isRunning, duration: time && !isRunning ? `${time}+` : time }
 }

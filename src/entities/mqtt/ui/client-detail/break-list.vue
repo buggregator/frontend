@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
-import { daysBetween, formatDate } from '@/shared/lib/formats'
+import { clockOrDay } from '@/shared/lib/formats/clock'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton, SectionCard } from '@/shared/ui'
 import { PlainTag } from '@/shared/ui/plain-tag'
 import { breakWords } from '../../lib/break-words'
-import { countOf } from '../../lib/client-words'
 import { ackWord, packetLine, packetName } from '../../lib/packet-words'
 import type { MqttBreak, MqttPacket } from '../../types'
 
@@ -32,7 +32,6 @@ const shown = computed(() =>
 const hidden = computed(() => props.breaks.length - shown.value.length)
 const forgotten = computed(() => Math.max(0, props.total - props.breaks.length))
 
-const timeOf = (at: string) => formatDate(at, daysBetween(new Date(at), new Date()) === 0 ? 'HH:mm:ss' : 'D MMM HH:mm:ss')
 const said = (p: MqttPacket) =>
   [p.dir === 'up' ? 'app:' : 'broker:', packetName(p), p.topic, packetLine(p), p.ack?.state !== 'none' && ackWord(p)?.text]
     .filter(Boolean)
@@ -50,7 +49,7 @@ const said = (p: MqttPacket) =>
         v-for="({ item, words }, i) in shown"
         :key="`${item.at} ${i}`"
       >
-        <time :datetime="item.at">{{ timeOf(item.at) }}</time>
+        <time :datetime="item.at">{{ clockOrDay(item.at) }}</time>
         <div>
           <b>{{ words.title }}</b>
           <PlainTag

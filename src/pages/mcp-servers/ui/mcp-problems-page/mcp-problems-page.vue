@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
-import { countOf, FindingCard, useMcpLive, type McpFinding } from '@/entities/mcp'
+import { FindingCard, useMcpLive, type McpFinding } from '@/entities/mcp'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { showToast } from '@/shared/lib/use-keyboard-nav'
 import { useEventsStore } from '@/shared/stores'

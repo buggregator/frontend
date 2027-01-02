@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { CaughtGroup, PluginListing, ReadyPlugin } from '@/entities/plugin'
 import { PluginKeepNote, ReadyPlugins } from '@/entities/plugin'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { fromNow } from '@/shared/lib/formats/date-time'
 import { AppButton, IconSvg, SectionCard, StatusPanel } from '@/shared/ui'
 
@@ -48,7 +49,7 @@ const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plu
           class="plugins-start__row"
         >
           <code class="plugins-start__place">{{ group.place }}</code>
-          <span class="plugins-start__when">{{ group.count === 1 ? '1 request' : `${group.count} requests` }},
+          <span class="plugins-start__when">{{ plainCountOf(group.count, 'request') }},
             {{ fromNow(group.last.at) }}</span>
           <AppButton
             icon="plug"

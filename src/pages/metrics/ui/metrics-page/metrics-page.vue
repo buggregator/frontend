@@ -3,6 +3,7 @@ import { useTitle } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted } from 'vue'
 import { PageFrame, SetupGuide } from '@/widgets/ui'
+import { numberText } from '@/shared/lib/formats/count-text'
 import { REST_API_URL } from '@/shared/lib/io/constants'
 import { useProfileStore } from '@/shared/stores'
 import { KeyValues, SectionCard, SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -29,7 +30,6 @@ onUnmounted(() => {
 })
 
 const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0)
-const n = (value: number) => value.toLocaleString('en-US')
 const nameOf = (id: string) =>
   id
     .split('-')
@@ -40,20 +40,20 @@ const tiles = computed(() => {
   if (!metrics.value) return []
   const { events, connections, http, webhooks } = metrics.value
   return [
-    { label: 'HTTP requests', value: n(http.requests_total), note: 'since the start' },
+    { label: 'HTTP requests', value: numberText(http.requests_total), note: 'since the start' },
     {
       label: 'Events received',
-      value: n(sum(events.received)),
-      note: events.errors ? `${n(events.errors)} could not be saved` : 'all were saved',
+      value: numberText(sum(events.received)),
+      note: events.errors ? `${numberText(events.errors)} could not be saved` : 'all were saved',
       bad: events.errors > 0
     },
-    { label: 'Events kept', value: n(sum(events.stored)), note: 'in the database now' },
-    { label: 'Open pages', value: n(connections.websocket), note: 'WebSocket' },
-    { label: 'TCP connections', value: n(sum(connections.tcp)), note: 'open now' },
+    { label: 'Events kept', value: numberText(sum(events.stored)), note: 'in the database now' },
+    { label: 'Open pages', value: numberText(connections.websocket), note: 'WebSocket' },
+    { label: 'TCP connections', value: numberText(sum(connections.tcp)), note: 'open now' },
     {
       label: 'Webhooks sent',
-      value: n(webhooks.sent),
-      note: webhooks.failed ? `${n(webhooks.failed)} failed` : 'none failed',
+      value: numberText(webhooks.sent),
+      note: webhooks.failed ? `${numberText(webhooks.failed)} failed` : 'none failed',
       bad: webhooks.failed > 0
     }
   ]
@@ -140,8 +140,8 @@ const types = computed(() => {
                   :key="type.id"
                 >
                   <td>{{ nameOf(type.id) }}</td>
-                  <td>{{ n(type.received) }}</td>
-                  <td>{{ n(type.stored) }}</td>
+                  <td>{{ numberText(type.received) }}</td>
+                  <td>{{ numberText(type.stored) }}</td>
                 </tr>
               </tbody>
             </table>

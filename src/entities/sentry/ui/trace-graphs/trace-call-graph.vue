@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, useId } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { formatMs, NODE_H, NODE_W } from '../../lib/service-map/service-map-model'
 import { buildTraceCalls, type CallEdge, type CallNode } from '../../lib/trace-graph/trace-calls'
 import type { SentrySpan } from '../../types'
@@ -20,7 +21,7 @@ const factsOf = (n: CallNode) =>
   [
     formatMs(n.ms),
     n.calls > 1 && `${n.calls} calls`,
-    n.queries > 0 && `${n.queries} ${n.queries === 1 ? 'query' : 'queries'}`
+    n.queries > 0 && plainCountOf(n.queries, 'query', 'queries')
   ]
     .filter(Boolean)
     .join(', ')

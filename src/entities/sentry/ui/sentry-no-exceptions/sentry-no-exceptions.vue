@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { RouteName } from '@/shared/types'
 import { AppButton, StatusPanel } from '@/shared/ui'
 
@@ -7,12 +8,11 @@ import { AppButton, StatusPanel } from '@/shared/ui'
 // say what arrived and where it is, not «Send your first exception».
 const props = defineProps<{ traces: number; logs: number }>()
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 const arrived = computed(() =>
   [
-    props.traces > 0 ? plural(props.traces, 'trace') : '',
-    props.logs > 0 ? plural(props.logs, 'log') : ''
+    props.traces > 0 ? plainCountOf(props.traces, 'trace') : '',
+    props.logs > 0 ? plainCountOf(props.logs, 'log') : ''
   ]
     .filter(Boolean)
     .join(', ')

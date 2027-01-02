@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { countOf, durationText, type AskedCall, type TimelineLine } from '@/entities/mcp'
+import { durationText, type AskedCall, type TimelineLine } from '@/entities/mcp'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { RouteName } from '@/shared/types'
 import { AppButton, KeyValues } from '@/shared/ui'
 

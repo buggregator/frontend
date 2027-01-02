@@ -1,3 +1,4 @@
+import { clock } from '@/shared/lib/formats/clock'
 import { daysBetween, formatDate } from '@/shared/lib/formats/date-time'
 import type { PhoneMessage } from './phone'
 
@@ -28,7 +29,7 @@ const daysBefore = (date: Date, now: Date) =>
 export const rowTime = (date: Date | null, now: Date | null): string => {
   if (!date) return ''
   const days = now ? daysBefore(date, now) : 0
-  if (days === 0) return formatDate(date, 'HH:mm')
+  if (days === 0) return clock(date, 'min')
   return days === 1 ? 'Yesterday' : formatDate(date, 'D MMM')
 }
 
@@ -37,5 +38,5 @@ export const threadTime = (date: Date | null, now: Date | null): string => {
   if (!date) return ''
   const days = now ? daysBefore(date, now) : 0
   const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : formatDate(date, 'D MMM')
-  return `${day} ${formatDate(date, 'HH:mm')}`
+  return `${day} ${clock(date, 'min')}`
 }

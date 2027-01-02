@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useFormats } from '@/shared/lib/formats'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { NormalizedEvent } from '@/shared/types'
 import { AppButton, EventNote, EventTag, EventView, IconSvg } from '@/shared/ui'
 import { answerText, answerTitle } from '../../lib/mail-answer'
@@ -38,7 +39,7 @@ const badges = computed(() => listBadges(payload.value))
 const facts = computed(() =>
   [
     payload.value.attempt ? '' : formatFileSize(payload.value.raw?.length ?? 0),
-    files.value.length ? `${files.value.length} ${files.value.length === 1 ? 'file' : 'files'}` : '',
+    files.value.length ? plainCountOf(files.value.length, 'file') : '',
     formatText(payload.value)
   ].filter(Boolean)
 )

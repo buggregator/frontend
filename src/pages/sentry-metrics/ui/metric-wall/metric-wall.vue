@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, reactive } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { IconSvg } from '@/shared/ui'
 import {
   groupByService,
@@ -50,7 +51,7 @@ const isOpen = (service: string, index: number) =>
           />
           {{ group.service || 'No service' }}
           <span class="metric-wall__count">
-            {{ group.items.length }} {{ group.items.length === 1 ? 'metric' : 'metrics' }}
+            {{ plainCountOf(group.items.length, 'metric') }}
           </span>
         </button>
       </h2>

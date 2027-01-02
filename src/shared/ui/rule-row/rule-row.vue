@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
+import { plainCountOf } from '../../lib/formats/count-text'
 import { useMovedFocus } from '../../lib/use-moved-focus'
 import { AppButton } from '../app-button'
 import { SwitchField } from '../fields'
@@ -145,7 +146,7 @@ const onKey = (e: KeyboardEvent) => {
       <span
         class="rule-row__hits"
         :title="hitsTitle"
-      >{{ hits }} {{ hits === 1 ? 'hit' : 'hits' }}</span>
+      >{{ plainCountOf(hits, 'hit') }}</span>
     </span>
 
     <span

@@ -1,25 +1,18 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { measuredDuration } from '@/shared/lib/formats/duration-kinds'
 import { formatFileSize } from '@/shared/lib/formats/format-file-size'
 import { EventNote } from '@/shared/ui'
 import type { RayContentMeasure } from '../../types'
 
 const props = defineProps<{ measure: RayContentMeasure }>()
 
-// Two runs are compared by these numbers: a second keeps its milliseconds.
-const took = (ms: number) => {
-  if (ms > 0 && ms < 1) return `${ms.toFixed(2)} ms`
-  if (ms >= 1000 && ms < 60_000) return `${+(ms / 1000).toFixed(3)} s`
-  return formatDuration(ms || 0, { unit: 'ms', style: 'compact' })
-}
-
 const numbers = computed(() => {
   const { time_since_last_call: last, total_time: total } = props.measure
   const memory = props.measure.max_memory_usage_during_total_time
   return [
-    { value: took(last), of: 'since the last call' },
-    { value: took(total), of: 'since the first' },
+    { value: measuredDuration(last || 0), of: 'since the last call' },
+    { value: measuredDuration(total || 0), of: 'since the first' },
     { value: memory ? formatFileSize(memory) : 'n/a', of: 'peak memory' }
   ]
 })

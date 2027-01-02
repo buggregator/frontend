@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { browserClock } from '@/shared/lib/formats/browser-time'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { RouteName } from '@/shared/types'
 import { AppButton, EventTag, IconSvg } from '@/shared/ui'
 import {
@@ -99,10 +101,7 @@ const loadMore = async () => {
   }
 }
 
-const time = (ts: string) => {
-  const d = new Date(ts)
-  return Number.isNaN(d.getTime()) ? ts : d.toLocaleTimeString([], { hour12: false })
-}
+const time = (ts: string) => browserClock(ts) || ts
 const isErr = (rate: number) => rate >= ERROR_LINE
 // «, 12 a minute»; nothing for a handful of calls over a long period.
 const rateText = (count: number) => {
@@ -155,7 +154,7 @@ const rateText = (count: number) => {
 
     <template v-if="node">
       <p class="svc-drawer__facts">
-        <span><b>{{ node.inCount.toLocaleString('en') }}</b> {{ node.inCount === 1 ? 'call' : 'calls' }}{{ rateText(node.inCount) }}</span>
+        <span><b>{{ node.inCount.toLocaleString('en') }}</b> {{ wordOf(node.inCount, 'call') }}{{ rateText(node.inCount) }}</span>
         <span :class="{ 'svc-drawer__err': isErr(node.errorRate) }"><b>{{ formatPercent(node.errorRate) }}</b> fail</span>
         <span v-if="node.p95 !== null">p95 <b>{{ formatMs(node.p95) }}</b></span>
       </p>
@@ -197,7 +196,7 @@ const rateText = (count: number) => {
 
     <template v-else-if="edge">
       <p class="svc-drawer__facts">
-        <span><b>{{ edge.count.toLocaleString('en') }}</b> {{ edge.count === 1 ? 'call' : 'calls' }}{{ rateText(edge.count) }}, {{ formatPercent(edge.share) }} of {{ edge.source }}</span>
+        <span><b>{{ edge.count.toLocaleString('en') }}</b> {{ wordOf(edge.count, 'call') }}{{ rateText(edge.count) }}, {{ formatPercent(edge.share) }} of {{ edge.source }}</span>
         <span :class="{ 'svc-drawer__err': edge.isErr }"><b>{{ edge.errors.toLocaleString('en') }}</b> failed, {{ formatPercent(edge.errorRate) }}</span>
         <span>p95 <b>{{ formatMs(edge.p95) }}</b></span>
       </p>

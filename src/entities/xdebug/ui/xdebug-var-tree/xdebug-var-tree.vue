@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { wholeSize } from '@/shared/lib/formats/size-kinds'
 import { IconSvg } from '@/shared/ui'
 import { hasChildren, varSummary } from '../../lib/xdebug-format'
 import type { XdebugVar } from '../../types'
@@ -63,7 +64,7 @@ const toggle = (v: XdebugVar) => {
 
 // Xdebug cuts long strings; `size` is the whole length in bytes.
 const isCut = (v: XdebugVar) => !!v.size && v.size > (v.value?.length ?? 0)
-const bytes = (n: number | undefined) => ((n ?? 0) >= 1024 ? `${Math.round((n ?? 0) / 1024)} KB` : `${n ?? 0} bytes`)
+const bytes = (n: number | undefined) => wholeSize(n ?? 0)
 
 const more = (v: XdebugVar) => emit('expand', v.fullname, (v.page ?? 0) + 1)
 

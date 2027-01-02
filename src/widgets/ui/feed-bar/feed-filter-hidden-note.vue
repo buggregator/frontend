@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { useEventsStore } from '@/shared/stores'
 import type { PageEventTypes } from '@/shared/types'
 
@@ -17,7 +18,7 @@ const hiddenNew = computed(() => (store.filters.length ? store.hiddenCount(props
     class="ffb-hidden"
     role="status"
   >
-    <span><b>{{ hiddenNew }} new {{ hiddenNew === 1 ? 'event' : 'events' }}</b> arrived and {{ hiddenNew === 1 ? 'is' : 'are' }} hidden by this filter.</span>
+    <span><b>{{ hiddenNew }} new {{ wordOf(hiddenNew, 'event') }}</b> arrived and {{ hiddenNew === 1 ? 'is' : 'are' }} hidden by this filter.</span>
     <button
       type="button"
       class="ffb-hidden__link"

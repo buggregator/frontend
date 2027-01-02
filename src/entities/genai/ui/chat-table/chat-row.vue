@@ -1,8 +1,9 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { browserDateTime } from '@/shared/lib/formats/browser-time'
+import { countOf } from '@/shared/lib/formats/count-text'
 import {
   callOutcome,
-  countOf,
   formatClock,
   formatMs,
   formatTokens,
@@ -91,7 +92,7 @@ const name = computed(
   >
     <td
       class="chat-row__time"
-      :title="new Date(chat.last_at).toLocaleString()"
+      :title="browserDateTime(chat.last_at)"
     >
       {{ clock.time }}
       <span

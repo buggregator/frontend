@@ -6,7 +6,6 @@ import {
   MockImportForm,
   MockMethodList,
   MockServiceFailure,
-  plural,
   serviceGroup,
   useMethodPicker,
   useMockRequests,
@@ -19,6 +18,7 @@ import {
   type MockRule,
   type MockService
 } from '@/entities/mock-server'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton, AppDialog, SkeletonLoader } from '@/shared/ui'
 
 // The panel at the right: the methods of a service or of one's own spec, and
@@ -161,7 +161,7 @@ const saveLabel = computed(() => {
   const add = picker.added.length
   const off = picker.removed.length
   if (!add && !off) return 'No changes'
-  if (!picker.stored.size) return `Create ${plural(add, 'rule')}`
+  if (!picker.stored.size) return `Create ${countOf(add, 'rule')}`
   const parts = [add && `add ${add.toLocaleString('en-US')}`, off && `take off ${off.toLocaleString('en-US')}`]
   return `Save: ${parts.filter(Boolean).join(', ')}`
 })
@@ -307,7 +307,7 @@ defineExpose({ openMethods, openForm })
             A project holds 500 rules: untick {{ picker.excess.toLocaleString('en-US') }}.
           </template>
           <template v-else-if="picker.ticked.size">
-            <b>{{ plural(picker.ticked.size, 'rule') }}.</b>
+            <b>{{ countOf(picker.ticked.size, 'rule') }}.</b>
             {{ picker.others ? `With your ${picker.others}: ` : '' }}{{ picker.ticked.size + picker.others }} of 500
           </template>
           <template v-else-if="picker.stored.size">

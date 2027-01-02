@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import { sizeUpTo } from '@/shared/lib/formats/size-kinds'
 import { AppButton, NumberField, SelectField, SwitchField, TextArea, TextField } from '@/shared/ui'
 import { HeaderRows } from '@/shared/ui/header-rows'
 import { formatJson } from '../../lib/mock-format'
@@ -60,9 +61,7 @@ const setTemplate = (template: boolean) => {
 }
 
 const bytes = computed(() => bodyBytes(props.modelValue.body))
-const bytesText = computed(() =>
-  bytes.value >= 1024 ? `${(bytes.value / 1024).toFixed(1)} KB` : `${bytes.value} B`
-)
+const bytesText = computed(() => sizeUpTo(bytes.value, 'KB'))
 const formattedBody = computed(() => formatJson(props.modelValue.body))
 const canFormat = computed(
   () => !!formattedBody.value && formattedBody.value !== props.modelValue.body

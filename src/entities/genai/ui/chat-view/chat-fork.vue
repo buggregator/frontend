@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { SegmentedControl, SelectField } from '@/shared/ui'
-import { countOf, type ChatBranch } from '../../lib'
+import { type ChatBranch } from '../../lib'
 
 // Where the app went on from one call several times: which way is shown.
 const props = defineProps<{ at: number; branches: ChatBranch[]; open: string }>()

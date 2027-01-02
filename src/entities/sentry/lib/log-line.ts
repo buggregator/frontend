@@ -1,3 +1,4 @@
+import { clock } from '@/shared/lib/formats/clock'
 import type { SentryLog } from '../types'
 
 // One line of the unified log stream (GET /api/logs, #9258): a Monolog
@@ -94,15 +95,9 @@ export const normalizeLogLine = (raw: Record<string, unknown>): LogLine => {
   }
 }
 
-const pad = (n: number, size = 2) => String(n).padStart(size, '0')
-
 // 14:02:11.482, local time.
-export const logClock = (timestamp: string): string => {
-  const ms = Date.parse(timestamp)
-  if (Number.isNaN(ms)) return '--:--:--.---'
-  const d = new Date(ms)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
-}
+export const logClock = (timestamp: string): string =>
+  clock(Date.parse(timestamp), 'ms') || '--:--:--.---'
 
 type Bag = Record<string, unknown>
 const asBag = (value: unknown): Bag =>

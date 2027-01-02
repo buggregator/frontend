@@ -1,4 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
+import { setDuration } from '@/shared/lib/formats/duration-kinds'
 
 // What the Traces page shows, kept in its URL so a view can be shared (#9245):
 //   ?source=otel&q=/orders&slower=500&service=mailer&errors=1&sort=duration
@@ -56,4 +57,4 @@ export const sameTracesFilters = (a: TracesFilters, b: TracesFilters) =>
   JSON.stringify(toTracesQuery(a)) === JSON.stringify(toTracesQuery(b))
 
 // «500 ms», «1 s», «2 s»: menu values, round on purpose.
-export const slowerLabel = (ms: number) => (ms < 1000 ? `${ms} ms` : `${ms / 1000} s`)
+export const slowerLabel = setDuration

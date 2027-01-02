@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { PageFrame, useSetupValues } from '@/widgets/ui'
-import { countOf, useMqttLive } from '@/entities/mqtt'
+import { useMqttLive } from '@/entities/mqtt'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { RouteName } from '@/shared/types'
 import { AppButton, CodeSnippet, EventNote, SegmentedControl } from '@/shared/ui'

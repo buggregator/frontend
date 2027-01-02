@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { RayFrame } from '../../types'
 import { RayBox } from '../ray-box'
 import { RayFile } from '../ray-file'
@@ -32,7 +33,7 @@ const shown = computed(() => (showAll.value || !hidden.value ? all.value : own.v
       :aria-expanded="showAll"
       @click.stop="showAll = !showAll"
     >
-      {{ showAll ? 'Hide' : 'Show' }} {{ hidden }} {{ hidden === 1 ? 'step' : 'steps' }} in vendor
+      {{ showAll ? 'Hide' : 'Show' }} {{ plainCountOf(hidden, 'step') }} in vendor
     </button>
   </div>
 </template>

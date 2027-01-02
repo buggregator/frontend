@@ -7,11 +7,12 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join } from 'node:path'
 
 const DIST = process.argv[2] ?? new URL('../dist/', import.meta.url).pathname
-// Each look has its own js limit, what it takes plus 10 kB: past it, load the new
-// part with its page (`later`, `lazyWindow`) instead of raising the limit.
+// Each look has its own js limit, what it takes plus 6 kB for the shared parts of
+// the cards in the feed (#15219): past it, load the new part with its page
+// (`later`, `lazyWindow`) instead of raising the limit.
 const BUDGET_KB = {
-  js: { 'shell-today': 544, 'shell-calm': 534, 'shell-desk': 464 },
-  css: 263
+  js: { 'shell-today': 522, 'shell-calm': 518, 'shell-desk': 446 },
+  css: 258
 }
 const NAMES = { 'shell-today': 'Classic', 'shell-calm': 'Calm', 'shell-desk': 'Desk' }
 // CI: the figures as JSON, those of master to compare with, the table for the PR.

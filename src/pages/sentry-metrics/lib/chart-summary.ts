@@ -1,4 +1,5 @@
 import type { SentryMetricChart, SentryMetricStat } from '@/entities/sentry/types'
+import { stepOf } from '@/shared/lib/formats/count-text'
 import { formatValue, stepText, unitWord, type ChartSeries, type TimeChartData } from '@/shared/ui/time-chart'
 import type { MetricItem } from './catalog'
 import { isUpDown } from './chart-choice'
@@ -10,14 +11,12 @@ const MINUTE = 60
 const HOUR = 3600
 const DAY = 86400
 
-const plural = (n: number, word: string) => (n === 1 ? word : `${n} ${word}s`)
-
 // «minute», «10 minutes»: goes after «in the last».
 export const stepName = (step: number) => {
-  if (step >= DAY) return plural(Math.round(step / DAY), 'day')
-  if (step >= HOUR) return plural(Math.round(step / HOUR), 'hour')
-  if (step >= MINUTE) return plural(Math.round(step / MINUTE), 'minute')
-  return plural(step, 'second')
+  if (step >= DAY) return stepOf(Math.round(step / DAY), 'day')
+  if (step >= HOUR) return stepOf(Math.round(step / HOUR), 'hour')
+  if (step >= MINUTE) return stepOf(Math.round(step / MINUTE), 'minute')
+  return stepOf(step, 'second')
 }
 
 const known = (points: (number | null)[] = []) => points.filter((v): v is number => v != null)

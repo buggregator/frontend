@@ -1,10 +1,9 @@
+import { countOf } from '@/shared/lib/formats/count-text'
 import type { IconName } from '@/shared/ui'
 import type { MqttClient, MqttLink, MqttStatus, MqttSub, MqttUpstream, MqttWill } from '../types'
 import { codeTag, codeText } from './code-words'
 
 type StateWord = { tone: 'ok' | 'err' | 'warn' | 'info'; icon: IconName; text: string }
-
-export const countOf = (n: number, one: string) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`
 
 /**
  * How a client is now. `end`: how its last connection ended, where that is

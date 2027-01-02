@@ -11,6 +11,7 @@ import {
   useSentryFilters,
   useSentryShown
 } from '@/entities/sentry'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
@@ -131,7 +132,7 @@ onSentryEvent(() => {
         v-if="!isInitialLoading && total > 0"
         class="sentry-traces-page__footer"
       >
-        {{ total }} trace{{ total !== 1 ? 's' : '' }}
+        {{ plainCountOf(total, 'trace') }}
       </div>
     </div>
 

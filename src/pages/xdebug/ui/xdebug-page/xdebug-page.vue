@@ -30,6 +30,7 @@ import {
   XdebugVarTree,
   XdebugWatches
 } from '@/entities/xdebug'
+import { plainCountOf, wordOf } from '@/shared/lib/formats/count-text'
 import { AppButton, SelectField, SkeletonLoader, StatusPanel, Tabs, IconSvg } from '@/shared/ui'
 import { XdebugSettingsButton } from '../xdebug-settings-button'
 import { XdebugWaiting } from '../xdebug-waiting'
@@ -138,7 +139,7 @@ const [DefineBreakpoints, ReuseBreakpoints] = createReusableTemplate()
 const savedText = computed(() => {
   const n = bpOn.value
   if (!n) return 'your breakpoints'
-  return `your ${n} saved ${n === 1 ? 'breakpoint' : 'breakpoints'}`
+  return `your ${n} saved ${wordOf(n, 'breakpoint')}`
 })
 // Standalone never calls the IDE: its guide leaves the IDE out.
 const setupSection = computed(() => (config.value?.mode === 'standalone' ? 'xdebug-standalone' : 'xdebug'))
@@ -159,7 +160,7 @@ const dismiss = async (id: string) => {
   }
 }
 
-const sessionsLabel = computed(() => `${sessions.value.length} ${sessions.value.length === 1 ? 'session' : 'sessions'}`)
+const sessionsLabel = computed(() => plainCountOf(sessions.value.length, 'session'))
 
 // The pick is written into the URL, so the selection stays put while that
 // session runs; it moves only when the session is gone.

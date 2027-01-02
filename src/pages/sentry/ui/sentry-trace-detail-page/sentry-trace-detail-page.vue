@@ -18,7 +18,7 @@ import {
 } from '@/entities/sentry'
 import type { SentryTraceDetail } from '@/entities/sentry/types'
 import { fromNow } from '@/shared/lib/formats/date-time'
-import { formatDuration } from '@/shared/lib/formats/format-duration'
+import { durationText } from '@/shared/lib/formats/duration-kinds'
 import { describeLoadError } from '@/shared/lib/io'
 import { logger } from '@/shared/lib/logger'
 import { RouteName } from '@/shared/types'
@@ -84,7 +84,6 @@ const waterfallSpans = computed(() => (detail.value ? spansWithRoot(detail.value
 const serviceCount = computed(
   () => new Set(waterfallSpans.value.map((s) => s.service_name).filter(Boolean)).size
 )
-const ms = (n: number) => formatDuration(n, { unit: 'ms', style: 'compact' })
 const facts = computed<Fact[]>(() => {
   if (!detail.value) return []
   const { transaction, summary } = detail.value
@@ -96,8 +95,8 @@ const facts = computed<Fact[]>(() => {
   const errors = (summary?.error_count ?? 0) - (summary?.failed_spans ?? 0)
   const queries = waterfallSpans.value.filter((s) => spanLane(s) === 'db')
   return [
-    { label: 'Request', value: ms(requestMs), tone: isFailed.value ? 'err' : undefined },
-    { label: 'Whole trace', value: Math.round(wholeMs) > Math.round(requestMs) ? ms(wholeMs) : '' },
+    { label: 'Request', value: durationText(requestMs), tone: isFailed.value ? 'err' : undefined },
+    { label: 'Whole trace', value: Math.round(wholeMs) > Math.round(requestMs) ? durationText(wholeMs) : '' },
     { label: 'Spans', value: String(traceSpanCount(detail.value)) },
     { label: 'Services', value: serviceCount.value ? String(serviceCount.value) : '' },
     { label: 'Failed', value: failed ? String(failed) : '', tone: 'err', hint: 'Spans that failed' },
@@ -110,7 +109,7 @@ const facts = computed<Fact[]>(() => {
     {
       label: 'Queries',
       value: queries.length
-        ? `${queries.length}, ${ms(queries.reduce((sum, s) => sum + s.duration_ms, 0))}`
+        ? `${queries.length}, ${durationText(queries.reduce((sum, s) => sum + s.duration_ms, 0))}`
         : ''
     },
     { label: 'From', value: sources.value.join(', ') }

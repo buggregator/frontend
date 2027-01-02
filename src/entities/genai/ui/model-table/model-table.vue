@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
+import { wordOf } from '@/shared/lib/formats/count-text'
 import { formatCost, formatMs, formatTokenSums } from '../../lib'
 import type { GenAIModelTotals } from '../../types'
 
@@ -130,7 +131,7 @@ const maxCost = computed(() => Math.max(0, ...props.models.map((m) => m.cost_usd
       data-test="genai-more-models"
       @click="isAll = true"
     >
-      Show {{ hidden }} more {{ hidden === 1 ? 'model' : 'models' }}
+      Show {{ hidden }} more {{ wordOf(hidden, 'model') }}
     </button>
   </div>
 </template>

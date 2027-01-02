@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { EventNote, KeyValues, SectionCard } from '@/shared/ui'
 import { StateWord } from '@/shared/ui/state-word'
 import { clientEnd, clientTrouble, isNewestBroken } from '../../lib/break-words'
-import { clientState, countOf, linkRows, subState } from '../../lib/client-words'
+import { clientState, linkRows, subState } from '../../lib/client-words'
 import { codeHelp, codeTag, codeText } from '../../lib/code-words'
 import type { MqttClientDetail } from '../../types'
 import BreakList from './break-list.vue'

@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import { PAGES_SETTINGS } from '@/shared/constants'
 import { eventLink } from '@/shared/lib/event-link'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { formatDuration } from '@/shared/lib/formats/format-duration'
 import type { RelatedItem } from '@/shared/lib/request-context'
 import { EventTypes, isEventType, RouteName } from '@/shared/types'
@@ -118,7 +119,7 @@ export const tiedRows = (items: RelatedItem[], told: Told = {}): RequestRow[] =>
       type: EventTypes.Monolog,
       name: NAMES.log,
       title: `${count}${told.truncated && count >= READ_AT_MOST ? '+' : ''} ${fromLog ? 'other logs' : 'logs'}`,
-      note: failed ? `${failed} ${failed === 1 ? 'error' : 'errors'}` : undefined,
+      note: failed ? plainCountOf(failed, 'error') : undefined,
       failed: failed > 0,
       to: id ? logsLink({ trace: id }) : undefined
     }

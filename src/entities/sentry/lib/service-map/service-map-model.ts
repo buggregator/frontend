@@ -1,4 +1,6 @@
 import Dagre from '@dagrejs/dagre'
+import { countOf } from '@/shared/lib/formats/count-text'
+import { secondsDuration } from '@/shared/lib/formats/duration-kinds'
 import type { SentryServiceMap, SentryServiceMapEdge, SentryServiceMapTrace } from '../../types'
 
 // Service map over a period (#6533 B, V1 from #6540): geometry and numbers.
@@ -350,11 +352,11 @@ export const boundsOf = (model: ServiceMapModel, ids: Iterable<string>) => {
   }
 }
 
-export const callsText = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'call' : 'calls'}`
+export const callsText = (n: number) => countOf(n, 'call')
 
 // «1.9 s», «380 ms».
 export const formatMs = (ms: number | null | undefined) =>
-  ms == null ? '—' : ms >= 1000 ? `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)} s` : `${Math.round(ms)} ms`
+  ms == null ? '—' : secondsDuration(ms)
 
 export const formatPercent = (share: number) => {
   const p = share * 100

@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { countOf, durationText, startedText } from '../../lib/call-words'
+import { countOf } from '@/shared/lib/formats/count-text'
+import { durationText, startedText } from '../../lib/call-words'
 import type { McpRunInfo } from '../../types'
 
 // One run in the list of the timeline: a link that opens it beside the list.

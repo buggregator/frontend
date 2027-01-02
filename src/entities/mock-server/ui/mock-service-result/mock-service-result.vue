@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, watch } from 'vue'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { AppButton, CodeSnippet, IconSvg } from '@/shared/ui'
 import { delayText } from '../../lib/mock-format'
-import { plural } from '../../lib/mock-operations'
 import { missingTokenRule, sampleRule, serviceSnippet } from '../../lib/mock-services'
 import { useMockTry } from '../../lib/use-mock-try'
 import type { MockOpenAPISkip, MockRule, MockRuleInput, MockService } from '../../types'
@@ -49,7 +49,7 @@ const trySample = () => sample.value && send(sample.value, sample.value.project 
           {{ name }} answers here now
         </h2>
         <p>
-          {{ plural(rules.length, 'rule') }} in group <code>{{ group }}</code>.
+          {{ countOf(rules.length, 'rule') }} in group <code>{{ group }}</code>.
           <template v-if="isRandom">
             Answers have the form {{ name }} uses, with new random values each time. Open a rule to
             set your own.
@@ -65,7 +65,7 @@ const trySample = () => sample.value && send(sample.value, sample.value.project 
       v-if="skipped.length"
       class="mock-service-result__skipped"
     >
-      <summary>{{ plural(skipped.length, 'method') }} could not become a rule</summary>
+      <summary>{{ countOf(skipped.length, 'method') }} could not become a rule</summary>
       <ul>
         <li
           v-for="s in skipped"
@@ -137,7 +137,7 @@ const trySample = () => sample.value && send(sample.value, sample.value.project 
         />
         <p class="mock-service-result__hint">
           <template v-if="answer.more">
-            {{ plural(answer.more, 'more line') }}.
+            {{ countOf(answer.more, 'more line') }}.
           </template>
           <template v-if="!answer.body">
             No body: this is what the service answers.

@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { useElementSize } from '@vueuse/core'
 import { computed, ref } from 'vue'
-import { badName, barTicks, capital, longResult, numberOf, numberText, plural, runBars, runTone, unitOf, whenText } from '../../lib'
+import { countOf } from '@/shared/lib/formats/count-text'
+import { badName, barTicks, capital, longResult, numberOf, numberText, runBars, runTone, unitOf, whenText } from '../../lib'
 import type { Run } from '../../types'
 
 // One number over the runs, a bar a run, in their order. A click or the arrow
@@ -63,7 +64,7 @@ const wordsOf = (run: Run) =>
   `${capital(whenText(run.at, props.now))}, ${longResult(run)}${props.name === badName(run) ? '' : `, ${numberText(props.name, numberOf(run, props.name))}`}`
 const label = computed(() => {
   const run = props.runs[pickedAt.value]
-  return `${props.title}, ${plural(props.runs.length, 'run')}.${run ? ` Picked: ${wordsOf(run)}.` : ''} Arrow keys pick another run.`
+  return `${props.title}, ${countOf(props.runs.length, 'run')}.${run ? ` Picked: ${wordsOf(run)}.` : ''} Arrow keys pick another run.`
 })
 
 // ---- the pointer and the keys ----------------------------------------------

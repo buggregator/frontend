@@ -1,5 +1,5 @@
+import { countOf } from '@/shared/lib/formats/count-text'
 import type { McpTimelineRow } from '../types'
-import { countOf } from './call-words'
 
 export type TimelineLine = McpTimelineRow & { depth: number }
 export type TimelineScale = { from: number; length: number }

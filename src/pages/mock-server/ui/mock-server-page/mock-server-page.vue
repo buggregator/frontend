@@ -28,6 +28,7 @@ import {
   type MockRuleInput,
   type MockService
 } from '@/entities/mock-server'
+import { plainCountOf, wordOf } from '@/shared/lib/formats/count-text'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useEvents } from '@/shared/lib/use-events'
 import { useReturnFocus } from '@/shared/lib/use-return-focus'
@@ -284,7 +285,7 @@ const removeGroup = async (group: string) => {
   if (!n) return
   if (
     !window.confirm(
-      `Delete ${n} ${n === 1 ? 'rule' : 'rules'} of group ${group}? This cannot be undone.`
+      `Delete ${plainCountOf(n, 'rule')} of group ${group}? This cannot be undone.`
     )
   )
     return
@@ -316,7 +317,7 @@ const clearRequests = () => {
   const kept = requests.value.length - uuids.length
   const giveBack = traffic.forget(uuids)
   events.removeList(uuids, {
-    message: `${uuids.length} mock ${uuids.length === 1 ? 'request' : 'requests'} deleted${kept ? ', favorites stay' : ''}`,
+    message: `${uuids.length} mock ${wordOf(uuids.length, 'request')} deleted${kept ? ', favorites stay' : ''}`,
     onBack: giveBack
   })
   showTraffic()
@@ -339,7 +340,7 @@ watch(
     if (announceTimer) return
     const wait = Math.max(0, announced + 5000 - Date.now())
     announceTimer = setTimeout(() => {
-      announcement.value = `${unannounced} new ${unannounced === 1 ? 'request' : 'requests'}`
+      announcement.value = `${unannounced} new ${wordOf(unannounced, 'request')}`
       unannounced = 0
       announced = Date.now()
       announceTimer = null

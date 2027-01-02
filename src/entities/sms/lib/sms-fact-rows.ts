@@ -1,3 +1,4 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { SmsPayload } from '../types'
 import { PHONES, type PhoneOs } from './phone'
 import { SENDER_NAME_MAX, savesParts, type SmsCode, type SmsFacts } from './sms-facts'
@@ -21,7 +22,6 @@ export type FactRow = {
 
 const MAX_NAMED = 3
 
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 const lengthRow = (facts: SmsFacts): FactRow => {
   const { count } = facts
@@ -30,11 +30,11 @@ const lengthRow = (facts: SmsFacts): FactRow => {
 
   const size =
     count.units === count.characters
-      ? plural(count.characters, 'character')
-      : `${plural(count.characters, 'character')}, sent as ${count.units}`
+      ? plainCountOf(count.characters, 'character')
+      : `${plainCountOf(count.characters, 'character')}, sent as ${count.units}`
   return {
     ...row,
-    value: plural(count.parts, 'part'),
+    value: plainCountOf(count.parts, 'part'),
     text: [`${size}. ${count.perPart} fit in ${count.parts > 1 ? 'each part' : 'one part'}, ${count.left} left.`]
   }
 }
@@ -54,7 +54,7 @@ const encodingText = ({ count, plain }: SmsFacts): FactPiece[] => {
   const more = count.foreign.length - MAX_NAMED
   const because: FactPiece[] = ['Because of ', ...named(count.foreign.slice(0, MAX_NAMED)), more > 0 ? ` and ${more} more.` : '.']
   if (!plain) return because
-  return [...because, ' With ', ...named(plain.replacements), ` instead: ${plural(plain.parts, 'part')}.`]
+  return [...because, ' With ', ...named(plain.replacements), ` instead: ${plainCountOf(plain.parts, 'part')}.`]
 }
 
 const encodingRow = (facts: SmsFacts): FactRow => ({

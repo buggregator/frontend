@@ -1,3 +1,4 @@
+import { stepOf } from '@/shared/lib/formats/count-text'
 import { fillBuckets, MAX_BARS, type BarBucket, type BarSeries } from '@/shared/ui/bar-histogram'
 import { windowSeconds } from './logs-filters'
 
@@ -36,13 +37,11 @@ export const toLogBars = (
   return fillBuckets(points, bucket, from, now)
 }
 
-const plural = (n: number, word: string) => (n === 1 ? word : `${n} ${word}s`)
-
 // What one bar counts, for screen readers: «Log lines per 7 minutes».
 export const barsLabel = (bars: BarBucket[]): string => {
   const step = bars.length > 1 ? bars[1].t - bars[0].t : 0
   if (step <= 0) return 'Log lines over time'
-  if (step % 3600 === 0) return `Log lines per ${plural(step / 3600, 'hour')}`
-  if (step % 60 === 0) return `Log lines per ${plural(step / 60, 'minute')}`
-  return `Log lines per ${plural(step, 'second')}`
+  if (step % 3600 === 0) return `Log lines per ${stepOf(step / 3600, 'hour')}`
+  if (step % 60 === 0) return `Log lines per ${stepOf(step / 60, 'minute')}`
+  return `Log lines per ${stepOf(step, 'second')}`
 }

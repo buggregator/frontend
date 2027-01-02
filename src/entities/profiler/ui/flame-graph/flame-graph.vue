@@ -2,6 +2,7 @@
 import { useDebounceFn, useResizeObserver } from '@vueuse/core'
 import { FlameChart } from 'flame-chart-js'
 import { ref, onMounted, nextTick, onBeforeUnmount, computed, watch } from 'vue'
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import { isDarkTheme, onSkinChange, paletteColor } from '@/shared/lib/skin-colors'
 import { type EventId, GraphTypes } from '@/shared/types'
 import { AppButton, SectionCard, SegmentedControl, type SegmentedOption, StatusPanel } from '@/shared/ui'
@@ -90,7 +91,7 @@ const find = (part: string) =>
   Array.from(collectFunctionNames(flameData).entries())
     .filter(([name]) => name.toLowerCase().includes(part))
     .sort(([, a], [, b]) => b - a)
-    .map(([name, count]) => ({ id: name, name, note: count === 1 ? '1 place' : `${count} places` }))
+    .map(([name, count]) => ({ id: name, name, note: plainCountOf(count, 'place') }))
 
 // --- Sandwich view ---
 const sandwichOpen = ref(false)
@@ -378,7 +379,7 @@ onBeforeUnmount(() => {
         </template>
         <p class="flame__self">
           <b>{{ formatCost(metric, sandwichSelf.totalCost[metric] || 0) }}</b>
-          in {{ sandwichSelf.count }} {{ sandwichSelf.count === 1 ? 'place' : 'places' }}
+          in {{ plainCountOf(sandwichSelf.count, 'place') }}
         </p>
         <template
           v-for="group in [

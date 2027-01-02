@@ -1,3 +1,4 @@
+import { clock } from '../../lib/formats/clock'
 import type { ChartDomain, TimeChartData } from './types'
 
 const known = (values: (number | null)[]) => values.filter((v): v is number => v != null)
@@ -70,12 +71,7 @@ export const timeTicks = ({ from, to }: ChartDomain, width: number, room = 62) =
   return { gap, ticks }
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-export const clockText = (t: number, seconds = false) => {
-  const d = new Date(t * 1000)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}${seconds ? `:${pad(d.getSeconds())}` : ''}`
-}
+export const clockText = (t: number, seconds = false) => clock(t * 1000, seconds ? 's' : 'min')
 export const dayText = (t: number) =>
   new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 

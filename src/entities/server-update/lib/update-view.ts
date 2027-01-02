@@ -1,3 +1,5 @@
+import { timeAgo } from '@/shared/lib/formats/short-ago'
+import { megabytes } from '@/shared/lib/formats/size-kinds'
 import type { UpdateCommand, UpdatePhase, UpdateStatus } from '../types'
 
 // What the Settings › Updates block shows for a status: one pure
@@ -59,20 +61,6 @@ export type UpdateViewInput = {
 export const ACTIVE_PHASES: UpdatePhase[] = ['downloading', 'verifying', 'installing', 'restarting']
 
 export const isActivePhase = (phase: UpdatePhase | undefined) => !!phase && ACTIVE_PHASES.includes(phase)
-
-export const timeAgo = (iso: string | null | undefined, now: number): string => {
-  const time = iso ? Date.parse(iso) : NaN
-  if (Number.isNaN(time)) return ''
-
-  const minutes = Math.floor((now - time) / 60_000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} min ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
-  return `${Math.floor(hours / 24)} d ago`
-}
-
-const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1)
 
 export const downloadPercent = (bytes: number, total: number): number | null =>
   total > 0 ? Math.max(0, Math.min(100, Math.floor((bytes / total) * 100))) : null

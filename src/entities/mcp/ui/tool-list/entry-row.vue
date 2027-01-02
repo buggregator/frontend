@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { RouteLocationRaw } from 'vue-router'
+import { countOf } from '@/shared/lib/formats/count-text'
 import { PlainTag } from '@/shared/ui/plain-tag'
-import { countOf } from '../../lib/call-words'
 import type { ListEntry } from '../../lib/list-entry'
 import { tokensText } from '../../lib/tool-words'
 

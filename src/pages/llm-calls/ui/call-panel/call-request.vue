@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { formatMs, type GenAICallDetail } from '@/entities/genai'
+import { browserDateTime } from '@/shared/lib/formats/browser-time'
 import { EventDetailSection, TableBase, TableBaseRow } from '@/shared/ui'
 
 // Who was called, how, with which settings.
@@ -27,7 +28,7 @@ const about = computed(() => {
     ['Service', c.service],
     ['Host', c.host],
     ['Project', c.project],
-    ['Started', new Date(c.started_at).toLocaleString()],
+    ['Started', browserDateTime(c.started_at)],
     ['Duration', `${formatMs(c.duration_ms)} · ${first}`],
     ['HTTP status', status.value],
     ['Finish reason', c.finish_reason]

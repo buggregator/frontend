@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { copyTextToClipboard } from '@/shared/lib/clipboard'
+import { browserClock } from '@/shared/lib/formats/browser-time'
+import { wholeSize } from '@/shared/lib/formats/size-kinds'
 import { bodyCode } from '@/shared/lib/highlight'
 import { AppButton, CodeSnippet, IconSvg } from '@/shared/ui'
 import { formConditions } from '../../lib/mock-conditions'
@@ -29,9 +31,7 @@ const mock = computed(() => props.event.payload.mock)
 const path = computed(() =>
   withQuery(requestPath(props.event.payload.request.uri), props.event.payload.request.query)
 )
-const time = computed(() =>
-  new Date(props.event.timestamp * 1000).toLocaleTimeString([], { hour12: false })
-)
+const time = computed(() => browserClock(props.event.timestamp * 1000))
 
 const ruleIndex = computed(() => props.rules.findIndex((r) => r.id === mock.value.rule_id))
 const rule = computed(() => props.rules[ruleIndex.value])
@@ -278,7 +278,7 @@ const copyCurl = async () => {
           v-if="mock.body_truncated"
           class="mock-request-detail__hint"
         >
-          Showing the first 64 KB of {{ Math.round(mock.body_size / 1024) }} KB.
+          Showing the first 64 KB of {{ wholeSize(mock.body_size) }}.
         </p>
       </section>
     </div>

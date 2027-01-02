@@ -1,3 +1,4 @@
+import { plainCountOf } from '@/shared/lib/formats/count-text'
 import type { SMTP } from '../types'
 
 // A mail on the wrist (design #13593). The watch is laid out in the points of
@@ -38,7 +39,7 @@ const EXCERPT = 200
 export const watchExcerpt = ({ text, html }: Pick<SMTP, 'text' | 'html'>, watchHtml: string) =>
   (inOneRun(text ?? '') || htmlText(html || watchHtml)).slice(0, EXCERPT)
 
-const count = (n: number, word: string) => (n ? `${n} ${word}${n === 1 ? '' : 's'}` : `no ${word}s`)
+const count = (n: number, word: string) => (n ? plainCountOf(n, word) : `no ${word}s`)
 
 /** «1 link, no images.» */
 export const watchContents = (html: string) => {
