@@ -8,6 +8,8 @@ import { AppButton, IconSvg, SectionCard, StatusPanel } from '@/shared/ui'
 type Props = {
   listing: PluginListing
   caught: CaughtGroup[]
+  // The server has answered what it caught: none is none.
+  caughtKnown: boolean
   // Of the server, not in the folder yet.
   ready: ReadyPlugin[]
   // The ready one that is being turned on.
@@ -61,7 +63,7 @@ const EXAMPLES = 'https://github.com/buggregator/server/tree/master/examples/plu
       </ul>
     </SectionCard>
     <p
-      v-else
+      v-else-if="caughtKnown"
       class="plugins-start__hint"
     >
       No JSON is caught yet. Point a webhook of any service at Buggregator, and its requests show up

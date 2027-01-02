@@ -91,7 +91,7 @@ const RulesPage = {
     <PageSide><p class="names" /></PageSide></PageFrame>`
 }
 
-const OWN: string[] = [RouteName.MockServer, RouteName.Home, RouteName.Login, RouteName.Settings, RouteName.EventList, RouteName.EventPage, RouteName.SentryQueues, RouteName.SentryQueueJob]
+const OWN: string[] = [RouteName.MockServer, RouteName.Home, RouteName.Login, RouteName.Settings, RouteName.EventList, RouteName.EventPage, RouteName.SentryQueues, RouteName.SentryQueueJob, RouteName.MqttConnections]
 const routes = [
   // The menu links to all of them.
   ...Object.values(RouteName)
@@ -103,6 +103,7 @@ const routes = [
   { path: '/sentry/queues/:id', name: RouteName.SentryQueueJob, component: EventPage },
   { path: '/settings', name: RouteName.Settings, component: Plain },
   { path: '/mock-server', name: RouteName.MockServer, component: RulesPage },
+  { path: '/mqtt', name: RouteName.MqttConnections, component: RulesPage },
   { path: '/:type', name: RouteName.EventList, component: ListPage },
   { path: '/:type/:id', name: RouteName.EventPage, component: () => Promise.resolve(EventPage) }
 ]
@@ -179,6 +180,21 @@ describe('Desk', () => {
   })
 
   // #12641: from a trace to its error, the list of traces lost its row.
+  it('an event whose type has a page of the whole width stands beside the stream', async () => {
+    await open('/mqtt/a')
+    expect(page.find('.rules').exists()).toBe(false)
+    expect(page.findAll('.row')).toHaveLength(3)
+    expect(page.get('.event').text()).toBe('a')
+    expect(window.history.state.deskList).toBe('/')
+  })
+
+  it('an address kept from before that is no list gives way to the stream', async () => {
+    window.history.replaceState({ deskList: '/mqtt' }, '')
+    await open('/smtp/a')
+    expect(page.find('.rules').exists()).toBe(false)
+    expect(window.history.state.deskList).toBe('/')
+  })
+
   it('the row of a request stays marked while a part of it is open, and is what a deleted part leaves', async () => {
     await open('/smtp/b')
     await router.push('/smtp/part')

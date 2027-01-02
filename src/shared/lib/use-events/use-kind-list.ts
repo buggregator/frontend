@@ -51,6 +51,8 @@ export const useKindList = (type: () => PageEventTypes | undefined) => {
   return {
     items: computed(() => (isEveryKind() ? store.events : store.eventsOf(type() as string))),
     load: state,
+    // Before «nothing here»: `ready` only when the server has said so.
+    answer: computed(() => store.feedAnswer(type() ?? PAGE_TYPES.ALL_EVENT_TYPES)),
     hasOlder: computed(() => !!store.kind && !store.kind.isWhole && state.value.state === 'ready'),
     loadOlder: () => load(true)
   }
