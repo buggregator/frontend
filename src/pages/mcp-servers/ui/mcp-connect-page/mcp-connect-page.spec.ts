@@ -37,6 +37,13 @@ it('a program goes through mcp-tap; promises nothing that is not built', async (
   expect(page.text()).toContain('Waiting for the first call.')
 })
 
+it('does not promise that the key in the address of a server is not stored', async () => {
+  const page = await open(mcpStatusMock)
+  const row = page.findAll('li').find((li) => li.text().includes('The address of a server you add by hand'))
+  expect(row?.text()).toContain('Stored whole, a key in it included')
+  expect(row?.text()).toContain('stored')
+})
+
 it('says when contents are not kept', async () => {
   const page = await open({ ...mcpStatusMock, content: 'names' })
   expect(page.get('[data-test="mcp-content"]').text()).toBe('not kept')

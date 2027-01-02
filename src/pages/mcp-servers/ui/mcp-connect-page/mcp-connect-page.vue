@@ -55,9 +55,15 @@ const programLines = computed<DiffLine[]>(() => [
 const SECRETS = [
   {
     what: 'Hidden before saving',
-    text: 'Authorization, Cookie, keys in the address, fields token, password, secret, api_key',
+    text: 'In the calls: Authorization, Cookie, keys in the address, fields token, password, secret, api_key',
     tag: 'for sure',
     tone: 'ok'
+  },
+  {
+    what: 'The address of a server you add by hand',
+    text: 'Stored whole, a key in it included: Buggregator needs it to connect. The pages and the API show it as ***',
+    tag: 'stored',
+    tone: 'warn'
   },
   { what: 'Keys inside plain text', text: 'By their known beginnings: sk-, ghp_', tag: 'not always', tone: 'warn' },
   {
