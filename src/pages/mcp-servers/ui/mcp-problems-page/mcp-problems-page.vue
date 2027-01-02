@@ -149,19 +149,13 @@ const onMute = async ({ key }: McpFinding, muted: boolean) => {
   gap: 14px;
   width: 100%;
   min-height: 0;
-  padding: 14px 16px 28px;
+  // Starts where the lists of Calls and Servers do.
+  padding: 14px 14px 28px;
   overflow: auto;
   outline: none;
 
   > * {
     flex: none;
-    width: 100%;
-    max-width: 900px;
-    margin-inline: auto;
-  }
-
-  @media (max-width: 767px) {
-    padding-inline: 12px;
   }
 }
 

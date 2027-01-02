@@ -218,9 +218,8 @@ Mcp-Name: find_orders"
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 14px 16px 28px;
+  // Starts where the lists of Calls and Servers do.
+  padding: 14px 14px 28px;
   color: var(--text);
   font-size: 13px;
 
@@ -242,10 +241,6 @@ Mcp-Name: find_orders"
     &:hover {
       text-decoration: underline;
     }
-  }
-
-  @media (max-width: 767px) {
-    padding: 12px 12px 20px;
   }
 }
 
