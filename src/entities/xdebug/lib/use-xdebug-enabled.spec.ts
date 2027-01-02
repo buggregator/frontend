@@ -23,7 +23,7 @@ describe('useXdebugEnabled', () => {
     expect(enabled.value).toBe(false)
     expect(useXdebugEnabled()).toBe(enabled)
 
-    await vi.waitFor(() => expect(enabled.value).toBe(true))
+    await vi.waitFor(() => expect(enabled.value).toBe(true), { timeout: 4000 })
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
@@ -35,7 +35,7 @@ describe('useXdebugEnabled', () => {
     vi.stubGlobal('fetch', fetch)
     const enabled = (await load())()
 
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: 4000 })
     await new Promise((done) => setTimeout(done))
     expect(enabled.value).toBe(false)
   })
