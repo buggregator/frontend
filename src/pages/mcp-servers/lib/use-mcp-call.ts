@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { useMcpApi, type McpCall } from '@/entities/mcp'
-import { useOpened } from './use-opened'
+import { useOpened } from '@/shared/lib/opened'
 
 /** The open call. `put`: a live notice of a call, read again when it is this one. */
 export const useMcpCall = (id: Ref<string>) => {

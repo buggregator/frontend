@@ -153,7 +153,7 @@ describe('McpServersPage', () => {
     await router.push('/mcp-servers/servers?server=srv-files')
     await flushPromises()
     expect(page.get('.server-detail h2').text()).toBe('files')
-    await page.get('[data-test="mcp-back"]').trigger('click')
+    await page.get('[data-test="list-back"]').trigger('click')
     await flushPromises()
     expect((document.activeElement as HTMLElement).dataset.server).toBe('srv-files')
     page.unmount()

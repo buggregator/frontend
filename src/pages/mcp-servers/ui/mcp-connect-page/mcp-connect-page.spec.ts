@@ -26,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('the new address is the one this server names', async () => {
   const page = await open({ ...mcpStatusMock, base_url: 'https://bugs.example.com/mcp/' })
-  expect(page.findAll('.settings-diff__line--now')[0].text()).toContain('"url": "https://bugs.example.com/mcp/shop"')
+  expect(page.findAll('.diff-lines__line--now')[0].text()).toContain('"url": "https://bugs.example.com/mcp/shop"')
   expect(page.text()).toContain('Calls have come.')
 })
 

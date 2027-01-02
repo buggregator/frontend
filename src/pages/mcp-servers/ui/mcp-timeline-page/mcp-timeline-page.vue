@@ -4,17 +4,18 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PageFrame } from '@/widgets/ui'
 import {
-  causeOf, durationText, isGroupedByTime, McpTag, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive, whoRan
+  causeOf, durationText, isGroupedByTime, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive, whoRan
 } from '@/entities/mcp'
+import { useOpened, usePicked, useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { AppButton, EventNote, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { ARRIVALS, NO_FILTERS, useMcpCall, useMcpRuns, useOpened, usePicked, useShown } from '../../lib'
-import McpPanes from '../mcp-panes.vue'
+import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
+import { PlainTag } from '@/shared/ui/plain-tag'
+import { ARRIVALS, NO_FILTERS, useMcpCall, useMcpRuns } from '../../lib'
 import McpState from '../mcp-state.vue'
 import McpTabs from '../mcp-tabs.vue'
-import OpenedState from '../opened-state.vue'
 import TimelineRowOpen from './timeline-row-open.vue'
 
 // A run of the agent on one scale of time: its calls, and under each what
@@ -107,7 +108,7 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
         :error="list.error.value"
         @retry="list.load"
       />
-      <McpPanes
+      <ListPanes
         v-if="state === 'ready' || state === 'loading'"
         row="data-run"
         :picked-id="pickedId"
@@ -174,12 +175,12 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
               <span>{{ whoRan(timeline.run) }} {{ timeline.run.client?.version }}</span>
               <span>{{ startedText(timeline.run.started_at) }}</span>
               <span>{{ durationText(timeline.total_ms) }}</span>
-              <McpTag
+              <PlainTag
                 v-if="isGroupedByTime(timeline.run)"
                 title="Nothing in these calls says that they belong together: they came one soon after another. Two agents working at once may be mixed here."
               >
                 grouped by time
-              </McpTag>
+              </PlainTag>
             </header>
 
             <div
@@ -252,7 +253,7 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
             @retry="open.load"
           />
         </template>
-      </McpPanes>
+      </ListPanes>
     </div>
   </PageFrame>
 </template>

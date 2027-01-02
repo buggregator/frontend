@@ -77,6 +77,12 @@ export const MENU_ENTRIES = {
     routes: [RouteName.McpCalls, RouteName.McpTimeline, RouteName.McpServers, RouteName.McpTools, RouteName.McpConnect],
     settingId: MENU_TOOL_IDS.mcp, modules: [MCP_MODULE]
   },
+  mqtt: {
+    id: 'mqtt', label: 'MQTT', icon: 'mqtt', to: { name: RouteName.MqttConnections },
+    types: [EventTypes.Mqtt],
+    routes: [RouteName.MqttConnections, RouteName.MqttTopics, RouteName.MqttConnect],
+    settingId: MENU_TOOL_IDS.mqtt, modules: [EventTypes.Mqtt]
+  },
   // The runs of tests and linters, kept from the cards of plugins (#14338).
   checks: {
     id: 'checks', label: 'Checks', icon: 'checks', to: { name: RouteName.Checks },

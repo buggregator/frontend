@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { AppButton, CodeSnippet, EventNote, KeyValues, SectionCard } from '@/shared/ui'
+import { PlainTag } from '@/shared/ui/plain-tag'
 import type { ListEntry } from '../../lib/list-entry'
-import { McpTag } from '../mcp-tag'
 
 // A tool, a resource or a prompt: what the model reads about it. The call, for
 // a tool, goes in the slot.
@@ -17,12 +17,12 @@ const isLong = computed(() => props.entry.description.length > LONG)
   <article class="entry-detail">
     <header class="entry-detail__head">
       <h2>{{ entry.id }}</h2>
-      <McpTag
+      <PlainTag
         v-if="entry.mark"
         :tone="entry.mark.tone"
       >
         {{ entry.mark.text }}
-      </McpTag>
+      </PlainTag>
       <AppButton
         v-if="entry.calls"
         class="entry-detail__calls"

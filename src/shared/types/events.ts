@@ -20,6 +20,8 @@ export enum EventTypes {
   Plugin = "plugin",
   // A failed call to an MCP server, or one that did not start.
   Mcp = "mcp",
+  // A client of the MQTT broker behind Buggregator.
+  Mqtt = "mqtt",
 }
 
 // TODO: add T prefix to all types

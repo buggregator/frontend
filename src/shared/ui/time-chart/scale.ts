@@ -42,6 +42,7 @@ export const valueTicks = (low: number, high: number, count: number, base = 1): 
 }
 
 export const axisTicks = (data: TimeChartData, count: number, base = 1): number[] => {
+  if (data.words) return [0, 1]
   const range = valueRange(data)
   if (!range) return [0, base]
   const low = data.fromZero ? Math.min(0, range.low) : range.low
@@ -90,6 +91,16 @@ export const stepText = (from: number, step: number, now = Date.now() / 1000) =>
   const seconds = step < MINUTE
   const day = dayText(from) === dayText(now) ? '' : `${dayText(from)}, `
   return `${day}${clockText(from, seconds)} – ${clockText(from + step, seconds)}`
+}
+
+/** The step with a value next to `i`, on the way `by`: 0 is the nearest of both ways; -1 when there is none. */
+export const filledStep = ({ series, steps }: TimeChartData, i: number, by: -1 | 0 | 1 = 0) => {
+  const isFilled = (at: number) => at >= 0 && at < steps && series.some((s) => s.points[at] != null)
+  for (let off = 0; off < steps; off++) {
+    if (by <= 0 && isFilled(i - off)) return i - off
+    if (by >= 0 && isFilled(i + off)) return i + off
+  }
+  return -1
 }
 
 // The step a time falls into; -1 outside the chart.

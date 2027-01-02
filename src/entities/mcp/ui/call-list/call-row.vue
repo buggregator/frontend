@@ -45,7 +45,7 @@ const args = computed(() => argsLine(props.call.args_start))
 </template>
 
 <style lang="scss" scoped>
-@use '../mcp-row' as *;
+@use 'src/shared/ui/rule-kit/list-row' as *;
 
 .call-row {
   @include row;

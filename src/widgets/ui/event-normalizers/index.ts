@@ -5,6 +5,7 @@ import { useHttpDump } from '@/entities/http-dump'
 import { useInspector } from '@/entities/inspector'
 import { normalizeMcpEvent } from '@/entities/mcp-event'
 import { useMonolog } from '@/entities/monolog'
+import { normalizeMqttEvent } from '@/entities/mqtt-event'
 import { normalizePluginEvent } from '@/entities/plugin'
 import { useProfiler } from '@/entities/profiler'
 import { useRay } from '@/entities/ray'
@@ -38,7 +39,8 @@ const byType = () => {
     [EventTypes.Csp]: normalizeCspEvent,
     [EventTypes.Html]: normalizeHtmlEvent,
     [EventTypes.Plugin]: normalizePluginEvent,
-    [EventTypes.Mcp]: normalizeMcpEvent
+    [EventTypes.Mcp]: normalizeMcpEvent,
+    [EventTypes.Mqtt]: normalizeMqttEvent
   } as Partial<Record<string, Normalize>>
 }
 

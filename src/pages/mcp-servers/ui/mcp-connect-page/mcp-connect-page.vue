@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 import { computed, onMounted, shallowRef } from 'vue'
 import { PageFrame, useSetupValues } from '@/widgets/ui'
-import { McpTag, useMcpApi, useMcpLive, type McpStatus } from '@/entities/mcp'
+import { useMcpApi, useMcpLive, type McpStatus } from '@/entities/mcp'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { RouteName } from '@/shared/types'
 import { CodeSnippet, CopyButton, SectionCard } from '@/shared/ui'
+import { DiffLines, type DiffLine } from '@/shared/ui/diff-lines'
+import { PlainTag } from '@/shared/ui/plain-tag'
 import McpTabs from '../mcp-tabs.vue'
-import SettingsDiff, { type DiffLine } from './settings-diff.vue'
 
 // How to send the calls of an agent through Buggregator, and what is written
 // down of them. Only what this server can do: servers with an address.
@@ -112,7 +113,7 @@ const keepsNames = computed(() => status.value?.content === 'names')
         title="2. Give your agent the new address"
         flush
       >
-        <SettingsDiff
+        <DiffLines
           :lines="agentLines"
           label="Settings of the agent, for example .mcp.json"
         />
@@ -129,7 +130,7 @@ const keepsNames = computed(() => status.value?.content === 'names')
         title="A server that is a program"
         flush
       >
-        <SettingsDiff
+        <DiffLines
           :lines="programLines"
           label="Settings of the agent for a program, for example .mcp.json"
         />
@@ -156,9 +157,9 @@ const keepsNames = computed(() => status.value?.content === 'names')
                 {{ row.text }}
               </p>
             </div>
-            <McpTag :tone="row.tone">
+            <PlainTag :tone="row.tone">
               {{ row.tag }}
-            </McpTag>
+            </PlainTag>
           </li>
           <li v-if="status?.enabled">
             <div>
@@ -173,9 +174,9 @@ const keepsNames = computed(() => status.value?.content === 'names')
                 </template>
               </p>
             </div>
-            <McpTag data-test="mcp-content">
+            <PlainTag data-test="mcp-content">
               {{ keepsNames ? 'not kept' : 'kept' }}
-            </McpTag>
+            </PlainTag>
           </li>
         </ul>
         <CodeSnippet

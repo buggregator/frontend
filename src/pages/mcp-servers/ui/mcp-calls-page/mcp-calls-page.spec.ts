@@ -118,8 +118,8 @@ describe('McpCallsPage', () => {
     await router.push('/mcp-servers?call=call-pay')
     await flushPromises()
     expect(page.get('.rules-page__panes').attributes('data-show')).toBe('right')
-    expect(document.activeElement).toBe(page.get('.mcp-panes__right').element)
-    await page.get('[data-test="mcp-back"]').trigger('click')
+    expect(document.activeElement).toBe(page.get('.list-panes__right').element)
+    await page.get('[data-test="list-back"]').trigger('click')
     await flushPromises()
     expect((document.activeElement as HTMLElement).dataset.call).toBe('call-pay')
     page.unmount()
@@ -128,7 +128,7 @@ describe('McpCallsPage', () => {
   it('a phone: back from a call inside a fold, the focus is on its row', async () => {
     isWide = false
     const { page } = await open('/mcp-servers?call=call-report-11')
-    await page.get('[data-test="mcp-back"]').trigger('click')
+    await page.get('[data-test="list-back"]').trigger('click')
     await flushPromises()
     expect((document.activeElement as HTMLElement).dataset.call).toBe('call-report-11')
     page.unmount()
@@ -224,8 +224,8 @@ describe('McpCallsPage', () => {
 
   it('a deleted call has no «Try again»', async () => {
     const { page } = await open('/mcp-servers?call=gone')
-    expect(page.get('.mcp-panes__right').text()).toContain('No such call')
-    expect(page.get('.mcp-panes__right').text()).not.toContain('Try again')
+    expect(page.get('.list-panes__right').text()).toContain('No such call')
+    expect(page.get('.list-panes__right').text()).not.toContain('Try again')
     page.unmount()
   })
 
@@ -257,14 +257,14 @@ describe('McpCallsPage', () => {
     const exact = await open('/mcp-servers?call=call-pay')
     const card = () => exact.page.get('[data-test="mcp-inside"]')
     expect(card().text()).toContain('Bank answered 404 for order 77')
-    expect(card().get('.mcp-tag').text()).toBe('exact')
+    expect(card().get('.plain-tag').text()).toBe('exact')
     expect(card().find('[data-test="mcp-guess"]').exists()).toBe(false)
     expect(card().get('[data-test="mcp-to-timeline"]').attributes('href')).toBe('/mcp-servers/timeline?run=run-pay&call=call-pay')
     exact.page.unmount()
 
     inside = mcpGuessMock
     const { page } = await open('/mcp-servers?call=call-pay')
-    expect(page.get('[data-test="mcp-inside"] .mcp-tag').text()).toBe('looks related')
+    expect(page.get('[data-test="mcp-inside"] .plain-tag').text()).toBe('looks related')
     expect(page.get('[data-test="mcp-guess"]').text()).toContain('1 other call')
     page.unmount()
   })

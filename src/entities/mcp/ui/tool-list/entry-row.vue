@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { RouteLocationRaw } from 'vue-router'
+import { PlainTag } from '@/shared/ui/plain-tag'
 import { countOf } from '../../lib/call-words'
 import type { ListEntry } from '../../lib/list-entry'
 import { tokensText } from '../../lib/tool-words'
-import { McpTag } from '../mcp-tag'
 
 // A tool, a resource or a prompt in the list: how often agents call it and
 // what its description costs the model. `share`: of the longest one here.
@@ -20,12 +20,12 @@ defineProps<{ entry: ListEntry; to: RouteLocationRaw; share: number; selected?: 
   >
     <span class="entry-row__top">
       <span class="entry-row__name">{{ entry.id }}</span>
-      <McpTag
+      <PlainTag
         v-if="entry.mark"
         :tone="entry.mark.tone"
       >
         {{ entry.mark.text }}
-      </McpTag>
+      </PlainTag>
     </span>
     <span class="entry-row__sub">
       <span>{{ entry.calls ? countOf(entry.calls, 'call') : 'never called' }}</span>
@@ -45,7 +45,7 @@ defineProps<{ entry: ListEntry; to: RouteLocationRaw; share: number; selected?: 
 </template>
 
 <style lang="scss" scoped>
-@use '../mcp-row' as *;
+@use 'src/shared/ui/rule-kit/list-row' as *;
 
 .entry-row {
   @include row;

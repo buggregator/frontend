@@ -73,7 +73,7 @@ const isOpen = defineModel<boolean>('open', { required: true })
 </template>
 
 <style lang="scss" scoped>
-@use 'src/entities/mcp/ui/mcp-row' as *;
+@use 'src/shared/ui/rule-kit/list-row' as *;
 
 .service-calls__fold {
   @include row;

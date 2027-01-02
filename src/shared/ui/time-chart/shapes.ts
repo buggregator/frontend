@@ -7,12 +7,13 @@ const n = (v: number) => Number(v.toFixed(2))
 
 const middle = (data: TimeChartData, i: number) => data.from + (i + 0.5) * data.step
 
-// The line breaks where a value is missing.
+// The line breaks where a value is missing, unless the chart is `isJoined`.
 export const linePath = (data: TimeChartData, points: ChartSeries['points'], { x, y }: Scale) => {
   let d = ''
   points.forEach((v, i) => {
     if (v == null) return
-    d += `${points[i - 1] == null ? 'M' : 'L'}${n(x(middle(data, i)))},${n(y(v))}`
+    const isStart = data.isJoined ? !d : points[i - 1] == null
+    d += `${isStart ? 'M' : 'L'}${n(x(middle(data, i)))},${n(y(v))}`
   })
   return d
 }
@@ -30,12 +31,14 @@ export const stepPath = (data: TimeChartData, points: ChartSeries['points'], { x
 }
 
 // Values with no neighbour make no line: they are drawn as dots.
-export const lonePoints = (data: TimeChartData, points: ChartSeries['points'], { x, y }: Scale) =>
-  points.flatMap((v, i) =>
-    v != null && points[i - 1] == null && points[i + 1] == null
+export const lonePoints = (data: TimeChartData, points: ChartSeries['points'], { x, y }: Scale) => {
+  const isInLine = data.isJoined && points.filter((v) => v != null).length > 1
+  return points.flatMap((v, i) =>
+    v != null && !isInLine && points[i - 1] == null && points[i + 1] == null
       ? [{ cx: n(x(middle(data, i))), cy: n(y(v)) }]
       : []
   )
+}
 
 export const bandPath = (data: TimeChartData, scale: Scale) => {
   const { low, high } = data.band ?? { low: [], high: [] }

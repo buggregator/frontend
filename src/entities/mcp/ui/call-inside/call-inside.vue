@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { AppButton, EventNote, SectionCard } from '@/shared/ui'
+import { PlainTag } from '@/shared/ui/plain-tag'
 import { countOf, durationText } from '../../lib/call-words'
 import { insideKind, insideLink, TIES } from '../../lib/inside-link'
 import type { McpInside } from '../../types'
-import { McpTag } from '../mcp-tag'
 
 // What the server sent to Buggregator while it worked on a call: errors,
 // requests, logs. Exact and guessed are told apart in words.
@@ -46,12 +46,12 @@ const isShared = computed(() => props.inside?.tie === 'trace' && others.value > 
       v-if="inside?.tie"
       #tags
     >
-      <McpTag
+      <PlainTag
         :tone="isGuess ? 'warn' : 'ok'"
         :title="TIES[inside.tie].why"
       >
         {{ isGuess ? 'looks related' : 'exact' }}
-      </McpTag>
+      </PlainTag>
     </template>
     <template
       v-if="rows.length && timelineTo"

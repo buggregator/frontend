@@ -4,15 +4,15 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { PageFrame } from '@/widgets/ui'
 import { EntryDetail, isOpen, listEntries, useMcpLive } from '@/entities/mcp'
+import { useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
 import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
-import { useMcpLists, useMcpServers, useServerKey, useShown, useToolCall, useToolsQuery } from '../../lib'
-import McpPanes from '../mcp-panes.vue'
+import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
+import { useMcpLists, useMcpServers, useServerKey, useToolCall, useToolsQuery } from '../../lib'
 import McpState from '../mcp-state.vue'
 import McpTabs from '../mcp-tabs.vue'
-import OpenedState from '../opened-state.vue'
 import ToolCaller from './tool-caller.vue'
 import ToolsList from './tools-list.vue'
 
@@ -88,7 +88,7 @@ const ONE = { tools: 'tool', resources: 'resource', prompts: 'prompt' } as const
         :error="list.error.value"
         @retry="list.load"
       />
-      <McpPanes
+      <ListPanes
         v-if="state === 'ready' || state === 'loading'"
         row="data-tool"
         :picked-id="name"
@@ -153,7 +153,7 @@ const ONE = { tools: 'tool', resources: 'resource', prompts: 'prompt' } as const
             :error="opened.error.value"
           />
         </template>
-      </McpPanes>
+      </ListPanes>
     </div>
   </PageFrame>
 </template>

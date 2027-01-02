@@ -37,6 +37,11 @@ const McpTimelinePage = () => mcpPages().then((m) => m.McpTimelinePage)
 const McpServersPage = () => mcpPages().then((m) => m.McpServersPage)
 const McpToolsPage = () => mcpPages().then((m) => m.McpToolsPage)
 const McpConnectPage = () => mcpPages().then((m) => m.McpConnectPage)
+// Talks of apps with an MQTT broker (server module mqtt): its own chunk.
+const mqttPages = () => import('@/pages/mqtt')
+const MqttConnectionsPage = () => mqttPages().then((m) => m.MqttConnectionsPage)
+const MqttTopicsPage = () => mqttPages().then((m) => m.MqttTopicsPage)
+const MqttConnectPage = () => mqttPages().then((m) => m.MqttConnectPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
 const sentryPages = () => import('@/pages/sentry')
@@ -190,6 +195,24 @@ export const routes = [
     path: '/mcp-servers/connect',
     name: RouteName.McpConnect,
     component: McpConnectPage,
+    meta: forUsers
+  },
+  {
+    path: '/mqtt',
+    name: RouteName.MqttConnections,
+    component: MqttConnectionsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mqtt/topics',
+    name: RouteName.MqttTopics,
+    component: MqttTopicsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mqtt/connect',
+    name: RouteName.MqttConnect,
+    component: MqttConnectPage,
     meta: forUsers
   },
   {

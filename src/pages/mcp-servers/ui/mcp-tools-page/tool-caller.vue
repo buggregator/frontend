@@ -3,8 +3,8 @@ import { computed, nextTick, useId, useTemplateRef, watch } from 'vue'
 import { ArgsForm, SentCall, confirmText, whyNotText, type McpCan } from '@/entities/mcp'
 import { RouteName } from '@/shared/types'
 import { AppButton, CheckField, EventNote, SectionCard, StatusPanel } from '@/shared/ui'
+import { OpenedState } from '@/shared/ui/list-panes'
 import { useAnswerFile, type ServerKey, type ToolCall } from '../../lib'
-import OpenedState from '../opened-state.vue'
 import ServerKeyField from './server-key-field.vue'
 
 // Calling the open tool: its arguments and the yes of the person on the left,

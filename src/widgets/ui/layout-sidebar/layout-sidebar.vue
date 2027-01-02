@@ -192,6 +192,7 @@ const isLlmShown = computed(
   () => availableEvents.value.includes(GENAI_MODULE) && isShown(MENU_TOOL_IDS.llmCalls)
 )
 const isMcpShown = computed(() => availableEvents.value.includes(MCP_MODULE) && isShown(MENU_TOOL_IDS.mcp))
+const isMqttShown = computed(() => availableEvents.value.includes(EventTypes.Mqtt) && isShown(MENU_TOOL_IDS.mqtt))
 const isChecksShown = computed(
   () => availableEvents.value.includes(EventTypes.Plugin) && isShown(MENU_TOOL_IDS.checks)
 )
@@ -232,6 +233,7 @@ const observe = computed(() =>
         monolog: availableEvents.value.includes(EventTypes.Monolog),
         genai: isLlmShown.value,
         mcp: isMcpShown.value,
+        mqtt: isMqttShown.value,
         checks: isChecksShown.value
       }).filter((item) => item.id !== 'logs' || isShown(MENU_TOOL_IDS.logs))
     : []
@@ -248,6 +250,7 @@ const tools = computed(() =>
     isToolsLogsShown.value && MENU_ENTRIES.logs,
     isToolsLlmShown.value && MENU_ENTRIES['llm-calls'],
     isMcpShown.value && !isObserveShown.value && MENU_ENTRIES.mcp,
+    isMqttShown.value && !isObserveShown.value && MENU_ENTRIES.mqtt,
     isChecksShown.value && !isObserveShown.value && MENU_ENTRIES.checks,
     isMockServerShown.value && MENU_ENTRIES['mock-server'],
     isXdebugShown.value && MENU_ENTRIES.xdebug

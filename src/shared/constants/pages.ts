@@ -90,6 +90,12 @@ export const PAGES_SETTINGS: { [key in OneOfValues<typeof PAGE_TYPES> ]: { title
     iconName: 'mcp',
     eventType: EventTypes.Mcp,
   },
+  [PAGE_TYPES.Mqtt]: {
+    title: 'MQTT',
+    sidebarTitle: 'MQTT',
+    iconName: 'mqtt',
+    eventType: EventTypes.Mqtt,
+  },
   [PAGE_TYPES.Sms]: {
     title: 'SMS',
     sidebarTitle: 'SMS',

@@ -110,6 +110,9 @@ export const kindNav = (input: KindNavInput): KindNavGroup[] => {
   if (available.includes(MCP_MODULE) && isShown(MENU_TOOL_IDS.mcp)) {
     app.push(uncounted('mcp'))
   }
+  if (has(EventTypes.Mqtt) && isShown(MENU_TOOL_IDS.mqtt)) {
+    app.push(uncounted('mqtt'))
+  }
   if (has(EventTypes.Plugin) && isShown(MENU_TOOL_IDS.checks)) {
     app.push(uncounted('checks'))
   }

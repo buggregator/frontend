@@ -33,7 +33,7 @@ const started = computed(() => startedText(props.run.started_at))
 </template>
 
 <style lang="scss" scoped>
-@use '../mcp-row' as *;
+@use 'src/shared/ui/rule-kit/list-row' as *;
 
 .run-row {
   @include row;
