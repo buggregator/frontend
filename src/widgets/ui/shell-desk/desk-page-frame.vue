@@ -73,7 +73,10 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
           v-if="hasList"
           class="desk-list__tabs desk-side__tabs"
         >
-          <DeskTabs :key="String(route.name)" />
+          <DeskTabs
+            :key="String(route.name)"
+            :counts="tabCounts"
+          />
         </div>
       </aside>
       <DeskSplit
@@ -109,6 +112,7 @@ const hasDetail = computed(() => !!sides?.used.detail.value)
         <DeskTabs
           v-if="!isDetail && !(hasRoom && hasList)"
           :key="String(route.name)"
+          :counts="tabCounts"
         />
         <component
           :is="tag"

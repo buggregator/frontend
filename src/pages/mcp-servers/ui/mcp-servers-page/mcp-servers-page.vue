@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, useTemplateRef } from 'vue'
-import { PageFrame } from '@/widgets/ui'
 import { ServerDetail, ServerRow, countOf, useMcpApi, useMcpLive, type McpServerDetail } from '@/entities/mcp'
 import { useOpened, usePicked, useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -11,8 +10,8 @@ import { RouteName } from '@/shared/types'
 import { AppButton, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
 import { useMcpServers } from '../../lib'
+import McpFrame from '../mcp-frame.vue'
 import McpState from '../mcp-state.vue'
-import McpTabs from '../mcp-tabs.vue'
 import ServerForm from './server-form.vue'
 
 // The MCP servers of the project: how each one is, why a program did not
@@ -65,13 +64,10 @@ const isEmpty = computed(() => state.value === 'ready' && !servers.value.length)
 </script>
 
 <template>
-  <PageFrame
-    title="MCP"
+  <McpFrame
+    :current="RouteName.McpServers"
     heading="MCP servers"
   >
-    <template #tabs>
-      <McpTabs :current="RouteName.McpServers" />
-    </template>
     <template
       v-if="state === 'ready'"
       #controls
@@ -157,6 +153,7 @@ const isEmpty = computed(() => state.value === 'ready' && !servers.value.length)
             :server="open.detail.value"
             :calls-to="callsTo"
             :tools-to="toolsTo"
+            :start-id="String($route.query.start ?? '')"
             @change="form?.open(undefined, open.detail.value)"
             @remove="remove(open.detail.value)"
           />
@@ -175,7 +172,7 @@ const isEmpty = computed(() => state.value === 'ready' && !servers.value.length)
         @saved="onSaved"
       />
     </div>
-  </PageFrame>
+  </McpFrame>
 </template>
 
 <style lang="scss" scoped>

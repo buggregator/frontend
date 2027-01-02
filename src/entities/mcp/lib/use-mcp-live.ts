@@ -16,11 +16,13 @@ type Handlers = {
   project: () => string | undefined
   // Other notices after which all is read again.
   also?: string[]
+  // `changed` no more often than this.
+  pause?: number
 }
 
-// The live notices of MCP calls; `changed` at most once a second. While the
+// The live notices of MCP calls; `changed` at most once a second, or a `pause`. While the
 // app is paused nothing is told. Stops with the component.
-export const useMcpLive = ({ call, changed, project, also = [] }: Handlers) => {
+export const useMcpLive = ({ call, changed, project, also = [], pause = DELAY_MS }: Handlers) => {
   const { centrifuge } = useCentrifuge()
   const store = useEventsStore()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -31,7 +33,7 @@ export const useMcpLive = ({ call, changed, project, also = [] }: Handlers) => {
       timer = undefined
       if (store.isPaused) missed = true
       else changed()
-    }, DELAY_MS)
+    }, pause)
   }
   watch(
     () => store.isPaused,

@@ -48,6 +48,7 @@ const HEADS: Partial<Record<RouteName, TodayHead>> = {
   [RouteName.McpTimeline]: { keep: true },
   [RouteName.McpServers]: { keep: true },
   [RouteName.McpTools]: { keep: true },
+  [RouteName.McpProblems]: { keep: true },
   [RouteName.McpConnect]: { keep: true },
   [RouteName.MqttConnections]: { keep: true },
   [RouteName.MqttTopics]: { keep: true },

@@ -143,7 +143,8 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
     label: 'MCP',
     tabs: [
       page(RouteName.McpTimeline, 'Timeline'), page(RouteName.McpCalls, 'Calls'),
-      page(RouteName.McpServers, 'Servers'), page(RouteName.McpTools, 'Tools'), page(RouteName.McpConnect, 'Connect')
+      page(RouteName.McpServers, 'Servers'), page(RouteName.McpTools, 'Tools'),
+      page(RouteName.McpProblems, 'Problems'), page(RouteName.McpConnect, 'Connect')
     ]
   },
   { label: 'MQTT', tabs: [page(RouteName.MqttConnections, 'Connections'), page(RouteName.MqttTopics, 'Topics'), page(RouteName.MqttConnect, 'Connect')] },

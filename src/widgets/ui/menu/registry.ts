@@ -74,7 +74,7 @@ export const MENU_ENTRIES = {
   mcp: {
     id: 'mcp', label: 'MCP', icon: 'mcp', to: { name: RouteName.McpCalls },
     types: [EventTypes.Mcp],
-    routes: [RouteName.McpCalls, RouteName.McpTimeline, RouteName.McpServers, RouteName.McpTools, RouteName.McpConnect],
+    routes: [RouteName.McpCalls, RouteName.McpTimeline, RouteName.McpServers, RouteName.McpTools, RouteName.McpProblems, RouteName.McpConnect],
     settingId: MENU_TOOL_IDS.mcp, modules: [MCP_MODULE]
   },
   mqtt: {

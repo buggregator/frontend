@@ -11,7 +11,7 @@ const open = async (status: object) => {
   ))
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['mcp-calls', 'mcp-timeline', 'mcp-server-list', 'mcp-tools', 'mcp-connect'].map((name) => ({ path: `/${name}`, name, component: { template: '<i/>' } }))
+    routes: ['mcp-calls', 'mcp-timeline', 'mcp-server-list', 'mcp-tools', 'mcp-problems', 'mcp-connect'].map((name) => ({ path: `/${name}`, name, component: { template: '<i/>' } }))
   })
   const page = mount(McpConnectPage, { global: { plugins: [router] } })
   await vi.dynamicImportSettled()

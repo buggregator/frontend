@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mcpDetailMock, mcpRunsMock, mcpStatusMock, mcpTimelineMock } from '@/entities/mcp/mocks'
+import { mcpDetailMock, mcpModelTimelineMock, mcpRunsMock, mcpStatusMock, mcpTimelineMock } from '@/entities/mcp/mocks'
 import type { McpTimeline } from '@/entities/mcp/types'
 import { asked, handlers, json, openPage, publish, serve, setWide } from '../testing'
 import McpTimelinePage from './mcp-timeline-page.vue'
@@ -163,5 +163,104 @@ describe('McpTimelinePage', () => {
     expect(page.get('.run-timeline__open').text()).toContain('The call is gone')
     expect(page.find('[data-test="timeline-call-retry"]').exists()).toBe(false)
     page.unmount()
+  })
+
+  describe('with the model', () => {
+    it('its answers stand between the calls and say what they asked for', async () => {
+      timelineOf = () => mcpModelTimelineMock()
+      const { page } = await openPage(McpTimelinePage, PAY)
+      const row = (id: string) => page.get(`[data-row="${id}"]`).text()
+      expect(page.findAll('[data-row]').map((el) => el.attributes('data-row'))).toEqual([
+        'model:m1', 'call:call-PAID', 'model:m2', 'call:call-pay', 'in:ev-bank', 'in:ev-error', 'model:m3', 'model:m4'
+      ])
+      expect(row('model:m2')).toContain('answer 2, asked for pay_order')
+      expect(row('call:call-pay')).toContain('asked for in answer 2')
+      // A request that failed is no answer, and takes no number.
+      expect(row('model:m3')).toContain('no answer')
+      expect(row('model:m3')).toContain('529')
+      expect(row('model:m4')).toContain('answer 3')
+      expect(page.find('.run-timeline__asked--guess').exists()).toBe(false)
+      expect(page.find('[data-test="mcp-no-model"]').exists()).toBe(false)
+      expect(page.get('[data-test="mcp-timeline-chat"]').attributes('href')).toBe('/llm-calls/chat/m1')
+      page.unmount()
+    })
+
+    it('a guess says so on both rows and in the opened call', async () => {
+      timelineOf = () => mcpModelTimelineMock('guess')
+      const { page } = await openPage(McpTimelinePage, PAY)
+      expect(page.get('[data-row="model:m2"]').text()).toContain('looks like it asked for pay_order')
+      expect(page.get('[data-row="call:call-pay"] .run-timeline__asked--guess').text()).toBe('looks asked for in answer 2')
+      await page.get('[data-row="call:call-pay"]').trigger('click')
+      await flushPromises()
+      expect(page.get('[data-test="timeline-asker"]').text()).toContain('Looks asked for in answer 2')
+      page.unmount()
+    })
+
+    it('from a call to its answer and back, also when the call was alone on the scale', async () => {
+      timelineOf = () => mcpModelTimelineMock()
+      const { page, router } = await openPage(McpTimelinePage, `${PAY}&call=call-pay`)
+      expect(page.find('[data-row="model:m2"]').exists()).toBe(false)
+      await page.get('[data-row="call:call-pay"]').trigger('click')
+      await flushPromises()
+      await page.get('[data-test="timeline-to-answer"]').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.query).toEqual({ run: 'run-pay' })
+      const opened = page.get('.run-timeline__open')
+      expect(opened.text()).toContain('21,900 tokens')
+      expect(opened.get('[data-test="timeline-to-talk"]').attributes('href')).toBe('/llm-calls/chat/m2?call=m2')
+      expect((document.activeElement as HTMLElement).dataset.row).toBe('model:m2')
+      await opened.get('[data-test="timeline-to-call"]').trigger('click')
+      await flushPromises()
+      expect((document.activeElement as HTMLElement).dataset.row).toBe('call:call-pay')
+      page.unmount()
+    })
+
+    it.each([
+      ['not_seen', 'past Buggregator', true],
+      ['no_id', 'does not say which answer', false],
+      ['off', 'switched off', false],
+      [undefined, 'Requests to the model are not on the line', false]
+    ] as const)('without the model it says why and what to do: %s', async (why, text, isHelped) => {
+      timelineOf = (id) => ({ ...mcpTimelineMock(id)!, model_why_not: why })
+      const { page } = await openPage(McpTimelinePage, PAY)
+      const note = page.get('[data-test="mcp-no-model"]')
+      expect(note.text()).toContain(text)
+      expect(note.find('a').exists()).toBe(isHelped)
+      expect(page.findAll('[data-row]')).toHaveLength(4)
+      page.unmount()
+    })
+
+    const comes = async (event: string) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      publish(event, { project: 'default' })
+      vi.advanceTimersByTime(1000)
+      vi.useRealTimers()
+      await flushPromises()
+    }
+
+    it('an answer that is stored later comes onto the line', async () => {
+      const { page } = await openPage(McpTimelinePage, PAY)
+      timelineOf = () => mcpModelTimelineMock()
+      await comes('genai.stored')
+      expect(page.findAll('[data-row]')).toHaveLength(8)
+      page.unmount()
+    })
+
+    it('the calls moved to the run of their question: the page goes with them', async () => {
+      const { page, router } = await openPage(McpTimelinePage, PAY)
+      timelineOf = (id) => (id === 'run-pay' ? null : mcpModelTimelineMock())
+      serve((path) => {
+        if (path === 'status') return mcpStatusMock
+        if (path === 'runs') return { data: mcpRunsMock, meta: {} }
+        const id = path.split('/')[1]
+        if (path.startsWith('runs/')) return timelineOf(id)
+        const detail = mcpDetailMock(id)
+        return detail && { ...detail, call: { ...detail.call, run_id: 'run-question' } }
+      })
+      await comes('mcp.changed')
+      expect(router.currentRoute.value.query).toEqual({ run: 'run-question' })
+      expect(page.findAll('[data-row]')).toHaveLength(8)
+      page.unmount()
+    })
   })
 })

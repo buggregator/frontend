@@ -4,7 +4,7 @@ import { REST_API_URL } from '@/shared/lib/io'
 import { useProfileStore } from '@/shared/stores'
 import type { McpHeaders, McpList, McpLists, McpPrompt, McpRefreshed, McpReply, McpResource, McpSent, McpTool, McpToolCall } from '../list-types'
 import type {
-  McpCall, McpCallDetail, McpInside, McpRun, McpServer, McpServerDetail, McpStatus, McpTimeline
+  McpCall, McpCallDetail, McpFindings, McpInside, McpRun, McpServer, McpServerDetail, McpStatus, McpTimeline
 } from '../types'
 
 export type McpQuery = {
@@ -61,6 +61,9 @@ export const useMcpApi = () => {
     call: (id: string) => get<McpCallDetail>(callPath(id)),
     inside: (id: string) => get<McpInside>(`${callPath(id)}/inside`),
     timeline: (runId: string) => get<McpTimeline>(`runs/${encodeURIComponent(runId)}/timeline`),
+    problems: (project?: string) => get<McpFindings>(`problems${search({ project })}`),
+    // For everybody, until it is taken back.
+    mute: (key: string, muted: boolean) => post<{ key: string; muted: boolean }>('problems/mute', { key, muted }),
     servers: async (project?: string) =>
       (await get<{ data: McpServer[] | null }>(`servers${search({ project })}`)).data ?? [],
     server: (id: string) => get<McpServerDetail>(serverPath(id)),

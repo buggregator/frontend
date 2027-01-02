@@ -29,6 +29,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.McpTimeline]: { path: '/mcp-servers/timeline', empty: PANEL },
   [RouteName.McpServers]: { path: '/mcp-servers/servers', empty: PANEL },
   [RouteName.McpTools]: { path: '/mcp-servers/tools', empty: PANEL },
+  [RouteName.McpProblems]: { path: '/mcp-servers/problems', empty: PANEL },
   [RouteName.MqttConnections]: { path: '/mqtt', empty: PANEL },
   [RouteName.MqttTopics]: { path: '/mqtt/topics', empty: PANEL },
   [RouteName.Metrics]: { path: '/metrics', empty: GUIDE },
