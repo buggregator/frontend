@@ -5,9 +5,15 @@ defineProps<{ isLoading?: boolean }>()
 </script>
 
 <template>
-  <main id="main-content" class="desk-sheet desk-empty" tabindex="-1">
+  <main
+    id="main-content"
+    class="desk-sheet desk-empty"
+    tabindex="-1"
+  >
     <template v-if="!isLoading">
-      <p class="desk-empty__title">Nothing is open</p>
+      <p class="desk-empty__title">
+        Nothing is open
+      </p>
       <p>Pick a row of the list, or press <kbd>J</kbd>.</p>
     </template>
   </main>

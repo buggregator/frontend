@@ -3,8 +3,8 @@ import { useElementSize } from '@vueuse/core'
 import { computed, ref, toRef, useId } from 'vue'
 import ChartCrosshair from './chart-crosshair.vue'
 import ChartTooltip from './chart-tooltip.vue'
-import { formatValue } from './format-value'
-import { stepAt } from './scale'
+import { chartValue } from './format-value'
+import { filledStep, stepAt } from './scale'
 import { bandPath, barRects, linePath, lonePoints, stepPath, type Scale } from './shapes'
 import type { ChartDomain, TimeChartData } from './types'
 import { useChartHover } from './use-chart-hover'
@@ -26,13 +26,16 @@ type Props = {
   suffix?: string
   // What a click does, the tooltip's last line.
   hint?: string
+  // false: a step is only looked at.
+  pickable?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   height: 112,
   picked: null,
   suffix: '',
-  hint: ''
+  hint: '',
+  pickable: true
 })
 const emit = defineEmits<{ pick: [time: number]; marker: [id: string] }>()
 
@@ -97,11 +100,11 @@ const summary = computed(() => {
   const parts = props.data.series.map((s) => {
     const values = s.points.filter((v): v is number => v != null)
     if (!values.length) return `${s.label}: no data`
-    const last = formatValue(values[values.length - 1], props.data.unit)
-    const highest = formatValue(values.reduce((a, b) => Math.max(a, b)), props.data.unit)
+    const last = chartValue(values[values.length - 1], props.data)
+    const highest = chartValue(values.reduce((a, b) => Math.max(a, b)), props.data)
     return `${s.label}: last ${last}${props.suffix}, highest ${highest}${props.suffix}`
   })
-  return `${props.label}. ${parts.join('; ')}. Arrow keys move, Enter picks a step.`
+  return `${props.label}. ${parts.join('; ')}. Arrow keys move${props.pickable ? ', Enter picks a step' : ''}.`
 })
 
 // ---- the pointer and the keys ---------------------------------------------------
@@ -115,7 +118,8 @@ const leave = () => {
 
 const stepUnder = (e: MouseEvent) => {
   const left = root.value?.getBoundingClientRect().left ?? 0
-  return stepAt(props.data, timeAt(e.clientX - left))
+  const i = stepAt(props.data, timeAt(e.clientX - left))
+  return props.data.isJoined && i >= 0 ? filledStep(props.data, i) : i
 }
 const onMove = (e: PointerEvent) => {
   if (e.pointerType === 'touch') return
@@ -127,8 +131,10 @@ const pickStep = (i: number) => {
   if (i >= 0) emit('pick', props.data.from + i * props.data.step)
 }
 
-const moveTo = (i: number) => {
-  const step = Math.max(0, Math.min(props.data.steps - 1, i))
+const moveTo = (i: number, by: -1 | 1) => {
+  const inside = Math.max(0, Math.min(props.data.steps - 1, i))
+  const step = props.data.isJoined ? filledStep(props.data, inside, by) : inside
+  if (step < 0) return
   const rect = root.value?.getBoundingClientRect()
   hover.value = {
     time: middle(step),
@@ -140,10 +146,10 @@ const moveTo = (i: number) => {
 const onKeydown = (e: KeyboardEvent) => {
   const at = hoveredStep()
   const last = props.data.steps - 1
-  if (e.key === 'ArrowLeft') moveTo(at < 0 ? last : at - 1)
-  else if (e.key === 'ArrowRight') moveTo(at < 0 ? last : at + 1)
-  else if (e.key === 'Home') moveTo(0)
-  else if (e.key === 'End') moveTo(last)
+  if (e.key === 'ArrowLeft') moveTo(at < 0 ? last : at - 1, -1)
+  else if (e.key === 'ArrowRight') moveTo(at < 0 ? last : at + 1, at < 0 ? -1 : 1)
+  else if (e.key === 'Home') moveTo(0, 1)
+  else if (e.key === 'End') moveTo(last, -1)
   else if (e.key === 'Enter' && at >= 0) pickStep(at)
   else if (e.key === 'Escape' && at >= 0) leave()
   else return

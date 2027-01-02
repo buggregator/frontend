@@ -49,15 +49,23 @@ useShellFeed()
       'layout-base--no-header': !$slots.header
     }"
   >
-    <a href="#main-content" class="layout-base__skip" @click.prevent="skipToContent"
-      >Skip to content</a
-    >
+    <a
+      href="#main-content"
+      class="layout-base__skip"
+      @click.prevent="skipToContent"
+    >Skip to content</a>
 
-    <div v-if="$slots.sidebar" class="layout-base__sidebar">
+    <div
+      v-if="$slots.sidebar"
+      class="layout-base__sidebar"
+    >
       <slot name="sidebar" />
     </div>
 
-    <div v-if="$slots.header" class="layout-base__header">
+    <div
+      v-if="$slots.header"
+      class="layout-base__header"
+    >
       <button
         v-if="$slots.sidebar"
         type="button"
@@ -68,7 +76,10 @@ useShellFeed()
         :aria-expanded="drawer.isOpen.value"
         @click="drawer.open($event.currentTarget)"
       >
-        <IconSvg class="layout-base__burger-icon" name="menu" />
+        <IconSvg
+          class="layout-base__burger-icon"
+          name="menu"
+        />
         <span
           v-if="!live.isLive"
           class="layout-base__burger-dot"
@@ -97,17 +108,28 @@ useShellFeed()
           aria-label="Dismiss"
           @click="isDismissed = true"
         >
-          <IconSvg name="times" size="md" />
+          <IconSvg
+            name="times"
+            size="md"
+          />
         </button>
       </div>
     </transition>
 
-    <main id="main-content" ref="mainRef" class="layout-base__content" tabindex="-1">
+    <main
+      id="main-content"
+      ref="mainRef"
+      class="layout-base__content"
+      tabindex="-1"
+    >
       <UpdateRestartStrip
         v-if="$slots.sidebar && updateStore.phase === 'restarting'"
         class="layout-base__update-strip"
       />
-      <h1 v-if="props.heading" class="sr-only">
+      <h1
+        v-if="props.heading"
+        class="sr-only"
+      >
         {{ props.heading }}
       </h1>
       <slot />

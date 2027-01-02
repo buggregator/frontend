@@ -8,7 +8,7 @@ import {
   type Run
 } from '@/entities/genai'
 import { useSentryRequests } from '@/entities/sentry/lib'
-import { oneAtATime } from './one-at-a-time'
+import { oneAtATime } from '@/shared/lib/one-at-a-time'
 
 const RUN_LIMIT = 500
 

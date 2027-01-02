@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
-import { GENAI_MODULE, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
+import { GENAI_MODULE, MCP_MODULE, MENU_TOOL_IDS, PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { EventTypes, RouteName, type EventType } from '@/shared/types'
 
 // The one list of what a menu can open (#12476), for the shells of all looks.
@@ -70,6 +70,18 @@ export const MENU_ENTRIES = {
     id: 'llm-calls', label: 'LLM calls', icon: 'llm', to: { name: RouteName.LlmCalls },
     types: [], routes: [RouteName.LlmCalls, RouteName.LlmChat],
     settingId: MENU_TOOL_IDS.llmCalls, modules: [GENAI_MODULE]
+  },
+  mcp: {
+    id: 'mcp', label: 'MCP', icon: 'mcp', to: { name: RouteName.McpCalls },
+    types: [EventTypes.Mcp],
+    routes: [RouteName.McpCalls, RouteName.McpTimeline, RouteName.McpServers, RouteName.McpTools, RouteName.McpConnect],
+    settingId: MENU_TOOL_IDS.mcp, modules: [MCP_MODULE]
+  },
+  mqtt: {
+    id: 'mqtt', label: 'MQTT', icon: 'mqtt', to: { name: RouteName.MqttConnections },
+    types: [EventTypes.Mqtt],
+    routes: [RouteName.MqttConnections, RouteName.MqttTopics, RouteName.MqttConnect],
+    settingId: MENU_TOOL_IDS.mqtt, modules: [EventTypes.Mqtt]
   },
   // The runs of tests and linters, kept from the cards of plugins (#14338).
   checks: {

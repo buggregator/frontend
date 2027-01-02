@@ -46,7 +46,12 @@ const { floatingStyles } = useFloating(toRef(props, 'anchor'), root, {
       :style="sheet ? undefined : floatingStyles"
       @keydown="onKeydown"
     >
-      <p v-if="title" class="desk-word-list__text">{{ title }}</p>
+      <p
+        v-if="title"
+        class="desk-word-list__text"
+      >
+        {{ title }}
+      </p>
       <RouterLink
         v-for="word in words"
         :key="word.id"
@@ -58,11 +63,22 @@ const { floatingStyles } = useFloating(toRef(props, 'anchor'), root, {
         :data-test="`desk-list-${word.id}`"
         @click="close(false)"
       >
-        <IconSvg class="menu-popup__icon" :name="word.icon" />
+        <IconSvg
+          class="menu-popup__icon"
+          :name="word.icon"
+        />
         <span class="desk-word-list__word">{{ word.label }}</span>
-        <span v-if="word.fresh" class="desk-word__new">{{ word.fresh > 99 ? '99+' : word.fresh }}</span>
+        <span
+          v-if="word.fresh"
+          class="desk-word__new"
+        >{{ word.fresh > 99 ? '99+' : word.fresh }}</span>
       </RouterLink>
-      <p v-if="note" class="desk-word-list__text">{{ note }}</p>
+      <p
+        v-if="note"
+        class="desk-word-list__text"
+      >
+        {{ note }}
+      </p>
     </div>
   </Teleport>
 </template>

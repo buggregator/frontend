@@ -192,6 +192,8 @@ defineExpose({ focusSelected: focusCurrent })
 }
 
 .ui-tabs__track {
+  // What `reveal` measures the tabs from.
+  position: relative;
   @include seg.track;
 
   min-width: 0;

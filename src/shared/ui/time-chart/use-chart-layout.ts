@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { formatValue, tickBase } from './format-value'
+import { chartValue, tickBase } from './format-value'
 import { axisTicks, tickText, timeTicks, valueRange } from './scale'
 import type { ChartDomain, TimeChartData } from './types'
 
@@ -22,7 +22,7 @@ export const useChartLayout = ({ data, domain, width, height, large }: Input) =>
     const { unit } = data.value
     const base = tickBase(unit, valueRange(data.value)?.high ?? 0)
     const ticks = axisTicks(data.value, large.value ? 5 : 2, base)
-    return ticks.map((value) => ({ value, text: formatValue(value, unit) }))
+    return ticks.map((value) => ({ value, text: chartValue(value, data.value) }))
   })
 
   const box = computed(() => {

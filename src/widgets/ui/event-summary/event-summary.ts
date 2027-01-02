@@ -4,7 +4,9 @@ import { cspSummary } from '@/entities/csp'
 import { htmlSummary } from '@/entities/html'
 import { httpDumpSummary } from '@/entities/http-dump'
 import { inspectorSummary } from '@/entities/inspector'
+import { mcpSummary } from '@/entities/mcp-event'
 import { monologSummary } from '@/entities/monolog'
+import { mqttSummary } from '@/entities/mqtt-event'
 import { pluginSummary } from '@/entities/plugin'
 import { profilerSummary } from '@/entities/profiler'
 import { raySummary } from '@/entities/ray'
@@ -34,7 +36,9 @@ export const SUMMARIES: Partial<Record<string, Summarize>> = {
   [EventTypes.Broadcast]: broadcastSummary,
   [EventTypes.Csp]: cspSummary,
   [EventTypes.Html]: htmlSummary,
-  [EventTypes.Plugin]: pluginSummary
+  [EventTypes.Plugin]: pluginSummary,
+  [EventTypes.Mcp]: mcpSummary,
+  [EventTypes.Mqtt]: mqttSummary
 }
 
 const unknown = ({ type }: ServerEvent<unknown>): EventSummary => ({

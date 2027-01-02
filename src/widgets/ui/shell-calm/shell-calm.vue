@@ -41,15 +41,36 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
 <template>
   <div class="calm-page">
     <div class="calm">
-      <a href="#main-content" class="calm__skip" @click.prevent="skip">Skip to content</a>
+      <a
+        href="#main-content"
+        class="calm__skip"
+        @click.prevent="skip"
+      >Skip to content</a>
       <CalmMenu />
-      <div class="calm__column" :inert="isBehind">
+      <div
+        class="calm__column"
+        :inert="isBehind"
+      >
         <UpdateRestartStrip v-if="update.phase === 'restarting'" />
         <CalmHeader v-bind="props">
-          <template v-if="$slots.title && !headless" #title><slot name="title" /></template>
-          <template v-if="$slots.controls && !headless" #controls><slot name="controls" /></template>
+          <template
+            v-if="$slots.title && !headless"
+            #title
+          >
+            <slot name="title" />
+          </template>
+          <template
+            v-if="$slots.controls && !headless"
+            #controls
+          >
+            <slot name="controls" />
+          </template>
         </CalmHeader>
-        <p v-if="isLostWS && update.phase !== 'restarting'" class="calm__lost" role="alert">
+        <p
+          v-if="isLostWS && update.phase !== 'restarting'"
+          class="calm__lost"
+          role="alert"
+        >
           No connection to the server. New events will show when it is back; it is tried again by itself.
         </p>
         <LookNote
@@ -57,7 +78,12 @@ const isBehind = computed(() => isPhone.value && drawer.isOpen.value)
           @keep="lookStore.setLook(lookStore.look)"
           @back="lookStore.setLook('today')"
         />
-        <main id="main-content" ref="main" class="calm__main" tabindex="-1">
+        <main
+          id="main-content"
+          ref="main"
+          class="calm__main"
+          tabindex="-1"
+        >
           <slot />
         </main>
       </div>

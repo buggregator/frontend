@@ -5,7 +5,7 @@ import { MENU_ENTRIES } from '../menu'
 // The «Observe» menu group (#9245, design #9236 A): the data kinds, whatever
 // sent them. Variant B has its own model by data kind (kind-nav.ts).
 export type ObserveItem = {
-  id: 'errors' | 'traces' | 'logs' | 'llm-calls' | 'checks'
+  id: 'errors' | 'traces' | 'logs' | 'llm-calls' | 'mcp' | 'mqtt' | 'checks'
   label: string
   icon: string
   to: RouteLocationRaw
@@ -24,7 +24,7 @@ const item = (id: ObserveItem['id'], count: string | null): ObserveItem => {
 
 export const observeItems = (
   counts: Counts | null,
-  enabled: { sentry: boolean; monolog: boolean; genai?: boolean; checks?: boolean }
+  enabled: { sentry: boolean; monolog: boolean; genai?: boolean; mcp?: boolean; mqtt?: boolean; checks?: boolean }
 ): ObserveItem[] => {
   const items: ObserveItem[] = []
   if (enabled.sentry) {
@@ -38,6 +38,12 @@ export const observeItems = (
   if (enabled.genai) {
     items.push(item('llm-calls', null))
   }
+  if (enabled.mcp) {
+    items.push(item('mcp', null))
+  }
+  if (enabled.mqtt) {
+    items.push(item('mqtt', null))
+  }
   if (enabled.checks) {
     items.push(item('checks', null))
   }
@@ -50,5 +56,7 @@ export const OBSERVE_ROUTES: Record<ObserveItem['id'], RouteName[]> = {
   traces: [RouteName.Traces, RouteName.SentryTraceDetail],
   logs: [RouteName.Logs],
   'llm-calls': [RouteName.LlmCalls, RouteName.LlmChat],
+  mcp: MENU_ENTRIES.mcp.routes,
+  mqtt: MENU_ENTRIES.mqtt.routes,
   checks: [RouteName.Checks]
 }

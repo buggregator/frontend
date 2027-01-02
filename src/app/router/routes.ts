@@ -27,8 +27,21 @@ const XdebugPage = () => import('@/pages/xdebug').then((m) => m.XdebugPage)
 const LogsPage = () => import('@/pages/logs').then((m) => m.LogsPage)
 const TracesPage = () => import('@/pages/traces').then((m) => m.TracesPage)
 // Calls to language models (server module genai): its own chunk.
-const LlmCallsPage = () => import('@/pages/llm-calls').then((m) => m.LlmCallsPage)
-const LlmChatPage = () => import('@/pages/llm-calls').then((m) => m.LlmChatPage)
+const llmPages = () => import('@/pages/llm-calls')
+const LlmCallsPage = () => llmPages().then((m) => m.LlmCallsPage)
+const LlmChatPage = () => llmPages().then((m) => m.LlmChatPage)
+// Calls of agents to MCP servers (server module mcp-debug): its own chunk.
+const mcpPages = () => import('@/pages/mcp-servers')
+const McpCallsPage = () => mcpPages().then((m) => m.McpCallsPage)
+const McpTimelinePage = () => mcpPages().then((m) => m.McpTimelinePage)
+const McpServersPage = () => mcpPages().then((m) => m.McpServersPage)
+const McpToolsPage = () => mcpPages().then((m) => m.McpToolsPage)
+const McpConnectPage = () => mcpPages().then((m) => m.McpConnectPage)
+// Talks of apps with an MQTT broker (server module mqtt): its own chunk.
+const mqttPages = () => import('@/pages/mqtt')
+const MqttConnectionsPage = () => mqttPages().then((m) => m.MqttConnectionsPage)
+const MqttTopicsPage = () => mqttPages().then((m) => m.MqttTopicsPage)
+const MqttConnectPage = () => mqttPages().then((m) => m.MqttConnectPage)
 const AuditPage = () => import('@/pages/audit').then((m) => m.AuditPage)
 const BroadcastPage = () => import('@/pages/broadcast').then((m) => m.BroadcastPage)
 const sentryPages = () => import('@/pages/sentry')
@@ -151,6 +164,55 @@ export const routes = [
     path: '/llm-calls/chat/:chatId',
     name: RouteName.LlmChat,
     component: LlmChatPage,
+    meta: forUsers
+  },
+  // Not /mcp: that address and all below it belong to the server.
+  {
+    path: '/mcp-servers',
+    name: RouteName.McpCalls,
+    component: McpCallsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/timeline',
+    name: RouteName.McpTimeline,
+    component: McpTimelinePage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/servers',
+    name: RouteName.McpServers,
+    component: McpServersPage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/tools',
+    name: RouteName.McpTools,
+    component: McpToolsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mcp-servers/connect',
+    name: RouteName.McpConnect,
+    component: McpConnectPage,
+    meta: forUsers
+  },
+  {
+    path: '/mqtt',
+    name: RouteName.MqttConnections,
+    component: MqttConnectionsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mqtt/topics',
+    name: RouteName.MqttTopics,
+    component: MqttTopicsPage,
+    meta: forUsers
+  },
+  {
+    path: '/mqtt/connect',
+    name: RouteName.MqttConnect,
+    component: MqttConnectPage,
     meta: forUsers
   },
   {

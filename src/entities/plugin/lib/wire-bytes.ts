@@ -1,5 +1,6 @@
 // Bytes of a port as a person reads them: as text when they are text, else as a
 // hex dump. The server gives them in base64.
+import { hexDump } from '@/shared/lib/hex-dump'
 
 // More than anybody reads; a message may have 1 MB.
 const MAX_SHOWN = 16 * 1024
@@ -30,17 +31,6 @@ const readText = (bytes: Uint8Array, isCut: boolean): string | null => {
   } catch {
     return null
   }
-}
-
-const hexDump = (bytes: Uint8Array): string => {
-  const lines: string[] = []
-  for (let at = 0; at < bytes.length; at += 16) {
-    const row = [...bytes.subarray(at, at + 16)]
-    const digits = row.map((b) => b.toString(16).padStart(2, '0')).join(' ')
-    const signs = row.map((b) => (b > 31 && b < 127 ? String.fromCharCode(b) : '.')).join('')
-    lines.push(`${at.toString(16).padStart(4, '0')}  ${digits.padEnd(47)}  ${signs}`)
-  }
-  return lines.join('\n')
 }
 
 export const wireBytes = (base64 = ''): WireBytes => {

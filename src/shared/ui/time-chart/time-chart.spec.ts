@@ -83,4 +83,25 @@ describe('TimeChart', () => {
     expect(page.findAll('[data-test="chart-crosshair"]')).toHaveLength(2)
     expect(document.querySelectorAll('[data-test="chart-tooltip"]')).toHaveLength(1)
   })
+
+  it('single measurements: one line over the gaps, the keys go from value to value', async () => {
+    const series = [{ key: 'a', label: 'temperature', color: 'red', points: [1, null, 3] }]
+    const chart = mountChart({ pickable: false, data: data({ kind: 'line', series, isJoined: true, partial: false }) })
+    expect(chart.findAll('[data-test="chart-dot"]')).toHaveLength(0)
+    expect(chart.get('[data-test="chart-line"]').attributes('d')).toMatch(/^M[^M]+L[^M]+$/)
+    expect(chart.attributes('aria-label')).not.toContain('Enter')
+    await chart.trigger('keydown', { key: 'End' })
+    await chart.trigger('keydown', { key: 'ArrowLeft' })
+    expect(tooltip()?.textContent).toContain('1')
+    expect(tooltip()?.textContent).not.toContain('No values')
+  })
+
+  it('calls 0 and 1 by their words: on the axis, under the pointer, for screen readers', async () => {
+    const series = [{ key: 'a', label: 'pump', color: 'red', points: [0, 1, 1] }]
+    const chart = mountChart({ data: data({ kind: 'step', series, words: ['closed', 'open'], partial: false }) })
+    expect(chart.findAll('text').slice(0, 2).map((t) => t.text())).toEqual(['closed', 'open'])
+    expect(chart.attributes('aria-label')).toContain('last open')
+    await chart.trigger('keydown', { key: 'Home' })
+    expect(tooltip()?.textContent).toContain('closed')
+  })
 })

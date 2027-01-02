@@ -87,6 +87,8 @@ export const DESK_WORDS: DeskWord[] = [
   { id: 'dumps', label: 'Dumps', entries: ['ray', 'var-dump', 'html'], group: 2 },
   { id: 'plugins', label: 'Plugins', entries: ['plugin'], group: 2 },
   { id: 'llm', label: 'LLM', entries: ['llm-calls'], group: 2 },
+  { id: 'mcp', label: 'MCP', entries: ['mcp'], group: 2 },
+  { id: 'mqtt', label: 'MQTT', entries: ['mqtt'], group: 2 },
   { id: 'checks', label: 'Checks', entries: ['checks'], group: 2 },
   { id: 'profiles', label: 'Profiles', entries: ['profiler', 'xdebug-trace'], group: 3 },
   { id: 'jobs', label: 'Jobs', entries: ['crons'], group: 3 },
@@ -98,8 +100,9 @@ export const DESK_WORDS: DeskWord[] = [
 ]
 
 // Their word does not wait for data: tools store nothing, a plugin has to be
-// made before there is a card of it, and checks are turned on on their page.
-const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin', 'checks']
+// made before there is a card of it, checks are turned on, MCP servers added and
+// MQTT apps connected on their page.
+const TOOLS: MenuEntryId[] = ['home', 'mock-server', 'xdebug', 'plugin', 'checks', 'mcp', 'mqtt']
 
 const KINDS: Partial<Record<MenuEntryId, string[]>> = {
   errors: ['sentry', 'feedback'],
@@ -136,6 +139,14 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
   { label: 'Plugins', tabs: [type('plugin', 'Cards'), page(RouteName.Plugins, 'Plugins')] },
   { label: 'Dumps', tabs: [type('ray', 'Ray'), type('var-dump', 'Dump'), type('html', 'HTML')] },
   { label: 'Profiles', tabs: [type('profiler', 'Profiles'), type('xdebug-trace', 'Functions')] },
+  {
+    label: 'MCP',
+    tabs: [
+      page(RouteName.McpTimeline, 'Timeline'), page(RouteName.McpCalls, 'Calls'),
+      page(RouteName.McpServers, 'Servers'), page(RouteName.McpTools, 'Tools'), page(RouteName.McpConnect, 'Connect')
+    ]
+  },
+  { label: 'MQTT', tabs: [page(RouteName.MqttConnections, 'Connections'), page(RouteName.MqttTopics, 'Topics'), page(RouteName.MqttConnect, 'Connect')] },
   { label: 'Jobs', tabs: [page(RouteName.SentryCrons, 'Crons'), page(RouteName.SentryQueues, 'Queues')] }
 ]
 

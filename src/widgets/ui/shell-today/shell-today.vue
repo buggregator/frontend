@@ -18,11 +18,29 @@ const headingOf = (name: unknown) =>
     <template #sidebar>
       <LayoutSidebar />
     </template>
-    <template v-if="!headless" #header>
+    <template
+      v-if="!headless"
+      #header
+    >
       <TodayHeader v-bind="props">
-        <template v-if="$slots.title" #title><slot name="title" /></template>
-        <template v-if="$slots.tabs" #tabs><slot name="tabs" /></template>
-        <template v-if="$slots.controls" #controls><slot name="controls" /></template>
+        <template
+          v-if="$slots.title"
+          #title
+        >
+          <slot name="title" />
+        </template>
+        <template
+          v-if="$slots.tabs"
+          #tabs
+        >
+          <slot name="tabs" />
+        </template>
+        <template
+          v-if="$slots.controls"
+          #controls
+        >
+          <slot name="controls" />
+        </template>
       </TodayHeader>
     </template>
     <slot />

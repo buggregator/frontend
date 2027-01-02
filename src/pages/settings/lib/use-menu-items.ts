@@ -1,7 +1,7 @@
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useXdebugEnabled } from '@/entities/xdebug/lib'
-import { GENAI_MODULE, MENU_ITEMS, MENU_TOOL_IDS, type MenuItem } from '@/shared/constants'
+import { GENAI_MODULE, MCP_MODULE, MENU_ITEMS, MENU_TOOL_IDS, type MenuItem } from '@/shared/constants'
 import { useSettingsStore } from '@/shared/stores'
 import { EventTypes } from '@/shared/types'
 
@@ -19,6 +19,8 @@ export const useMenuItems = () => {
       // The Logs page reads Monolog records: there while the server takes them.
       if (item.id === MENU_TOOL_IDS.logs) return availableEvents.value.includes(EventTypes.Monolog)
       if (item.id === MENU_TOOL_IDS.llmCalls) return availableEvents.value.includes(GENAI_MODULE)
+      if (item.id === MENU_TOOL_IDS.mcp) return availableEvents.value.includes(MCP_MODULE)
+      if (item.id === MENU_TOOL_IDS.mqtt) return availableEvents.value.includes(EventTypes.Mqtt)
       if (item.id === MENU_TOOL_IDS.checks) return availableEvents.value.includes(EventTypes.Plugin)
       if (item.id === MENU_TOOL_IDS.mockServer) return isMockServerAvailable.value
       if (item.id === MENU_TOOL_IDS.xdebug) return xdebugEnabled.value

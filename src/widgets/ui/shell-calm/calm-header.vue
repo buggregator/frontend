@@ -32,7 +32,10 @@ const live = useLiveState()
 
 <template>
   <header class="calm-top app-header">
-    <div class="calm-top__row" :class="{ 'calm-top__row--tabs': section?.place === 'title' }">
+    <div
+      class="calm-top__row"
+      :class="{ 'calm-top__row--tabs': section?.place === 'title' }"
+    >
       <button
         type="button"
         class="calm-icon-button calm-top__burger"
@@ -43,21 +46,52 @@ const live = useLiveState()
         @click="drawer.open($event.currentTarget)"
       >
         <IconSvg name="menu" />
-        <span v-if="!live.isLive" class="calm-top__burger-dot" :class="`calm-menu__dot--${live.state}`" />
+        <span
+          v-if="!live.isLive"
+          class="calm-top__burger-dot"
+          :class="`calm-menu__dot--${live.state}`"
+        />
       </button>
 
-      <nav v-if="head.crumbs.length" class="calm-top__crumbs" aria-label="Breadcrumb">
-        <template v-for="crumb in head.crumbs" :key="crumb.label">
-          <RouterLink v-if="crumb.to" :to="crumb.to" class="calm-top__crumb">{{ crumb.label }}</RouterLink>
-          <span v-else class="calm-top__crumb">{{ crumb.label }}</span>
-          <span class="calm-top__slash" aria-hidden="true">/</span>
+      <nav
+        v-if="head.crumbs.length"
+        class="calm-top__crumbs"
+        aria-label="Breadcrumb"
+      >
+        <template
+          v-for="crumb in head.crumbs"
+          :key="crumb.label"
+        >
+          <RouterLink
+            v-if="crumb.to"
+            :to="crumb.to"
+            class="calm-top__crumb"
+          >
+            {{ crumb.label }}
+          </RouterLink>
+          <span
+            v-else
+            class="calm-top__crumb"
+          >{{ crumb.label }}</span>
+          <span
+            class="calm-top__slash"
+            aria-hidden="true"
+          >/</span>
         </template>
       </nav>
       <!-- A page with an h1 of its own says so with an empty heading. -->
-      <component :is="heading === '' ? 'p' : 'h1'" class="calm-top__title" :title="titleHint">
+      <component
+        :is="heading === '' ? 'p' : 'h1'"
+        class="calm-top__title"
+        :title="titleHint"
+      >
         {{ head.title }}
       </component>
-      <HeaderCount v-if="count" :shown="count.shown" :total="count.total" />
+      <HeaderCount
+        v-if="count"
+        :shown="count.shown"
+        :total="count.total"
+      />
       <slot name="title" />
 
       <span class="calm-top__space" />
@@ -72,18 +106,37 @@ const live = useLiveState()
       <div class="calm-top__actions">
         <UpdatePill v-if="update.isActive" />
         <PauseButton />
-        <AppButton v-if="beside" :to="beside.to" :icon="beside.icon" :title="beside.label" data-test="calm-rules">
+        <AppButton
+          v-if="beside"
+          :to="beside.to"
+          :icon="beside.icon"
+          :title="beside.label"
+          data-test="calm-rules"
+        >
           <span class="header-word">{{ beside.label }}</span>
         </AppButton>
         <slot name="controls" />
       </div>
     </div>
 
-    <div v-if="section?.place === 'line'" class="calm-top__line">
-      <Tabs as="link" :tabs="section.tabs" :current="String($route.name)" :label="head.title" />
+    <div
+      v-if="section?.place === 'line'"
+      class="calm-top__line"
+    >
+      <Tabs
+        as="link"
+        :tabs="section.tabs"
+        :current="String($route.name)"
+        :label="head.title"
+      />
     </div>
     <!-- Filled by the page's parts (HeaderToolbarPortal). -->
-    <div v-if="toolbar" :id="APP_HEADER_TOOLBAR_ID" class="calm-top__line" data-test="app-header-toolbar" />
+    <div
+      v-if="toolbar"
+      :id="APP_HEADER_TOOLBAR_ID"
+      class="calm-top__line"
+      data-test="app-header-toolbar"
+    />
     <UpdateTopline v-if="update.isActive" />
   </header>
 </template>

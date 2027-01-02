@@ -18,6 +18,10 @@ export enum EventTypes {
   Html = "html",
   // A card a Lua plugin of the server made.
   Plugin = "plugin",
+  // A failed call to an MCP server, or one that did not start.
+  Mcp = "mcp",
+  // A client of the MQTT broker behind Buggregator.
+  Mqtt = "mqtt",
 }
 
 // TODO: add T prefix to all types

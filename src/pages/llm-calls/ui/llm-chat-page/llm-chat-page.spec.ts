@@ -103,7 +103,8 @@ describe('LlmChatPage', () => {
     await wrapper.get('[aria-label="Next call"]').trigger('click')
     await flushPromises()
     expect(at()).toContain('call=f3')
-    expect(wrapper.get('.chat-view').text()).toContain('Ein Becher.')
+    // The answer is drawn by MdText, a chunk of its own.
+    await vi.waitFor(() => expect(wrapper.get('.chat-view').text()).toContain('Ein Becher.'), { timeout: 4000 })
     expect(wrapper.find('[data-turn="f4"]').exists()).toBe(false)
   })
 

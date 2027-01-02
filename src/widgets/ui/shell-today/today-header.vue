@@ -39,24 +39,60 @@ const title = computed(() => head.value.title ?? props.title)
     }"
     :keep-title="head.keep"
   >
-    <h1 v-if="head.form === 'heading'" class="today-header__h1">{{ title }}</h1>
-    <span v-else-if="head.form === 'title'" class="today-header__only">{{ title }}</span>
+    <h1
+      v-if="head.form === 'heading'"
+      class="today-header__h1"
+    >
+      {{ title }}
+    </h1>
+    <span
+      v-else-if="head.form === 'title'"
+      class="today-header__only"
+    >{{ title }}</span>
     <template v-else>
-      <RouterLink :to="{ name: RouteName.Home }" class="nav__crumb today-header__home">
+      <RouterLink
+        :to="{ name: RouteName.Home }"
+        class="nav__crumb today-header__home"
+      >
         Home
       </RouterLink>
       <template v-if="head.group">
-        <span class="nav__sep" aria-hidden="true">/</span>
+        <span
+          class="nav__sep"
+          aria-hidden="true"
+        >/</span>
         <span class="nav__crumb">{{ head.group }}</span>
       </template>
-      <template v-for="crumb in head.title ? [] : crumbs" :key="crumb.label">
-        <span class="nav__sep" aria-hidden="true">/</span>
-        <RouterLink v-if="crumb.to" :to="crumb.to" class="nav__crumb">{{ crumb.label }}</RouterLink>
-        <span v-else class="nav__crumb">{{ crumb.label }}</span>
+      <template
+        v-for="crumb in head.title ? [] : crumbs"
+        :key="crumb.label"
+      >
+        <span
+          class="nav__sep"
+          aria-hidden="true"
+        >/</span>
+        <RouterLink
+          v-if="crumb.to"
+          :to="crumb.to"
+          class="nav__crumb"
+        >
+          {{ crumb.label }}
+        </RouterLink>
+        <span
+          v-else
+          class="nav__crumb"
+        >{{ crumb.label }}</span>
       </template>
       <template v-if="head.form !== 'home'">
-        <span class="nav__sep" aria-hidden="true">/</span>
-        <RouterLink v-if="head.to" :to="head.to" class="nav__crumb nav__current">
+        <span
+          class="nav__sep"
+          aria-hidden="true"
+        >/</span>
+        <RouterLink
+          v-if="head.to"
+          :to="head.to"
+          class="nav__crumb nav__current"
+        >
           {{ title }}
         </RouterLink>
         <span
@@ -64,21 +100,33 @@ const title = computed(() => head.value.title ?? props.title)
           :class="head.form === 'id' ? 'today-header__id' : 'nav__current'"
           class="today-header__title"
           :title="titleHint"
-          >{{ title }}</span
-        >
+        >{{ title }}</span>
       </template>
     </template>
 
     <slot name="title" />
-    <HeaderCount v-if="count && !count.inTabs" :shown="count.shown" :total="count.total" />
+    <HeaderCount
+      v-if="count && !count.inTabs"
+      :shown="count.shown"
+      :total="count.total"
+    />
 
-    <template v-if="$slots.tabs" #tabs>
+    <template
+      v-if="$slots.tabs"
+      #tabs
+    >
       <slot name="tabs" />
     </template>
-    <template v-if="$slots.controls" #controls>
+    <template
+      v-if="$slots.controls"
+      #controls
+    >
       <slot name="controls" />
     </template>
-    <template v-if="toolbar" #toolbar />
+    <template
+      v-if="toolbar"
+      #toolbar
+    />
   </AppHeader>
 </template>
 

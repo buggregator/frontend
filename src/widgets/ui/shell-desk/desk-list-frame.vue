@@ -28,20 +28,43 @@ watch(
 <template>
   <div class="desk-list">
     <!-- Its word in the menu says it to the eye. -->
-    <component :is="desk?.hasDetail.value ? 'h2' : 'h1'" class="sr-only">{{ heading || title }}</component>
-    <div v-if="!headless" class="desk-list__tabs"><DeskTabs /></div>
-    <div v-if="toolbar" :id="LIST_TOOLBAR_ID" class="desk-list__tabs" />
+    <component
+      :is="desk?.hasDetail.value ? 'h2' : 'h1'"
+      class="sr-only"
+    >
+      {{ heading || title }}
+    </component>
+    <div
+      v-if="!headless"
+      class="desk-list__tabs"
+    >
+      <DeskTabs />
+    </div>
+    <div
+      v-if="toolbar"
+      :id="LIST_TOOLBAR_ID"
+      class="desk-list__tabs"
+    />
     <div
       class="desk-list__body"
       data-scroller
-    ><slot /></div>
-    <div v-if="!headless" class="desk-list__foot">
+    >
+      <slot />
+    </div>
+    <div
+      v-if="!headless"
+      class="desk-list__foot"
+    >
       <DeskLive />
       <FollowSwitch
         v-if="list?.canFollow"
         class="desk-list__follow"
       />
-      <span v-if="!desk?.isPhone.value" class="desk-list__keys" aria-hidden="true">
+      <span
+        v-if="!desk?.isPhone.value"
+        class="desk-list__keys"
+        aria-hidden="true"
+      >
         <kbd>J</kbd> <kbd>K</kbd> next
       </span>
       <div class="desk-list__actions">

@@ -25,6 +25,12 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.Logs]: { path: '/logs', empty: GUIDE },
   [RouteName.Traces]: { path: '/traces', empty: GUIDE },
   [RouteName.LlmCalls]: { path: '/llm-calls', empty: GUIDE },
+  [RouteName.McpCalls]: { path: '/mcp-servers', empty: PANEL },
+  [RouteName.McpTimeline]: { path: '/mcp-servers/timeline', empty: PANEL },
+  [RouteName.McpServers]: { path: '/mcp-servers/servers', empty: PANEL },
+  [RouteName.McpTools]: { path: '/mcp-servers/tools', empty: PANEL },
+  [RouteName.MqttConnections]: { path: '/mqtt', empty: PANEL },
+  [RouteName.MqttTopics]: { path: '/mqtt/topics', empty: PANEL },
   [RouteName.Metrics]: { path: '/metrics', empty: GUIDE },
   [RouteName.MockServer]: { path: '/mock-server', empty: '.mock-start--page' },
   [RouteName.Xdebug]: { path: '/xdebug', empty: GUIDE },
@@ -46,7 +52,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
 const NOT_LISTS = [
   RouteName.Login, RouteName.Settings, RouteName.Home, RouteName.EventPage, RouteName.ProfilerCompare,
   RouteName.NotFound, RouteName.SentryExceptionDetail, RouteName.SentryTraceDetail,
-  RouteName.SentryCronJob, RouteName.SentryQueueJob, RouteName.LlmChat
+  RouteName.SentryCronJob, RouteName.SentryQueueJob, RouteName.LlmChat, RouteName.McpConnect, RouteName.MqttConnect
 ]
 
 type Answer = 'none' | 'error' | 'empty'
@@ -57,6 +63,7 @@ const json = (body: unknown, status = 200) =>
 const emptyBody = (path: string) => {
   if (path === '/api/plugins') return { enabled: true, dir: '/plugins', api: 1, plugins: [] }
   if (path === '/api/plugin-series') return { series: [] }
+  if (path === '/api/mqtt/status') return { enabled: true, way: 'none', listening: false, why_not: null, address: { port: null }, upstream: null, clients: 0 }
   if (path === '/api/xdebug') return { enabled: false, sessions: [] }
   return { data: [], meta: { total: 0 }, total: 0, facets: {}, rules: [], items: [], buckets: [] }
 }
