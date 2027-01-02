@@ -10,6 +10,8 @@ describe('where a page of Desk stands', () => {
     [at(RouteName.Home), 'list'],
     [at(RouteName.EventList, { type: 'smtp' }), 'list'],
     [at(RouteName.EventPage, { type: 'smtp', id: 'a' }), 'detail'],
+    [at(RouteName.McpEvents, { type: 'mcp' }), 'list'],
+    [at(RouteName.McpEvent, { type: 'mcp', id: 'a' }), 'detail'],
     [at(RouteName.SentryTraceDetail, { traceId: 't' }), 'detail'],
     [at(RouteName.Traces, {}, { view: 'map' }), 'full'],
     [at(RouteName.Settings), 'full'],
@@ -22,7 +24,7 @@ describe('where a page of Desk stands', () => {
     const details = Object.values(RouteName)
       .map((name) => at(name, { type: 'smtp', id: 'x', traceId: 'x', slug: 'x', chatId: 'x' }))
       .filter((route) => placeOf(route) === 'detail')
-    expect(details).toHaveLength(6)
+    expect(details).toHaveLength(7)
     for (const route of details) {
       expect(placeOf(listOf(route) as never)).toBeOneOf(['list', 'full'])
       expect(idOf(route)).toBe('x')

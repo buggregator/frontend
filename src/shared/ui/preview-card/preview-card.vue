@@ -1,12 +1,13 @@
 <script lang="ts" setup generic="T">
 import { ref, computed } from 'vue'
 import { copyBlobToClipboard } from '../../lib/clipboard'
+import { eventLink } from '../../lib/event-link'
 import { logger } from '../../lib/logger'
 import { download, toBlob, toPng } from '../../lib/snapshot'
 import { UNFAVORITED_STICKY, useStickyEvents } from '../../lib/sticky-events'
 import { useEvents } from '../../lib/use-events'
 import { screenshotingEventId, showToast } from '../../lib/use-keyboard-nav'
-import { type NormalizedEvent, RouteName } from '../../types'
+import type { NormalizedEvent } from '../../types'
 import { EventTile } from '../event-tile'
 import { HighlightText } from '../highlight-text'
 import { collapsedCardIds } from './collapsed-cards'
@@ -45,10 +46,7 @@ const isVisibleControls = computed(
 )
 
 const eventRef = ref<HTMLElement | null>(null)
-const link = computed(() => ({
-  name: RouteName.EventPage,
-  params: { type: props.event.type, id: props.event.id }
-}))
+const link = computed(() => eventLink({ type: props.event.type, uuid: props.event.id }))
 // A card is open from its first frame (no grow-in on mount): the feed mounts
 // cards as they scroll into view, and a grow-in made them start at 0 px. New
 // events get the feed's own entry animation; deleting still collapses.

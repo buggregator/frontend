@@ -20,6 +20,7 @@ const SKELETON = '.skeleton, .metrics-page__skeletons'
 // Every list: its address and what it shows with nothing stored.
 const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
   [RouteName.EventList]: { path: '/monolog', empty: PANEL },
+  [RouteName.McpEvents]: { path: '/mcp-servers/events', empty: PANEL },
   [RouteName.Favorites]: { path: '/favorites', empty: PANEL },
   [RouteName.Broadcast]: { path: '/broadcast', empty: GUIDE },
   [RouteName.Logs]: { path: '/logs', empty: GUIDE },
@@ -51,7 +52,7 @@ const LISTS: Partial<Record<RouteName, { path: string; empty: string }>> = {
 
 // Not a list: one item, a form, or the home with its channel cards.
 const NOT_LISTS = [
-  RouteName.Login, RouteName.Settings, RouteName.Home, RouteName.EventPage, RouteName.ProfilerCompare,
+  RouteName.Login, RouteName.Settings, RouteName.Home, RouteName.EventPage, RouteName.McpEvent, RouteName.ProfilerCompare,
   RouteName.NotFound, RouteName.SentryExceptionDetail, RouteName.SentryTraceDetail,
   RouteName.SentryCronJob, RouteName.SentryQueueJob, RouteName.LlmChat, RouteName.McpConnect, RouteName.MqttConnect
 ]

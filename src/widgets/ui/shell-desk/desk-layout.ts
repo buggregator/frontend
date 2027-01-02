@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
-import { PAGES_SETTINGS } from '@/shared/constants'
+import { PAGES_SETTINGS, typePageLink } from '@/shared/constants'
 import { EventTypes, RouteName, type EventType } from '@/shared/types'
 import type { TabItem } from '@/shared/ui'
 import { menuEntry, type MenuEntryId } from '../menu'
@@ -16,15 +16,18 @@ type RouteLike = {
 // detail: what is opened. full: a page of the whole width. bare: no menu.
 export type DeskPlace = 'list' | 'detail' | 'full' | 'bare'
 
+// Lists of one type of events.
+const TYPE_LISTS: unknown[] = [RouteName.EventList, RouteName.McpEvents]
 const LISTS: unknown[] = [
-  RouteName.Home, RouteName.EventList, RouteName.Favorites, RouteName.SentryExceptions,
+  ...TYPE_LISTS, RouteName.Home, RouteName.Favorites, RouteName.SentryExceptions,
   RouteName.Traces, RouteName.SentryTraces, RouteName.SentryCrons, RouteName.SentryQueues,
   RouteName.LlmCalls, RouteName.SentryFeedback
 ]
 
 // The list a page is opened from, when it comes by a link.
 const DETAILS: Partial<Record<string, (route: RouteLike) => RouteLocationRaw>> = {
-  [RouteName.EventPage]: ({ params }) => ({ name: RouteName.EventList, params: { type: String(params.type) } }),
+  [RouteName.EventPage]: ({ params }) => typePageLink(String(params.type)),
+  [RouteName.McpEvent]: () => typePageLink(EventTypes.Mcp),
   [RouteName.SentryExceptionDetail]: () => ({ name: RouteName.SentryExceptions }),
   [RouteName.SentryTraceDetail]: () => ({ name: RouteName.Traces }),
   [RouteName.SentryCrons]: () => ({ name: RouteName.SentryCrons }),
@@ -64,7 +67,7 @@ export const idOf = (route: RouteLike) => {
 // Lists of feed events: the newest one is shown beside the list by itself.
 export const feedTypeOf = (route: RouteLike): EventType | 'all' | undefined => {
   if (route.name === RouteName.Home) return 'all'
-  if (route.name === RouteName.EventList) return route.params.type as EventType
+  if (TYPE_LISTS.includes(route.name)) return route.params.type as EventType
   if (route.name === RouteName.SentryExceptions) return EventTypes.Sentry
   return undefined
 }
@@ -153,7 +156,7 @@ const TABS: { label: string; tabs: DeskTabs['tabs'] }[] = [
 
 // The tab of a page.
 const tabIdOfRoute = (route: RouteLike) => {
-  if (route.name === RouteName.EventList) return String(route.params.type)
+  if (TYPE_LISTS.includes(route.name)) return String(route.params.type)
   if (route.name === RouteName.Traces && route.query?.view === 'map') return 'map'
   if (route.name === RouteName.SentryExceptions) return route.query?.view === 'grouped' ? 'grouped' : 'timeline'
   return String(route.name)
@@ -173,6 +176,6 @@ export const deskTabs = (
 
 // What the list is called where its word is not beside it.
 export const deskTitle = (route: RouteLike, title: string) =>
-  route.name === RouteName.EventList
+  TYPE_LISTS.includes(route.name)
     ? (PAGES_SETTINGS[route.params.type as EventTypes]?.title ?? title)
     : title

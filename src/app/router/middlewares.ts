@@ -86,6 +86,11 @@ export const checkType: TRouterMiddleware = async ({ to, next }) => {
     throw new RouteAvailabilityError('Invalid Path parameter', to.path)
   }
 
+  // Its pages are under /mcp-servers: here a reload would get the server's answer.
+  if (pageType === EventTypes.Mcp) {
+    throw new RouteAvailabilityError('Address of the server', to.path)
+  }
+
   if (
     !Object.values(RouteName).includes(pageType as RouteName)
     && !Object.values(EventTypes).includes(pageType as EventTypes)

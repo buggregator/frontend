@@ -8,6 +8,7 @@ import {
   type TimelineMarker
 } from '@/entities/sentry'
 import type { SentryRelatedError } from '@/entities/sentry/types'
+import { eventLink } from '@/shared/lib/event-link'
 import { EventTypes, RouteName, type ServerEvent } from '@/shared/types'
 
 // The other modules' events of one request (#6715) as moments on its scale:
@@ -36,7 +37,7 @@ const addresses = (list: unknown) =>
 
 const eventMarker = (event: ServerEvent<unknown>, startMs: number): TimelineMarker => {
   const p = (event.payload ?? {}) as Payload
-  const to = { name: RouteName.EventPage, params: { type: event.type, id: event.uuid } }
+  const to = eventLink(event)
   const received = event.timestamp * 1000
   const base = { id: event.uuid, to }
 
