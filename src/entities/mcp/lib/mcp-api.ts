@@ -2,7 +2,7 @@ import { storeToRefs } from 'pinia'
 import { ApiError, useApiRequest } from '@/shared/lib/api-request'
 import { REST_API_URL } from '@/shared/lib/io'
 import { useProfileStore } from '@/shared/stores'
-import type { McpHeaders, McpList, McpLists, McpPrompt, McpRefreshed, McpReply, McpResource, McpSent, McpTool, McpToolCall } from '../list-types'
+import type { McpHeaders, McpList, McpLists, McpPrompt, McpRefreshed, McpRepeatCall, McpReply, McpResource, McpSent, McpTool, McpToolCall } from '../list-types'
 import type {
   McpCall, McpCallDetail, McpInside, McpRun, McpServer, McpServerDetail, McpStatus, McpTimeline
 } from '../types'
@@ -73,6 +73,7 @@ export const useMcpApi = () => {
     // Buggregator asks the server itself.
     refresh: (server: string, headers?: McpHeaders) => post<McpRefreshed>('refresh', { server, headers }),
     callTool: (call: McpToolCall) => post<McpSent>('call', call),
+    repeat: (call: McpRepeatCall) => post<McpSent>('repeat', call),
     stopCall: (id: string) => post<McpSent>('repeat/stop', { call_id: id }),
     reply: (id: string, replies: Record<string, McpReply>) => post<McpSent>('repeat/reply', { call_id: id, replies }),
     // By its name. No project: as it is, the default one for a new server.

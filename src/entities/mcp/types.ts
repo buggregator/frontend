@@ -1,6 +1,8 @@
 // The answers of /api/mcp (design #14759, section 2). Times are RFC 3339,
 // durations milliseconds; a field that does not apply is null.
 
+import type { McpCan } from './list-types'
+
 export * from './list-types'
 
 export type McpCallState =
@@ -99,8 +101,18 @@ export type McpAnswer = {
 
 export type McpLogLine = { at_ms: number; level: string; logger: string | null; text: string }
 
+// Whether a person may make this call again, and with what.
+export type McpRepeat = McpCan & {
+  // As the server marks the tool now; null: it does not say.
+  destructive: boolean | null
+  // hidden: some values are ***. cut: too long to be kept whole. none: contents are not kept.
+  arguments: 'whole' | 'hidden' | 'cut' | 'none'
+}
+
 export type McpCallDetail = {
   call: McpCall
+  // Absent on a server that cannot call.
+  repeat?: McpRepeat
   request: { arguments: unknown; size: number; truncated: boolean; hidden: string[] }
   answer: McpAnswer | null
   questions: McpQuestion[]

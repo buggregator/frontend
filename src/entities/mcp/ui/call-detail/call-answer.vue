@@ -8,13 +8,14 @@ import type { McpAnswer, McpClient } from '../../types'
 // What came back: a tree where it is JSON, the text as it is where not, and
 // plainly how much of it is here.
 type Props = {
+  title?: string
   answer: McpAnswer | null
   client: McpClient | null
   // Still at work: no answer is no surprise.
   isOpen: boolean
   isSaving?: boolean
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { title: 'Answer' })
 const emit = defineEmits<{ download: [] }>()
 
 const { formatFileSize } = useFormats()
@@ -33,7 +34,7 @@ const copied = computed(() =>
 
 <template>
   <SectionCard
-    title="Answer"
+    :title="title"
     flush
   >
     <template

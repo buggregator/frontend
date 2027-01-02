@@ -10,10 +10,10 @@ import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
-import { useMcpLists, useMcpServers, useServerKey, useToolCall, useToolsQuery } from '../../lib'
+import { useListedTool, useMcpLists, useMcpServers, useServerKey, useToolCall, useToolsQuery } from '../../lib'
 import McpState from '../mcp-state.vue'
 import McpTabs from '../mcp-tabs.vue'
-import ToolCaller from './tool-caller.vue'
+import { ToolCaller } from '../tool-caller'
 import ToolsList from './tools-list.vue'
 
 // What the MCP servers offer, and calling a tool without an agent (#15062,
@@ -48,7 +48,7 @@ const { isWide, shownId } = useShown(name, () => firstName.value)
 const entry = computed(() => entries.value.find(({ id }) => id === shownId.value))
 
 const tool = computed(() => (kind.value === 'tools' ? lists.value?.tools.data.find((t) => t.name === shownId.value) : undefined))
-const toolCall = useToolCall(serverId, tool)
+const toolCall = useToolCall(useListedTool(serverId, tool))
 const serverKey = useServerKey(serverId, computed(() => server.value?.target))
 
 // The use of a tool is counted by the server: read again when agents pause.

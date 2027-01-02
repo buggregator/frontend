@@ -33,7 +33,8 @@ const WHY_NOT: Record<McpWhyNot, string> = {
   old_sse: 'This server speaks the old kind of HTTP (SSE). Buggregator does not ask such a server itself.',
   not_connected: 'This server is no longer set up, so there is no address to ask.',
   forward_off: 'Whoever runs Buggregator switched off passing requests on (mcp_debug.forward).',
-  repeat_off: 'Whoever runs Buggregator switched off calls by hand (mcp_debug.repeat).'
+  repeat_off: 'Whoever runs Buggregator switched off calls by hand (mcp_debug.repeat).',
+  service: 'This is a message of the protocol, not a call of a tool.'
 }
 export const whyNotText = (why: McpWhyNot | null | undefined) =>
   (why && WHY_NOT[why]) ?? 'This Buggregator server cannot do that yet. Update it.'
@@ -42,6 +43,7 @@ export type McpProblem = { reason: string; title: string; text: string }
 const TITLES: Record<string, string> = {
   key_needed: 'The server asks for a key.',
   confirm_required: 'This tool needs your yes first.',
+  arguments_needed: 'Some arguments are missing.',
   not_reached: 'The server was not reached.',
   bad_answer: 'The server did not answer as an MCP server does.',
   busy: 'Too many calls are open already.',

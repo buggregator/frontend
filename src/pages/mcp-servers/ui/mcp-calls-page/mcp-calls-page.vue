@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { PageFrame } from '@/widgets/ui'
 import { CallDetail, CallInside, isOpen, RunCalls, useMcpApi, useMcpLive } from '@/entities/mcp'
 import { useShown } from '@/shared/lib/opened'
@@ -10,10 +10,11 @@ import { useEventsStore } from '@/shared/stores'
 import { RouteName } from '@/shared/types'
 import { AppButton, EventNote, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
-import { NO_FILTERS, useAnswerFile, useCallInside, useMcpCall, useMcpQuery, useMcpRuns, useServiceCalls } from '../../lib'
+import { NO_FILTERS, useAnswerFile, useCallInside, useMcpCall, useMcpQuery, useMcpRuns, useRepeat, useServiceCalls } from '../../lib'
 import McpState from '../mcp-state.vue'
 import McpTabs from '../mcp-tabs.vue'
 import McpCallsFilters from './mcp-calls-filters.vue'
+import RepeatCall from './repeat-call.vue'
 import ServiceCalls from './service-calls.vue'
 
 // The calls agents make to MCP servers (#14798, design #14620): on the left the
@@ -22,7 +23,7 @@ import ServiceCalls from './service-calls.vue'
 usePaneTitle('MCP | Buggregator')
 
 const { activeProjectKey } = storeToRefs(useEventsStore())
-const { callId, filters, isNarrowed, search, setFilters, linkTo, closeCall } = useMcpQuery()
+const { callId, isRepeating, filters, isNarrowed, search, setFilters, linkTo, repeatLink, closeCall } = useMcpQuery()
 const list = useMcpRuns(filters, activeProjectKey)
 const { state, runs, status } = list
 const service = useServiceCalls(computed(() => filters.value.server), activeProjectKey)
@@ -43,17 +44,33 @@ const timelineTo = computed(() => {
   return { name: RouteName.McpTimeline, query: { run: call?.run_id, call: call?.id } }
 })
 
+// ---- making it once more -------------------------------------------------------
+const repeat = useRepeat(computed(() => (isRepeating.value ? open.detail.value : null)), activeProjectKey, computed(() => status.value?.base_url))
+// An agent still waits for an open one; what is no call of a tool has nothing to repeat.
+const repeatTo = computed(() => {
+  const { call, repeat: can } = open.detail.value ?? {}
+  return call && can && !call.service && !isOpen(call) ? repeatLink(call.id) : undefined
+})
+// The link that was pressed is gone: the focus goes to the name of the call.
+const openedCall = useTemplateRef<{ $el: HTMLElement }>('openedCall')
+watch(isRepeating, async () => {
+  await nextTick()
+  if (document.activeElement === document.body) openedCall.value?.$el.querySelector?.<HTMLElement>('h2')?.focus()
+}, { flush: 'post' })
+
 // ---- live ---------------------------------------------------------------------
 useMcpLive({
   call: (call, run) => {
     list.put(call, run)
     service.put(call)
     open.put(call)
+    repeat.toolCall.put(call)
   },
   changed: () => {
     list.refresh()
     service.refresh()
     open.refresh()
+    repeat.toolCall.sent.refresh()
   },
   project: () => activeProjectKey.value
 })
@@ -202,13 +219,25 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
         </template>
 
         <template #open>
+          <RepeatCall
+            v-if="isRepeating && open.detail.value"
+            ref="openedCall"
+            :detail="open.detail.value"
+            :repeat="repeat"
+            :base-url="status?.base_url"
+            :back-to="linkTo(open.detail.value.call.id)"
+            :is-saving="isSaving"
+            @download="save(shownId)"
+          />
           <CallDetail
-            v-if="open.detail.value"
+            v-else-if="open.detail.value"
+            ref="openedCall"
             :key="open.detail.value.call.id"
             :detail="open.detail.value"
             :link-to="linkTo"
             :is-saving="isSaving"
             :server-to="serverTo"
+            :repeat-to="repeatTo"
             @download="save(shownId)"
           >
             <template #inside>

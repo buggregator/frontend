@@ -37,7 +37,7 @@ export const withMcpServer = (answers: Answers = {}) => () => ({
       if (answers.failed) return json({ error: 'database is locked' }, 500)
       const [what, id, part] = path.split('/')
       if (what === 'status') return json(status)
-      if (what === 'call') return json({ call: sent?.call }, 202)
+      if (what === 'call' || what === 'repeat') return json({ call: sent?.call }, 202)
       if (what === 'calls' && sent && id === sent.call.id) return json(sent)
       if (what === 'servers' && part) return json(lists[part as McpListKind])
       if (what === 'servers') return json(id ? mcpServerMock(id) : { data: servers })
