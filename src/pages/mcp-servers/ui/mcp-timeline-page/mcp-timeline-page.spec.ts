@@ -262,5 +262,20 @@ describe('McpTimelinePage', () => {
       expect(page.findAll('[data-row]')).toHaveLength(8)
       page.unmount()
     })
+
+    it('the newest run, which nobody picked, is cleared: the next one opens', async () => {
+      const { page } = await openPage(McpTimelinePage, '/mcp-servers/timeline')
+      const left = mcpRunsMock.slice(1)
+      serve((path) => {
+        if (path === 'status') return mcpStatusMock
+        if (path === 'runs') return { data: left, meta: {} }
+        const id = path.split('/')[1]
+        return path.startsWith('runs/') && id !== 'run-now' ? mcpTimelineMock(id) : null
+      })
+      await comes('mcp.changed')
+      expect(page.get('[aria-current="true"]').attributes('data-run')).toBe('run-pay')
+      expect(page.findAll('[data-row]')).toHaveLength(4)
+      page.unmount()
+    })
   })
 })

@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  causeOf, clientName, durationText, isGroupedByTime, modelAnswers, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive, whoRan
+  causeOf, durationText, isGroupedByTime, modelAnswers, RunRow, RunTimeline, startedText, tellingCall, timelineLines, useMcpApi, useMcpLive, whoRan
 } from '@/entities/mcp'
 import { useOpened, usePicked, useShown } from '@/shared/lib/opened'
 import { usePaneTitle } from '@/shared/lib/shell'
@@ -12,9 +12,10 @@ import { RouteName } from '@/shared/types'
 import { AppButton, EventNote, SegmentedControl, SkeletonLoader, StatusPanel } from '@/shared/ui'
 import { ListPanes, OpenedState } from '@/shared/ui/list-panes'
 import { PlainTag } from '@/shared/ui/plain-tag'
-import { ARRIVALS, NO_FILTERS, useMcpCall, useMcpRuns } from '../../lib'
+import { ARRIVALS, NO_FILTERS, useMcpCall, useMcpRuns, useMovedRun } from '../../lib'
 import McpFrame from '../mcp-frame.vue'
 import McpState from '../mcp-state.vue'
+import NoModelNote from './no-model-note.vue'
 import TimelineRowOpen from './timeline-row-open.vue'
 
 // A run of the agent on one scale of time: its calls, and under each what
@@ -69,16 +70,6 @@ const chatTo = computed(() => {
   const chatId = timeline.value?.run.chat_id
   return chatId ? { name: RouteName.LlmChat, params: { chatId } } : null
 })
-const noModel = computed(() => {
-  const { model, model_why_not: why, run } = timeline.value ?? {}
-  if (model !== 'none' || !run) return null
-  const reason = {
-    off: 'The module genai, which reads them, is switched off on this server.',
-    no_id: `${clientName(run.client)} does not say which answer of the model asked for a call. Claude Code does.`,
-    not_seen: 'The agent talks to the model past Buggregator. Send these requests through it too, and they stand here between the calls.'
-  }[why ?? 'off']
-  return { reason: why ? reason : '', isHelped: why === 'not_seen' }
-})
 
 // From a call to the answer that asked for it, and back: to where the whole run is.
 const openOther = async (row: string) => {
@@ -89,22 +80,9 @@ const openOther = async (row: string) => {
   button?.focus()
 }
 
-// The calls of a run may turn out to belong to a question: they move to its run,
-// and this one goes. The page goes with them.
-const lastSeen = { run: '', call: '' }
-watch(timeline, (now) => {
-  const call = now?.rows.find((row) => row.call_id)?.call_id
-  if (now && call) Object.assign(lastSeen, { run: now.run.id, call })
-})
-watch(open.isDeleted, async (isGone) => {
-  const gone = shownId.value
-  if (!isGone || lastSeen.run !== gone) return
-  const now = await api.call(lastSeen.call).then(({ call }) => call.run_id, () => '')
-  if (shownId.value !== gone) return
-  if (now && now !== gone) {
-    if (pickedId.value) router.replace({ query: { run: now } })
-    else firstId.value = now
-  } else if (!pickedId.value) firstId.value = runs.value.find(({ id }) => id !== gone)?.id ?? ''
+useMovedRun(shownId, open, (to) => {
+  if (!pickedId.value) firstId.value = to || (runs.value.find(({ id }) => id !== shownId.value)?.id ?? '')
+  else if (to) router.replace({ query: { run: to } })
 })
 
 // What stands in the address while the scale is «one call».
@@ -288,20 +266,11 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
                 />
               </template>
             </RunTimeline>
-            <p
-              v-if="noModel"
-              class="mcp-timeline__dim"
+            <NoModelNote
+              v-if="timeline.model === 'none'"
+              :timeline="timeline"
               data-test="mcp-no-model"
-            >
-              Requests to the model are not on the line: here are the calls to MCP servers and what these servers sent to Buggregator.
-              {{ noModel.reason }}
-              <RouterLink
-                v-if="noModel.isHelped"
-                :to="{ name: RouteName.LlmCalls }"
-              >
-                How to send them
-              </RouterLink>
-            </p>
+            />
           </article>
           <OpenedState
             v-else
@@ -395,13 +364,7 @@ useMcpLive({ call: () => {}, changed: open.refresh, project: () => activeProject
   color: var(--err);
 }
 
-.mcp-timeline__dim {
-  color: var(--text-3);
-  font-size: 12.5px;
-}
-
-.mcp-timeline__chat,
-.mcp-timeline__dim a {
+.mcp-timeline__chat {
   color: var(--link);
 
   @media (max-width: 767px) {
