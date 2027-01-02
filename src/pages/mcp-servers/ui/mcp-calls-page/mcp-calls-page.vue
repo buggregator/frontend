@@ -45,7 +45,7 @@ const timelineTo = computed(() => {
 })
 
 // ---- making it once more -------------------------------------------------------
-const repeat = useRepeat(computed(() => (isRepeating.value ? open.detail.value : null)), activeProjectKey)
+const repeat = useRepeat(computed(() => (isRepeating.value ? open.detail.value : null)), activeProjectKey, computed(() => status.value?.base_url))
 // An agent still waits for an open one; what is no call of a tool has nothing to repeat.
 const repeatTo = computed(() => {
   const { call, repeat: can } = open.detail.value ?? {}
@@ -224,6 +224,7 @@ const hasPage = computed(() => state.value === 'ready' || state.value === 'loadi
             ref="openedCall"
             :detail="open.detail.value"
             :repeat="repeat"
+            :base-url="status?.base_url"
             :back-to="linkTo(open.detail.value.call.id)"
             :is-saving="isSaving"
             @download="save(shownId)"

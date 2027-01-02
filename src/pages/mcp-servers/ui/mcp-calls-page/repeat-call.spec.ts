@@ -113,7 +113,7 @@ describe('a kept call made once more', () => {
     expect(sent).toEqual([{ call_id: 'old', arguments: { status: 'PAID' } }])
   })
   it.each([
-    ['cut', '{"status": "pa', 'too long to be kept'],
+    ['cut', { limit: 2 }, 'too long to be kept'],
     ['none', null, 'are not kept']
   ] as const)('arguments that are %s are written anew, and always sent', async (kept, args, why) => {
     calls.old = caught({}, { repeat: can({ arguments: kept }), request: { arguments: args, size: 40, truncated: true, hidden: [] } })
@@ -216,6 +216,33 @@ describe('a kept call made once more', () => {
     await page.get('[data-test="mcp-key"]').setValue('Bearer test-only')
     await press(page)
     expect(sent[2].headers).toEqual({ Authorization: 'Bearer test-only' })
+  })
+  it('what is left of cut arguments is not offered as the arguments', async () => {
+    // As the server answers: fit() leaves valid JSON, an object with a shorter text and without the last names.
+    calls.old = caught({}, { repeat: can({ arguments: 'cut' }), request: { arguments: { status: 'pa' }, size: 1100112, truncated: true, hidden: [] } })
+    const { page } = await open()
+    expect(valueOf(page, 'status')).toBe('')
+    await press(page)
+    expect(sent).toEqual([])
+  })
+  it('a hidden value beside a long number: no promise that it can be sent as it was', async () => {
+    calls.old = caught({}, {
+      repeat: can({ arguments: 'hidden' }),
+      request: { arguments: { status: '***', limit: 2 ** 53 }, size: 40, truncated: false, hidden: ['status'] }
+    })
+    const { page } = await open()
+    await type(page, 'status', 'PAID')
+    await press(page)
+    expect(sent).toEqual([])
+    expect(page.get('[data-test="mcp-call-problem"]').text()).not.toContain('can be sent only as it was')
+    expect(page.get('[data-test="mcp-call-problem"]').text()).toContain("buggregator mcp repeat old -to http://127.0.0.1:8000 -args '{…}'")
+  })
+  it('the command for a program names this Buggregator and the project of the call', async () => {
+    calls.old = caught({ project: 'shopx' }, { repeat: can({ can: false, why_not: 'program', key: 'none' }) })
+    const { page } = await open()
+    const text = page.get('[data-test="mcp-no-call"]').text()
+    expect(text).toContain('-to http://127.0.0.1:8000')
+    expect(text).toContain('-project shopx')
   })
   it('a click on a call of the list opens its page, not its form', async () => {
     const { page, router } = await open()

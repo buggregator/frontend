@@ -1,15 +1,21 @@
 import { computed, type Ref } from 'vue'
 import {
-  hasLongNumber, hiddenError, isSameArgs, keptArgs, useMcpApi, useMcpLive, type McpCallDetail, type McpLists, type McpProblem
+  hasLongNumber, hiddenError, isSameArgs, keptArgs, repeatCommand, useMcpApi, useMcpLive, type McpCallDetail, type McpLists, type McpProblem
 } from '@/entities/mcp'
 import { useOpened } from '@/shared/lib/opened'
 import { useServerKey } from './use-server-key'
 import { useToolCall, type Callee } from './use-tool-call'
 
-const LONG_NUMBER: McpProblem = {
-  reason: 'long_number',
-  title: 'A number in it is too long for the browser.',
-  text: 'It would be sent changed. This call can be sent only as it was, with nothing changed in it.'
+const longNumber = (kept: McpCallDetail, baseUrl?: string): McpProblem => {
+  const command = repeatCommand(kept, baseUrl, true)
+  const way = kept.repeat?.arguments === 'whole'
+    ? 'From here this call can be sent only as it was, with nothing changed in it.'
+    : 'So this call cannot be sent from here.'
+  return {
+    reason: 'long_number',
+    title: 'A number in it is too long for the browser.',
+    text: `It would be sent changed. ${way}${command && ` The terminal sends what you write to the letter: ${command}`}`
+  }
 }
 
 const fieldsOf = (args: { name: string; description?: string | null; required?: boolean }[]) => ({
@@ -27,7 +33,7 @@ const schemaOf = ({ method, name }: McpCallDetail['call'], lists?: McpLists) => 
 }
 
 /** Making a kept call once more, with other arguments. Each call keeps its form while the page is open. */
-export const useRepeat = (kept: Ref<McpCallDetail | null>, project: Ref<string | undefined>) => {
+export const useRepeat = (kept: Ref<McpCallDetail | null>, project: Ref<string | undefined>, baseUrl: Ref<string | undefined>) => {
   const api = useMcpApi()
   const serverId = computed(() => (kept.value?.repeat?.can ? kept.value.call.server.id : ''))
   // The schema of the form, and the address a typed key is meant for.
@@ -53,7 +59,7 @@ export const useRepeat = (kept: Ref<McpCallDetail | null>, project: Ref<string |
         confirm: repeat.destructive !== false
       },
       args: { start, check: hiddenError },
-      refuse: (values) => (!isAsItWas(values) && hasLongNumber(values) ? LONG_NUMBER : null),
+      refuse: (values) => (!isAsItWas(values) && hasLongNumber(values, call.args_start) ? longNumber(now, baseUrl.value) : null),
       // Nothing changed: the server takes them as they were sent, to the letter.
       send: (values, more) => api.repeat({ call_id: call.id, ...(!isAsItWas(values) && { arguments: values }), ...more })
     }

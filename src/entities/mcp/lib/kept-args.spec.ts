@@ -12,6 +12,12 @@ describe('the arguments of a kept call', () => {
   it('a number the browser may have changed is found at any depth', () => {
     expect(hasLongNumber({ ids: [{ id: 2 ** 53 }] })).toBe(true)
     expect(hasLongNumber({ ids: [1, 2.5, -3, null, '9007199254740993'] })).toBe(false)
+    expect(hasLongNumber({ a: Number('1e400') })).toBe(true)
+  })
+  it('a long fraction is found by the text as it was sent, until it is replaced', () => {
+    const start = '{"price": 0.12345678901234567891, "n": 1.50'
+    expect(hasLongNumber({ price: Number('0.12345678901234567891') }, start)).toBe(true)
+    expect(hasLongNumber({ price: 0.12, n: 1.5 }, start)).toBe(false)
   })
 })
 

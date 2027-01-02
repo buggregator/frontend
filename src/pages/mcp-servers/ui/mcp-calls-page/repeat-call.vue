@@ -1,14 +1,14 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { KeptCall, type McpCallDetail } from '@/entities/mcp'
+import { KeptCall, repeatCommand, type McpCallDetail } from '@/entities/mcp'
 import { AppButton, CodeSnippet, EventNote, SkeletonLoader } from '@/shared/ui'
 import type { Repeat } from '../../lib'
 import { ToolCaller } from '../tool-caller'
 
 // A kept call made once more by the person (#15115, design #14620): its
 // arguments to change on the left, the new answer over the old one on the right.
-const props = defineProps<{ detail: McpCallDetail; repeat: Repeat; backTo: RouteLocationRaw; isSaving: boolean }>()
+const props = defineProps<{ detail: McpCallDetail; repeat: Repeat; baseUrl?: string; backTo: RouteLocationRaw; isSaving: boolean }>()
 const emit = defineEmits<{ download: [] }>()
 
 const THINGS: Record<string, string> = { 'resources/read': 'resource', 'prompts/get': 'prompt' }
@@ -24,11 +24,7 @@ const can = computed(() => props.detail.repeat)
 const left = computed(() => (can.value?.can ? LEFT[can.value.arguments] : null))
 
 // Only the terminal starts a program, by the settings of the person.
-const command = computed(() => {
-  if (can.value?.why_not !== 'program' || what.value !== 'tool') return ''
-  const args = can.value.arguments === 'whole' ? '' : " -args '{…}'"
-  return `buggregator mcp repeat ${props.detail.call.id}${args}`
-})
+const command = computed(() => (can.value?.why_not === 'program' ? repeatCommand(props.detail, props.baseUrl) : ''))
 </script>
 
 <template>
