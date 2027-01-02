@@ -23,6 +23,8 @@ const words = (...parts: (string | number | boolean | null | undefined)[]) => pa
 // The server cuts a longer value there, and makes a text of it.
 const CUT_AT = 199
 const isCut = (value: unknown) => typeof value === 'string' && value.length >= CUT_AT
+// It measures in bytes: a list over that comes as a text, also when nothing of it is cut.
+const isReshaped = (value: unknown) => typeof value === 'string' && new TextEncoder().encode(value).length >= CUT_AT
 const valueText = (value: unknown) =>
   typeof value === 'string' ? `«${value}${isCut(value) && !value.endsWith('…') ? '…' : ''}»` : JSON.stringify(value)
 
@@ -198,7 +200,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 export const findingFix = (finding: McpFinding): DiffLine[] => {
   if (finding.kind !== 'wrong_argument') return []
   const { argument, schema, worked, worked_missing: isLeftOut, sent_missing: wasLeftOut } = finding.facts
-  if (!isObject(schema) || isLeftOut || wasLeftOut || isCut(worked) || 'enum' in schema || 'examples' in schema) return []
+  if (!isObject(schema) || isLeftOut || wasLeftOut || isReshaped(worked) || 'enum' in schema || 'examples' in schema) return []
   const line = (value: object) => `${JSON.stringify(argument)}: ${JSON.stringify(value)}`
   return [{ text: line(schema), is: 'was' }, { text: line({ ...schema, examples: [worked] }), is: 'now' }]
 }

@@ -52,3 +52,17 @@ it('not known: the last number stays, and nothing breaks', async () => {
   expect(tab()).toMatch(/Problems\s*9/)
   page.unmount()
 })
+
+it('an answer that lands after the page was left does not change the number', async () => {
+  ;(await open()).page.unmount()
+  let land = (_: unknown) => {}
+  answer = () => new Promise((resolve) => (land = resolve))
+  const left = await open()
+  left.page.unmount()
+  land({ ...mcpFindingsMock, data: [] })
+  await flushPromises()
+  answer = () => json({ error: 'database is locked' }, 500)
+  const { page, tab } = await open()
+  expect(tab()).toMatch(/Problems\s*9/)
+  page.unmount()
+})

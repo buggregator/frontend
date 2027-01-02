@@ -49,6 +49,10 @@ describe('the words of a problem', () => {
     const cut = mcpFinding('wrong_argument', {}, { worked: 'x'.repeat(200) })
     expect(textOf(cut)).toContain('x…»')
     expect(findingFix(cut)).toEqual([])
+    // Over 200 bytes, under 200 characters: whole, but a text in place of a list.
+    const list = JSON.stringify(Array.from({ length: 12 }, (_, i) => `заказ-${100 + i}`))
+    expect(list.length).toBeLessThan(199)
+    expect(findingFix(mcpFinding('wrong_argument', {}, { worked: list, schema: { type: 'array' } }))).toEqual([])
   })
 
   it('an argument: what was sent and what worked, also when one of them was not there', () => {

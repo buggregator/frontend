@@ -1,4 +1,4 @@
-import { computed, shallowRef, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import { useMcpApi, useMcpLive } from '@/entities/mcp'
 import { oneAtATime } from '@/shared/lib/one-at-a-time'
 
@@ -18,6 +18,10 @@ export const useKnownProblems = (project: Ref<string | undefined>) =>
 export const useProblemCount = (project: Ref<string | undefined>) => {
   const api = useMcpApi()
 
+  // What the page asked for before it was left is older than what the next one sees.
+  let isLeft = false
+  onScopeDispose(() => (isLeft = true))
+
   const read = oneAtATime(async () => {
     const asked = project.value
     const count = await api.problems(asked).then(
@@ -25,7 +29,7 @@ export const useProblemCount = (project: Ref<string | undefined>) => {
       // An older server, or a broken one: the page itself says so.
       () => null
     )
-    if (count !== null && asked === project.value) rememberProblems(asked, count)
+    if (!isLeft && count !== null && asked === project.value) rememberProblems(asked, count)
   })
   watch(project, read, { immediate: true })
   useMcpLive({ changed: read, project: () => project.value, also: ['mcp.server'], pause: PAUSE_MS })
